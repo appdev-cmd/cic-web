@@ -66,13 +66,9 @@ export function NewsCard({
           <span className="text-slate-600 font-medium">{getTypeSimpleText(news)}</span>
         </div>
 
-        <h3 className="text-base font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-2">
+        <h3 className="text-base font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-3 flex-1">
           {news.title}
         </h3>
-
-        <p className="text-sm text-slate-600 line-clamp-3 leading-relaxed font-normal flex-1 text-justify">
-          {news.shortDesc}
-        </p>
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-black uppercase tracking-wider text-[#FC5115] pr-2">
           <span>{t.news.readMore}</span>

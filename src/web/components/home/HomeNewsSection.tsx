@@ -98,11 +98,10 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
                     : 'Tech News'}
                 </div>
               </div>
-              <div className="p-8 flex-1 flex flex-col">
-                <div className="text-xs font-bold text-slate-400 mb-3 uppercase tracking-wider">{news.date}</div>
-                <h3 className="text-xl font-black text-slate-950 mb-4 line-clamp-2 group-hover:text-orange-600 transition-colors">{news.title}</h3>
-                <p className="text-slate-500 text-sm leading-relaxed mb-6 line-clamp-3">{news.desc}</p>
-                <div className="mt-auto">
+              <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                <div className="text-xs font-bold text-slate-400 mb-2.5 uppercase tracking-wider">{news.date}</div>
+                <h3 className="text-base sm:text-lg font-extrabold text-slate-950 mb-4 leading-snug line-clamp-3 group-hover:text-orange-600 transition-colors">{news.title}</h3>
+                <div className="mt-auto pt-3 border-t border-slate-200/70">
                   <span className="inline-flex items-center gap-2 text-orange-600 font-black text-xs uppercase tracking-widest group/link">
                     {isEn ? 'Read More' : 'Đọc tiếp'} <ArrowRight size={14} className="group-hover/link:translate-x-1 transition-transform" />
                   </span>
