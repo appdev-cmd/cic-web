@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
-import { Search, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, ArrowRight, RotateCcw, X } from 'lucide-react';
 import type { ProjectListItemViewModel } from '@/features/projects/types';
 import { useI18n } from '@/shared/i18n';
 import { Building2 } from 'lucide-react';
@@ -112,27 +112,37 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
             </div>
 
             {/* Secondary Filter Controls Bar (Search + Solution + Customer) */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-100/60 p-4 rounded-[10px]">
+            <div className="flex flex-col md:flex-row flex-wrap gap-3 items-stretch md:items-center">
               {/* Search Bar */}
-              <div className="md:col-span-5 relative flex items-center">
+              <div className="flex-1 min-w-[240px] relative flex items-center">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                  <Search className="text-slate-400" size={15} />
+                  <Search className="text-slate-400" size={16} />
                 </div>
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.projects.searchPlaceholder || (isEn ? 'Search projects by name, client, location...' : 'Tìm tên dự án, chủ đầu tư, địa điểm...')}
-                  className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500 pl-10 pr-4 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none transition-all rounded-[8px]"
+                  className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-colors rounded-[10px]"
                 />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label={isEn ? 'Clear search' : 'Xóa từ khóa'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
               </div>
 
               {/* Solution Dropdown */}
-              <div className="md:col-span-3">
+              <div className="w-full md:w-56">
                 <select
                   value={selectedSolution}
                   onChange={(e) => setSelectedSolution(e.target.value)}
-                  className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500 px-3 py-2 text-xs font-normal text-slate-700 focus:outline-none transition-all rounded-[8px] cursor-pointer"
+                  className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer"
                 >
                   <option value="ALL" className="font-normal">
                     {isEn ? 'Solution: All' : 'Giải pháp: Tất cả'}
@@ -148,11 +158,11 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
               </div>
 
               {/* Customer Dropdown */}
-              <div className="md:col-span-3">
+              <div className="w-full md:w-56">
                 <select
                   value={selectedCustomer}
                   onChange={(e) => setSelectedCustomer(e.target.value)}
-                  className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500 px-3 py-2 text-xs font-normal text-slate-700 focus:outline-none transition-all rounded-[8px] cursor-pointer"
+                  className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer"
                 >
                   <option value="ALL" className="font-normal">
                     {isEn ? 'Client: All' : 'Chủ đầu tư: Tất cả'}
@@ -167,17 +177,17 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
                 </select>
               </div>
 
-              {/* Reset Filters */}
-              <div className="md:col-span-1 flex justify-end">
-                {(searchQuery || selectedSector !== 'ALL' || selectedSolution !== 'ALL' || selectedCustomer !== 'ALL') && (
-                  <button
-                    onClick={resetFilters}
-                    className="px-3 py-2 bg-slate-200 hover:bg-[#FC5115] hover:text-white text-slate-700 text-[10px] font-bold uppercase transition-colors whitespace-nowrap rounded-[8px] cursor-pointer"
-                  >
-                    {isEn ? 'Clear' : 'Xóa lọc'}
-                  </button>
-                )}
-              </div>
+              {/* Reset Filters - Only shown when active */}
+              {(searchQuery || selectedSector !== 'ALL' || selectedSolution !== 'ALL' || selectedCustomer !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 transition-colors whitespace-nowrap rounded-[8px] cursor-pointer shrink-0"
+                >
+                  <RotateCcw size={13} />
+                  <span>{isEn ? 'Clear' : 'Xóa lọc'}</span>
+                </button>
+              )}
             </div>
 
             {/* Found count indicator */}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { Search, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Filter, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { EventCard } from './EventCard';
 import { EventHeroBanner } from './EventHeroBanner';
@@ -157,60 +157,70 @@ export const EventListView: React.FC<EventListViewProps> = ({
       )}
 
       {/* FILTER & SEARCH CONTROLS BAR */}
-      <div className="pt-2">
-        <div className="flex flex-col md:flex-row gap-3 items-center justify-between bg-slate-100/70 p-3 sm:p-4 rounded-[10px] border border-slate-200/80">
-          {/* Search Bar */}
-          <div className="relative flex-1 w-full">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-              <Search className="text-slate-400" size={15} />
-            </div>
-            <input
-              type="text"
-              placeholder={locale === 'en' ? 'Search events, locations, topics...' : 'Tìm kiếm sự kiện, địa điểm, chủ đề...'}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full bg-white border border-slate-200 focus:border-[#FC5115] pl-10 pr-4 py-2.5 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none transition-all rounded-[8px]"
-            />
+      <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+        {/* Search Bar */}
+        <div className="relative flex-1 w-full md:max-w-lg">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
+            <Search className="text-slate-400" size={16} />
           </div>
-
-          {/* Filter controls right */}
-          <div className="flex items-center gap-3 w-full md:w-auto flex-wrap sm:flex-nowrap">
-            {/* Status Dropdown */}
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="bg-white border border-slate-200 focus:border-[#FC5115] px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-all rounded-[8px] cursor-pointer min-w-[150px] w-full sm:w-auto"
+          <input
+            type="text"
+            placeholder={locale === 'en' ? 'Search events, locations, topics...' : 'Tìm kiếm sự kiện, địa điểm, chủ đề...'}
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-white border border-slate-200 focus:border-[#FC5115] focus:ring-1 focus:ring-[#FC5115] pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-colors rounded-[10px]"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              aria-label={locale === 'en' ? 'Clear search' : 'Xóa từ khóa'}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
-              <option value="all">{locale === 'en' ? 'Status: All' : 'Trạng thái: Tất cả'}</option>
-              <option value="upcoming">{locale === 'en' ? 'Upcoming' : 'Sắp diễn ra'}</option>
-              <option value="ongoing">{locale === 'en' ? 'Ongoing' : 'Đang diễn ra'}</option>
-              <option value="past">{locale === 'en' ? 'Past Events' : 'Đã kết thúc'}</option>
-            </select>
+              <X size={14} />
+            </button>
+          )}
+        </div>
 
-            {/* Sort Dropdown */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="bg-white border border-slate-200 focus:border-[#FC5115] px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-all rounded-[8px] cursor-pointer min-w-[150px] w-full sm:w-auto"
+        {/* Filter controls right */}
+        <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap sm:flex-nowrap">
+          {/* Status Dropdown */}
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as any)}
+            className="bg-white border border-slate-200 focus:border-[#FC5115] px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer min-w-[150px] w-full sm:w-auto"
+          >
+            <option value="all">{locale === 'en' ? 'Status: All' : 'Trạng thái: Tất cả'}</option>
+            <option value="upcoming">{locale === 'en' ? 'Upcoming' : 'Sắp diễn ra'}</option>
+            <option value="ongoing">{locale === 'en' ? 'Ongoing' : 'Đang diễn ra'}</option>
+            <option value="past">{locale === 'en' ? 'Past Events' : 'Đã kết thúc'}</option>
+          </select>
+
+          {/* Sort Dropdown */}
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="bg-white border border-slate-200 focus:border-[#FC5115] px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer min-w-[150px] w-full sm:w-auto"
+          >
+            <option value="newest">{locale === 'en' ? 'Sort: Newest' : 'Sắp xếp: Mới nhất'}</option>
+            <option value="oldest">{locale === 'en' ? 'Sort: Oldest' : 'Sắp xếp: Cũ nhất'}</option>
+          </select>
+
+          {/* Reset Filters - Only shown when active */}
+          {(searchTerm || statusFilter !== 'all' || sortBy !== 'newest') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('all');
+                setSortBy('newest');
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 transition-colors whitespace-nowrap rounded-[8px] cursor-pointer shrink-0"
             >
-              <option value="newest">{locale === 'en' ? 'Sort: Newest' : 'Sắp xếp: Mới nhất'}</option>
-              <option value="oldest">{locale === 'en' ? 'Sort: Oldest' : 'Sắp xếp: Cũ nhất'}</option>
-            </select>
-
-            {/* Reset Filters */}
-            {(searchTerm || statusFilter !== 'all' || sortBy !== 'newest') && (
-              <button
-                onClick={() => {
-                  setSearchTerm('');
-                  setStatusFilter('all');
-                  setSortBy('newest');
-                }}
-                className="px-3.5 py-2.5 bg-slate-200 hover:bg-[#FC5115] hover:text-white text-slate-700 text-xs font-bold uppercase transition-colors whitespace-nowrap rounded-[8px] cursor-pointer shrink-0"
-              >
-                {locale === 'en' ? 'Clear' : 'Xóa lọc'}
-              </button>
-            )}
-          </div>
+              <RotateCcw size={13} />
+              <span>{locale === 'en' ? 'Clear' : 'Xóa lọc'}</span>
+            </button>
+          )}
         </div>
       </div>
 

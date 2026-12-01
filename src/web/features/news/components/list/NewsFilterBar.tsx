@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Filter, RotateCcw, Search } from 'lucide-react';
+import { RotateCcw, Search, X } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
 import type { NewsCategoryTabId } from './NewsCategoryTabs';
 
@@ -52,29 +52,37 @@ export function NewsFilterBar({
   shareholderYear,
   onShareholderYearChange,
   onResetFilters,
-  totalFilteredCount,
   hasActiveFilters,
 }: NewsFilterBarProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
 
   return (
-    <div className="bg-slate-50 border border-slate-200/80 p-4 rounded-[12px] space-y-3">
-      <div className="flex flex-col md:flex-row gap-3 items-center justify-between">
-        {/* SEARCH BAR */}
-        <div className="relative w-full md:w-80">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={isEn ? "Search title, keywords, news content..." : "Tìm kiếm tiêu đề, từ khóa, nội dung tin tức..."}
-            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm bg-white border border-slate-200 rounded-[8px] focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500"
-          />
-        </div>
+    <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+      {/* SEARCH BAR */}
+      <div className="relative w-full md:max-w-lg flex-1">
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={isEn ? "Search title, keywords, news content..." : "Tìm kiếm tiêu đề, từ khóa, nội dung tin tức..."}
+          className="w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm bg-white border border-slate-200 rounded-[10px] text-slate-800 placeholder-slate-400 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-colors"
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            onClick={() => onSearchChange('')}
+            aria-label={isEn ? 'Clear search' : 'Xóa từ khóa'}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
 
-        {/* CATEGORY SPECIFIC SUB-FILTERS */}
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+      {/* CATEGORY SPECIFIC SUB-FILTERS & CONDITIONAL RESET */}
+      <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
           {activeCategory === 'company' && (
             <select
               value={companySubType}
@@ -179,31 +187,17 @@ export function NewsFilterBar({
             </select>
           )}
 
-          {/* RESET FILTER BUTTON */}
+          {/* RESET FILTER BUTTON - Only shown when filters/search are active */}
           {hasActiveFilters && (
             <button
+              type="button"
               onClick={onResetFilters}
-              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-[8px] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 rounded-[8px] transition-colors cursor-pointer whitespace-nowrap"
             >
               <RotateCcw size={13} />
-              <span>{isEn ? 'Reset filters' : 'Xóa bộ lọc'}</span>
+              <span>{isEn ? 'Clear filters' : 'Xóa lọc'}</span>
             </button>
           )}
-        </div>
-      </div>
-
-      {/* FILTER SUMMARY BAR */}
-      <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-200/60">
-        <div className="flex items-center gap-1.5">
-          <Filter size={13} className="text-[#FC5115]" />
-          <span>
-            {isEn ? (
-              <>Found <strong>{totalFilteredCount}</strong> articles</>
-            ) : (
-              <>Tìm thấy <strong>{totalFilteredCount}</strong> bài viết</>
-            )}
-          </span>
-        </div>
       </div>
     </div>
   );

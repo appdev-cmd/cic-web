@@ -307,7 +307,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                 <div className="space-y-8 min-w-0">
                   
                   {/* Search Bar & Counter */}
-                  <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-slate-100/60 p-4 rounded-[10px]">
+                  <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
                     <div className="relative flex items-center w-full sm:max-w-md">
                       <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
                         <Search className="text-slate-400" size={16} />
@@ -317,10 +317,11 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder={isEn ? "Search services, solutions..." : "Tìm kiếm dịch vụ, giải pháp..."}
-                        className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-2 focus:ring-orange-500 pl-10 pr-9 py-2 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:outline-none transition-all rounded-[8px]"
+                        className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-colors rounded-[10px]"
                       />
                       {searchQuery && (
                         <button 
+                          type="button"
                           onClick={() => setSearchQuery('')}
                           aria-label={isEn ? "Clear search content" : "Xóa nội dung tìm kiếm"}
                           className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
@@ -330,7 +331,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 text-xs font-bold text-slate-500 shrink-0">
+                    <div className="flex items-center gap-2 text-xs font-medium text-slate-500 shrink-0">
                       <SlidersHorizontal size={14} className="text-orange-600" />
                       <span>
                         {isEn
