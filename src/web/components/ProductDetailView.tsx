@@ -167,6 +167,8 @@ export function ProductDetailView({
   const isEn = locale === 'en';
   const [activeTab, setActiveTab] = useState<'overview' | 'features' | 'video' | 'documents'>('overview');
   const [currentSlide, setCurrentSlide] = useState(0);
+  const thumbsContainerRef = useRef<HTMLDivElement>(null);
+  const thumbButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Check if product is Equipment / Hardware
   const isEquipment = useMemo(() => {
@@ -193,6 +195,33 @@ export function ProductDetailView({
       setCurrentSlide(0);
     }
   }, [slideImages.length, currentSlide]);
+
+  useEffect(() => {
+    const activeThumb = thumbButtonRefs.current[currentSlide];
+    const container = thumbsContainerRef.current;
+    if (!activeThumb || !container) return;
+
+    const thumbLeft = activeThumb.offsetLeft;
+    const thumbRight = thumbLeft + activeThumb.offsetWidth;
+    const viewLeft = container.scrollLeft;
+    const viewRight = viewLeft + container.clientWidth;
+
+    if (thumbLeft < viewLeft) {
+      container.scrollTo({ left: Math.max(0, thumbLeft - 8), behavior: 'smooth' });
+    } else if (thumbRight > viewRight) {
+      container.scrollTo({ left: thumbRight - container.clientWidth + 8, behavior: 'smooth' });
+    }
+  }, [currentSlide]);
+
+  const scrollThumbnails = (direction: 'prev' | 'next') => {
+    const container = thumbsContainerRef.current;
+    if (!container) return;
+    const step = Math.max(220, Math.round(container.clientWidth * 0.75));
+    container.scrollBy({
+      left: direction === 'next' ? step : -step,
+      behavior: 'smooth',
+    });
+  };
 
   // Next / Prev slide handlers
   const handleNextSlide = () => {
@@ -232,7 +261,7 @@ export function ProductDetailView({
         </button>
 
         {/* Product Brief Layout (Grid) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start mb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start mb-12">
           
           {/* Left Column: Interactive Image Slider */}
           <div className="lg:col-span-6 space-y-4">
@@ -289,20 +318,51 @@ export function ProductDetailView({
               </div>
             </div>
 
-            {/* Thumbnail Navigation - Only if multiple slides */}
+            {/* Thumbnail Navigation - Single-row horizontal slider */}
             {slideImages.length > 1 && (
-              <div className="flex flex-wrap gap-2">
-                {slideImages.map((img, idx) => (
+              <div className="relative flex items-center gap-1.5">
+                {slideImages.length > 5 && (
                   <button
-                    key={idx}
-                    onClick={() => setCurrentSlide(idx)}
-                    className={`w-20 sm:w-24 aspect-[4/3] border-2 transition-all p-1 overflow-hidden bg-white rounded-[8px] flex items-center justify-center cursor-pointer ${
-                      currentSlide === idx ? 'border-orange-600 ring-2 ring-orange-500/20' : 'border-slate-200 hover:border-slate-400 opacity-80 hover:opacity-100'
-                    }`}
+                    type="button"
+                    onClick={() => scrollThumbnails('prev')}
+                    aria-label={isEn ? 'Previous thumbnails' : 'Xem ảnh trước'}
+                    className="w-7 h-7 shrink-0 rounded-md border border-slate-200 bg-white text-slate-600 hover:border-orange-500 hover:text-orange-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
                   >
-                    <img src={img} alt={`thumbnail ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-contain rounded-[4px]" />
+                    <ChevronLeft size={16} />
                   </button>
-                ))}
+                )}
+
+                <div
+                  ref={thumbsContainerRef}
+                  className="flex flex-nowrap gap-2 overflow-x-auto scroll-smooth py-0.5 flex-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {slideImages.map((img, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      ref={(el) => {
+                        thumbButtonRefs.current[idx] = el;
+                      }}
+                      onClick={() => setCurrentSlide(idx)}
+                      className={`shrink-0 w-20 sm:w-[92px] aspect-[4/3] border-2 transition-all p-1 overflow-hidden bg-white rounded-[8px] flex items-center justify-center cursor-pointer ${
+                        currentSlide === idx ? 'border-orange-600 ring-2 ring-orange-500/20' : 'border-slate-200 hover:border-slate-400 opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <img src={img} alt={`thumbnail ${idx + 1}`} referrerPolicy="no-referrer" className="w-full h-full object-contain rounded-[4px]" />
+                    </button>
+                  ))}
+                </div>
+
+                {slideImages.length > 5 && (
+                  <button
+                    type="button"
+                    onClick={() => scrollThumbnails('next')}
+                    aria-label={isEn ? 'Next thumbnails' : 'Xem ảnh tiếp theo'}
+                    className="w-7 h-7 shrink-0 rounded-md border border-slate-200 bg-white text-slate-600 hover:border-orange-500 hover:text-orange-600 flex items-center justify-center shadow-2xs transition-colors cursor-pointer"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -380,10 +440,10 @@ export function ProductDetailView({
         </div>
 
         {/* Tab content and Contact Sidebar Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start pt-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-4">
           
-          {/* Left Block: Switchable Tabs (col-span-8) */}
-          <div className="lg:col-span-8 bg-white border border-slate-200 shadow-sm p-6 md:p-8 space-y-8 rounded-[10px]">
+          {/* Left Block: Switchable Tabs (col-span-9) */}
+          <div className="lg:col-span-9 bg-white border border-slate-200 shadow-sm p-6 md:p-8 space-y-8 rounded-[10px]">
             
             {/* Tabs Header */}
             <div className="flex border-b border-slate-200 overflow-x-auto gap-1">
@@ -541,11 +601,11 @@ export function ProductDetailView({
 
           </div>
 
-          {/* Right Block: Requested Dynamic Contact Sidebar (col-span-4) */}
-          <div className="lg:col-span-4 space-y-6">
+          {/* Right Block: Requested Dynamic Contact Sidebar (col-span-3) */}
+          <div className="lg:col-span-3 space-y-6">
             
             {/* Contact Widget - Cohesive Light Slate Design */}
-            <div className="bg-white text-slate-900 border border-slate-200 p-6 md:p-8 space-y-6 relative overflow-hidden shadow-sm rounded-[10px]">
+            <div className="bg-white text-slate-900 border border-slate-200 p-5 space-y-5 relative overflow-hidden shadow-sm rounded-[10px]">
               {/* Subtle visual decoration to match the landing page theme */}
               <div className="absolute right-0 top-0 w-24 h-24 bg-orange-600/5 blur-xl pointer-events-none"></div>
               
