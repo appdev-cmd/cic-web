@@ -259,10 +259,10 @@ export function NewsArticleMain({
       )}
 
       {/* RICH DETAILED ARTICLE TEXT WITH CKEDITOR HTML & MARKDOWN SUPPORT */}
-      <div className="prose max-w-none text-slate-700 text-xs md:text-sm leading-relaxed space-y-4">
+      <div className="max-w-none text-slate-700 text-base leading-relaxed space-y-5">
         {/<[a-z][\s\S]*>/i.test(article.contentMarkdown) ? (
           <div
-            className="ck-content"
+            className="ck-content article-rich-content"
             dangerouslySetInnerHTML={{
               __html: sanitizeHtmlContent(injectHeadingIds(article.contentMarkdown)),
             }}

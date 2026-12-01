@@ -29,44 +29,49 @@ export function NewsDetailSidebar({
   onSelectNews,
 }: NewsDetailSidebarProps) {
   const { locale } = useI18n();
+  const isEn = locale === 'en';
+  const displayedLatest = latestNews.slice(0, 4);
+  const displayedProducts = effectiveLinkedProducts.slice(0, 4);
 
   return (
     <aside className="lg:col-span-4 space-y-6">
-      {/* Linked Products / Solutions Block */}
-      {effectiveLinkedProducts.length > 0 && (
-        <div className="bg-transparent p-0 space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-200 pb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Box size={16} className="text-orange-600" />
-              <span>{locale === 'en' ? 'Related Products' : 'Sản phẩm liên quan'}</span>
-            </div>
+      {/* 1. TIN MỚI NHẤT (4 bài, card thoáng rõ giống robot-web) */}
+      {displayedLatest.length > 0 && (
+        <div className="bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3.5">
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-100 pb-2.5 flex items-center gap-2">
+            <span className="w-1 h-4 rounded-full bg-orange-600 shrink-0" />
+            <span>{isEn ? 'Latest News' : 'Tin mới nhất'}</span>
           </h3>
+
           <div className="space-y-2.5">
-            {effectiveLinkedProducts.map((prod) => (
+            {displayedLatest.map((article) => (
               <div
-                key={prod.id}
-                onClick={() => onNavigateToProduct?.(prod.id)}
-                className="group cursor-pointer p-2 bg-transparent hover:bg-slate-100/60 border-0 transition-all flex items-center gap-3 rounded-[8px]"
+                key={article.id}
+                onClick={() => onSelectNews(article.id)}
+                className="group cursor-pointer p-2.5 hover:bg-slate-50 transition-all flex items-center gap-3.5 rounded-[10px]"
               >
-                {(prod.img || (prod as any).image)?.trim() ? (
+                {article.img?.trim() ? (
                   <img
-                    src={(prod.img || (prod as any).image).trim()}
-                    alt={prod.name}
-                    className="w-11 h-11 object-cover border border-slate-200 shrink-0 rounded-[6px]"
+                    src={article.img.trim()}
+                    alt={article.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-16 h-16 object-cover border border-slate-200 shrink-0 rounded-[8px] bg-slate-100"
+                    referrerPolicy="no-referrer"
                   />
                 ) : (
-                  <div className="w-11 h-11 bg-slate-100 border border-slate-200 shrink-0 rounded-[6px] flex items-center justify-center text-slate-400">
-                    <Box size={16} />
+                  <div className="w-16 h-16 bg-slate-100 border border-slate-200 shrink-0 rounded-[8px] flex items-center justify-center text-slate-400">
+                    <Clock size={18} />
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
-                    {prod.name}
+                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
+                    {article.title}
                   </h4>
-                  <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
-                    {prod.description || (prod as any).desc}
+                  <p className="text-xs text-slate-500 line-clamp-1 mt-1 flex items-center gap-1 font-medium">
+                    <Clock size={12} className="text-orange-600 shrink-0" />
+                    <span>{article.date}</span>
                   </p>
-                  <p className="text-[10px] font-bold text-orange-600 mt-0.5">{prod.price}</p>
                 </div>
               </div>
             ))}
@@ -74,42 +79,50 @@ export function NewsDetailSidebar({
         </div>
       )}
 
-      {/* Latest News */}
-      {latestNews.length > 0 && (
-        <div className="bg-transparent p-0 space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-200 pb-2 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock size={16} className="text-orange-600" />
-              <span>{locale === 'en' ? 'Latest News' : 'Tin mới nhất'}</span>
-            </div>
+      {/* 2. SẢN PHẨM LIÊN QUAN (4 sản phẩm, sticky theo cuộn trang giống robot-web) */}
+      {displayedProducts.length > 0 && (
+        <div
+          data-testid="sticky-related-products-block"
+          className="lg:sticky lg:top-24 bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3.5"
+        >
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-200 pb-2.5 flex items-center gap-2">
+            <span className="w-1 h-4 rounded-full bg-orange-600 shrink-0" />
+            <span>{isEn ? 'Related Products' : 'Sản phẩm liên quan'}</span>
           </h3>
-
-          <div className="space-y-2.5">
-            {latestNews.map((article) => (
+          <div className="space-y-3">
+            {displayedProducts.map((prod) => (
               <div
-                key={article.id}
-                onClick={() => onSelectNews(article.id)}
-                className="group cursor-pointer p-2 bg-transparent hover:bg-slate-100/60 border-0 transition-all flex items-center gap-3 rounded-[8px]"
+                key={prod.id}
+                onClick={() => onNavigateToProduct?.(prod.id)}
+                className="group cursor-pointer p-3 bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200/80 hover:border-orange-300 transition-all flex items-start gap-3.5 rounded-[10px]"
               >
-                {article.img?.trim() ? (
-                  <img
-                    src={article.img.trim()}
-                    alt={article.title}
-                    className="w-14 h-14 object-cover border border-slate-200 shrink-0 rounded-[6px]"
-                    referrerPolicy="no-referrer"
-                  />
+                {(prod.img || (prod as any).image)?.trim() ? (
+                  <div className="w-16 h-16 bg-white border border-slate-200 shrink-0 rounded-[8px] p-1.5 flex items-center justify-center overflow-hidden">
+                    <img
+                      src={(prod.img || (prod as any).image).trim()}
+                      alt={prod.name}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
                 ) : (
-                  <div className="w-14 h-14 bg-slate-100 border border-slate-200 shrink-0 rounded-[6px] flex items-center justify-center text-slate-400">
-                    <Clock size={16} />
+                  <div className="w-16 h-16 bg-white border border-slate-200 shrink-0 rounded-[8px] flex items-center justify-center text-slate-400">
+                    <Box size={20} />
                   </div>
                 )}
-                <div className="min-w-0 flex-1">
-                  <h4 className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
-                    {article.title}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
+                    {prod.name}
                   </h4>
-                  <p className="text-[10px] text-slate-500 line-clamp-1 mt-1 flex items-center gap-1 font-medium">
-                    <Clock size={11} className="text-orange-600 shrink-0" />
-                    <span>{article.date}</span>
+                  {(prod.description || (prod as any).desc) ? (
+                    <p className="text-xs text-slate-500 line-clamp-1">
+                      {prod.description || (prod as any).desc}
+                    </p>
+                  ) : null}
+                  <p className="text-xs font-bold text-orange-600 pt-0.5 flex items-center gap-1">
+                    <span>{prod.price || (isEn ? 'Contact for Quote' : 'Liên hệ báo giá')}</span>
+                    <span className="group-hover:translate-x-0.5 transition-transform">→</span>
                   </p>
                 </div>
               </div>

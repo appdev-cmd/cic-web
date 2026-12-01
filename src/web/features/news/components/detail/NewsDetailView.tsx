@@ -69,9 +69,9 @@ export function NewsDetailView({
     return items.filter((item) => item.category !== 'shareholder').slice(0, 6);
   }, [items]);
 
-  // Latest news excluding current
+  // Latest news excluding current (4 items matching robot-web)
   const latestNews = useMemo(() => {
-    return items.filter((item) => item.id !== selectedItem.id).slice(0, 6);
+    return items.filter((item) => item.id !== selectedItem.id).slice(0, 4);
   }, [items, selectedItem.id]);
 
   // Linked products
@@ -218,8 +218,8 @@ export function NewsDetailView({
             onSelectNews={onSelectNews}
           />
 
-          {/* 2-COLUMN EXPANDED LAYOUT (Main: 8-cols, Sidebar: 4-cols) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* 2-COLUMN EXPANDED LAYOUT (Main: 8-cols, Sidebar: 4-cols stretched for sticky block) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* CENTER COLUMN (col-span-8) */}
             <div className="lg:col-span-8 space-y-8">
               {/* BLOCK 1: MAIN ARTICLE CONTENT */}

@@ -306,7 +306,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             </div>
           </div>
 
-          {/* SẢN PHẨM LIÊN QUAN */}
+          {/* SẢN PHẨM LIÊN QUAN (Card lớn, ảnh sắc nét, thoáng đẹp) */}
           {productsData.length > 0 && (
             <div className="space-y-4 sm:space-y-5">
               <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
@@ -319,36 +319,43 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                     onClick={() => {
                       if (onNavigateToProduct) onNavigateToProduct(String(prod.id));
                     }}
-                    className="bg-white border border-slate-200/90 hover:border-orange-500 p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[10px] group flex flex-col justify-between cursor-pointer"
+                    className="bg-white border border-slate-200/80 hover:border-orange-500/60 shadow-xs hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden group flex flex-col justify-between cursor-pointer"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 shrink-0 bg-transparent p-0 flex items-center justify-center overflow-hidden rounded-none">
-                          <img
-                            src={prod.img || prod.icon}
-                            alt={prod.name}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300 rounded-none"
-                          />
-                        </div>
-                        <h4 className="text-xs font-semibold text-[#333] leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
+                    <div className="aspect-[16/10] bg-slate-50/80 border-b border-slate-100 p-4 flex items-center justify-center overflow-hidden">
+                      {(prod.img || prod.icon)?.trim() ? (
+                        <img
+                          src={(prod.img || prod.icon)!.trim()}
+                          alt={prod.name}
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                        />
+                      ) : (
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">CIC</span>
+                      )}
+                    </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                      <div className="space-y-1.5">
+                        <h4 className="text-sm font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2">
                           {prod.name}
                         </h4>
+                        {(prod.desc || (prod as any).description) ? (
+                          <p className="text-xs text-slate-500 font-normal leading-relaxed line-clamp-2">
+                            {prod.desc || (prod as any).description}
+                          </p>
+                        ) : null}
                       </div>
 
-                      {prod.price && (
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                            {locale === 'en' ? 'Price:' : 'Giá:'}
-                          </span>
-                          <span className="text-xs font-bold text-orange-600">{prod.price}</span>
-                        </div>
-                      )}
-
-                      <p className="text-xs text-slate-500 font-normal leading-relaxed line-clamp-2 border-t border-slate-100 pt-2">
-                        {prod.desc || (prod as any).description}
-                      </p>
+                      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-orange-600 truncate">
+                          {prod.price || (locale === 'en' ? 'Contact for Quote' : 'Liên hệ báo giá')}
+                        </span>
+                        <span className="text-xs font-bold text-slate-600 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0">
+                          {locale === 'en' ? 'Details →' : 'Chi tiết →'}
+                        </span>
+                      </div>
                     </div>
                   </div>
                 ))}
