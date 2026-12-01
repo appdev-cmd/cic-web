@@ -146,11 +146,10 @@ export const EventListView: React.FC<EventListViewProps> = ({
         </div>
       </div>
 
-      {/* TẦNG 1: HERO EVENT CARD (SỰ KIỆN SẮP DIỄN RA / TIÊU BIỂU) */}
+      {/* TẦNG 1: HERO EVENT CARD (1 KHỐI SỰ KIỆN NỔI BẬT DUY NHẤT) */}
       {showHeroBlock && heroEvent && (
         <EventHeroBanner
           heroEvent={heroEvent}
-          secondaryFeaturedEvents={featuredEvents.slice(1, 4)}
           timeLeft={timeLeft}
           onSelectEvent={onSelectEvent}
           onOpenRegistration={onOpenRegistration}

@@ -1,8 +1,8 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Calendar, MapPin, Download, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, Download, ArrowRight } from 'lucide-react';
 import type { EventItem, Product } from '@shared/types';
-import { cleanEventHtml, getStatusColor, getStatusLabel } from '../eventUtils';
+import { cleanEventHtml, getStatusLabel } from '../eventUtils';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
 
@@ -45,14 +45,93 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         <ArrowLeft size={16} /> {locale === 'en' ? 'Back to events list' : 'Quay lại danh sách sự kiện'}
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* MAIN CONTENT COLUMN - SINGLE UNIFIED CONTAINER */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* MAIN CONTENT COLUMN - SINGLE UNIFIED CONTAINER (matching robot-web) */}
         <div className="lg:col-span-8">
-          <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden space-y-2">
-            {/* HERO BANNER & MAIN METADATA */}
-            <div>
-              <div className="relative aspect-video bg-slate-950 overflow-hidden flex items-center justify-center">
-                {event.img?.trim() ? (
+          <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden">
+            {/* Title + Time/Location/Status Strip + Countdown */}
+            <div className="p-6 sm:p-8 space-y-6">
+              <h1 className="text-2xl md:text-3xl font-extrabold text-slate-950 leading-tight tracking-tight">
+                {event.title}
+              </h1>
+
+              {/* Meta 3-column strip matching robot-web */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-b border-slate-100 py-5">
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-white border border-slate-200 flex items-center justify-center shrink-0 rounded-md text-slate-700 shadow-2xs">
+                    <Calendar size={18} />
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
+                      {locale === 'en' ? 'Date & Time' : 'Thời gian'}
+                    </span>
+                    <span className="font-bold text-slate-800 text-sm leading-snug block">
+                      {event.date}
+                    </span>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {locale === 'en' ? 'Starts:' : 'Bắt đầu:'} {event.startDate ? event.startDate.split('T')[1]?.slice(0, 5) : '08:30'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-white border border-slate-200 flex items-center justify-center shrink-0 rounded-md text-slate-700 shadow-2xs">
+                    <MapPin size={18} />
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
+                      {locale === 'en' ? 'Venue Location' : 'Địa điểm tổ chức'}
+                    </span>
+                    <span className="font-bold text-slate-800 text-sm leading-snug block">
+                      {event.location}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 bg-white border border-slate-200 flex items-center justify-center shrink-0 rounded-md text-slate-700 shadow-2xs">
+                    <Clock size={18} />
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
+                      {locale === 'en' ? 'Event Status' : 'Trạng thái sự kiện'}
+                    </span>
+                    <span className="font-bold text-slate-800 text-sm leading-snug block">
+                      {getStatusLabel(event.status, locale)}
+                    </span>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {event.status === 'upcoming'
+                        ? locale === 'en'
+                          ? `${timeLeft.days} days left • ${event.isOpenRegistration ? 'Open for registration' : 'Registration closed'}`
+                          : `Còn ${timeLeft.days} ngày • ${event.isOpenRegistration ? 'Mở đăng ký' : 'Đóng đăng ký'}`
+                        : event.isOpenRegistration
+                          ? locale === 'en'
+                            ? 'Registration open'
+                            : 'Đang mở đăng ký'
+                          : locale === 'en'
+                            ? 'Registration closed'
+                            : 'Đã kết thúc đăng ký'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Countdown widget if upcoming or ongoing */}
+              {(event.status === 'upcoming' || event.status === 'ongoing') && (
+                <EventCountdownTimer
+                  days={timeLeft.days}
+                  hours={timeLeft.hours}
+                  minutes={timeLeft.minutes}
+                  seconds={timeLeft.seconds}
+                  variant="detail"
+                />
+              )}
+            </div>
+
+            {/* LONG FORM DESCRIPTION / RICH ARTICLE CONTENT */}
+            <div className="px-6 sm:px-8 pb-8 space-y-5 select-text">
+              {event.img?.trim() && !/<img\b/i.test(event.longDesc || '') ? (
+                <div className="relative aspect-video bg-slate-950 overflow-hidden rounded-[10px]">
                   <img
                     src={event.img.trim()}
                     alt={event.title}
@@ -61,77 +140,8 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                     decoding="async"
                     className="w-full h-full object-cover"
                   />
-                ) : null}
-                <div className="absolute top-6 left-6 flex gap-2">
-                  <span
-                    className={`px-3 py-1 text-xs font-bold uppercase tracking-wider shadow-md ${getStatusColor(
-                      event.status
-                    )}`}
-                  >
-                    {getStatusLabel(event.status, locale)}
-                  </span>
-                  {event.isOpenRegistration && (
-                    <span className="bg-orange-600 text-white px-3 py-1 text-xs font-bold uppercase tracking-wider shadow-md">
-                      {locale === 'en' ? 'Open Registration' : 'Mở Đăng Ký'}
-                    </span>
-                  )}
                 </div>
-              </div>
-
-              <div className="p-6 sm:p-8 space-y-6">
-                <h1 className="text-2xl md:text-3xl font-extrabold text-slate-950 leading-tight uppercase tracking-tight">
-                  {event.title}
-                </h1>
-
-                {/* Meta quick badges */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-b border-slate-100 py-6">
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0 rounded-md">
-                      <Calendar className="text-orange-600" size={18} />
-                    </div>
-                    <div>
-                      <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-                        {locale === 'en' ? 'Date & Time' : 'Thời gian'}
-                      </span>
-                      <span className="font-bold text-slate-800 text-sm leading-snug block">
-                        {event.date}
-                      </span>
-                      <span className="text-xs text-slate-500 font-medium">
-                        {locale === 'en' ? 'Starts:' : 'Bắt đầu:'} {event.startDate ? event.startDate.split('T')[1]?.slice(0, 5) : '08:30'}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div className="w-10 h-10 bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0 rounded-md">
-                      <MapPin className="text-orange-600" size={18} />
-                    </div>
-                    <div>
-                      <span className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-                        {locale === 'en' ? 'Location' : 'Địa điểm tổ chức'}
-                      </span>
-                      <span className="font-bold text-slate-800 text-sm leading-snug block">
-                        {event.location}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Countdown widget if upcoming */}
-                {(event.status === 'upcoming' || event.status === 'ongoing') && (
-                  <EventCountdownTimer
-                    days={timeLeft.days}
-                    hours={timeLeft.hours}
-                    minutes={timeLeft.minutes}
-                    seconds={timeLeft.seconds}
-                    variant="detail"
-                  />
-                )}
-              </div>
-            </div>
-
-            {/* LONG FORM DESCRIPTION / RICH ARTICLE CONTENT */}
-            <div className="p-6 sm:p-8 space-y-4 select-text">
+              ) : null}
               {/<[a-z][\s\S]*>/i.test(event.longDesc) ? (
                 <div
                   className="event-rich-content text-slate-800 leading-relaxed font-normal select-text"
@@ -139,7 +149,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                 />
               ) : (
                 <>
-                  <h2 className="text-xl font-black uppercase tracking-tight text-slate-950 select-text">
+                  <h2 className="text-xl font-black tracking-tight text-slate-950 select-text">
                     {locale === 'en' ? 'Event Overview' : 'Giới thiệu chương trình'}
                   </h2>
                   <div className="text-slate-600 text-sm leading-relaxed font-medium space-y-4 whitespace-pre-line select-text">

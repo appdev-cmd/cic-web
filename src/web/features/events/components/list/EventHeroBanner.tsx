@@ -6,7 +6,6 @@ import { useI18n } from '@/shared/i18n';
 
 interface EventHeroBannerProps {
   heroEvent: EventItem;
-  secondaryFeaturedEvents?: EventItem[];
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
   onSelectEvent: (event: EventItem) => void;
   onOpenRegistration: (event: EventItem) => void;
@@ -14,7 +13,6 @@ interface EventHeroBannerProps {
 
 export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
   heroEvent,
-  secondaryFeaturedEvents = [],
   timeLeft,
   onSelectEvent,
   onOpenRegistration,
@@ -22,8 +20,7 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
   const { locale } = useI18n();
 
   return (
-    <div className="space-y-4 mb-8">
-    <section className="relative bg-white border border-slate-200/80 rounded-[12px] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group">
+    <section className="relative bg-white border border-slate-200/80 rounded-[12px] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group mb-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[360px] lg:min-h-[400px]">
         {/* Left: Image Hero Banner (65-70% width) */}
         <div
@@ -133,45 +130,5 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
         </div>
       </div>
     </section>
-
-    {secondaryFeaturedEvents.length > 0 && (
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {secondaryFeaturedEvents.map((item) => (
-          <div
-            key={item.id}
-            onClick={() => onSelectEvent(item)}
-            className="bg-white border border-slate-200/80 hover:border-orange-500/40 rounded-[12px] p-3.5 flex gap-3.5 items-center shadow-xs hover:shadow-md transition-all cursor-pointer group"
-          >
-            <div className="w-24 h-20 rounded-[8px] overflow-hidden bg-slate-900 shrink-0 relative">
-              {item.img?.trim() ? (
-                <img
-                  src={item.img}
-                  alt={item.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-slate-800 to-slate-950 flex items-center justify-center text-orange-500 font-black text-xs">
-                  CIC
-                </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center gap-1.5 text-[10px] font-bold">
-                <span className="px-1.5 py-0.5 bg-orange-50 text-orange-600 rounded uppercase tracking-wider">
-                  {locale === 'en' ? 'Featured' : 'Nổi bật'}
-                </span>
-                <span className="text-slate-500 truncate">{item.date}</span>
-              </div>
-              <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
-                {item.title}
-              </h3>
-            </div>
-          </div>
-        ))}
-      </div>
-    )}
-    </div>
   );
 };
