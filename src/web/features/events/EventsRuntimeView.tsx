@@ -26,6 +26,7 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string 
   const isEn = locale === 'en';
   return {
     id: e.id,
+    slug: e.slug || e.id,
     title: e.title,
     shortDesc: e.summary,
     longDesc: e.content,
@@ -82,6 +83,8 @@ export function EventsRuntimeView({
       key={`events-runtime-${initialEventId ?? 'list'}-${mappedEvents.length}`}
       initialEventId={initialEventId ?? null}
       onNavigateHome={() => router.push(prefix || '/')}
+      onNavigateToList={() => router.push(`${prefix}/events`)}
+      onNavigateToEvent={(evt) => router.push(`${prefix}/events/${evt.slug || evt.id}`)}
       onNavigateToProduct={(productId) => router.push(`${prefix}/products/${productId}`)}
       onNavigateToService={(serviceId) => router.push(`${prefix}/services/${serviceId}`)}
       onOpenConsultation={() => router.push(`${prefix}/contact`)}

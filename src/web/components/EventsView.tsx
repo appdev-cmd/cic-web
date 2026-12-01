@@ -11,6 +11,8 @@ export interface EventsViewProps {
   initialEventId?: string | null;
   initialIsRegistering?: boolean;
   onNavigateHome?: () => void;
+  onNavigateToList?: () => void;
+  onNavigateToEvent?: (event: EventItem) => void;
   onNavigateToService?: (serviceId: string) => void;
   onNavigateToProduct?: (productId: string) => void;
   onOpenConsultation?: () => void;
@@ -20,6 +22,8 @@ export interface EventsViewProps {
 export const EventsView: React.FC<EventsViewProps> = ({
   initialEventId,
   initialIsRegistering,
+  onNavigateToList,
+  onNavigateToEvent,
   onNavigateToProduct,
   onOpenConsultation,
   previewEvent,
@@ -128,12 +132,20 @@ export const EventsView: React.FC<EventsViewProps> = ({
               productsData={productsData}
               timeLeft={timeLeft}
               onBack={() => {
-                setSelectedEvent(null);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (onNavigateToList) {
+                  onNavigateToList();
+                } else {
+                  setSelectedEvent(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
               onSelectEvent={(evt) => {
-                setSelectedEvent(evt);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (onNavigateToEvent) {
+                  onNavigateToEvent(evt);
+                } else {
+                  setSelectedEvent(evt);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
               onOpenRegistration={(evt) => {
                 setRegisterEvent(evt);
@@ -148,8 +160,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
               featuredEvents={featuredEvents}
               timeLeft={timeLeft}
               onSelectEvent={(evt) => {
-                setSelectedEvent(evt);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (onNavigateToEvent) {
+                  onNavigateToEvent(evt);
+                } else {
+                  setSelectedEvent(evt);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
               }}
               onOpenRegistration={(evt) => {
                 setRegisterEvent(evt);

@@ -1,25 +1,21 @@
 'use client';
 
 import React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import {
   Box,
-  ChevronDown,
-  ChevronUp,
   Clock,
-  ListOrdered,
 } from 'lucide-react';
 import type { Product } from '@/shared/types';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
 
 interface NewsDetailSidebarProps {
-  showTOC: boolean;
-  isTocOpen: boolean;
-  setIsTocOpen: (open: boolean) => void;
-  tocItems: Array<{ id: string; title: string; fullTitle: string }>;
-  activeTocId: string | null;
-  scrollToSection: (id: string) => void;
+  showTOC?: boolean;
+  isTocOpen?: boolean;
+  setIsTocOpen?: (open: boolean) => void;
+  tocItems?: Array<{ id: string; title: string; fullTitle: string }>;
+  activeTocId?: string | null;
+  scrollToSection?: (id: string) => void;
   effectiveLinkedProducts: Product[];
   latestNews: PublicNewsItem[];
   onNavigateToProduct?: (productId: number) => void;
@@ -27,12 +23,6 @@ interface NewsDetailSidebarProps {
 }
 
 export function NewsDetailSidebar({
-  showTOC,
-  isTocOpen,
-  setIsTocOpen,
-  tocItems,
-  activeTocId,
-  scrollToSection,
   effectiveLinkedProducts,
   latestNews,
   onNavigateToProduct,
@@ -42,67 +32,6 @@ export function NewsDetailSidebar({
 
   return (
     <aside className="lg:col-span-4 space-y-6">
-      {/* 1. Collapsible Table of Contents */}
-      {showTOC && tocItems.length > 0 && (
-        <div className="bg-white border border-slate-200/80 shadow-2xs overflow-hidden transition-all rounded-[10px]">
-          <div
-            onClick={() => setIsTocOpen(!isTocOpen)}
-            className="p-3.5 px-4 flex items-center justify-between cursor-pointer hover:bg-slate-50/80 select-none transition-colors border-b border-slate-100"
-          >
-            <h3 className="text-xs font-black uppercase tracking-wider text-orange-600 flex items-center gap-1.5">
-              <ListOrdered size={15} />
-              <span>{locale === 'en' ? 'Table of Contents' : 'Mục lục bài viết'}</span>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-1.5 py-0.5 ml-1 rounded-[6px]">
-                {tocItems.length} {locale === 'en' ? 'items' : 'mục'}
-              </span>
-            </h3>
-            <button
-              type="button"
-              aria-label={
-                isTocOpen
-                  ? (locale === 'en' ? 'Collapse table of contents' : 'Thu gọn mục lục')
-                  : (locale === 'en' ? 'Expand table of contents' : 'Mở rộng mục lục')
-              }
-              className="text-slate-400 hover:text-orange-600 transition-colors p-0.5 rounded-[6px] cursor-pointer"
-            >
-              {isTocOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-            </button>
-          </div>
-
-          <AnimatePresence>
-            {isTocOpen && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden"
-              >
-                <nav className="p-3.5 pt-2 space-y-1 max-h-[300px] overflow-y-auto pr-1">
-                  {tocItems.map((item, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => scrollToSection(item.id)}
-                      title={item.fullTitle}
-                      className={`block text-left w-full text-xs font-medium transition-colors py-1.5 px-2 border-b border-slate-50 last:border-0 rounded-[6px] cursor-pointer ${
-                        activeTocId === item.id
-                          ? 'text-orange-600 font-bold bg-orange-50/80 border-orange-200'
-                          : 'text-slate-700 hover:text-orange-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      <div className="flex items-start gap-1.5">
-                        <span className="text-orange-600 font-bold shrink-0 text-[10px] mt-0.5">{idx + 1}.</span>
-                        <span className="line-clamp-2 leading-relaxed">{item.title}</span>
-                      </div>
-                    </button>
-                  ))}
-                </nav>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      )}
-
       {/* Linked Products / Solutions Block */}
       {effectiveLinkedProducts.length > 0 && (
         <div className="bg-transparent p-0 space-y-3">

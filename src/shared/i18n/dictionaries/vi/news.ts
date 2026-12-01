@@ -1,7 +1,7 @@
 import type { NewsDictionary } from '../../types';
 
 export const viNews: NewsDictionary = {
-  catalogTitle: 'Tin tức & Sự kiện',
+  catalogTitle: 'Tin Tức & Truyền Thông',
   catalogSubtitle: 'Cập nhật tin tức công nghệ mới nhất, sự kiện hội thảo kỹ thuật và thông tin phát triển từ CIC.',
   featuredPosts: 'Tin nổi bật',
   latestPosts: 'Tin mới nhất',

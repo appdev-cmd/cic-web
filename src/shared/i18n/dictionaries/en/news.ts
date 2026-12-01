@@ -1,7 +1,7 @@
 import type { NewsDictionary } from '../../types';
 
 export const enNews: NewsDictionary = {
-  catalogTitle: 'News, Insights & Events',
+  catalogTitle: 'News & Communications',
   catalogSubtitle: 'Stay informed with the latest engineering advancements, technical seminars, and strategic announcements from CIC.',
   featuredPosts: 'Featured Articles',
   latestPosts: 'Latest Updates',

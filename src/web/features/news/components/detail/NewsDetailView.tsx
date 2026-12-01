@@ -225,6 +225,12 @@ export function NewsDetailView({
               {/* BLOCK 1: MAIN ARTICLE CONTENT */}
               <NewsArticleMain
                 article={selectedItem}
+                showTOC={showTOC}
+                isTocOpen={isTocOpen}
+                onToggleToc={() => setIsTocOpen((prev) => !prev)}
+                tocItems={tocItems}
+                activeTocId={activeTocId}
+                onScrollToSection={scrollToSection}
                 consultName={consultName}
                 setConsultName={setConsultName}
                 consultEmail={consultEmail}

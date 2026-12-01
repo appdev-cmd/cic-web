@@ -3,6 +3,7 @@
 import React from 'react';
 import {
   Check,
+  ChevronUp,
   Percent,
   Send,
   Sparkles,
@@ -14,11 +15,17 @@ import type {
   ShareholderNewsItem,
 } from '../../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
-import { injectHeadingIds } from '../../utils/tocHelper';
+import { injectHeadingIds, type TocItem } from '../../utils/tocHelper';
 import { useI18n } from '@/shared/i18n';
 
 interface NewsArticleMainProps {
   article: PublicNewsItem;
+  showTOC?: boolean;
+  isTocOpen?: boolean;
+  onToggleToc?: () => void;
+  tocItems?: TocItem[];
+  activeTocId?: string | null;
+  onScrollToSection?: (id: string) => void;
   consultName: string;
   setConsultName: (name: string) => void;
   consultEmail: string;
@@ -57,6 +64,12 @@ const renderFormattedText = (text: string) => {
 
 export function NewsArticleMain({
   article,
+  showTOC = false,
+  isTocOpen = true,
+  onToggleToc,
+  tocItems = [],
+  activeTocId = null,
+  onScrollToSection,
   consultName,
   setConsultName,
   consultEmail,
@@ -68,14 +81,70 @@ export function NewsArticleMain({
   onConsultSubmit,
 }: NewsArticleMainProps) {
   const { locale } = useI18n();
+  const isEn = locale === 'en';
 
   return (
     <main className="bg-white border border-slate-200/80 p-6 sm:p-10 lg:p-12 shadow-sm rounded-[10px] space-y-8">
       {/* Article Summary Lead Paragraph (Tóm tắt trước ảnh) */}
       {article.shortDesc && (
-        <p className="text-sm md:text-base text-slate-800 font-medium italic border-l-4 border-orange-500 pl-4 py-3 leading-relaxed bg-orange-50/60 rounded-r-lg">
+        <p className="text-sm md:text-base text-slate-800 font-medium italic border-l-4 border-orange-500 pl-4 py-2 leading-relaxed bg-white">
           {article.shortDesc}
         </p>
+      )}
+
+      {/* MỤC LỤC BÀI VIẾT (Giống robot-web: Không bọc trong block) */}
+      {showTOC && tocItems.length > 0 && (
+        <div data-testid="article-toc-box" className="space-y-3 pt-1">
+          <div className="flex items-center justify-between pb-2.5 border-b border-slate-200">
+            <h3 className="text-sm font-black uppercase tracking-wider text-slate-900">
+              {isEn ? 'Table of Contents' : 'Mục lục bài viết'}
+            </h3>
+            {onToggleToc && (
+              <button
+                type="button"
+                onClick={onToggleToc}
+                aria-expanded={isTocOpen}
+                aria-label={isEn ? 'Collapse / Expand table of contents' : 'Thu gọn / Mở rộng mục lục'}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-orange-600 py-1 cursor-pointer transition-colors"
+              >
+                <span>
+                  {isTocOpen
+                    ? (isEn ? 'Collapse' : 'Thu gọn')
+                    : (isEn ? 'Expand' : 'Mở rộng')}
+                </span>
+                <ChevronUp
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${isTocOpen ? '' : 'rotate-180'}`}
+                />
+              </button>
+            )}
+          </div>
+
+          {isTocOpen && (
+            <nav
+              aria-label={isEn ? 'Table of Contents' : 'Mục lục bài viết'}
+              className="space-y-1.5 pl-3 border-l-2 border-slate-200"
+            >
+              {tocItems.map((item, idx) => (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onScrollToSection?.(item.id);
+                  }}
+                  title={item.fullTitle}
+                  className={`block text-left w-full text-sm font-medium py-1 transition-colors ${
+                    activeTocId === item.id
+                      ? 'text-orange-600 font-semibold'
+                      : 'text-slate-700 hover:text-orange-600'
+                  }`}
+                >
+                  {idx + 1}. {item.title}
+                </a>
+              ))}
+            </nav>
+          )}
+        </div>
       )}
 
       {/* Featured Article Hero Image */}

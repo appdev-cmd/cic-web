@@ -32,6 +32,7 @@ import type { NewsArticle, NewsCategory, RelatedProductItem } from './types';
 import { NEWS_PLACEMENT_LIMITS } from './newsPlacementPolicy';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { extractTocItems } from '@/web/features/news/utils/tocHelper';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import {
   generateSeoAction,
@@ -820,6 +821,42 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
               />
             </div>
             <RichTextEditor value={content} onChange={setContent} minHeight="360px" allowedEmbeds={['cta', 'form', 'video']} />
+
+            {/* Khung xem trước Mục lục tự động (TOC Preview — đồng bộ với trang chi tiết bài viết) */}
+            {(() => {
+              const tocHeadings = extractTocItems(content);
+              return (
+                <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2 dark:border-slate-700/80 dark:bg-slate-800/50">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      Mục lục tự động nhận diện ({tocHeadings.length} phần)
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Tự sinh từ thẻ Tiêu đề H2 / H3
+                    </span>
+                  </div>
+                  {tocHeadings.length > 0 ? (
+                    <ol className="space-y-1 pl-1">
+                      {tocHeadings.map((h, i) => (
+                        <li
+                          key={`${i}-${h.id}`}
+                          className="text-xs text-slate-700 dark:text-slate-300 flex items-center gap-2"
+                        >
+                          <span className="inline-block w-1 h-3.5 rounded-full bg-orange-600 shrink-0" />
+                          <span className="font-semibold text-slate-900 dark:text-white">{i + 1}.</span>
+                          <span className="truncate">{h.title}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : (
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Chưa có tiêu đề phần (H2/H3). Chọn <strong>Tiêu đề H2</strong> hoặc{' '}
+                      <strong>Tiêu đề H3</strong> trên thanh công cụ soạn thảo để tạo mục lục tự động ngoài trang tin.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
           </section>
 
           {/* Section 3: Nội dung liên quan */}

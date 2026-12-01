@@ -45,7 +45,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         <ArrowLeft size={16} /> {locale === 'en' ? 'Back to events list' : 'Quay lại danh sách sự kiện'}
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* MAIN CONTENT COLUMN - SINGLE UNIFIED CONTAINER (matching robot-web) */}
         <div className="lg:col-span-8">
           <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden">
@@ -164,7 +164,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         {/* FLOATING ACTION SIDEBAR */}
         <div className="lg:col-span-4 space-y-8">
           {/* QUICK CTA BOX */}
-          <div className="bg-white border border-slate-950 p-6 shadow-sm space-y-6 sticky top-24 rounded-[10px]">
+          <div className="bg-white border border-slate-950 p-6 shadow-sm space-y-6 lg:sticky lg:top-24 rounded-[10px]">
             <div className="text-center pb-4 border-b border-slate-100">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
                 {locale === 'en' ? 'Event Registration' : 'Đăng ký tham dự'}

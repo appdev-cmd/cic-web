@@ -7,7 +7,7 @@ import type { Metadata } from 'next';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'TIN TỨC & GÓC NHÌN | CIC Technology',
+  title: 'Tin Tức & Truyền Thông | CIC Technology',
   description:
     'Cập nhật tin tức CIC, chia sẻ kiến thức chuyên ngành và góc nhìn về công nghệ trong thực tiễn.',
   alternates: {

@@ -47,9 +47,10 @@ export function extractTocItems(content: string | null | undefined): TocItem[] {
     for (const match of headingMatches) {
       const text = match[2].replace(/<[^>]+>/g, '').trim();
       if (text) {
+        const cleanTitle = text.replace(/^\d+\.\s*/, '').trim() || text;
         items.push({
           id: `sec-heading-${idx}`,
-          title: text,
+          title: cleanTitle,
           fullTitle: text,
         });
         idx++;
@@ -67,12 +68,13 @@ export function extractTocItems(content: string | null | undefined): TocItem[] {
   lines.forEach((line) => {
     const trimmed = line.trim();
     if (trimmed.startsWith(highestPrefix)) {
-      const title = trimmed.slice(highestPrefix.length).replace(/\*\*/g, '').trim();
-      if (title) {
+      const rawTitle = trimmed.slice(highestPrefix.length).replace(/\*\*/g, '').trim();
+      if (rawTitle) {
+        const cleanTitle = rawTitle.replace(/^\d+\.\s*/, '').trim() || rawTitle;
         items.push({
           id: `sec-heading-${idx}`,
-          title: title,
-          fullTitle: title,
+          title: cleanTitle,
+          fullTitle: rawTitle,
         });
         idx++;
       }

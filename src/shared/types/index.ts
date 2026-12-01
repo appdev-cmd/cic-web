@@ -86,6 +86,7 @@ export interface EventAgendaItem {
 
 export interface EventItem {
   id: string;
+  slug?: string;
   title: string;
   shortDesc: string;
   longDesc: string;
