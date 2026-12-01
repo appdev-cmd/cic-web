@@ -17,7 +17,21 @@ export const serverEnvSchema = z.object({
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 export function parseServerEnv(source: Record<string, string | undefined>): ServerEnv {
-  const result = serverEnvSchema.safeParse(source);
+  const rawAppUrl =
+    source.APP_URL?.trim() ||
+    source.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (source.VERCEL_PROJECT_PRODUCTION_URL?.trim()
+      ? `https://${source.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+      : undefined) ||
+    (source.VERCEL_URL?.trim() ? `https://${source.VERCEL_URL.trim()}` : undefined) ||
+    'https://www.cic.com.vn';
+
+  const normalizedSource: Record<string, string | undefined> = {
+    ...source,
+    APP_URL: rawAppUrl.replace(/\/+$/, ''),
+  };
+
+  const result = serverEnvSchema.safeParse(normalizedSource);
 
   if (!result.success) {
     const details = result.error.issues

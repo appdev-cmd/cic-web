@@ -21,7 +21,9 @@ function sanitizePrivateKey(rawKey: string): string {
 
 function parseCredentialsFromFile(filePath: string): ServiceAccountCredentials | null {
   try {
-    const resolvedPath = path.isAbsolute(filePath) ? filePath : path.join(process.cwd(), filePath);
+    const resolvedPath = path.isAbsolute(filePath)
+      ? filePath
+      : path.join(/*turbopackIgnore: true*/ process.cwd(), filePath);
     if (!fs.existsSync(resolvedPath)) {
       return null;
     }
@@ -87,7 +89,7 @@ export function getGoogleServiceAccountCredentials(): ServiceAccountCredentials 
 
   // 4. Fallback: check any ggsheet-*.json or *serviceaccount*.json in root
   try {
-    const files = fs.readdirSync(process.cwd());
+    const files = fs.readdirSync(/*turbopackIgnore: true*/ process.cwd());
     const matched = files.find(
       (f) =>
         f.endsWith('.json') &&
