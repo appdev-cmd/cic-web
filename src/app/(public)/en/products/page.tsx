@@ -8,7 +8,7 @@ import { listPublishedProductCategories } from '@/features/product-categories/se
 import { listPublishedProductTypes } from '@/features/product-types/server/queries';
 import { listPublicProductContacts } from '@/features/sales-owners/server/queries';
 
-export const revalidate = 120;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Engineering Software & Technology Solutions',

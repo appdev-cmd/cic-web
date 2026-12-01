@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getPublishedHomePage } from '@/features/static-pages/server/homeResolver';
 import { HomeRoute } from '../HomeRoute';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: { absolute: 'CIC Technology — Strategic Engineering Technology Partner' },
