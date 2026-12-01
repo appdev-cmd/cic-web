@@ -2,7 +2,7 @@
 
 import React, { useState, CSSProperties } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Search, ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
+import { ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
 import type { HomeProjectModel } from '@shared/page-content/models';
 import type { Project } from '@shared/types';
@@ -33,22 +33,10 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
 }) => {
   const { locale } = useI18n();
   const isEn = locale === 'en' || Boolean(title && /project|featured/i.test(title));
-  const [activeProjectTab, setActiveProjectTab] = useState('all');
-  const [projectSearchQuery, setProjectSearchQuery] = useState('');
   const [hoveredProjectIndex, setHoveredProjectIndex] = useState<number | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   const isBuilder = !!editMode;
-
-  const filteredProjects = projects.filter((p) => {
-    const matchesTab = activeProjectTab === 'all' || p.type === activeProjectTab;
-    const searchLower = projectSearchQuery.toLowerCase();
-    const matchesSearch = 
-      p.name.toLowerCase().includes(searchLower) ||
-      p.location.toLowerCase().includes(searchLower) ||
-      p.tags.some((tag) => tag.toLowerCase().includes(searchLower));
-    return matchesTab && matchesSearch;
-  });
 
   return (
     <section data-page-builder-section-key="home.projects" id="projects" className="py-10 sm:py-12 bg-white relative overflow-hidden border-t border-slate-100 z-10">
@@ -59,51 +47,6 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
           titleProps={{ 'data-page-builder-config-path': JSON.stringify(['title']) } as any}
           subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
         />
-        
-        {/* Project Tabs and Search */}
-        {(() => {
-          const isEn = Boolean(title && /project|featured/i.test(title)) || (typeof window !== 'undefined' && window.location.pathname.startsWith('/en'));
-          return (
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-5 sm:mb-6">
-              <div className="flex flex-wrap justify-center gap-2">
-                {[
-                  { id: 'all', label: isEn ? 'All' : 'Tất cả' },
-                  { id: 'software', label: isEn ? 'Software' : 'Phần mềm' },
-                  { id: 'equipment', label: isEn ? 'Equipment' : 'Thiết bị' },
-                  { id: 'services', label: isEn ? 'Services' : 'Dịch vụ' }
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    onClick={() => {
-                      setActiveProjectTab(tab.id);
-                      setHoveredProjectIndex(null);
-                    }}
-                    className={`px-8 py-2.5 rounded-[8px] font-black text-xs uppercase tracking-widest transition-all ${
-                      activeProjectTab === tab.id ? 'bg-orange-600 text-white shadow-lg' : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-200'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-              <div className="relative flex items-center w-full md:w-auto min-w-[280px]">
-                <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5">
-                  <Search className="text-slate-400" size={18} />
-                </div>
-                <input
-                  type="text"
-                  placeholder={isEn ? "Search projects..." : "Tìm kiếm dự án..."}
-                  value={projectSearchQuery}
-                  onChange={(e) => {
-                    setProjectSearchQuery(e.target.value);
-                    setHoveredProjectIndex(null);
-                  }}
-                  className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-lg font-medium text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all"
-                />
-              </div>
-            </div>
-          );
-        })()}
 
         {/* 3 Cards Container: Static Grid in PageBuilder, Expanding Accordion on Live Site */}
         <div 
@@ -117,9 +60,9 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
               : "flex flex-col md:flex-row items-start justify-start gap-4 lg:gap-4 w-full"
           }
         >
-          {filteredProjects.length > 0 ? (
+          {projects.length > 0 ? (
             (() => {
-              const displayProjects = filteredProjects.slice(0, 3);
+              const displayProjects = projects.slice(0, 3);
               const totalVisible = displayProjects.length;
 
               return displayProjects.map((proj, i) => {

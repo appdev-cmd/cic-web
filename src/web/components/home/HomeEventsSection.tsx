@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
 import { Calendar, MapPin, ArrowRight, ChevronRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
@@ -63,7 +63,6 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
   const { locale } = useI18n();
   const { brandLogoUrl, siteName } = usePublicSettings();
   const isEn = locale === 'en';
-  const [activeEventTab, setActiveEventTab] = useState('upcoming');
 
   const allEvents = [...upcomingEvents, ...pastEvents];
   const mainEvent = allEvents[0] || DEFAULT_MAIN_EVENT;
@@ -82,25 +81,6 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
           subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
           dark
         />
-        
-        {/* Event Tabs */}
-        <div className="flex flex-wrap justify-center gap-2 mb-6">
-          {[
-            { id: 'upcoming', label: isEn ? 'Upcoming' : 'Sắp diễn ra' },
-            { id: 'ongoing', label: isEn ? 'Ongoing' : 'Đang diễn ra' },
-            { id: 'featured', label: isEn ? 'Featured Events' : 'Sự kiện nổi bật' }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveEventTab(tab.id)}
-              className={`px-6 py-2 rounded-[8px] font-bold text-sm transition-all ${
-                activeEventTab === tab.id ? 'bg-orange-600 text-white shadow-lg' : 'bg-slate-900/50 text-slate-300 hover:bg-slate-800 border border-slate-800'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
 
         <div data-page-collection="event" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <motion.div 

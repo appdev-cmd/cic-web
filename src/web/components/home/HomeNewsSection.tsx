@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, ChevronRight, FileText } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
@@ -40,14 +40,8 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
   const { locale } = useI18n();
   const { brandLogoUrl } = usePublicSettings();
   const isEn = locale === 'en';
-  const [activeNewsCategory, setActiveNewsCategory] = useState('all');
 
-  const filteredNews = newsItems.filter((n) => {
-    if (activeNewsCategory === 'all') {
-      return n.category !== 'investor';
-    }
-    return n.category === activeNewsCategory;
-  });
+  const visibleNews = newsItems.filter((n) => n.category !== 'investor');
 
   return (
     <section data-page-builder-section-key="home.news" id="news" className="py-10 sm:py-12 bg-slate-50/40 border-t border-slate-100 z-10 relative">
@@ -59,33 +53,8 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
           subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
         />
 
-        {/* News Categories */}
-        <div className="flex flex-wrap gap-2.5 mb-5 sm:mb-6 scrollbar-hide overflow-x-auto pb-2">
-          {[
-            { id: 'all', label: isEn ? 'All' : 'Tất cả' },
-            { id: 'company', label: isEn ? 'Company News' : 'Tin Công ty' },
-            { id: 'specialty', label: isEn ? 'Specialized News' : 'Tin Chuyên ngành' },
-            { id: 'international', label: isEn ? 'International Cooperation' : 'Hợp tác Quốc tế' },
-            { id: 'promo', label: isEn ? 'Promotions' : 'Tin Khuyến mại' },
-            { id: 'career', label: isEn ? 'Recruitment' : 'Tuyển dụng' },
-            { id: 'investor', label: isEn ? 'Investor Relations' : 'Quan hệ Cổ đông' }
-          ].map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveNewsCategory(cat.id)}
-              className={`flex-shrink-0 px-5 py-2.5 rounded-[8px] uppercase font-medium text-xs tracking-wider border transition-all ${
-                activeNewsCategory === cat.id 
-                  ? 'bg-orange-600 text-white border-orange-600 shadow-sm' 
-                  : 'bg-white text-slate-700 border-slate-200 hover:border-orange-600 hover:text-orange-600 hover:bg-orange-50/50'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
         <div data-page-collection="news" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-          {filteredNews.length > 0 ? filteredNews.slice(0, 4).map((news, i) => (
+          {visibleNews.length > 0 ? visibleNews.slice(0, 4).map((news, i) => (
             <motion.div
               key={i}
               whileHover={{ y: -4 }}
@@ -157,7 +126,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
               setCurrentView('news');
               setActiveLink('Tin tức');
               if (setPreSelectedNewsCategory) {
-                setPreSelectedNewsCategory(activeNewsCategory !== 'all' ? activeNewsCategory : 'all');
+                setPreSelectedNewsCategory('all');
               }
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
