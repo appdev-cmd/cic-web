@@ -2,8 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
-import { typeH2 } from '@shared/components/Typography';
-import { sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { SectionHeader } from '@shared/components/Typography';
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 
@@ -72,42 +71,141 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
     });
   };
 
-  const resolvedTitle = title || (isEn ? 'News & Insights' : 'Tin tức và Góc nhìn');
-  const resolvedSubtitle =
-    subtitle ||
-    (isEn
-      ? 'Stay updated with the latest engineering technology & digital transformation trends'
-      : 'Cập nhật xu hướng công nghệ & chuyển đổi số mới nhất');
-
   return (
     <section
       data-page-builder-section-key="home.news"
       id="news"
-      className="py-12 sm:py-16 bg-white border-t border-slate-100 z-10 relative"
+      className="py-10 sm:py-12 bg-slate-50/40 border-t border-slate-100 z-10 relative"
     >
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Flush-left editorial header with CTA aligned to right edge */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
-          <div className="text-left max-w-2xl">
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500 mb-2">
-              {isEn ? 'NEWS' : 'TIN TỨC'}
-            </div>
-            <h2
-              data-page-builder-config-path={JSON.stringify(['title'])}
-              className={`${typeH2} text-slate-950 mb-2`}
-              dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(resolvedTitle) }}
-            />
-            {resolvedSubtitle ? (
-              <p
-                data-page-builder-config-path={JSON.stringify(['subtitle'])}
-                className="text-sm sm:text-base text-slate-500 font-normal leading-relaxed"
-                dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(resolvedSubtitle) }}
-              />
-            ) : null}
+      <div className="max-w-[1384px] mx-auto px-3 sm:px-6">
+        <div className="max-w-7xl mx-auto">
+          <SectionHeader
+            title={title || (isEn ? 'News & Insights' : 'Tin tức và Góc nhìn')}
+            sub={
+              subtitle ||
+              (isEn
+                ? 'Stay updated with the latest engineering technology & digital transformation trends'
+                : 'Cập nhật xu hướng công nghệ & chuyển đổi số mới nhất')
+            }
+            titleProps={{ 'data-page-builder-config-path': JSON.stringify(['title']) } as any}
+            subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
+          />
+        </div>
+
+        <div className="flex items-start gap-3 sm:gap-4">
+          {/* Left Arrow — completely outside the cards */}
+          {maxIndex > 0 && (
+            <button
+              type="button"
+              onClick={handlePrev}
+              aria-label={isEn ? 'Previous article' : 'Xem tin trước'}
+              className="shrink-0 mt-[96px] sm:mt-[92px] w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border border-slate-300 text-slate-600 hover:border-orange-600 hover:bg-orange-600 hover:text-white flex items-center justify-center shadow-sm transition-all cursor-pointer"
+            >
+              <ChevronLeft size={20} />
+            </button>
+          )}
+
+          <div className="flex-1 min-w-0 overflow-hidden">
+            {visibleNews.length > 0 ? (
+              <div className="-mx-3" data-page-collection="news">
+                <div
+                  className="flex transition-transform duration-500 ease-out"
+                  style={{ transform: `translateX(-${safeIndex * (100 / itemsPerView)}%)` }}
+                >
+                  {visibleNews.map((news, i) => (
+                    <article
+                      key={news.id ?? i}
+                      className="w-full md:w-1/3 shrink-0 px-3"
+                    >
+                      <div
+                        onClick={() => {
+                          setCurrentView('news');
+                          setActiveLink('Tin tức');
+                          if (setPreSelectedNewsCategory) {
+                            setPreSelectedNewsCategory(news.category);
+                          }
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                        className="group h-full flex flex-col cursor-pointer"
+                      >
+                        {/* Clean rounded image without outer card box */}
+                        <div className="h-56 w-full rounded-xl overflow-hidden relative bg-slate-100 flex items-center justify-center">
+                          {news.img?.trim() ? (
+                            <img
+                              src={news.img.trim()}
+                              alt={news.title}
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                          ) : (
+                            <FileText className="w-10 h-10 text-slate-300" />
+                          )}
+
+                          {/* Watermark */}
+                          {brandLogoUrl ? (
+                            <div className="absolute top-3.5 right-3.5 opacity-15 group-hover:opacity-35 transition-all w-9">
+                              <img src={brandLogoUrl} alt="" className="w-full" />
+                            </div>
+                          ) : null}
+                        </div>
+
+                        {/* Text flush with image left edge (zero horizontal padding) */}
+                        <div className="pt-4 pb-5 flex-1 flex flex-col text-left">
+                          <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-2">
+                            <span>{news.date}</span>
+                            {news.category ? (
+                              <>
+                                <span aria-hidden="true">•</span>
+                                <span className="truncate">{news.category}</span>
+                              </>
+                            ) : null}
+                          </div>
+                          <h3
+                            style={{ textWrap: 'wrap' }}
+                            className="w-full text-base sm:text-[17px] font-medium text-slate-900 leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors"
+                          >
+                            {news.title}
+                          </h3>
+                        </div>
+
+                        {/* Clean editorial bottom hairline with accent segment */}
+                        <div className="mt-auto relative h-[2px] w-full bg-slate-200 overflow-hidden">
+                          <span className="block h-full w-1/3 bg-orange-600 group-hover:w-full transition-all duration-300" />
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="py-16 px-6 text-center bg-white rounded-[10px] border border-dashed border-slate-200 shadow-sm flex flex-col items-center justify-center">
+                <FileText className="w-10 h-10 text-slate-300 mb-3" />
+                <p className="text-slate-500 font-bold text-sm tracking-wide">
+                  {isEn ? 'Updating articles...' : 'Đang cập nhật bài viết...'}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">
+                  {isEn
+                    ? 'Content for this category will be published soon.'
+                    : 'Nội dung chuyên mục này sẽ sớm được phát hành.'}
+                </p>
+              </div>
+            )}
           </div>
 
+          {/* Right Arrow — completely outside the cards */}
+          {maxIndex > 0 && (
+            <button
+              type="button"
+              onClick={handleNext}
+              aria-label={isEn ? 'Next article' : 'Xem tin tiếp theo'}
+              className="shrink-0 mt-[96px] sm:mt-[92px] w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border border-slate-300 text-slate-600 hover:border-orange-600 hover:bg-orange-600 hover:text-white flex items-center justify-center shadow-sm transition-all cursor-pointer"
+            >
+              <ChevronRight size={20} />
+            </button>
+          )}
+        </div>
+
+        <div className="text-center mt-6 md:mt-8">
           <button
-            type="button"
             data-page-builder-config-path={JSON.stringify(['ctaLabel'])}
             data-page-builder-cta-key={JSON.stringify(['ctaUrl'])}
             onClick={() => {
@@ -118,117 +216,11 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
               }
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            className="self-start sm:self-end shrink-0 px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-md font-semibold text-sm transition-colors shadow-2xs inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-black uppercase tracking-widest text-xs transition-all group btn-modern-interaction shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>{ctaLabel || (isEn ? 'View All News' : 'Xem tất cả tin tức')}</span>
+            <ChevronRight size={16} className="inline-block group-hover:translate-x-1.5 transition-transform" />
           </button>
-        </div>
-
-        <div className="relative">
-          {/* Left Arrow */}
-          {maxIndex > 0 && (
-            <button
-              type="button"
-              onClick={handlePrev}
-              aria-label={isEn ? 'Previous article' : 'Xem tin trước'}
-              className="flex absolute -left-3 md:-left-4 min-[1400px]:-left-14 top-[112px] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-slate-300 text-slate-600 hover:border-orange-600 hover:bg-orange-600 hover:text-white items-center justify-center shadow-sm transition-all cursor-pointer"
-            >
-              <ChevronLeft size={20} />
-            </button>
-          )}
-
-          {/* Right Arrow */}
-          {maxIndex > 0 && (
-            <button
-              type="button"
-              onClick={handleNext}
-              aria-label={isEn ? 'Next article' : 'Xem tin tiếp theo'}
-              className="flex absolute -right-3 md:-right-4 min-[1400px]:-right-14 top-[112px] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-slate-300 text-slate-600 hover:border-orange-600 hover:bg-orange-600 hover:text-white items-center justify-center shadow-sm transition-all cursor-pointer"
-            >
-              <ChevronRight size={20} />
-            </button>
-          )}
-
-          {visibleNews.length > 0 ? (
-            <div className="overflow-hidden -mx-3" data-page-collection="news">
-              <div
-                className="flex transition-transform duration-500 ease-out"
-                style={{ transform: `translateX(-${safeIndex * (100 / itemsPerView)}%)` }}
-              >
-                {visibleNews.map((news, i) => (
-                  <article
-                    key={news.id ?? i}
-                    className="w-full md:w-1/3 shrink-0 px-3"
-                  >
-                    <div
-                      onClick={() => {
-                        setCurrentView('news');
-                        setActiveLink('Tin tức');
-                        if (setPreSelectedNewsCategory) {
-                          setPreSelectedNewsCategory(news.category);
-                        }
-                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                      }}
-                      className="group h-full flex flex-col cursor-pointer"
-                    >
-                      {/* Clean rounded image without outer card box */}
-                      <div className="h-56 w-full rounded-xl overflow-hidden relative bg-slate-100 flex items-center justify-center">
-                        {news.img?.trim() ? (
-                          <img
-                            src={news.img.trim()}
-                            alt={news.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          />
-                        ) : (
-                          <FileText className="w-10 h-10 text-slate-300" />
-                        )}
-
-                        {/* Watermark */}
-                        {brandLogoUrl ? (
-                          <div className="absolute top-3.5 right-3.5 opacity-15 group-hover:opacity-35 transition-all w-9">
-                            <img src={brandLogoUrl} alt="" className="w-full" />
-                          </div>
-                        ) : null}
-                      </div>
-
-                      {/* Text flush with image left edge (zero horizontal padding) */}
-                      <div className="pt-4 pb-5 flex-1 flex flex-col text-left">
-                        <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-2">
-                          <span>{news.date}</span>
-                          {news.category ? (
-                            <>
-                              <span aria-hidden="true">•</span>
-                              <span className="truncate">{news.category}</span>
-                            </>
-                          ) : null}
-                        </div>
-                        <h3 className="text-base sm:text-[17px] font-medium text-slate-900 leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">
-                          {news.title}
-                        </h3>
-                      </div>
-
-                      {/* Clean editorial bottom hairline with accent segment */}
-                      <div className="mt-auto relative h-[2px] w-full bg-slate-200 overflow-hidden">
-                        <span className="block h-full w-1/3 bg-orange-600 group-hover:w-full transition-all duration-300" />
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="py-16 px-6 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200 flex flex-col items-center justify-center">
-              <FileText className="w-10 h-10 text-slate-300 mb-3" />
-              <p className="text-slate-500 font-bold text-sm tracking-wide">
-                {isEn ? 'Updating articles...' : 'Đang cập nhật bài viết...'}
-              </p>
-              <p className="text-xs text-slate-400 mt-1">
-                {isEn
-                  ? 'Content for this category will be published soon.'
-                  : 'Nội dung chuyên mục này sẽ sớm được phát hành.'}
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </section>
