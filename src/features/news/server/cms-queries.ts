@@ -1,5 +1,5 @@
 import 'server-only';
-import { revalidateTag, unstable_cache } from 'next/cache';
+import { revalidateTag } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { NewsModuleData } from '@/cms/data/EditorialContentDataSource';
@@ -11,14 +11,12 @@ const tags = (value: unknown) => String(value ?? '').split(',').map((item) => it
 const iso = (value: unknown) => value == null ? '' : new Date(String(value)).toISOString();
 const media = (value: unknown) => value == null ? '' : normalizeMediaUrl(String(value)) ?? '';
 
-const CMS_NEWS_CACHE_TAG = 'cms-news';
 const newsCache = new Map<string, { data: NewsModuleData; expiresAt: number }>();
 const NEWS_CACHE_TTL_MS = 30_000;
 
 export function invalidateCmsNewsCache(): void {
   newsCache.clear();
   try {
-    revalidateTag(CMS_NEWS_CACHE_TAG, 'max');
     revalidateTag('cms-dashboard', 'max');
   } catch {
     // Ignore when invoked outside a Next.js request/action context
@@ -147,18 +145,14 @@ async function loadCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
   return result;
 }
 
-const getCachedCmsNews = unstable_cache(
-  async (locale: NewsLocale) => loadCmsNews(locale),
-  ['cms-news-list-v1'],
-  { revalidate: 30, tags: [CMS_NEWS_CACHE_TAG] }
-);
-
+// Note: cic_news contains 1,600+ rows (>2MB serialized), exceeding Next.js unstable_cache's 2MB item limit.
+// Use fast direct DB query (co-located in syd1) + in-memory TTL cache instead.
 export async function getCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
   const cached = newsCache.get(locale);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.data;
   }
-  const data = await getCachedCmsNews(locale);
+  const data = await loadCmsNews(locale);
   newsCache.set(locale, { data, expiresAt: Date.now() + NEWS_CACHE_TTL_MS });
   return data;
 }
