@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 /* eslint-disable @next/next/no-img-element */
 import React, { useState, useEffect, useRef, useCallback, useTransition } from 'react';
 import {
@@ -188,7 +189,7 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
         onShowToast?.(`Đã lưu điểm hội tụ (X: ${focalPoint.x}%, Y: ${focalPoint.y}%)`);
         onRefreshAsset();
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Không thể lưu tiêu điểm.';
+        const msg = sanitizeCmsErrorMessage(err, 'Không thể lưu tiêu điểm.');
         onShowToast?.(`Lỗi: ${msg}`);
       } finally {
         setIsSavingFocal(false);
@@ -226,7 +227,7 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
         onShowToast?.(`Đã tạo thành công biến thể ${selectedPreset} (${result.width}x${result.height} px)!`);
         onRefreshAsset();
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Cắt ảnh thất bại.';
+        const msg = sanitizeCmsErrorMessage(err, 'Cắt ảnh thất bại.');
         onShowToast?.(`Lỗi crop: ${msg}`);
       }
     });
@@ -251,7 +252,7 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
         setDeleteVariantTarget(null);
         onRefreshAsset();
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Xóa biến thể thất bại.';
+        const msg = sanitizeCmsErrorMessage(err, 'Xóa biến thể thất bại.');
         onShowToast?.(`Lỗi: ${msg}`);
       }
     });

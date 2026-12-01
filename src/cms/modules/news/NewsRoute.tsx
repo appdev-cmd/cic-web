@@ -11,16 +11,11 @@ export async function NewsRoute() {
     return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-sm font-semibold text-amber-800">Bạn không có quyền xem Tin tức.</div>;
   }
 
-  const cookieStore = await cookies();
-  const rawLocale = cookieStore.get('cms_workspace_locale')?.value;
-  const currentLocale: NewsLocale = rawLocale === 'en' ? 'en' : 'vi';
-
-  const currentNews = await getCmsNews(currentLocale);
-  const emptyNews: typeof currentNews = { articles: [], categories: [], relatedProducts: [], mediaImages: [] };
+  const viNews = await getCmsNews('vi');
 
   const data = {
-    vi: currentLocale === 'vi' ? currentNews : emptyNews,
-    en: currentLocale === 'en' ? currentNews : emptyNews,
+    vi: viNews,
+    en: viNews,
   };
 
   return <NewsScreen data={data} capabilities={{

@@ -24,53 +24,53 @@ interface CanonicalPageSeedDef {
 const REAL_AWARDS = [
   {
     name: 'Huân chương Lao động hạng Ba',
-    img: 'https://www.cic.com.vn/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg',
-    imageId: 'https://www.cic.com.vn/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg',
+    img: '/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg',
+    imageId: '/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg',
   },
   {
     name: 'Giải thưởng Sao Khuê 2014',
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2014_1582012560.jpg',
-    imageId: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2014_1582012560.jpg',
+    img: '/images/banners/original/giai-thuong-sao-khue-2014_1582012560.jpg',
+    imageId: '/images/banners/original/giai-thuong-sao-khue-2014_1582012560.jpg',
   },
   {
     name: 'Cúp CNTT năm 2003',
-    img: 'https://www.cic.com.vn/images/banners/original/cup-cntt-nam-2004_1582012378.jpg',
-    imageId: 'https://www.cic.com.vn/images/banners/original/cup-cntt-nam-2004_1582012378.jpg',
+    img: '/images/banners/original/cup-cntt-nam-2004_1582012378.jpg',
+    imageId: '/images/banners/original/cup-cntt-nam-2004_1582012378.jpg',
   },
   {
     name: 'Giải thưởng Sao Khuê 2015',
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg',
-    imageId: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg',
+    img: '/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg',
+    imageId: '/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg',
   },
   {
     name: 'Cúp CNTT năm 2004',
-    img: 'https://www.cic.com.vn/images/banners/original/cup-cntt-nam-2004_1582012378_1583307621.jpg',
-    imageId: 'https://www.cic.com.vn/images/banners/original/cup-cntt-nam-2004_1582012378_1583307621.jpg',
+    img: '/images/banners/original/cup-cntt-nam-2004_1582012378_1583307621.jpg',
+    imageId: '/images/banners/original/cup-cntt-nam-2004_1582012378_1583307621.jpg',
   },
   {
     name: 'Giải thưởng Sáng tạo KHCN Việt Nam VIFOTEC',
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-vifotec_1582012769.jpg',
-    imageId: 'https://www.cic.com.vn/images/banners/original/giai-thuong-vifotec_1582012769.jpg',
+    img: '/images/banners/original/giai-thuong-vifotec_1582012769.jpg',
+    imageId: '/images/banners/original/giai-thuong-vifotec_1582012769.jpg',
   },
 ];
 
 const REAL_PARTNERS = [
-  { id: 'partner_autodesk', name: 'Autodesk', logo: 'https://www.cic.com.vn/images/banners/original/autodesk_1692843119.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/autodesk_1692843119.jpg', link: 'https://www.autodesk.com/' },
-  { id: 'partner_bentley', name: 'Bentley Systems', logo: 'https://www.cic.com.vn/images/banners/original/bentley_1584073443.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/bentley_1584073443.jpg', link: 'https://www.bentley.com/' },
-  { id: 'partner_graitec', name: 'Graitec', logo: 'https://www.cic.com.vn/images/banners/original/graitec_1584074977.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/graitec_1584074977.jpg', link: 'https://www.graitec.com/' },
-  { id: 'partner_instantel', name: 'Instantel', logo: 'https://www.cic.com.vn/images/banners/original/instantel_1584075057.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/instantel_1584075057.jpg', link: 'https://www.instantel.com/' },
-  { id: 'partner_lander', name: 'Lander', logo: 'https://www.cic.com.vn/images/banners/original/lander_1584075179.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/lander_1584075179.jpg', link: '/' },
-  { id: 'partner_ptv', name: 'PTV Group', logo: 'https://www.cic.com.vn/images/banners/original/ptv-group_1584081558.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/ptv-group_1584081558.jpg', link: 'https://www.ptvgroup.com/' },
-  { id: 'partner_rps', name: 'RPS', logo: 'https://www.cic.com.vn/images/banners/original/rps_1584081695.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/rps_1584081695.jpg', link: '/' },
-  { id: 'partner_tecotec', name: 'Tecotec', logo: 'https://www.cic.com.vn/images/banners/original/tecotec_1584082139.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/tecotec_1584082139.jpg', link: '/' },
-  { id: 'partner_breeze', name: 'Breeze', logo: 'https://www.cic.com.vn/images/banners/original/breeze_1584073488.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/breeze_1584073488.jpg', link: '/' },
-  { id: 'partner_steel_builder', name: 'Steel Builder', logo: 'https://www.cic.com.vn/images/banners/original/steel-builder_1584081972.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/steel-builder_1584081972.jpg', link: '/' },
-  { id: 'partner_vcgroup', name: 'VC Group', logo: 'https://www.cic.com.vn/images/banners/original/vc-group_1584082426.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/vc-group_1584082426.jpg', link: '/' },
-  { id: 'partner_ndt', name: 'NDT System', logo: 'https://www.cic.com.vn/images/banners/original/ndt-system_1584081087.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/ndt-system_1584081087.jpg', link: '/' },
-  { id: 'partner_enjicad', name: 'enjiCAD', logo: 'https://www.cic.com.vn/images/banners/original/enjicad_1584074316.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/enjicad_1584074316.jpg', link: '/products' },
-  { id: 'partner_peb', name: 'PEB Steel', logo: 'https://www.cic.com.vn/images/banners/original/peb-steel_1584081269.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/peb-steel_1584081269.jpg', link: '/' },
-  { id: 'partner_shimz', name: 'Shimizu', logo: 'https://www.cic.com.vn/images/banners/original/shimz_1584081817.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/shimz_1584081817.jpg', link: '/' },
-  { id: 'partner_atlas', name: 'Atlas', logo: 'https://www.cic.com.vn/images/banners/original/atlas-_1584073344.jpg', imageId: 'https://www.cic.com.vn/images/banners/original/atlas-_1584073344.jpg', link: '/' },
+  { id: 'partner_autodesk', name: 'Autodesk', logo: '/images/banners/original/autodesk_1692843119.jpg', imageId: '/images/banners/original/autodesk_1692843119.jpg', link: 'https://www.autodesk.com/' },
+  { id: 'partner_bentley', name: 'Bentley Systems', logo: '/images/banners/original/bentley_1584073443.jpg', imageId: '/images/banners/original/bentley_1584073443.jpg', link: 'https://www.bentley.com/' },
+  { id: 'partner_graitec', name: 'Graitec', logo: '/images/banners/original/graitec_1584074977.jpg', imageId: '/images/banners/original/graitec_1584074977.jpg', link: 'https://www.graitec.com/' },
+  { id: 'partner_instantel', name: 'Instantel', logo: '/images/banners/original/instantel_1584075057.jpg', imageId: '/images/banners/original/instantel_1584075057.jpg', link: 'https://www.instantel.com/' },
+  { id: 'partner_lander', name: 'Lander', logo: '/images/banners/original/lander_1584075179.jpg', imageId: '/images/banners/original/lander_1584075179.jpg', link: '/' },
+  { id: 'partner_ptv', name: 'PTV Group', logo: '/images/banners/original/ptv-group_1584081558.jpg', imageId: '/images/banners/original/ptv-group_1584081558.jpg', link: 'https://www.ptvgroup.com/' },
+  { id: 'partner_rps', name: 'RPS', logo: '/images/banners/original/rps_1584081695.jpg', imageId: '/images/banners/original/rps_1584081695.jpg', link: '/' },
+  { id: 'partner_tecotec', name: 'Tecotec', logo: '/images/banners/original/tecotec_1584082139.jpg', imageId: '/images/banners/original/tecotec_1584082139.jpg', link: '/' },
+  { id: 'partner_breeze', name: 'Breeze', logo: '/images/banners/original/breeze_1584073488.jpg', imageId: '/images/banners/original/breeze_1584073488.jpg', link: '/' },
+  { id: 'partner_steel_builder', name: 'Steel Builder', logo: '/images/banners/original/steel-builder_1584081972.jpg', imageId: '/images/banners/original/steel-builder_1584081972.jpg', link: '/' },
+  { id: 'partner_vcgroup', name: 'VC Group', logo: '/images/banners/original/vc-group_1584082426.jpg', imageId: '/images/banners/original/vc-group_1584082426.jpg', link: '/' },
+  { id: 'partner_ndt', name: 'NDT System', logo: '/images/banners/original/ndt-system_1584081087.jpg', imageId: '/images/banners/original/ndt-system_1584081087.jpg', link: '/' },
+  { id: 'partner_enjicad', name: 'enjiCAD', logo: '/images/banners/original/enjicad_1584074316.jpg', imageId: '/images/banners/original/enjicad_1584074316.jpg', link: '/products' },
+  { id: 'partner_peb', name: 'PEB Steel', logo: '/images/banners/original/peb-steel_1584081269.jpg', imageId: '/images/banners/original/peb-steel_1584081269.jpg', link: '/' },
+  { id: 'partner_shimz', name: 'Shimizu', logo: '/images/banners/original/shimz_1584081817.jpg', imageId: '/images/banners/original/shimz_1584081817.jpg', link: '/' },
+  { id: 'partner_atlas', name: 'Atlas', logo: '/images/banners/original/atlas-_1584073344.jpg', imageId: '/images/banners/original/atlas-_1584073344.jpg', link: '/' },
 ];
 
 const PRIVACY_HTML_VI = `
@@ -195,9 +195,9 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
       const [projRows, eventViRows, eventEnRows, newsViRows, newsEnRows] = await Promise.all([
         sql`SELECT id FROM cic_projects WHERE published = true ORDER BY is_featured DESC, ordering ASC, id ASC LIMIT 3`.catch(() => []),
         sql`SELECT id FROM cic_event WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 4`.catch(() => []),
-        sql`SELECT id FROM cic_event_en WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 4`.catch(() => []),
+        sql`SELECT id FROM cic_event WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 4`.catch(() => []),
         sql`SELECT id, title FROM cic_news WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC LIMIT 4`.catch(() => []),
-        sql`SELECT id, title FROM cic_news_en WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC LIMIT 4`.catch(() => []),
+        sql`SELECT id, COALESCE(NULLIF(btrim(title_en), ''), title) AS title FROM cic_news WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC LIMIT 4`.catch(() => []),
       ]);
 
       const projectRefs = projRows.map((r, i) => ({ entityType: 'project', entityId: Number(r.id), position: i + 1 }));

@@ -326,29 +326,6 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
     sourceCte = sql`
       WITH raw_sources AS (
         SELECT 
-          'contact'::varchar(30) AS source_type,
-          id AS source_id,
-          'en'::varchar(5) AS workspace,
-          created_time,
-          fullname AS name,
-          email,
-          telephone AS phone,
-          address,
-          NULL::varchar AS company,
-          NULL::varchar AS country,
-          COALESCE(subject, title) AS subject,
-          message,
-          parts_email AS extra_json,
-          NULL::varchar AS product_name,
-          NULL::varchar AS product_alias,
-          NULL::varchar AS req_type,
-          NULL::varchar AS version,
-          NULL::double precision AS total_amount
-        FROM cic_contact_en
-
-        UNION ALL
-
-        SELECT 
           'form_submission'::varchar(30) AS source_type,
           fs.id AS source_id,
           'en'::varchar(5) AS workspace,
@@ -633,8 +610,6 @@ export async function getCustomerRequestStats(workspace: 'vi' | 'en'): Promise<C
     `;
   } else {
     unionSource = sql`
-      SELECT 'contact'::varchar(30) AS source_type, id AS source_id, 'en'::varchar(5) AS workspace FROM cic_contact_en
-      UNION ALL
       SELECT 'form_submission'::varchar(30) AS source_type, fs.id AS source_id, 'en'::varchar(5) AS workspace 
       FROM cic_form_submissions fs JOIN cic_forms f ON f.id = fs.form_id WHERE f.workspace = 'en'
     `;
@@ -718,43 +693,6 @@ export async function getCustomerRequestDetail(unifiedId: string): Promise<Custo
     `;
     if (viRows.length > 0) {
       rawRow = viRows[0];
-    } else {
-      const enRows = await sql<RawUnifiedRow[]>`
-        SELECT 
-          ('contact:' || c.id::text) AS unified_id,
-          'contact'::varchar(30) AS source_type,
-          c.id AS source_id,
-          'en'::varchar(5) AS workspace,
-          c.created_time::text,
-          c.fullname AS name,
-          c.email,
-          c.telephone AS phone,
-          c.address,
-          NULL::varchar AS company,
-          NULL::varchar AS country,
-          COALESCE(c.subject, c.title) AS subject,
-          c.message,
-          c.parts_email AS extra_json,
-          NULL::varchar AS product_name,
-          NULL::varchar AS product_alias,
-          NULL::varchar AS req_type,
-          NULL::varchar AS version,
-          NULL::double precision AS total_amount,
-          s.id::text AS state_id,
-          s.status,
-          s.priority,
-          s.assigned_user_id,
-          COALESCE(NULLIF(u.full_name, ''), u.username) AS assigned_user_name,
-          s.tags,
-          s.updated_at::text
-        FROM cic_contact_en c
-        LEFT JOIN cic_customer_request_states s 
-          ON s.workspace = 'en' AND s.source_type = 'contact' AND s.source_id = c.id
-        LEFT JOIN cic_users u ON u.id = s.assigned_user_id
-        WHERE c.id = ${sourceId}
-        LIMIT 1
-      `;
-      rawRow = enRows[0];
     }
   } else if (sourceType === 'product_contact') {
     const rows = await sql<RawUnifiedRow[]>`

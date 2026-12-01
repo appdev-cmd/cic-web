@@ -33,7 +33,7 @@ try {
   const privileges = await sql`
     select grantee, privilege_type, count(*)::int as grant_count
     from information_schema.role_table_grants
-    where table_schema = 'public'
+    where table_schema = 'cic_web'
       and grantee in ('PUBLIC', 'anon', 'authenticated', 'service_role')
     group by grantee, privilege_type
     order by grantee, privilege_type

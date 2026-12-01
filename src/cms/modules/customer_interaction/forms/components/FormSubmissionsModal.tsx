@@ -188,7 +188,7 @@ export const FormSubmissionsModal: React.FC<FormSubmissionsModalProps> = ({
                     {/* Database status (Always Success) */}
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                       <Database className="w-3 h-3" />
-                      Database: Đã lưu
+                      Hệ thống: Đã lưu
                     </span>
 
                     {/* External destinations deliveries */}
@@ -270,7 +270,7 @@ export const FormSubmissionsModal: React.FC<FormSubmissionsModalProps> = ({
         {/* Footer */}
         <div className="p-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
           <span className="text-xs text-slate-400">
-            Dữ liệu được lưu trữ an toàn trong Database và đồng bộ theo cấu hình của từng biểu mẫu.
+            Dữ liệu được lưu trữ an toàn trong hệ thống và đồng bộ theo cấu hình của từng biểu mẫu.
           </span>
           <button
             type="button"

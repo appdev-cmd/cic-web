@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { ExternalLink, Upload, Eye } from 'lucide-react';
 import { CtaFormData } from '../types';
 import { ActionType, ACTION_TYPES } from '../../shared/constants/actionTypes';

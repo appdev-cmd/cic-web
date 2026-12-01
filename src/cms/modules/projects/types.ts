@@ -22,6 +22,17 @@ export interface CmsProject {
   seo_title: string;
   seo_keyword: string;
   seo_description: string;
+  title_en?: string;
+  alias_en?: string;
+  tagline_en?: string;
+  summary_en?: string;
+  content_en?: string;
+  sector_en?: string;
+  solution_en?: string;
+  location_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
   created_time: string;
   updated_time: string;
 }

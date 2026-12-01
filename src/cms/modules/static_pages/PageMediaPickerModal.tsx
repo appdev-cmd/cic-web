@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Image as ImageIcon, Loader2, Search, Trash2, Upload, X } from 'lucide-react';
 import { CmsButton } from '../../components/ui/CmsButton';
@@ -125,7 +126,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
       setSelectedId(created.id);
       setUploadError('');
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : 'Không thể tải ảnh lên.');
+      setUploadError(sanitizeCmsErrorMessage(error, 'Không thể tải ảnh lên.'));
     } finally {
       setIsUploading(false);
     }

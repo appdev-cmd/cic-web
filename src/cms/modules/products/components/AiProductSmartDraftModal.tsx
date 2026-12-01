@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
 import { X, Sparkles, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
@@ -39,7 +40,7 @@ export const AiProductSmartDraftModal: React.FC<AiProductSmartDraftModalProps> =
       onDraftGenerated(result);
       onClose();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Có lỗi xảy ra khi tạo bản nháp cùng AI.';
+      const msg = sanitizeCmsErrorMessage(err, 'Có lỗi xảy ra khi tạo bản nháp cùng AI.');
       setErrorMsg(msg);
     } finally {
       setIsLoading(false);

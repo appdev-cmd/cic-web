@@ -19,8 +19,8 @@ export const entityTypeLabels: Record<PageBuilderEntityType, string> = {
 
 export const sectionDefinitions: Record<string, SectionDefinition> = {
   'home.hero': {
-    label: 'Hero',
-    description: 'Carousel mở đầu của Trang chủ.',
+    label: 'Slide mở đầu trang chủ',
+    description: 'Danh sách các slide banner lớn đầu Trang chủ.',
     canHide: false,
     canMove: false,
     editableContract: {
@@ -169,8 +169,8 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'home.contact_cta': {
-    label: 'CTA & Form tư vấn',
-    description: 'Nội dung liên hệ và form cố định.',
+    label: 'Liên hệ & Đăng ký tư vấn',
+    description: 'Nội dung liên hệ và biểu mẫu đăng ký tư vấn.',
     editableContract: {
       sectionKey: 'home.contact_cta',
       fields: [
@@ -183,8 +183,8 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'about.hero': {
-    label: 'Hero Giới thiệu',
-    description: 'Tiêu đề, nhãn và ảnh mở đầu.',
+    label: 'Banner mở đầu Giới thiệu',
+    description: 'Tiêu đề, nhãn và ảnh nền mở đầu trang Giới thiệu.',
     editableContract: {
       sectionKey: 'about.hero',
       fields: [
@@ -341,8 +341,8 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
   'about.software_partners': { label: 'Đối tác phần mềm', description: 'Danh sách đối tác phần mềm.', referenceLimit: { partner: 12 }, editableContract: blockedContract('about.software_partners') },
   'about.hardware_partners': { label: 'Đối tác thiết bị', description: 'Danh sách đối tác thiết bị.', referenceLimit: { partner: 12 }, editableContract: blockedContract('about.hardware_partners') },
   'about.contact_cta': {
-    label: 'CTA liên hệ',
-    description: 'Kêu gọi kết nối chuyên gia và tải Profile CIC.',
+    label: 'Liên hệ & Hồ sơ năng lực',
+    description: 'Kêu gọi kết nối chuyên gia và tải Hồ sơ năng lực CIC.',
     editableContract: {
       sectionKey: 'about.contact_cta',
       fields: [
@@ -352,9 +352,9 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
       ],
     },
   },
-  'contact.header': { label: 'Header Liên hệ', description: 'Tiêu đề trang Liên hệ.', editableContract: blockedContract('contact.header') },
+  'contact.header': { label: 'Tiêu đề trang Liên hệ', description: 'Tiêu đề mở đầu trang Liên hệ.', editableContract: blockedContract('contact.header') },
   'contact.branches': {
-    label: 'Chi nhánh & Bản đồ', description: 'Hai chi nhánh theo layout hiện tại.',
+    label: 'Chi nhánh & Bản đồ', description: 'Thông tin hai trụ sở / chi nhánh và bản đồ.',
     editableContract: {
       sectionKey: 'contact.branches',
       fields: [
@@ -369,7 +369,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
       collections: { branches: { path: 'branches', identity: 'slot-key', capabilities: { reorder: 'disabled', add: 'blocked', remove: 'blocked' }, layoutBehavior: { wrap: false } } },
     },
   },
-  'contact.form': { label: 'Form liên hệ', description: 'Form nghiệp vụ được tham chiếu bằng ID.', editableContract: blockedContract('contact.form') },
+  'contact.form': { label: 'Biểu mẫu gửi liên hệ', description: 'Biểu mẫu tiếp nhận yêu cầu liên hệ của khách hàng.', editableContract: blockedContract('contact.form') },
   'contact.security': { label: 'Thông báo bảo mật', description: 'Nội dung dẫn tới chính sách bảo mật.', editableContract: blockedContract('contact.security') },
   'legal.header': {
     label: 'Phần đầu trang',

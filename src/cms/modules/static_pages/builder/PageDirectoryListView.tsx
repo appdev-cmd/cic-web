@@ -21,7 +21,6 @@ import {
   PageInlineSeoPanel,
   type PageInlineSeoValues,
 } from './PageInlineSeoPanel';
-import type { PageBuilderPage } from '../pageBuilderTypes';
 
 const PAGE_METADATA_BY_CODE: Record<
   string,
@@ -37,8 +36,8 @@ const PAGE_METADATA_BY_CODE: Record<
       'Trang đích trung tâm: Slide Banner, Giới thiệu, Thống kê, Hệ sinh thái, Dự án, Sự kiện, Tin tức & Đối tác.',
     summaryEn:
       'Main landing page: Hero Carousel, Intro, Key Metrics, Ecosystem, Projects, Events, News & Partners.',
-    sectionPillsVi: ['Slide Banner', 'Giới thiệu ngắn', 'Thống kê', 'Dự án DB', 'Sự kiện DB', 'Tin tức DB'],
-    sectionPillsEn: ['Hero Slides', 'Intro', 'Metrics', 'Projects DB', 'Events DB', 'News DB'],
+    sectionPillsVi: ['Slide Banner', 'Giới thiệu ngắn', 'Thống kê', 'Dự án', 'Sự kiện', 'Tin tức'],
+    sectionPillsEn: ['Hero Slides', 'Intro', 'Metrics', 'Projects', 'Events', 'News'],
   },
   about: {
     summaryVi:
@@ -109,7 +108,7 @@ interface PageDirectoryListViewProps {
   canCreateLegal: boolean;
   onOpenCreateModal: () => void;
   inlineSeoState: {
-    page: PageBuilderPage;
+    page: CmsStaticPageListItem;
     seo: PageInlineSeoValues;
     saving: boolean;
   } | null;
@@ -166,13 +165,13 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
                 <h1 className="text-base font-extrabold text-slate-950 dark:text-white">
                   {isEn ? 'Page Builder & Static Pages' : 'Quản lý Trang & Page Builder'}
                 </h1>
-                <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-extrabold text-orange-700 ring-1 ring-orange-200/70 dark:bg-orange-950/40 dark:text-orange-300 dark:ring-orange-900/50">
-                  {totalCount} {isEn ? 'pages' : 'trang'} · {workspaceLocale.toUpperCase()}
+                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                  {totalCount} {isEn ? 'pages' : 'trang'}
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {isEn
-                  ? 'Click directly on text, images, banners or database sources in the live canvas to edit.'
+                  ? 'Click directly on text, images, banners or content sections in the live canvas to edit.'
                   : 'Nhấp trực tiếp vào chữ, ảnh, nút bấm hoặc chọn nguồn Dự án / Sự kiện / Tin tức ngay trên giao diện thật.'}
               </p>
             </div>
@@ -209,38 +208,8 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
           </div>
         </div>
 
-        {/* Readiness Pills Row */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-bold ${
-                allPublished
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300'
-                  : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300'
-              }`}
-            >
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Đã xuất bản công khai: {publishedCount}/{totalCount} trang
-            </span>
-
-            <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1 font-bold text-blue-700 ring-1 ring-blue-200/70 dark:bg-blue-950/40 dark:text-blue-300">
-              Song ngữ VI ↔ EN: {bilingualCount}/{totalCount} trang
-            </span>
-
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-bold ${
-                draftDiffCount > 0
-                  ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300'
-                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5 text-orange-500" />
-              {draftDiffCount > 0
-                ? `${draftDiffCount} trang có bản nháp chưa xuất bản`
-                : 'Tất cả bản nháp đã đồng bộ bản công khai'}
-            </span>
-          </div>
-
+        {/* Search & Status Filter Row */}
+        <div className="mt-3.5 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
           {/* Inline Search & Status Segmented Filter */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[230px]">
@@ -250,7 +219,7 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
                 name="staticPagesSearch"
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
-                placeholder={isEn ? 'Filter by name or route...' : 'Tìm nhanh tên trang, route...'}
+                placeholder={isEn ? 'Filter by name or URL...' : 'Tìm nhanh tên trang, đường dẫn...'}
                 className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50 pl-8 pr-2.5 text-xs font-medium text-slate-800 outline-none focus:border-orange-500 focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               />
             </div>
@@ -350,22 +319,15 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
                         }`}
                       />
                       {hasDraftDiff
-                        ? `Nháp v${page.draft.version} (Chưa xuất bản)`
+                        ? 'Có bản nháp'
                         : isPublished
-                          ? `Đang hoạt động · v${page.published.version}`
+                          ? 'Đã xuất bản'
                           : 'Chưa xuất bản'}
                     </span>
 
                     <code className="rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                       {publicUrl}
                     </code>
-
-                    {isLegal && (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
-                        <FileText className="h-3 w-3" />
-                        CKEditor 5
-                      </span>
-                    )}
                   </div>
 
                   <div className="mt-1.5 flex items-baseline gap-2">
@@ -386,42 +348,31 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
                   </p>
                 </div>
 
-                {/* Col 6-9: Structure Pills & Bilingual Direct Jump */}
+                {/* Col 6-9: Structure Summary */}
                 <div className="min-w-0 lg:col-span-4">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className="font-semibold text-slate-600 dark:text-slate-300">
-                      Cấu trúc: <strong className="text-slate-900 dark:text-white">{page.sectionCount}</strong> khối hiển thị
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <span>
+                      <strong className="font-bold text-slate-900 dark:text-white">{page.sectionCount}</strong> khu vực nội dung
                     </span>
-                    <span className="text-slate-300 dark:text-slate-700">•</span>
-                    {counterpart ? (
-                      <button
-                        type="button"
-                        onClick={() => onEditPage(counterpart, counterpartLocale)}
-                        title={`Mở bản ${counterpartLocale.toUpperCase()} (${counterpart.name}) ngay trong Builder`}
-                        className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-1.5 py-0.5 font-bold text-blue-700 hover:bg-blue-100 dark:bg-blue-950/50 dark:text-blue-300 cursor-pointer"
-                      >
-                        <span>{counterpartLocale.toUpperCase()}: Đã có ↗</span>
-                      </button>
-                    ) : (
-                      <span className="text-slate-400">{counterpartLocale.toUpperCase()}: Chưa tạo</span>
+                    {counterpart && (
+                      <>
+                        <span className="text-slate-300 dark:text-slate-700">•</span>
+                        <button
+                          type="button"
+                          onClick={() => onEditPage(counterpart, counterpartLocale)}
+                          title={`Mở bản ${counterpartLocale.toUpperCase()} (${counterpart.name}) ngay trong Builder`}
+                          className="font-semibold text-orange-600 hover:underline dark:text-orange-400 cursor-pointer"
+                        >
+                          Sửa bản {counterpartLocale.toUpperCase()}
+                        </button>
+                      </>
                     )}
                   </div>
 
-                  <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                    {visiblePills.map((pill) => (
-                      <span
-                        key={pill}
-                        className="rounded-md border border-slate-200/90 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      >
-                        {pill}
-                      </span>
-                    ))}
-                    {remainingPills > 0 && (
-                      <span className="rounded-md bg-orange-50 px-2 py-0.5 text-[11px] font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
-                        +{remainingPills} khối khác
-                      </span>
-                    )}
-                  </div>
+                  <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                    {visiblePills.join(' · ')}
+                    {remainingPills > 0 ? ` (+${remainingPills} mục khác)` : ''}
+                  </p>
                 </div>
 
                 {/* Col 10-12: Compact Actions (Sửa giao diện / SEO / Xem ↗) */}

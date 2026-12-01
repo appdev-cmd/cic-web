@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, Search, Globe, ChevronDown, Check, Loader2, AlertCircle } from 'lucide-react';
 import type { ProductAiActionType } from '@/features/ai-operator/types';
@@ -44,7 +45,7 @@ export const AiActionsDropdown: React.FC<AiActionsDropdownProps> = ({
       });
       onApplyUpdates(result.updatedFields, result.explanation);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Có lỗi xảy ra khi thực hiện tác vụ AI.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Có lỗi xảy ra khi thực hiện tác vụ AI.'));
     } finally {
       setIsLoading(false);
       setActiveAction(null);

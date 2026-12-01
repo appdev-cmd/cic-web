@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Settings, Trash2 } from 'lucide-react';
 import { FormField, FieldOption } from '../../types';
 import { FIELD_ROLE_TYPES, FieldRoleType } from '../../../shared/constants/fieldTypes';
@@ -13,7 +13,7 @@ export const FormFieldInspector: React.FC<FormFieldInspectorProps> = ({
   onUpdateField,
 }) => {
   return (
-    <div className="lg:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4">
+    <div className="min-w-0 xl:col-span-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4">
       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-100 dark:border-slate-800 pb-3 flex items-center gap-2">
         <Settings className="w-4 h-4 text-orange-500" />
         Chỉnh sửa thuộc tính trường
@@ -23,7 +23,7 @@ export const FormFieldInspector: React.FC<FormFieldInspectorProps> = ({
         <div className="space-y-4 max-h-[500px] overflow-y-auto custom-scrollbar pr-1">
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Nhãn hiển thị (Label) <span className="text-red-500">*</span>
+              Nhãn hiển thị <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
@@ -35,24 +35,7 @@ export const FormFieldInspector: React.FC<FormFieldInspectorProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Mã trường (Field Key) <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              value={selectedField.fieldKey}
-              readOnly
-              aria-readonly="true"
-              title="Mã trường do hệ thống tự sinh và không thể chỉnh sửa"
-              className="w-full cursor-not-allowed px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-mono text-xs focus:outline-none"
-            />
-            <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
-              Mã trường được hệ thống tự sinh khi thêm trường và không thể chỉnh sửa.
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Vai trò nhận diện khách hàng (Role Type)
+              Loại thông tin khách hàng
             </label>
             <select
               value={selectedField.roleType || 'other'}
@@ -69,7 +52,7 @@ export const FormFieldInspector: React.FC<FormFieldInspectorProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Gợi ý nhập (Placeholder)
+              Gợi ý nhập trong ô
             </label>
             <input
               type="text"
@@ -81,7 +64,7 @@ export const FormFieldInspector: React.FC<FormFieldInspectorProps> = ({
 
           <div>
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">
-              Ghi chú hướng dẫn (Help Text)
+              Ghi chú hướng dẫn bên dưới
             </label>
             <input
               type="text"
@@ -113,7 +96,7 @@ export const FormFieldInspector: React.FC<FormFieldInspectorProps> = ({
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                  Danh sách Lựa chọn (Options)
+                  Danh sách lựa chọn
                 </span>
                 <button
                   type="button"

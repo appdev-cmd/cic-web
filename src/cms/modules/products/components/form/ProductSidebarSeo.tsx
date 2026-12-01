@@ -29,17 +29,17 @@ export const ProductSidebarSeo: React.FC<ProductSidebarSeoProps> = ({
       <div className="mb-4 flex items-center justify-between">
         <div className="flex items-center gap-2 font-black dark:text-white">
           <Search className="h-5 w-5 text-orange-600" />
-          SEO
+          Hiển thị trên Google (SEO)
         </div>
         <AiMagicWand
           label="Tối ưu SEO"
-          title="Tự động sinh bộ thẻ Title, Description, Keyword chuẩn Google"
+          title="Tự động viết Tiêu đề, Mô tả và Từ khóa tìm kiếm trên Google"
           onTrigger={onAiSeo}
         />
       </div>
       <div className="space-y-4">
         <div>
-          <label className={labelClass}>SEO title</label>
+          <label className={labelClass}>Tiêu đề hiển thị trên Google</label>
           <input
             id="field-seo_title"
             className={`${inputClass} ${
@@ -50,7 +50,7 @@ export const ProductSidebarSeo: React.FC<ProductSidebarSeoProps> = ({
           />
         </div>
         <div>
-          <label className={labelClass}>SEO keyword</label>
+          <label className={labelClass}>Từ khóa tìm kiếm</label>
           <input
             className={inputClass}
             value={seoKeyword}
@@ -58,7 +58,7 @@ export const ProductSidebarSeo: React.FC<ProductSidebarSeoProps> = ({
           />
         </div>
         <div>
-          <label className={labelClass}>SEO description</label>
+          <label className={labelClass}>Mô tả hiển thị trên Google</label>
           <textarea
             id="field-seo_description"
             rows={4}

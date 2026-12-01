@@ -22,6 +22,13 @@ export interface ServiceItem {
   updated_at: string;
   is_deleted?: boolean;
   related_product_ids?: string[];
+  title_en?: string;
+  alias_en?: string;
+  summary_en?: string;
+  content_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
 }
 
 export interface ServiceVersion {

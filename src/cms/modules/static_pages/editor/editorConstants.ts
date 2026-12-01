@@ -1,13 +1,15 @@
 export const fieldLabels: Record<string, string> = {
-  title: 'Tiêu đề', subtitle: 'Mô tả ngắn', description: 'Nội dung mô tả', badge: 'Nhãn', eyebrow: 'Nhãn giới thiệu',
-  phone: 'Số điện thoại', email: 'Email', videoUrl: 'Video URL', mapUrl: 'Google Maps URL', imageId: 'Ảnh',
-  backgroundImageId: 'Ảnh nền', primaryCtaId: 'CTA chính', secondaryCtaId: 'CTA phụ', ctaId: 'CTA', formId: 'Form',
-  submitLabel: 'Nhãn nút gửi', successTitle: 'Tiêu đề thành công', successMessage: 'Nội dung thành công', lastUpdated: 'Ngày cập nhật',
+  title: 'Tiêu đề', subtitle: 'Mô tả ngắn', description: 'Nội dung mô tả', badge: 'Nhãn nhỏ phía trên', eyebrow: 'Nhãn giới thiệu',
+  phone: 'Số điện thoại', email: 'Email', videoUrl: 'Đường dẫn Video', mapUrl: 'Đường dẫn bản đồ Google Maps', imageId: 'Hình ảnh',
+  backgroundImageId: 'Ảnh nền', primaryCtaId: 'Nút bấm chính', secondaryCtaId: 'Nút bấm phụ', ctaId: 'Nút bấm hành động', formId: 'Biểu mẫu đăng ký',
+  submitLabel: 'Chữ trên nút gửi', successTitle: 'Tiêu đề thông báo gửi thành công', successMessage: 'Nội dung thông báo gửi thành công', lastUpdated: 'Ngày cập nhật',
   readingTime: 'Thời gian đọc', categoryTag: 'Nhãn danh mục', vision: 'Tầm nhìn', mission: 'Sứ mệnh', policyPageId: 'Trang chính sách',
-  name: 'Tên', address: 'Địa chỉ', workingHours: 'Giờ làm việc', year: 'Năm', value: 'Giá trị', suffix: 'Hậu tố', label: 'Nhãn',
-  text: 'Nội dung', richTextHtml: 'Nội dung', downloadMediaId: 'Hồ sơ năng lực', mediaId: 'Media', targetId: 'Dữ liệu liên kết', slotKey: 'Vị trí cố định',
-  logo: 'Logo', img: 'Hình ảnh', image: 'Hình ảnh', icon: 'Biểu tượng', mobileImageId: 'Ảnh mobile',
+  name: 'Tên', address: 'Địa chỉ', workingHours: 'Giờ làm việc', year: 'Năm', value: 'Con số / Giá trị', suffix: 'Ký hiệu đi kèm (ví dụ: +, %)', label: 'Tên chỉ số',
+  text: 'Nội dung', richTextHtml: 'Nội dung chi tiết', downloadMediaId: 'Tài liệu Hồ sơ năng lực', mediaId: 'Hình ảnh / Tài liệu', targetId: 'Nội dung liên kết', slotKey: 'Vị trí hiển thị',
+  logo: 'Logo', img: 'Hình ảnh', image: 'Hình ảnh', icon: 'Biểu tượng', mobileImageId: 'Ảnh trên điện thoại',
   syncWithHome: 'Đồng bộ từ Trang chủ',
+  ctaLabel: 'Chữ trên nút bấm', ctaUrl: 'Đường dẫn khi bấm nút', primaryCtaLabel: 'Chữ trên nút chính', primaryCtaUrl: 'Đường dẫn nút chính',
+  secondaryCtaLabel: 'Chữ trên nút phụ', secondaryCtaUrl: 'Đường dẫn nút phụ', paragraphs: 'Các đoạn văn giới thiệu',
 };
 
 export const imageKeys = new Set(['imageId', 'backgroundImageId', 'mobileImageId', 'image', 'logo', 'img', 'icon']);
@@ -15,20 +17,20 @@ export const readOnlyKeys = new Set(['key', 'targetId', 'categoryKeys']);
 export const longTextKeys = new Set(['description', 'subtitle', 'text', 'vision', 'mission', 'address', 'workingHours']);
 
 export const FORM_OPTIONS = [
-  { value: 'form_home_consultation', label: 'Form tư vấn trang chủ (form_home_consultation)' },
-  { value: 'form_contact_request', label: 'Form tiếp nhận liên hệ (form_contact_request)' },
-  { value: 'form_003', label: 'Form Tải Hồ sơ năng lực CIC (form_003)' },
-  { value: 'form_004', label: 'Form Khảo sát Đào tạo BIM (form_004)' },
+  { value: 'form_home_consultation', label: 'Biểu mẫu tư vấn trang chủ' },
+  { value: 'form_contact_request', label: 'Biểu mẫu tiếp nhận liên hệ' },
+  { value: 'form_003', label: 'Biểu mẫu tải Hồ sơ năng lực CIC' },
+  { value: 'form_004', label: 'Biểu mẫu khảo sát Đào tạo BIM' },
 ];
 
 export const CTA_OPTIONS = [
-  { value: 'cta_explore_products', label: 'Khám phá sản phẩm (cta_explore_products)' },
-  { value: 'cta_about_cic', label: 'Tìm hiểu về CIC (cta_about_cic)' },
-  { value: 'cta_contact', label: 'Liên hệ ngay (cta_contact)' },
-  { value: 'cta_tuvan_erp', label: 'Tư vấn giải pháp (cta_tuvan_erp)' },
-  { value: 'cta_baogia_intellicad', label: 'Báo giá phần mềm (cta_baogia_intellicad)' },
-  { value: 'cta_download_profile', label: 'Tải Hồ sơ năng lực (cta_download_profile)' },
-  { value: 'cta_bim_consulting', label: 'Tư vấn giải pháp BIM (cta_bim_consulting)' },
+  { value: 'cta_explore_products', label: 'Khám phá sản phẩm' },
+  { value: 'cta_about_cic', label: 'Tìm hiểu về CIC' },
+  { value: 'cta_contact', label: 'Liên hệ ngay' },
+  { value: 'cta_tuvan_erp', label: 'Tư vấn giải pháp' },
+  { value: 'cta_baogia_intellicad', label: 'Báo giá phần mềm' },
+  { value: 'cta_download_profile', label: 'Tải Hồ sơ năng lực' },
+  { value: 'cta_bim_consulting', label: 'Tư vấn giải pháp BIM' },
 ];
 
 export const POLICY_PAGE_OPTIONS = [

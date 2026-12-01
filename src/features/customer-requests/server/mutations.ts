@@ -35,8 +35,6 @@ async function resolveSourceWorkspace(
   if (sourceType === 'contact') {
     const [vi] = await sql`SELECT 1 FROM cic_contact WHERE id = ${sourceId}`;
     if (vi) return 'vi';
-    const [en] = await sql`SELECT 1 FROM cic_contact_en WHERE id = ${sourceId}`;
-    if (en) return 'en';
   } else if (sourceType === 'product_contact' || sourceType === 'order') {
     return 'vi';
   } else if (sourceType === 'form_submission') {

@@ -33,35 +33,61 @@ export function NewsListView({
   const [pdfDownloadedId, setPdfDownloadedId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
 
-  const filters = useNewsFilters({
-    items,
-    categories,
-    initialCategory: initialCategory || 'all',
-  });
-
   const isNotShareholder = (item: PublicNewsItem) =>
     item.category !== 'shareholder' &&
     item.category !== 'quan-he-co-dong' &&
     item.categoryId !== '11' &&
     item.parentCategoryId !== '11';
 
-  // Hot news ticker list
-  const breakingNewsList = useMemo(() => {
-    const hot = items.filter((item) => item.isHot && isNotShareholder(item));
-    if (hot.length > 0) return hot.slice(0, 6);
-    return items.filter(isNotShareholder).slice(0, 6);
-  }, [items]);
-
-  // Hero section items: Ưu tiên tối đa 4 bài được đánh dấu nổi bật (isHot) mới nhất, fallback bài mới nhất
+  // Hero section items: Ưu tiên các bài được đánh dấu nổi bật (isHot) theo đúng thứ tự user sắp xếp trong CMS, nếu thiếu mới lấy thêm bài mới nhất
   const highlightedNews = useMemo(() => {
-    const hotArticles = items.filter((item) => item.isHot && isNotShareholder(item));
+    const getTime = (item: PublicNewsItem) => {
+      const ts = item.rawDate ? new Date(item.rawDate).getTime() : NaN;
+      return Number.isFinite(ts) ? ts : 0;
+    };
+    const hotArticles = items
+      .filter((item) => item.isHot && isNotShareholder(item))
+      .sort((a, b) => {
+        const ordA = a.ordering && a.ordering > 0 ? a.ordering : 999;
+        const ordB = b.ordering && b.ordering > 0 ? b.ordering : 999;
+        if (ordA !== ordB) return ordA - ordB;
+        return getTime(b) - getTime(a) || Number(b.id) - Number(a.id);
+      });
     if (hotArticles.length >= 4) {
       return hotArticles.slice(0, 4);
     }
     const hotIds = new Set(hotArticles.map((item) => item.id));
-    const nonHotArticles = items.filter((item) => !hotIds.has(item.id) && isNotShareholder(item));
+    const nonHotArticles = items
+      .filter((item) => !hotIds.has(item.id) && isNotShareholder(item))
+      .sort((a, b) => {
+        const ordA = (a.ordering ?? 0) >= 100 ? (a.ordering ?? 999999) : 999999;
+        const ordB = (b.ordering ?? 0) >= 100 ? (b.ordering ?? 999999) : 999999;
+        if (ordA !== ordB) return ordA - ordB;
+        return getTime(b) - getTime(a) || Number(b.id) - Number(a.id);
+      });
     return [...hotArticles, ...nonHotArticles].slice(0, 4);
   }, [items]);
+
+  const highlightedIds = useMemo(
+    () => highlightedNews.map((item) => item.id),
+    [highlightedNews]
+  );
+
+  const filters = useNewsFilters({
+    items,
+    categories,
+    initialCategory: initialCategory || 'all',
+    heroHighlightedIds: highlightedIds,
+  });
+
+  // Hot news ticker list
+  const breakingNewsList = useMemo(() => {
+    const hot = items
+      .filter((item) => item.isHot && isNotShareholder(item))
+      .sort((a, b) => (a.ordering || 999) - (b.ordering || 999));
+    if (hot.length > 0) return hot.slice(0, 6);
+    return highlightedNews.length > 0 ? highlightedNews : items.filter(isNotShareholder).slice(0, 6);
+  }, [items, highlightedNews]);
 
   const handleDownloadAttachment = (e: React.MouseEvent, item: PublicNewsItem) => {
     e.stopPropagation();
@@ -92,15 +118,15 @@ export function NewsListView({
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-slate-800">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800">
       <div className="py-8 sm:py-12 border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Main Title & Editorial Headline */}
           <div className="border-l-4 border-orange-600 pl-6 space-y-2">
             <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
               {t.news.catalogTitle}
             </h1>
-            <p className="text-sm font-normal text-slate-600 max-w-3xl leading-relaxed">
+            <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
               {t.news.catalogSubtitle}
             </p>
           </div>
@@ -112,7 +138,7 @@ export function NewsListView({
           />
 
           {/* HERO NEWSROOM SECTION (Top Highlight Story + Vertical Side Features) */}
-          {filters.activeCategory === 'all' && !filters.searchQuery && highlightedNews.length > 0 && (
+          {filters.activeCategory === 'all' && !filters.hasActiveFilters && highlightedNews.length > 0 && (
             <NewsHeroSection
               highlightedNews={highlightedNews}
               onSelectNews={onSelectNews}

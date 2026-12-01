@@ -221,19 +221,21 @@ export function AboutExperienceTab({
                     <div
                       data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
                       data-page-builder-media-id={item.imageId}
-                      className={`${isEven ? 'order-1 md:order-2' : ''} rounded-[10px] overflow-hidden shadow-md group relative cursor-pointer`}
+                      className={`${isEven ? 'order-1 md:order-2' : ''} rounded-[10px] overflow-hidden shadow-md group relative cursor-pointer bg-slate-100 min-h-[260px] md:min-h-[320px]`}
                     >
-                      <img
-                        data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
-                        data-page-builder-media-id={item.imageId}
-                        src={resolveMediaUrl(item.imageId)}
-                        alt={item.title}
-                        loading="lazy"
-                        decoding="async"
-                        className={`w-full h-[260px] md:h-[320px] object-cover rounded-[10px] ${
-                          renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
-                        }`}
-                      />
+                      {resolveMediaUrl(item.imageId)?.trim() ? (
+                        <img
+                          data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
+                          data-page-builder-media-id={item.imageId}
+                          src={resolveMediaUrl(item.imageId).trim()}
+                          alt={item.title}
+                          loading="lazy"
+                          decoding="async"
+                          className={`w-full h-[260px] md:h-[320px] object-cover rounded-[10px] ${
+                            renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
+                          }`}
+                        />
+                      ) : null}
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                     </div>
                     <div className={isEven ? 'order-2 md:order-1' : ''}>

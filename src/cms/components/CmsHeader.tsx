@@ -34,6 +34,7 @@ import { useCmsNotifications } from '../hooks/useCmsNotifications';
 
 interface CmsHeaderProps {
   user: CmsUser;
+  brandLogoUrl?: string;
   initialNotifications?: NotificationItem[];
   isDarkMode: boolean;
   onToggleTheme: () => void;
@@ -70,6 +71,7 @@ function formatRelativeTime(dateString: string, locale: string = 'vi'): string {
 
 export const CmsHeader: React.FC<CmsHeaderProps> = ({
   user,
+  brandLogoUrl,
   initialNotifications,
   isDarkMode,
   onToggleTheme,
@@ -130,15 +132,13 @@ export const CmsHeader: React.FC<CmsHeaderProps> = ({
         </button>
 
         <div className="flex items-center gap-3 cursor-pointer" onClick={onSwitchToWebsite}>
-          <img src="/LOGO - 1990-08.png" alt="CIC Logo" className="h-9 w-auto object-contain shrink-0" />
+          {brandLogoUrl ? (
+            <img src={brandLogoUrl} alt="CIC Logo" className="h-9 w-auto object-contain shrink-0" />
+          ) : null}
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-900 dark:text-white text-base tracking-tight">
                 CIC CMS
-              </span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/40">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Live System
               </span>
             </div>
             <span className="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline-block">
@@ -263,40 +263,6 @@ export const CmsHeader: React.FC<CmsHeaderProps> = ({
           )}
         </div>
 
-        {/* Workspace locale segmented control (VI | EN) */}
-        <div 
-          className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold"
-          title="Chuyển vùng dữ liệu CMS (Tiếng Việt / English)"
-        >
-          <div className="hidden sm:flex items-center pl-1.5 pr-1 text-slate-400 dark:text-slate-500">
-            <Globe className="w-3.5 h-3.5" />
-          </div>
-          <button
-            type="button"
-            onClick={() => workspaceLocale !== 'vi' && onToggleWorkspaceLocale()}
-            className={`px-2 py-1 rounded-md transition-all cursor-pointer text-xs ${
-              workspaceLocale === 'vi'
-                ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-2xs font-bold'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-            aria-label="Vùng dữ liệu Tiếng Việt"
-          >
-            VI
-          </button>
-          <button
-            type="button"
-            onClick={() => workspaceLocale !== 'en' && onToggleWorkspaceLocale()}
-            className={`px-2 py-1 rounded-md transition-all cursor-pointer text-xs ${
-              workspaceLocale === 'en'
-                ? 'bg-white dark:bg-slate-700 text-orange-600 dark:text-orange-400 shadow-2xs font-bold'
-                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-            }`}
-            aria-label="Vùng dữ liệu English"
-          >
-            EN
-          </button>
-        </div>
-
         {/* Notifications Dropdown */}
         <div className="relative">
           <button
@@ -310,7 +276,7 @@ export const CmsHeader: React.FC<CmsHeaderProps> = ({
           >
             <Bell className="w-5 h-5" />
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center animate-pulse">
+              <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}

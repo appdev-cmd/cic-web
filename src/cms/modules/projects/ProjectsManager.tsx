@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BriefcaseBusiness, CheckCircle2, Edit3, Eye, Plus, RotateCcw, Search, Star, Trash2, X } from 'lucide-react';
+import { BriefcaseBusiness, CheckCircle2, Edit3, Eye, ListOrdered, Plus, RotateCcw, Search, Star, Trash2, X } from 'lucide-react';
 import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
@@ -8,13 +8,19 @@ import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { ProjectFormView } from './ProjectFormView';
 import { ProjectPreviewModal } from './ProjectPreviewModal';
 import type { CmsProject, ProjectsModuleData, ProjectRelationOption } from './types';
-import { FEATURED_CONTENT_LIMITS } from '../featuredContentPolicy';
+import { FEATURED_CONTENT_LIMITS, PROJECT_SPOTLIGHT_SLOT_LABELS } from '../featuredContentPolicy';
+import {
+  CmsFeaturedOrderModal,
+  type CmsUnifiedOrderSavePayload,
+} from '../../components/ui/CmsFeaturedOrderModal';
+import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHelpers';
 import {
   createProjectAction,
   updateProjectAction,
   deleteProjectAction,
   bulkUpdateProjectsAction,
   bulkDeleteProjectsAction,
+  saveProjectsUnifiedOrderAction,
 } from '@/features/projects/server/actions';
 import { CmsTrashConfirmDialog } from '@/shared/ui/cms/CmsTrashConfirmDialog';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
@@ -85,6 +91,38 @@ export const ProjectsManager: React.FC<Props> = ({
   const [pageSize, setPageSize] = useState(10);
   const [toast, setToast] = useState('');
 
+  const [isFeaturedModalOpen, setIsFeaturedModalOpen] = useState(false);
+  const [quickPinProjectId, setQuickPinProjectId] = useState<string | null>(null);
+  const [isSavingFeatured, setIsSavingFeatured] = useState(false);
+
+  const orderedFeaturedIds = useMemo(
+    () =>
+      projects
+        .filter((p) => p.published && p.is_featured)
+        .sort((a, b) => (a.ordering || 50) - (b.ordering || 50))
+        .slice(0, FEATURED_CONTENT_LIMITS.project)
+        .map((p) => p.id),
+    [projects]
+  );
+
+  const featuredRankById = useMemo(
+    () => new Map(orderedFeaturedIds.map((id, idx) => [id, idx + 1])),
+    [orderedFeaturedIds]
+  );
+
+  const orderedNonFeaturedIds = useMemo(() => {
+    const pinnedSet = new Set(orderedFeaturedIds);
+    return projects
+      .filter((p) => p.published && !pinnedSet.has(p.id))
+      .sort((a, b) => {
+        const aOrd = (a.ordering ?? 50) >= 100 ? a.ordering : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? b.ordering : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        return a.title.localeCompare(b.title);
+      })
+      .map((p) => p.id);
+  }, [projects, orderedFeaturedIds]);
+
   const sectors = useMemo(
     () => Array.from(new Set(projects.map((item) => item.sector).filter(Boolean))).sort(),
     [projects]
@@ -108,8 +146,18 @@ export const ProjectsManager: React.FC<Props> = ({
         if (featured === 'no' && project.is_featured) return false;
         return true;
       })
-      .sort((a, b) => a.ordering - b.ordering || a.title.localeCompare(b.title));
-  }, [projects, query, status, sector, featured]);
+      .sort((a, b) => {
+        const rankA = featuredRankById.get(a.id);
+        const rankB = featuredRankById.get(b.id);
+        if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+        if (rankA !== undefined) return -1;
+        if (rankB !== undefined) return 1;
+        const aOrd = (a.ordering ?? 50) >= 100 ? a.ordering : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? b.ordering : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        return a.title.localeCompare(b.title);
+      });
+  }, [projects, query, status, sector, featured, featuredRankById]);
 
   const pageItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = pageItems.map((item) => item.id);
@@ -156,21 +204,82 @@ export const ProjectsManager: React.FC<Props> = ({
     }
   };
 
+  const applyLocalProjectsOrder = (
+    nextPinnedIds: string[],
+    nextNonFeaturedIds: string[],
+    nonFeaturedChanged: boolean
+  ) => {
+    const pinnedRank = new Map(nextPinnedIds.map((id, idx) => [id, idx + 1]));
+    const normalRank = new Map(nextNonFeaturedIds.map((id, idx) => [id, 100 + idx]));
+    setProjects((prev) =>
+      prev.map((p) => {
+        const pRank = pinnedRank.get(p.id);
+        if (pRank !== undefined) {
+          return { ...p, is_featured: true, ordering: pRank };
+        }
+        const nRank = normalRank.get(p.id);
+        if (nonFeaturedChanged && nRank !== undefined) {
+          return { ...p, is_featured: false, ordering: nRank };
+        }
+        if (p.is_featured) {
+          return { ...p, is_featured: false, ordering: (p.ordering ?? 50) < 50 ? 50 : p.ordering };
+        }
+        return p;
+      })
+    );
+  };
+
+  const handleSaveAllOrder = async ({
+    pinnedIds,
+    nonFeaturedIds,
+    nonFeaturedChanged,
+  }: CmsUnifiedOrderSavePayload) => {
+    if (!capabilities.edit) return notify('Bạn không có quyền cập nhật dự án.');
+    setIsSavingFeatured(true);
+    try {
+      await saveProjectsUnifiedOrderAction({
+        pinnedIds,
+        nonFeaturedIds,
+        nonFeaturedChanged,
+      });
+      applyLocalProjectsOrder(pinnedIds, nonFeaturedIds, nonFeaturedChanged);
+      setIsFeaturedModalOpen(false);
+      setQuickPinProjectId(null);
+      notify('Đã lưu danh sách và thứ tự Dự án Tiêu biểu & Nhóm Thường thành công!');
+      await fetchProjects();
+    } catch (error) {
+      notify(sanitizeCmsErrorMessage(error, 'Không thể lưu thứ tự dự án.'));
+    } finally {
+      setIsSavingFeatured(false);
+    }
+  };
+
   const toggleFeatured = async (id: string) => {
+    if (!capabilities.edit) return notify('Bạn không có quyền cập nhật dự án.');
     const target = projects.find((item) => item.id === id);
     if (!target) return;
-    if (
-      !target.is_featured &&
-      projects.filter((item) => item.is_featured).length >= FEATURED_CONTENT_LIMITS.project
-    ) {
-      return notify(
-        `Đã đủ ${FEATURED_CONTENT_LIMITS.project} dự án nổi bật. Hãy bỏ chọn một dự án khác trước.`
-      );
+    if (!target.published) {
+      return notify('Chỉ ghim được dự án Đã xuất bản.');
     }
+    const next = toggleQuickPinInLists({
+      pinnedIds: orderedFeaturedIds,
+      nonFeaturedIds: orderedNonFeaturedIds,
+      targetId: id,
+      maxSlots: FEATURED_CONTENT_LIMITS.project,
+    });
     try {
-      await bulkUpdateProjectsAction([id], { is_featured: !target.is_featured });
+      await saveProjectsUnifiedOrderAction({
+        pinnedIds: next.pinnedIds,
+        nonFeaturedIds: next.nonFeaturedIds,
+        nonFeaturedChanged: false,
+      });
+      applyLocalProjectsOrder(next.pinnedIds, next.nonFeaturedIds, false);
+      notify(
+        next.wasPinned
+          ? `Đã gỡ dự án "${target.title}" khỏi nhóm Nổi bật.`
+          : `Đã ghim dự án "${target.title}" lên vị trí #1 Dự án Tiêu biểu!`
+      );
       await fetchProjects();
-      notify(target.is_featured ? 'Đã bỏ dự án khỏi nhóm Nổi bật.' : 'Đã thêm dự án vào nhóm Nổi bật.');
     } catch (error) {
       notify(sanitizeCmsErrorMessage(error, 'Không thể cập nhật dự án.'));
     }
@@ -226,10 +335,14 @@ export const ProjectsManager: React.FC<Props> = ({
             project={editing}
             productOptions={productOptions}
             serviceOptions={serviceOptions}
-            featuredCount={projects.filter((item) => item.id !== editing?.id && item.is_featured).length}
+            featuredCount={orderedFeaturedIds.filter((id) => id !== editing?.id).length}
             onSave={save}
             onPreview={setPreviewProject}
             onCancel={() => setEditing(undefined)}
+            onOpenFeaturedModal={() => {
+              setQuickPinProjectId(editing?.id ?? null);
+              setIsFeaturedModalOpen(true);
+            }}
           />
           <ProjectPreviewModal project={previewProject} onClose={() => setPreviewProject(null)} />
         </>
@@ -245,14 +358,29 @@ export const ProjectsManager: React.FC<Props> = ({
           </span>
         }
         actions={
-          <CmsButton
-            size="sm"
-            variant="primary"
-            leadingIcon={<Plus />}
-            onClick={() => setEditing(null)}
-          >
-            {dict.modules.projects.createButton}
-          </CmsButton>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickPinProjectId(null);
+                setIsFeaturedModalOpen(true);
+              }}
+              className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <ListOrdered className="h-4 w-4 text-orange-600" />
+              <span>
+                Quản lý Thứ tự &amp; Nổi bật ({orderedFeaturedIds.length}/{FEATURED_CONTENT_LIMITS.project})
+              </span>
+            </button>
+            <CmsButton
+              size="sm"
+              variant="primary"
+              leadingIcon={<Plus />}
+              onClick={() => setEditing(null)}
+            >
+              {dict.modules.projects.createButton}
+            </CmsButton>
+          </div>
         }
       />
 
@@ -384,10 +512,10 @@ export const ProjectsManager: React.FC<Props> = ({
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
-          <table className="cms-data-table min-w-[1050px] text-left">
+          <table className="cms-data-table w-full text-left">
             <thead>
               <tr>
-                <th className="w-12 px-3 py-3">
+                <th className="w-10 px-3 py-3 text-center">
                   <CmsSelectionCheckbox
                     checked={allPageSelected}
                     indeterminate={!allPageSelected && pageIds.some((id) => selectedIds.includes(id))}
@@ -401,108 +529,166 @@ export const ProjectsManager: React.FC<Props> = ({
                     label={dict.common.selectAll}
                   />
                 </th>
-                <th className="min-w-[220px] max-w-[320px] px-4 py-3">{dict.modules.projects.columns.project}</th>
-                <th className="min-w-[180px] px-4 py-3">{workspaceLocale === 'en' ? 'Sector / Solution' : 'Lĩnh vực / Giải pháp'}</th>
-                <th className="min-w-[180px] px-4 py-3">{workspaceLocale === 'en' ? 'Client' : 'Khách hàng'}</th>
-                <th className="min-w-[130px] px-4 py-3">{workspaceLocale === 'en' ? 'Timeline' : 'Thời gian'}</th>
-                <th className="min-w-[130px] px-4 py-3">{dict.modules.projects.columns.status}</th>
-                <th className="w-24 px-4 py-3 text-center">{dict.modules.projects.columns.actions}</th>
+                <th className="px-3 py-3">Dự án & Chủ đầu tư / Địa điểm</th>
+                <th className="px-3 py-3 hidden md:table-cell">Lĩnh vực & Giải pháp</th>
+                <th className="w-36 px-3 py-3 hidden sm:table-cell">Trạng thái</th>
+                <th className="w-36 px-3 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
-            <tbody>
-              {pageItems.map((project) => (
-                <tr key={project.id}>
-                  <td className="px-3 py-3">
-                    <CmsSelectionCheckbox
-                      checked={selectedIds.includes(project.id)}
-                      onChange={() =>
-                        setSelectedIds((current) =>
-                          current.includes(project.id)
-                            ? current.filter((id) => id !== project.id)
-                            : [...current, project.id]
-                        )
-                      }
-                      label={`Chọn ${project.title}`}
-                    />
-                  </td>
-                  <td className="px-4 py-3 max-w-[320px]">
-                    <div className="min-w-0">
-                      <button
-                        type="button"
-                        onClick={() => setEditing(project)}
-                        title={project.title}
-                        className="block w-full truncate text-left text-sm font-bold text-slate-900 hover:text-orange-600 dark:text-white cursor-pointer transition-colors"
-                      >
-                        {project.title}
-                      </button>
-                      <p className="mt-0.5 truncate font-mono text-[10px] text-slate-400" title={`/${project.alias}`}>
-                        /{project.alias}
-                      </p>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    <p className="font-bold text-slate-800 dark:text-slate-200">
-                      {project.sector || '—'}
-                    </p>
-                    <p className="mt-1 text-slate-500">{project.solution || '—'}</p>
-                  </td>
-                  <td className="px-4 py-3 text-xs">
-                    <p className="font-semibold text-slate-800 dark:text-slate-200">
-                      {project.customer_name || '—'}
-                    </p>
-                    <p className="mt-1 text-slate-500">{project.location || '—'}</p>
-                  </td>
-                  <td className="px-4 py-3 text-xs font-medium text-slate-600 dark:text-slate-300">
-                    {formatPeriod(project)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-col items-start gap-1">
-                      <button
-                        type="button"
-                        onClick={() => void toggleFeatured(project.id)}
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold cursor-pointer transition-colors ${
-                          project.is_featured
-                            ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
-                            : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
-                        }`}
-                        title={project.is_featured ? 'Bỏ nổi bật' : 'Đánh dấu nổi bật'}
-                      >
-                        <Star className="size-3" />
-                        {project.is_featured ? 'Nổi bật' : 'Thường'}
-                      </button>
-                      <span
-                        className={`rounded-full px-2 py-1 text-[10px] font-bold ${
-                          project.published
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-500'
-                        }`}
-                      >
-                        {project.published ? 'Đã xuất bản' : 'Bản nháp'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-center gap-1">
-                      <CmsIconButton
-                        aria-label={`Xem trước ${project.title}`}
-                        icon={<Eye />}
-                        onClick={() => setPreviewProject(project)}
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {pageItems.map((project) => {
+                const hasEn = Boolean(project.title_en && project.title_en.trim());
+                return (
+                  <tr key={project.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td className="px-3 py-3 text-center align-middle">
+                      <CmsSelectionCheckbox
+                        checked={selectedIds.includes(project.id)}
+                        onChange={() =>
+                          setSelectedIds((current) =>
+                            current.includes(project.id)
+                              ? current.filter((id) => id !== project.id)
+                              : [...current, project.id]
+                          )
+                        }
+                        label={`Chọn ${project.title}`}
                       />
-                      <CmsIconButton
-                        aria-label={`Sửa ${project.title}`}
-                        icon={<Edit3 />}
-                        onClick={() => setEditing(project)}
-                      />
-                      <CmsIconButton
-                        aria-label={`Xóa ${project.title}`}
-                        icon={<Trash2 />}
-                        variant="danger"
-                        onClick={() => setDeleteTargets([project])}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+
+                    {/* Col 1: Stacked Project Title + Client / Location + Featured */}
+                    <td className="px-3 py-3 align-middle">
+                      <div className="min-w-0 max-w-[280px] xl:max-w-[360px] space-y-1">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(project)}
+                          title={project.title}
+                          className="block text-left text-xs font-bold text-slate-900 hover:text-orange-600 dark:text-white cursor-pointer transition-colors line-clamp-2 leading-snug"
+                        >
+                          {project.title}
+                        </button>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                          {project.customer_name ? (
+                            <span className="font-medium text-slate-600 dark:text-slate-300 truncate max-w-[160px]">
+                              {project.customer_name}
+                            </span>
+                          ) : (
+                            <span className="font-mono text-slate-400">/{project.alias}</span>
+                          )}
+                          {project.location && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="truncate max-w-[110px]">{project.location}</span>
+                            </>
+                          )}
+                          {featuredRankById.has(project.id) && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setQuickPinProjectId(project.id);
+                                setIsFeaturedModalOpen(true);
+                              }}
+                              title="Nhấn để quản lý thứ tự Dự án Tiêu biểu (#1 → #4)"
+                              className="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 cursor-pointer shrink-0 whitespace-nowrap"
+                            >
+                              ★ Nổi bật #{featuredRankById.get(project.id)}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Col 2: Stacked Sector & Solution / Period */}
+                    <td className="px-3 py-3 text-xs align-middle hidden md:table-cell">
+                      <div className="min-w-0 max-w-[220px] xl:max-w-[280px] space-y-1">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
+                            {project.sector || '—'}
+                          </span>
+                          <span className="text-slate-300">•</span>
+                          <span className="text-[11px] font-mono text-slate-500">
+                            {formatPeriod(project)}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500 truncate" title={project.solution || ''}>
+                          {project.solution ? `Giải pháp: ${project.solution}` : `/${project.alias}`}
+                        </p>
+                      </div>
+                    </td>
+
+                    {/* Col 3: Status & EN translation state */}
+                    <td className="px-3 py-3 align-middle whitespace-nowrap hidden sm:table-cell">
+                      <div className="space-y-1">
+                        <div>
+                          <span
+                            className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                              project.published
+                                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                                : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20'
+                            }`}
+                          >
+                            {project.published ? 'Đã xuất bản' : 'Bản nháp'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-[11px] pl-1">
+                          <span className="text-slate-400">EN:</span>
+                          {hasEn ? (
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400">Đã dịch</span>
+                          ) : (
+                            <span className="text-slate-400">Chưa dịch</span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Col 4: Compact Actions */}
+                    <td className="px-3 py-3 text-right align-middle whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          disabled={!project.published}
+                          onClick={() => void toggleFeatured(project.id)}
+                          aria-pressed={featuredRankById.has(project.id)}
+                          title={
+                            !project.published
+                              ? 'Chỉ ghim được dự án Đã xuất bản'
+                              : featuredRankById.has(project.id)
+                              ? 'Đang ghim Nổi bật — Bấm để bỏ ghim ngay'
+                              : 'Bấm để ghim dự án lên vị trí Nổi bật'
+                          }
+                          className={`h-7 w-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                            featuredRankById.has(project.id)
+                              ? 'border-orange-300 bg-orange-50 text-orange-600 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
+                              : 'border-slate-200 bg-white text-slate-400 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800'
+                          }`}
+                        >
+                          <Star className={`size-3.5 ${featuredRankById.has(project.id) ? 'fill-current' : ''}`} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => setEditing(project)}
+                          className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        >
+                          Sửa
+                        </button>
+
+                        <CmsIconButton
+                          size="sm"
+                          aria-label={`Xem trước ${project.title}`}
+                          icon={<Eye />}
+                          onClick={() => setPreviewProject(project)}
+                        />
+                        <CmsIconButton
+                          size="sm"
+                          aria-label={`Xóa ${project.title}`}
+                          icon={<Trash2 />}
+                          variant="danger"
+                          onClick={() => setDeleteTargets([project])}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -541,6 +727,35 @@ export const ProjectsManager: React.FC<Props> = ({
         busy={isDeleting}
         onClose={() => setDeleteTargets(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <CmsFeaturedOrderModal
+        open={isFeaturedModalOpen}
+        title="Quản lý & Sắp xếp thứ tự Dự án"
+        description="Ghim 4 dự án Tiêu biểu (#1 → #4) phía trên và kéo thả sắp xếp nhóm Thường ngay bên dưới trong cùng 1 bảng."
+        maxSlots={FEATURED_CONTENT_LIMITS.project}
+        slotLabels={PROJECT_SPOTLIGHT_SLOT_LABELS}
+        items={
+          isFeaturedModalOpen
+            ? projects.map((p) => ({
+                id: p.id,
+                title: p.title,
+                subtitle: p.customer_name || p.location || `/${p.alias}`,
+                badge: p.sector || null,
+                published: Boolean(p.published),
+              }))
+            : []
+        }
+        initialPinnedIds={orderedFeaturedIds}
+        initialNonFeaturedIds={orderedNonFeaturedIds}
+        nonFeaturedDescription="Kéo thả hoặc bấm Đầu / ↑ ↓ để sắp xếp nhóm Dự án thường (hiển thị ngay sau 4 dự án Tiêu biểu trên /projects)."
+        quickPinItemId={quickPinProjectId}
+        isSaving={isSavingFeatured}
+        onClose={() => {
+          setIsFeaturedModalOpen(false);
+          setQuickPinProjectId(null);
+        }}
+        onSaveAll={handleSaveAllOrder}
       />
     </div>
   );

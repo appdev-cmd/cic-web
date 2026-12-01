@@ -3,9 +3,6 @@ import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { EventLocale, EventItemViewModel, EventStatus } from '../types';
 
-const tables = (locale: EventLocale) =>
-  locale === 'en' ? 'cic_event_en' : 'cic_event';
-
 export function deriveEventStatus(
   startTime?: string | null,
   endTime?: string | null
@@ -25,38 +22,65 @@ const parseCsv = (val: unknown): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-const mapRowToViewModel = (row: Record<string, unknown>): EventItemViewModel => {
+const mapRowToViewModel = (
+  row: Record<string, unknown>,
+  locale: EventLocale = 'vi',
+  allowCrossLocaleFallback = false
+): EventItemViewModel => {
   const timeEvent = row.time_event ? new Date(String(row.time_event)).toISOString() : '';
   const endTime = row.end_time ? new Date(String(row.end_time)).toISOString() : '';
   const status = deriveEventStatus(timeEvent, endTime);
+  const isEn = locale === 'en';
+  const pick = (enVal: unknown, viVal: unknown) => {
+    const enStr = String(enVal ?? '').trim();
+    const viStr = String(viVal ?? '').trim();
+    if (isEn) {
+      return allowCrossLocaleFallback ? (enStr || viStr) : enStr;
+    }
+    return allowCrossLocaleFallback ? (viStr || enStr) : viStr;
+  };
+  const pickSlug = (enVal: unknown, viVal: unknown) => {
+    const enStr = String(enVal ?? '').trim();
+    const viStr = String(viVal ?? '').trim();
+    return isEn ? (enStr || viStr || String(row.id)) : (viStr || enStr || String(row.id));
+  };
 
   return {
     id: String(row.id),
-    title: String(row.title ?? ''),
-    slug: String(row.alias ?? row.id),
-    chuDe: String(row.chu_de ?? ''),
-    place: String(row.place ?? ''),
+    title: pick(row.title_en, row.title),
+    slug: pickSlug(row.alias_en, row.alias),
+    chuDe: pick(row.chu_de_en, row.chu_de),
+    place: pick(row.place_en, row.place),
     timeEvent,
     endTime,
     specificTime: String(row.specific_time ?? ''),
     linkDangky: String(row.link_dangky ?? ''),
-    summary: String(row.summary ?? ''),
-    content: String(row.content ?? ''),
+    summary: pick(row.summary_en, row.summary),
+    content: pick(row.content_en, row.content),
     image: normalizeMediaUrl(row.image ? String(row.image) : ''),
     tags: parseCsv(row.tags),
     published: row.published === true,
     isHot: row.is_hot === true,
     showInHomepage: row.show_in_homepage === true,
     ordering: Number(row.ordering ?? 1),
-    seoTitle: String(row.seo_title ?? ''),
-    seoKeyword: String(row.seo_keyword ?? ''),
-    seoDescription: String(row.seo_description ?? ''),
+    seoTitle: pick(row.seo_title_en, row.seo_title),
+    seoKeyword: pick(row.seo_keyword_en, row.seo_keyword),
+    seoDescription: pick(row.seo_description_en, row.seo_description),
     tawkTo: String(row.tawk_to ?? ''),
     status,
     isOpenRegistration: status === 'upcoming' || status === 'ongoing',
     productsRelated: parseCsv(row.products_related),
     newsRelated: parseCsv(row.news_related),
     eventRelated: parseCsv(row.event_related),
+    title_en: String(row.title_en ?? ''),
+    alias_en: String(row.alias_en ?? ''),
+    chu_de_en: String(row.chu_de_en ?? ''),
+    place_en: String(row.place_en ?? ''),
+    summary_en: String(row.summary_en ?? ''),
+    content_en: String(row.content_en ?? ''),
+    seo_title_en: String(row.seo_title_en ?? ''),
+    seo_keyword_en: String(row.seo_keyword_en ?? ''),
+    seo_description_en: String(row.seo_description_en ?? ''),
     createdTime: row.created_time ? new Date(String(row.created_time)).toISOString() : undefined,
     updatedTime: row.updated_time ? new Date(String(row.updated_time)).toISOString() : undefined,
   };
@@ -66,6 +90,8 @@ const PUBLIC_PROJECTION = `
   id, title, alias, chu_de, place, time_event, end_time, specific_time,
   link_dangky, summary, content, image, tags, published, is_hot, show_in_homepage,
   ordering, seo_title, seo_keyword, seo_description, tawk_to,
+  title_en, alias_en, chu_de_en, place_en, summary_en, content_en,
+  seo_title_en, seo_keyword_en, seo_description_en,
   products_related, news_related, event_related, created_time, updated_time
 `;
 
@@ -73,16 +99,22 @@ export async function listPublishedEvents(
   locale: EventLocale = 'vi'
 ): Promise<EventItemViewModel[]> {
   const sql = getPostgresClient();
-  const table = tables(locale);
+  const isEn = locale === 'en';
+  const localeWhere = isEn
+    ? `AND NULLIF(btrim(title_en), '') IS NOT NULL AND COALESCE(NULLIF(btrim(alias_en), ''), NULLIF(btrim(alias), '')) IS NOT NULL`
+    : `AND NULLIF(btrim(title), '') IS NOT NULL AND NULLIF(btrim(alias), '') IS NOT NULL`;
 
   const rows = await sql.unsafe(
     `SELECT ${PUBLIC_PROJECTION}
-     FROM ${table}
-     WHERE published = true AND nullif(btrim(alias), '') IS NOT NULL
-     ORDER BY ordering ASC, time_event DESC, id DESC`
+     FROM cic_event
+     WHERE published = true
+       ${localeWhere}
+     ORDER BY CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC,
+              time_event DESC, id DESC`
   );
 
-  return rows.map((r) => mapRowToViewModel(r as Record<string, unknown>));
+  return rows.map((r) => mapRowToViewModel(r as Record<string, unknown>, locale, false));
 }
 
 export async function getPublishedEventBySlug(
@@ -90,39 +122,49 @@ export async function getPublishedEventBySlug(
   locale: EventLocale = 'vi'
 ): Promise<EventItemViewModel | null> {
   const sql = getPostgresClient();
-  const table = tables(locale);
+  const isEn = locale === 'en';
   let decoded = slug;
   try {
     decoded = decodeURIComponent(slug);
   } catch {
     // Keep raw slug if decoding fails
   }
+  const localeFilter = isEn
+    ? `AND NULLIF(btrim(title_en), '') IS NOT NULL`
+    : `AND NULLIF(btrim(title), '') IS NOT NULL`;
 
   const rows = await sql.unsafe(
     `SELECT ${PUBLIC_PROJECTION}
-     FROM ${table}
-     WHERE published = true AND (lower(btrim(alias)) = lower(btrim($1)) OR lower(btrim(alias)) = lower(btrim($2)) OR id::text = $1)
+     FROM cic_event
+     WHERE published = true
+       ${localeFilter}
+       AND (
+         lower(btrim(alias_en)) = lower(btrim($1)) OR
+         lower(btrim(alias_en)) = lower(btrim($2)) OR
+         lower(btrim(alias)) = lower(btrim($1)) OR
+         lower(btrim(alias)) = lower(btrim($2)) OR
+         id::text = $1
+       )
      LIMIT 1`,
     [slug, decoded]
   );
 
   if (!rows.length) return null;
-  return mapRowToViewModel(rows[0] as Record<string, unknown>);
+  return mapRowToViewModel(rows[0] as Record<string, unknown>, locale, false);
 }
 
 export async function getCmsEventsData(
   locale: EventLocale = 'vi'
 ): Promise<EventItemViewModel[]> {
   const sql = getPostgresClient();
-  const table = tables(locale);
 
   const rows = await sql.unsafe(
     `SELECT ${PUBLIC_PROJECTION}
-     FROM ${table}
+     FROM cic_event
      ORDER BY ordering ASC, time_event DESC, id DESC`
   );
 
-  return rows.map((r) => mapRowToViewModel(r as Record<string, unknown>));
+  return rows.map((r) => mapRowToViewModel(r as Record<string, unknown>, locale, true));
 }
 
 export async function getPublishedEventProducts(
@@ -131,11 +173,17 @@ export async function getPublishedEventProducts(
 ) {
   if (!ids.length) return [];
   const sql = getPostgresClient();
-  const productTable = locale === 'en' ? 'cic_products_en' : 'cic_products';
+  const isEn = locale === 'en';
+  const projection = isEn
+    ? `id, name_en AS name, COALESCE(NULLIF(btrim(summary_en), ''), '') AS summary, COALESCE(NULLIF(btrim(description_en), ''), '') AS description, tags, image, icon, price, manufactory`
+    : `id, name, summary, description, tags, image, icon, price, manufactory`;
+  const localeFilter = isEn
+    ? `AND NULLIF(btrim(name_en), '') IS NOT NULL`
+    : `AND NULLIF(btrim(name), '') IS NOT NULL`;
   const rows = await sql.unsafe(
-    `SELECT id, name, summary, description, tags, image, icon, price, manufactory
-     FROM ${productTable}
-     WHERE id = ANY($1::int[]) AND published = true
+    `SELECT ${projection}
+     FROM cic_products
+     WHERE id = ANY($1::int[]) AND published = true AND COALESCE(name, '') NOT ILIKE '[Du lieu da bi xoa%' ${localeFilter}
      ORDER BY array_position($1::int[], id)`,
     [ids]
   );

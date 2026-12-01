@@ -53,7 +53,7 @@ export function invalidateHomePageCache() {
 
 /**
  * Loads published Home page content from PostgreSQL and aggregates
- * real entity records from cic_projects, cic_event, and cic_news.
+ * real entity records from unified cic_projects, cic_event, and cic_news.
  */
 export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promise<HomePageModel> {
   const now = Date.now();
@@ -71,11 +71,8 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
 
   const sql = getPostgresClient();
   const isEn = workspace === 'en';
-  const newsTable = isEn ? sql`cic_news_en` : sql`cic_news`;
-  const projTable = isEn ? sql`cic_projects_en` : sql`cic_projects`;
-  const eventTable = isEn ? sql`cic_event_en` : sql`cic_event`;
 
-  const sectionMap = new Map<string, typeof publishedRev.sections[0]>();
+  const sectionMap = new Map<string, (typeof publishedRev.sections)[0]>();
   for (const s of publishedRev.sections) {
     sectionMap.set(s.sectionKey, s);
   }
@@ -84,29 +81,48 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
   const resolveHotNews = async (): Promise<string[]> => {
     const heroSec = sectionMap.get('home.hero');
     const cfg = (heroSec?.config ?? {}) as Record<string, unknown>;
-    const rawMarquee = Array.isArray(cfg.marqueeTexts) && cfg.marqueeTexts.length > 0
-      ? cfg.marqueeTexts
-      : (Array.isArray(cfg.tickerItems) && cfg.tickerItems.length > 0 ? cfg.tickerItems : []);
+    const rawMarquee =
+      Array.isArray(cfg.marqueeTexts) && cfg.marqueeTexts.length > 0
+        ? cfg.marqueeTexts
+        : Array.isArray(cfg.tickerItems) && cfg.tickerItems.length > 0
+        ? cfg.tickerItems
+        : [];
     const marqueeTexts = rawMarquee.map((t: unknown) => String(t)).filter((t: string) => t.trim().length > 0);
     if (marqueeTexts.length > 0) return marqueeTexts;
     try {
-      let hotNewsRows = await sql`
-        SELECT title
-        FROM ${newsTable}
-        WHERE published = true AND is_hot = true
-        ORDER BY coalesce(start_time, created_time) DESC
-        LIMIT 6
-      `;
+      let hotNewsRows = isEn
+        ? await sql`
+            SELECT title_en AS title
+            FROM cic_news
+            WHERE published = true AND is_hot = true AND NULLIF(btrim(title_en), '') IS NOT NULL
+            ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
+            LIMIT 5
+          `
+        : await sql`
+            SELECT title
+            FROM cic_news
+            WHERE published = true AND is_hot = true AND NULLIF(btrim(title), '') IS NOT NULL
+            ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
+            LIMIT 5
+          `;
       if (hotNewsRows.length === 0) {
-        hotNewsRows = await sql`
-          SELECT title
-          FROM ${newsTable}
-          WHERE published = true
-          ORDER BY coalesce(start_time, created_time) DESC
-          LIMIT 6
-        `;
+        hotNewsRows = isEn
+          ? await sql`
+              SELECT title_en AS title
+              FROM cic_news
+              WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
+              ORDER BY coalesce(start_time, created_time) DESC
+              LIMIT 6
+            `
+          : await sql`
+              SELECT title
+              FROM cic_news
+              WHERE published = true AND NULLIF(btrim(title), '') IS NOT NULL
+              ORDER BY coalesce(start_time, created_time) DESC
+              LIMIT 6
+            `;
       }
-      return hotNewsRows.map((r: any) => String(r.title).trim()).filter(Boolean);
+      return hotNewsRows.map((r: Record<string, unknown>) => String(r.title).trim()).filter(Boolean);
     } catch (tickerErr) {
       console.warn('[homeResolver] Failed to load hot news ticker from news table:', tickerErr);
       return [];
@@ -115,14 +131,18 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
 
   const resolveProjects = async (): Promise<any[]> => {
     const projSec = sectionMap.get('home.projects');
+    const selectCols = isEn
+      ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, NULLIF(btrim(tagline_en), '') AS tagline, NULLIF(btrim(summary_en), '') AS summary, image, NULLIF(btrim(sector_en), '') AS sector, NULLIF(btrim(solution_en), '') AS solution, technologies, customer_name, NULLIF(btrim(location_en), '') AS location`
+      : sql`id, title, alias, tagline, summary, image, sector, solution, technologies, customer_name, location`;
+    const projLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
       const projectRefs = projSec?.references?.filter((r) => r.entityType === 'project') ?? [];
       if (projectRefs.length > 0) {
         const entityIds = projectRefs.map((r) => Number(r.entityId)).filter((n) => !isNaN(n));
         if (entityIds.length > 0) {
           const rows = await sql`
-            SELECT * FROM ${projTable}
-            WHERE id IN ${sql(entityIds)} AND published = true
+            SELECT ${selectCols} FROM cic_projects
+            WHERE id IN ${sql(entityIds)} AND published = true ${projLocaleWhere}
           `;
           const map = new Map(rows.map((r) => [Number(r.id), r]));
           const ordered = entityIds.map((id) => map.get(id)).filter(Boolean);
@@ -130,24 +150,16 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
         }
       }
       let rows = await sql`
-        SELECT * FROM ${projTable}
-        WHERE published = true AND is_featured = true
-        ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, ordering, id
+        SELECT ${selectCols} FROM cic_projects
+        WHERE published = true AND is_featured = true ${projLocaleWhere}
+        ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(updated_time, created_time) DESC NULLS LAST, id DESC
         LIMIT 4
       `;
       if (rows.length === 0) {
         rows = await sql`
-          SELECT * FROM ${projTable}
-          WHERE published = true
-          ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, ordering, id
-          LIMIT 4
-        `;
-      }
-      if (isEn && rows.length === 0) {
-        rows = await sql`
-          SELECT * FROM cic_projects
-          WHERE published = true AND is_featured = true
-          ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, ordering, id
+          SELECT ${selectCols} FROM cic_projects
+          WHERE published = true ${projLocaleWhere}
+          ORDER BY CASE WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC, coalesce(updated_time, created_time) DESC NULLS LAST, id DESC
           LIMIT 4
         `;
       }
@@ -160,36 +172,59 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
 
   const resolveEvents = async (): Promise<any[]> => {
     const eventSec = sectionMap.get('home.events');
+    const selectCols = isEn
+      ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, time_event, NULLIF(btrim(place_en), '') AS place, link_dangky`
+      : sql`id, title, alias, image, summary, time_event, place, link_dangky`;
+    const eventLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
       const eventRefs = eventSec?.references?.filter((r) => r.entityType === 'event') ?? [];
       if (eventRefs.length > 0) {
         const entityIds = eventRefs.map((r) => Number(r.entityId)).filter((n) => !isNaN(n));
         if (entityIds.length > 0) {
           const rows = await sql`
-            SELECT id, title, alias, image, summary, time_event, place, link_dangky
-            FROM ${eventTable}
+            SELECT ${selectCols}
+            FROM cic_event
             WHERE id IN ${sql(entityIds)} AND published = true
+            ${eventLocaleWhere}
           `;
           const map = new Map(rows.map((r) => [Number(r.id), r]));
           const ordered = entityIds.map((id) => map.get(id)).filter(Boolean);
-          if (ordered.length > 0) return ordered;
+          if (ordered.length >= 4) return ordered.slice(0, 4);
+          if (ordered.length > 0) {
+            const seenIds = ordered.map((r) => Number(r?.id)).filter((n) => !isNaN(n));
+            const more = await sql`
+              SELECT ${selectCols}
+              FROM cic_event
+              WHERE published = true
+                AND id NOT IN ${sql(seenIds)}
+                ${eventLocaleWhere}
+              ORDER BY coalesce(time_event, created_time) DESC
+              LIMIT ${4 - ordered.length}
+            `;
+            return [...ordered, ...more];
+          }
         }
       }
       let rows = await sql`
-        SELECT id, title, alias, image, summary, time_event, place, link_dangky
-        FROM ${eventTable}
+        SELECT ${selectCols}
+        FROM cic_event
         WHERE published = true AND (show_in_homepage = true OR is_hot = true)
-        ORDER BY coalesce(time_event, created_time) DESC
+        ${eventLocaleWhere}
+        ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(time_event, created_time) DESC
         LIMIT 4
       `;
-      if (rows.length === 0) {
-        rows = await sql`
-          SELECT id, title, alias, image, summary, time_event, place, link_dangky
-          FROM ${eventTable}
+      if (rows.length < 4) {
+        const seenIds = rows.map((r) => Number(r.id)).filter((n) => !isNaN(n));
+        const more = await sql`
+          SELECT ${selectCols}
+          FROM cic_event
           WHERE published = true
-          ORDER BY coalesce(time_event, created_time) DESC
-          LIMIT 4
+            ${seenIds.length > 0 ? sql`AND id NOT IN ${sql(seenIds)}` : sql``}
+            ${eventLocaleWhere}
+          ORDER BY CASE WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC, coalesce(time_event, created_time) DESC
+          LIMIT ${4 - rows.length}
         `;
+        return [...rows, ...more];
       }
       return rows;
     } catch (err) {
@@ -200,15 +235,20 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
 
   const resolveNews = async (): Promise<any[]> => {
     const newsSec = sectionMap.get('home.news');
+    const selectCols = isEn
+      ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, category_name, start_time, created_time`
+      : sql`id, title, alias, image, summary, category_name, start_time, created_time`;
+    const newsLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
       const newsRefs = newsSec?.references?.filter((r) => r.entityType === 'news') ?? [];
       if (newsRefs.length > 0) {
         const entityIds = newsRefs.map((r) => Number(r.entityId)).filter((n) => !isNaN(n));
         if (entityIds.length > 0) {
           const rows = await sql`
-            SELECT id, title, alias, image, summary, category_name, start_time, created_time
-            FROM ${newsTable}
+            SELECT ${selectCols}
+            FROM cic_news
             WHERE id IN ${sql(entityIds)} AND published = true
+            ${newsLocaleWhere}
           `;
           const map = new Map(rows.map((r) => [Number(r.id), r]));
           const ordered = entityIds.map((id) => map.get(id)).filter(Boolean);
@@ -216,20 +256,25 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
         }
       }
       let rows = await sql`
-        SELECT id, title, alias, image, summary, category_name, start_time, created_time
-        FROM ${newsTable}
+        SELECT ${selectCols}
+        FROM cic_news
         WHERE published = true AND (show_in_homepage = true OR is_hot = true)
-        ORDER BY coalesce(start_time, created_time) DESC
+        ${newsLocaleWhere}
+        ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
         LIMIT 4
       `;
-      if (rows.length === 0) {
-        rows = await sql`
-          SELECT id, title, alias, image, summary, category_name, start_time, created_time
-          FROM ${newsTable}
+      if (rows.length < 4) {
+        const seenIds = rows.map((r) => Number(r.id)).filter((n) => !isNaN(n));
+        const more = await sql`
+          SELECT ${selectCols}
+          FROM cic_news
           WHERE published = true
-          ORDER BY coalesce(start_time, created_time) DESC
-          LIMIT 4
+            ${seenIds.length > 0 ? sql`AND id NOT IN ${sql(seenIds)}` : sql``}
+            ${newsLocaleWhere}
+          ORDER BY CASE WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC, coalesce(start_time, created_time) DESC
+          LIMIT ${4 - rows.length}
         `;
+        return [...rows, ...more];
       }
       return rows;
     } catch (err) {
@@ -255,18 +300,20 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
     const slides: HomeHeroSlideModel[] = rawSlides.map((s: Record<string, unknown>, idx: number) => {
       const rawImg = s.img || s.image || s.imageUrl || s.backgroundImageId || s.background;
       const normalized = typeof rawImg === 'string' && rawImg.trim() ? normalizeImageUrl(rawImg) : '';
-      const defaultImg = fallbackSlides[idx % Math.max(1, fallbackSlides.length)]?.img || '/banner_hero/doi_tac_cong_nghe_chien_luoc.png';
+      const defaultImg =
+        fallbackSlides[idx % Math.max(1, fallbackSlides.length)]?.img ||
+        '/banner_hero/doi_tac_cong_nghe_chien_luoc.png';
       return {
         img: normalized || defaultImg,
         badge: typeof s.badge === 'string' ? s.badge : undefined,
         title: typeof s.title === 'string' ? s.title : '',
-        sub: typeof s.sub === 'string' ? s.sub : (typeof s.subtitle === 'string' ? s.subtitle : ''),
+        sub: typeof s.sub === 'string' ? s.sub : typeof s.subtitle === 'string' ? s.subtitle : '',
       };
     });
 
     hero = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : undefined,
-      slides: slides.length > 0 ? slides : (legacy.hero?.slides ?? []),
+      slides: slides.length > 0 ? slides : legacy.hero?.slides ?? [],
       marqueeTexts: resolvedMarquee.length > 0 ? resolvedMarquee : legacy.hero?.marqueeTexts,
     };
   }
@@ -286,6 +333,8 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
       paragraphs: rawParagraphs.length > 0 ? rawParagraphs.map((p: unknown) => String(p)) : intro.paragraphs,
       videoUrl: typeof cfg.videoUrl === 'string' ? cfg.videoUrl : intro.videoUrl,
       profilePdfUrl: typeof cfg.profilePdfUrl === 'string' ? cfg.profilePdfUrl : intro.profilePdfUrl,
+      primaryCtaLabel: typeof cfg.primaryCtaLabel === 'string' ? cfg.primaryCtaLabel : intro.primaryCtaLabel,
+      primaryCtaUrl: typeof cfg.primaryCtaUrl === 'string' ? cfg.primaryCtaUrl : intro.primaryCtaUrl,
     };
   }
 
@@ -297,9 +346,10 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
     if (Array.isArray(cfg.items) && cfg.items.length > 0) {
       const items: HomeStatModel[] = cfg.items.map((item: Record<string, unknown>, idx: number) => ({
         id: String(item.id || `home-stat-${idx + 1}`),
-        value: typeof item.value === 'number'
-          ? item.value
-          : (parseLocaleNumber(String(item.value ?? item.val ?? '')) ?? 0),
+        value:
+          typeof item.value === 'number'
+            ? item.value
+            : parseLocaleNumber(String(item.value ?? item.val ?? '')) ?? 0,
         suffix: typeof item.suffix === 'string' ? item.suffix : undefined,
         label: typeof item.label === 'string' ? item.label : '',
       }));
@@ -313,12 +363,13 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
   if (awardsSec && awardsSec.config) {
     const cfg = awardsSec.config as Record<string, unknown>;
     const rawItems = Array.isArray(cfg.items) ? cfg.items : [];
-    const items: readonly HomeAwardItemModel[] = rawItems.length > 0
-      ? rawItems.map((item: Record<string, unknown>) => ({
-          name: typeof item.name === 'string' ? item.name : '',
-          img: normalizeImageUrl(item.img || item.imageId || item.image),
-        }))
-      : awards.items;
+    const items: readonly HomeAwardItemModel[] =
+      rawItems.length > 0
+        ? rawItems.map((item: Record<string, unknown>) => ({
+            name: typeof item.name === 'string' ? item.name : '',
+            img: normalizeImageUrl(item.img || item.imageId || item.image),
+          }))
+        : awards.items;
     awards = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : awards.badge,
       title: typeof cfg.title === 'string' ? cfg.title : awards.title,
@@ -333,26 +384,42 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
   if (ecoSec && ecoSec.config) {
     const cfg = ecoSec.config as Record<string, unknown>;
     const rawItems = Array.isArray(cfg.items) ? cfg.items : [];
-    const items: readonly HomeEcosystemItemModel[] = rawItems.length > 0
-      ? rawItems.map((item: Record<string, unknown>, idx: number) => {
-          const desc = typeof item.desc === 'string' && item.desc ? item.desc : (typeof item.description === 'string' ? item.description : '');
-          const badge = typeof item.badge === 'string' && item.badge ? item.badge : (typeof item.tag === 'string' && item.tag ? item.tag : 'Công nghệ');
-          const img = normalizeImageUrl(item.image || item.imageId || item.img);
-          return {
-            id: String(item.id || `eco-${idx + 1}`),
-            title: typeof item.title === 'string' ? item.title : '',
-            desc,
-            tag: badge,
-            badge,
-            link: typeof item.link === 'string' ? item.link : '',
-            image: img,
-            imageId: typeof item.imageId === 'string' ? item.imageId : undefined,
-            view: item.view === 'services' ? ('services' as const) : ('products' as const),
-            activeLink: item.activeLink === 'Dịch vụ' ? ('Dịch vụ' as const) : ('Sản phẩm' as const),
-            serviceId: typeof item.serviceId === 'string' ? item.serviceId : (item.serviceId === null ? null : undefined),
-          };
-        })
-      : ecosystem.items;
+    const items: readonly HomeEcosystemItemModel[] =
+      rawItems.length > 0
+        ? rawItems.map((item: Record<string, unknown>, idx: number) => {
+            const desc =
+              typeof item.desc === 'string' && item.desc
+                ? item.desc
+                : typeof item.description === 'string'
+                ? item.description
+                : '';
+            const badge =
+              typeof item.badge === 'string' && item.badge
+                ? item.badge
+                : typeof item.tag === 'string' && item.tag
+                ? item.tag
+                : 'Công nghệ';
+            const img = normalizeImageUrl(item.image || item.imageId || item.img);
+            return {
+              id: String(item.id || `eco-${idx + 1}`),
+              title: typeof item.title === 'string' ? item.title : '',
+              desc,
+              tag: badge,
+              badge,
+              link: typeof item.link === 'string' ? item.link : '',
+              image: img,
+              imageId: typeof item.imageId === 'string' ? item.imageId : undefined,
+              view: item.view === 'services' ? ('services' as const) : ('products' as const),
+              activeLink: item.activeLink === 'Dịch vụ' ? ('Dịch vụ' as const) : ('Sản phẩm' as const),
+              serviceId:
+                typeof item.serviceId === 'string'
+                  ? item.serviceId
+                  : item.serviceId === null
+                  ? null
+                  : undefined,
+            };
+          })
+        : ecosystem.items;
     ecosystem = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : ecosystem.badge,
       title: typeof cfg.title === 'string' ? cfg.title : ecosystem.title,
@@ -372,14 +439,22 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
       name: p.title || '',
       short: p.title || '',
       service: p.solution || (isEn ? 'Technical Consulting' : 'Tư vấn kỹ thuật'),
-      client: p.customer_name ? `${p.customer_name}${p.location ? ` · ${p.location}` : ''}` : (p.location || ''),
+      client: p.customer_name ? `${p.customer_name}${p.location ? ` · ${p.location}` : ''}` : p.location || '',
       category: p.solution || p.sector || (isEn ? 'Flagship Project' : 'Dự án trọng điểm'),
       description: p.summary || p.tagline || '',
       img: normalizeImageUrl(p.image),
       location: p.location || '',
-      tags: typeof p.technologies === 'string'
-        ? p.technologies.split(',').map((t: string) => t.trim()).filter(Boolean)
-        : (isEn ? ['BIM', 'Digital Twins', 'Infrastructure'] : ['BIM', 'Digital Twins', 'Hạ tầng']),
+      tags:
+        typeof p.technologies === 'string'
+          ? p.technologies
+              .split(',')
+              .map((t: string) => t.trim())
+              .filter(Boolean)
+          : Array.isArray(p.technologies) && p.technologies.length > 0
+          ? p.technologies
+          : isEn
+          ? ['BIM', 'Digital Twins', 'Infrastructure']
+          : ['BIM', 'Digital Twins', 'Hạ tầng'],
       size: idx === 0 ? ('full' as const) : ('small' as const),
     }));
     projects = { ...projects, items: mappedProjects };
@@ -389,6 +464,8 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
     badge: typeof projCfg.badge === 'string' ? projCfg.badge : projects.badge,
     title: typeof projCfg.title === 'string' ? projCfg.title : projects.title,
     subtitle: typeof projCfg.subtitle === 'string' ? projCfg.subtitle : projects.subtitle,
+    ctaLabel: typeof projCfg.ctaLabel === 'string' ? projCfg.ctaLabel : projects.ctaLabel,
+    ctaUrl: typeof projCfg.ctaUrl === 'string' ? projCfg.ctaUrl : projects.ctaUrl,
     items: projects.items,
   };
 
@@ -404,11 +481,25 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
         date: formatDate(e.time_event),
         time: '08:30 - 16:30',
         loc: e.place || (isEn ? 'CIC Technology Convention Center' : 'Trung tâm Hội thảo CIC'),
-        attendees: isPast ? (isEn ? '300+ Attendees' : '300+ Khách mời') : (isEn ? '500+ Attendees' : '500+ Khách mời'),
+        attendees: isPast
+          ? isEn
+            ? '300+ Attendees'
+            : '300+ Khách mời'
+          : isEn
+          ? '500+ Attendees'
+          : '500+ Khách mời',
         isPast,
         img: normalizeImageUrl(e.image),
         desc: e.summary || '',
-        ctaUrl: e.link_dangky || (e.alias ? (isEn ? `/en/events/${e.alias}` : `/events/${e.alias}`) : (isEn ? `/en/events/${e.id}` : `/events/${e.id}`)),
+        ctaUrl:
+          e.link_dangky ||
+          (e.alias
+            ? isEn
+              ? `/en/events/${e.alias}`
+              : `/events/${e.alias}`
+            : isEn
+            ? `/en/events/${e.id}`
+            : `/events/${e.id}`),
       };
     });
     events = { ...events, upcomingEvents: mappedEvents, pastEvents: [] };
@@ -418,8 +509,8 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
     badge: typeof eventCfg.badge === 'string' ? eventCfg.badge : events.badge,
     title: typeof eventCfg.title === 'string' ? eventCfg.title : events.title,
     subtitle: typeof eventCfg.subtitle === 'string' ? eventCfg.subtitle : events.subtitle,
-    ctaLabel: typeof eventCfg.ctaLabel === 'string' ? eventCfg.ctaLabel : (isEn ? 'Explore Events' : 'Xem sự kiện'),
-    ctaUrl: typeof eventCfg.ctaUrl === 'string' ? eventCfg.ctaUrl : (isEn ? '/en/events' : '/events'),
+    ctaLabel: typeof eventCfg.ctaLabel === 'string' ? eventCfg.ctaLabel : isEn ? 'Explore Events' : 'Xem sự kiện',
+    ctaUrl: typeof eventCfg.ctaUrl === 'string' ? eventCfg.ctaUrl : isEn ? '/en/events' : '/events',
     upcomingEvents: events.upcomingEvents,
     pastEvents: events.pastEvents,
   };
@@ -458,12 +549,13 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
   if (partnersSec && partnersSec.config) {
     const cfg = partnersSec.config as Record<string, unknown>;
     const rawItems = Array.isArray(cfg.items) ? cfg.items : [];
-    const items: readonly HomePartnerItemModel[] = rawItems.length > 0
-      ? rawItems.map((item: Record<string, unknown>) => ({
-          name: typeof item.name === 'string' ? item.name : '',
-          logo: normalizeImageUrl(item.logo || item.imageId || item.image),
-        }))
-      : partners.items;
+    const items: readonly HomePartnerItemModel[] =
+      rawItems.length > 0
+        ? rawItems.map((item: Record<string, unknown>) => ({
+            name: typeof item.name === 'string' ? item.name : '',
+            logo: normalizeImageUrl(item.logo || item.imageId || item.image),
+          }))
+        : partners.items;
     partners = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : partners.badge,
       title: typeof cfg.title === 'string' ? cfg.title : partners.title,

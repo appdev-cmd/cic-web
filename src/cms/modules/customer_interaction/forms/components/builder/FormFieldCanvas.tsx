@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Layers, FileText, ChevronUp, ChevronDown, GripVertical, Trash2, Lock } from 'lucide-react';
 import { FormField } from '../../types';
 import { FIELD_ROLE_TYPES } from '../../../shared/constants/fieldTypes';
@@ -19,7 +19,7 @@ export const FormFieldCanvas: React.FC<FormFieldCanvasProps> = ({
   onDeleteField,
 }) => {
   return (
-    <div className="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4 flex flex-col">
+    <div className="min-w-0 xl:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4 flex flex-col">
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
         <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
           <Layers className="w-4 h-4 text-orange-500" />

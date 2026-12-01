@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
 import {
   Plus,
@@ -230,7 +231,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       showToast(`Đã nhân bản CTA "${newAdminName}" thành công!`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     }
   };
 
@@ -286,7 +287,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       setTrashTargets(null);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     } finally {
       setIsDeleting(false);
     }
@@ -321,7 +322,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       showToast(`Đã chuyển trạng thái sang "${nextStatus === 'active' ? 'Đang kích hoạt' : 'Ngưng hoạt động'}"`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     }
   };
 
@@ -424,7 +425,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       setEditingCta(null);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     }
   };
 
@@ -495,7 +496,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
           </div>
 
           {/* Filter Dropdowns & Controls */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs flex-wrap lg:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {/* Status filter */}
             <select
               value={filter.status || ''}

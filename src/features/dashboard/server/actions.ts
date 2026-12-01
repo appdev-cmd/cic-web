@@ -24,28 +24,15 @@ export async function updateDashboardItemStatusAction(
 
     if (type === 'contact') {
       const isCompleted = newStatus === 'completed';
-      const [updatedVi] = await sql<Array<{ id: number; fullname: string | null; email: string }>>`
+      const [updated] = await sql<Array<{ id: number; fullname: string | null; email: string; locale: string | null }>>`
         UPDATE cic_contact 
         SET published = ${isCompleted} 
         WHERE id = ${numericId} 
-        RETURNING id, fullname, email
+        RETURNING id, fullname, email, locale
       `;
 
-      let targetTitle = updatedVi?.fullname || updatedVi?.email;
-      let workspace: 'vi' | 'en' = 'vi';
-
-      if (!updatedVi) {
-        const [updatedEn] = await sql<Array<{ id: number; fullname: string | null; email: string }>>`
-          UPDATE cic_contact_en 
-          SET published = ${isCompleted} 
-          WHERE id = ${numericId} 
-          RETURNING id, fullname, email
-        `;
-        if (updatedEn) {
-          targetTitle = updatedEn.fullname || updatedEn.email;
-          workspace = 'en';
-        }
-      }
+      const targetTitle = updated?.fullname || updated?.email;
+      const workspace: 'vi' | 'en' = updated?.locale === 'en' ? 'en' : 'vi';
 
       await writeAuditEvent(access, {
         action: 'customer_request.status_changed',
@@ -131,4 +118,3 @@ export async function getDashboardOperationsMetricsAction(options: {
   await requireCmsAccess();
   return getDashboardOperationsMetrics(options);
 }
-

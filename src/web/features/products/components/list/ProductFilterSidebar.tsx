@@ -55,7 +55,8 @@ export function ProductFilterSidebar({
   isMobileFilterOpen,
   getProductType,
 }: ProductFilterSidebarProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const clearLabel = locale === 'en' ? 'Clear' : 'Xóa';
   // Accordion open/close states
   const [isFieldsOpen, setIsFieldsOpen] = useState(true);
   const [isBrandsOpen, setIsBrandsOpen] = useState(true);
@@ -126,7 +127,7 @@ export function ProductFilterSidebar({
         >
           <span className="flex items-center gap-1.5">
             <Layers size={15} className="text-orange-600" />
-            Lĩnh vực
+            {t.products.filterCategory}
             {selectedFields.length > 0 && (
               <span className="px-1.5 py-0.2 bg-orange-600 text-white text-xs font-bold rounded-full">
                 {selectedFields.length}
@@ -141,9 +142,9 @@ export function ProductFilterSidebar({
                   onClearFields();
                 }}
                 className="text-xs font-medium text-slate-400 hover:text-orange-600 normal-case"
-                title="Xóa bộ lọc lĩnh vực"
+                title={clearLabel}
               >
-                Xóa
+                {clearLabel}
               </button>
             )}
             {isFieldsOpen ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}
@@ -201,7 +202,7 @@ export function ProductFilterSidebar({
         >
           <span className="flex items-center gap-1.5">
             <Box size={15} className="text-orange-600" />
-            Hãng phát triển
+            {t.products.filterBrand}
             {selectedBrands.length > 0 && (
               <span className="px-1.5 py-0.2 bg-orange-600 text-white text-xs font-bold rounded-full">
                 {selectedBrands.length}
@@ -216,9 +217,9 @@ export function ProductFilterSidebar({
                   onClearBrands();
                 }}
                 className="text-xs font-medium text-slate-400 hover:text-orange-600 normal-case"
-                title="Xóa bộ lọc hãng phát triển"
+                title={clearLabel}
               >
-                Xóa
+                {clearLabel}
               </button>
             )}
             {isBrandsOpen ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}
@@ -259,7 +260,7 @@ export function ProductFilterSidebar({
                 onClick={() => setIsBrandsExpanded(!isBrandsExpanded)}
                 className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors pt-1 px-2.5 flex items-center gap-1"
               >
-                {isBrandsExpanded ? 'Thu gọn ▲' : `${t.products.filterShowMore} (${brands.length - 10}) ▼`}
+                {isBrandsExpanded ? `${t.products.filterShowLess} ▲` : `${t.products.filterShowMore} (${brands.length - 10}) ▼`}
               </button>
             )}
           </motion.div>
@@ -274,7 +275,7 @@ export function ProductFilterSidebar({
         >
           <span className="flex items-center gap-1.5">
             <FileText size={15} className="text-orange-600" />
-            Ứng dụng
+            {t.products.filterApplication}
             {selectedApps.length > 0 && (
               <span className="px-1.5 py-0.2 bg-orange-600 text-white text-xs font-bold rounded-full">
                 {selectedApps.length}
@@ -289,9 +290,9 @@ export function ProductFilterSidebar({
                   onClearApps();
                 }}
                 className="text-xs font-medium text-slate-400 hover:text-orange-600 normal-case"
-                title="Xóa bộ lọc ứng dụng"
+                title={clearLabel}
               >
-                Xóa
+                {clearLabel}
               </button>
             )}
             {isAppsOpen ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}
@@ -334,7 +335,7 @@ export function ProductFilterSidebar({
                 onClick={() => setIsAppsExpanded(!isAppsExpanded)}
                 className="text-xs font-bold text-orange-600 hover:text-orange-700 transition-colors pt-1 px-2.5 flex items-center gap-1"
               >
-                {isAppsExpanded ? 'Thu gọn ▲' : `${t.products.filterShowMore} (${apps.length - 10}) ▼`}
+                {isAppsExpanded ? `${t.products.filterShowLess} ▲` : `${t.products.filterShowMore} (${apps.length - 10}) ▼`}
               </button>
             )}
           </motion.div>
@@ -349,7 +350,7 @@ export function ProductFilterSidebar({
         >
           <span className="flex items-center gap-1.5">
             <Tag size={15} className="text-orange-600" />
-            Loại sản phẩm
+            {t.products.filterProductType}
             {selectedProductTypes.length > 0 && (
               <span className="px-1.5 py-0.2 bg-orange-600 text-white text-xs font-bold rounded-full">
                 {selectedProductTypes.length}
@@ -364,9 +365,9 @@ export function ProductFilterSidebar({
                   onClearProductTypes();
                 }}
                 className="text-xs font-medium text-slate-400 hover:text-orange-600 normal-case"
-                title="Xóa bộ lọc loại sản phẩm"
+                title={clearLabel}
               >
-                Xóa
+                {clearLabel}
               </button>
             )}
             {isTypesOpen ? <ChevronUp size={15} className="text-slate-400" /> : <ChevronDown size={15} className="text-slate-400" />}

@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Sql } from 'postgres';
 import type { CmsPrincipal } from '@/server/auth/guards';
-import { AUDIT_ACTIONS,AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
+import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { withTransaction } from '@/server/db/postgres';
 import { moveServiceToTrash } from '@/features/trash/server/adapters/service';
@@ -9,9 +9,215 @@ import type { ServiceInput } from '../schemas/serviceInput';
 import type { ServiceLocale } from '../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 
-const tables=(locale:ServiceLocale)=>locale==='en'?{service:'cic_services_en',relation:'cic_services_products_rel_en',product:'cic_products_en'}:{service:'cic_services',relation:'cic_services_products_rel',product:'cic_products'};
-const cleanHtml=(value:string)=>sanitizeHtmlContent(value);
-async function validate(sql:Sql,locale:ServiceLocale,id:number|null,input:ServiceInput){const t=tables(locale);if((await sql.unsafe(`SELECT 1 FROM ${t.service} WHERE lower(btrim(alias))=lower(btrim($1)) AND ($2::int IS NULL OR id<>$2)`,[input.alias,id])).length)throw new Error('Alias đã được dịch vụ khác sử dụng.');const ids=[...new Set(input.relatedProductIds)];if(ids.length&&(await sql.unsafe(`SELECT id FROM ${t.product} WHERE id=ANY($1::int[])`,[ids])).length!==ids.length)throw new Error('Sản phẩm liên quan không hợp lệ.');}
-export async function saveService(locale:ServiceLocale,id:number|null,input:ServiceInput,actor:CmsPrincipal){return withTransaction(async sql=>{await validate(sql,locale,id,input);const t=tables(locale),before=id?(await sql.unsafe(`SELECT id,title,alias,published FROM ${t.service} WHERE id=$1 FOR UPDATE`,[id]))[0]:null;if(id&&!before)throw new Error('Không tìm thấy dịch vụ.');const values=[input.title,input.alias,input.summary,cleanHtml(input.content),input.tags,input.image,input.seoTitle,input.seoKeywords,input.seoDescription,input.published?1:0,input.ordering],columns=['title','alias','summary','content','tags','image','seo_title','seo_keyword','seo_description','published','ordering'];const rows=id?await sql.unsafe(`UPDATE ${t.service} SET ${columns.map((column,index)=>`${column}=$${index+1}`).join(',')},updated_time=now() WHERE id=$${values.length+1} RETURNING id,title`,[...values,id]):await sql.unsafe(`INSERT INTO ${t.service}(${columns.join(',')},created_time,updated_time) VALUES(${values.map((_,index)=>`$${index+1}`).join(',')},now(),now()) RETURNING id,title`,values);const row=rows[0];await sql.unsafe(`DELETE FROM ${t.relation} WHERE service_id=$1`,[row.id]);for(const[ordering,productId]of[...new Set(input.relatedProductIds)].entries())await sql.unsafe(`INSERT INTO ${t.relation}(service_id,product_id,ordering) VALUES($1,$2,$3)`,[row.id,productId,ordering]);await writeAuditEvent(actor,{action:id?AUDIT_ACTIONS.SERVICE_UPDATED:AUDIT_ACTIONS.SERVICE_CREATED,entityType:AUDIT_ENTITY_TYPES.SERVICE,entityId:String(row.id),entityTitle:String(row.title),module:'services',workspace:locale,result:'success',before,after:input},sql);return{id:String(row.id)};});}
-export async function setServicesPublished(locale:ServiceLocale,ids:number[],published:boolean,actor:CmsPrincipal){return withTransaction(async sql=>{const rows=await sql.unsafe(`UPDATE ${tables(locale).service} SET published=$1,updated_time=now() WHERE id=ANY($2::int[]) RETURNING id,title`,[published?1:0,ids]);if(rows.length!==new Set(ids).size)throw new Error('Một hoặc nhiều dịch vụ không tồn tại.');for(const row of rows)await writeAuditEvent(actor,{action:AUDIT_ACTIONS.SERVICE_STATUS_CHANGED,entityType:AUDIT_ENTITY_TYPES.SERVICE,entityId:String(row.id),entityTitle:String(row.title),module:'services',workspace:locale,result:'success',after:{published}},sql);});}
-export async function trashService(locale:ServiceLocale,id:number,actor:CmsPrincipal){return withTransaction(async sql=>{const moved=await moveServiceToTrash(sql,locale,id,actor.legacyUserId);await writeAuditEvent(actor,{action:AUDIT_ACTIONS.SERVICE_TRASHED,entityType:AUDIT_ENTITY_TYPES.SERVICE,entityId:String(id),entityTitle:moved.title,module:'services',workspace:locale,result:'success',after:{trashId:moved.trashId}},sql);return moved;});}
+const cleanHtml = (value: string) => sanitizeHtmlContent(value);
+const nullIfEmpty = (value?: string | null) => {
+  const trimmed = (value ?? '').trim();
+  return trimmed ? trimmed : null;
+};
+
+async function validate(sql: Sql, locale: ServiceLocale, id: number | null, input: ServiceInput) {
+  const aliasColumn = locale === 'en' ? 'alias_en' : 'alias';
+  if (
+    (
+      await sql.unsafe(
+        `SELECT 1 FROM cic_services WHERE lower(btrim(${aliasColumn}))=lower(btrim($1)) AND ($2::int IS NULL OR id<>$2)`,
+        [input.alias, id]
+      )
+    ).length
+  ) {
+    throw new Error('Alias đã được dịch vụ khác sử dụng.');
+  }
+  if (locale === 'vi' && input.alias_en?.trim()) {
+    if (
+      (
+        await sql.unsafe(
+          `SELECT 1 FROM cic_services WHERE lower(btrim(alias_en))=lower(btrim($1)) AND ($2::int IS NULL OR id<>$2)`,
+          [input.alias_en.trim(), id]
+        )
+      ).length
+    ) {
+      throw new Error('Alias Tiếng Anh đã được dịch vụ khác sử dụng.');
+    }
+  }
+  const ids = [...new Set(input.relatedProductIds)];
+  if (ids.length && (await sql.unsafe(`SELECT id FROM cic_products WHERE id=ANY($1::int[])`, [ids])).length !== ids.length) {
+    throw new Error('Sản phẩm liên quan không hợp lệ.');
+  }
+}
+
+export async function saveService(locale: ServiceLocale, id: number | null, input: ServiceInput, actor: CmsPrincipal) {
+  return withTransaction(async (sql) => {
+    await validate(sql, locale, id, input);
+    const before = id
+      ? (await sql.unsafe(`SELECT id,title,alias,title_en,alias_en,published FROM cic_services WHERE id=$1 FOR UPDATE`, [id]))[0]
+      : null;
+    if (id && !before) throw new Error('Không tìm thấy dịch vụ.');
+
+    let rows;
+    if (locale === 'en' && id) {
+      const values = [
+        input.title_en?.trim() || input.title,
+        input.alias_en?.trim() || input.alias,
+        input.summary_en?.trim() || input.summary,
+        cleanHtml(input.content_en?.trim() ? input.content_en : input.content),
+        input.tags,
+        input.image,
+        input.seo_title_en?.trim() || input.seoTitle,
+        input.seo_keyword_en?.trim() || input.seoKeywords,
+        input.seo_description_en?.trim() || input.seoDescription,
+        input.published ? 1 : 0,
+        input.ordering,
+      ];
+      const columns = [
+        'title_en',
+        'alias_en',
+        'summary_en',
+        'content_en',
+        'tags',
+        'image',
+        'seo_title_en',
+        'seo_keyword_en',
+        'seo_description_en',
+        'published',
+        'ordering',
+      ];
+      rows = await sql.unsafe(
+        `UPDATE cic_services SET ${columns.map((column, index) => `${column}=$${index + 1}`).join(',')},updated_time=now() WHERE id=$${values.length + 1} RETURNING id,COALESCE(NULLIF(btrim(title_en),''),title) AS title`,
+        [...values, id]
+      );
+    } else {
+      const isEnInsert = locale === 'en';
+      const values = [
+        input.title,
+        input.alias,
+        input.summary,
+        cleanHtml(input.content),
+        input.tags,
+        input.image,
+        input.seoTitle,
+        input.seoKeywords,
+        input.seoDescription,
+        input.published ? 1 : 0,
+        input.ordering,
+        isEnInsert ? (input.title_en?.trim() || input.title) : nullIfEmpty(input.title_en),
+        isEnInsert ? (input.alias_en?.trim() || input.alias) : nullIfEmpty(input.alias_en),
+        isEnInsert ? (input.summary_en?.trim() || input.summary) : nullIfEmpty(input.summary_en),
+        isEnInsert
+          ? cleanHtml(input.content_en?.trim() ? input.content_en : input.content)
+          : input.content_en?.trim()
+          ? cleanHtml(input.content_en)
+          : null,
+        isEnInsert ? (input.seo_title_en?.trim() || input.seoTitle) : nullIfEmpty(input.seo_title_en),
+        isEnInsert ? (input.seo_keyword_en?.trim() || input.seoKeywords) : nullIfEmpty(input.seo_keyword_en),
+        isEnInsert ? (input.seo_description_en?.trim() || input.seoDescription) : nullIfEmpty(input.seo_description_en),
+      ];
+      const columns = [
+        'title',
+        'alias',
+        'summary',
+        'content',
+        'tags',
+        'image',
+        'seo_title',
+        'seo_keyword',
+        'seo_description',
+        'published',
+        'ordering',
+        'title_en',
+        'alias_en',
+        'summary_en',
+        'content_en',
+        'seo_title_en',
+        'seo_keyword_en',
+        'seo_description_en',
+      ];
+      rows = id
+        ? await sql.unsafe(
+            `UPDATE cic_services SET ${columns.map((column, index) => `${column}=$${index + 1}`).join(',')},updated_time=now() WHERE id=$${values.length + 1} RETURNING id,title`,
+            [...values, id]
+          )
+        : await sql.unsafe(
+            `INSERT INTO cic_services(${columns.join(',')},created_time,updated_time) VALUES(${values.map((_, index) => `$${index + 1}`).join(',')},now(),now()) RETURNING id,title`,
+            values
+          );
+    }
+
+    const row = rows[0];
+    await sql.unsafe(`DELETE FROM cic_services_products_rel WHERE service_id=$1`, [row.id]);
+    for (const [ordering, productId] of [...new Set(input.relatedProductIds)].entries()) {
+      await sql.unsafe(`INSERT INTO cic_services_products_rel(service_id,product_id,ordering) VALUES($1,$2,$3)`, [
+        row.id,
+        productId,
+        ordering,
+      ]);
+    }
+    await writeAuditEvent(
+      actor,
+      {
+        action: id ? AUDIT_ACTIONS.SERVICE_UPDATED : AUDIT_ACTIONS.SERVICE_CREATED,
+        entityType: AUDIT_ENTITY_TYPES.SERVICE,
+        entityId: String(row.id),
+        entityTitle: String(row.title),
+        module: 'services',
+        workspace: locale,
+        result: 'success',
+        before,
+        after: input,
+      },
+      sql
+    );
+    return { id: String(row.id) };
+  });
+}
+
+export async function setServicesPublished(
+  locale: ServiceLocale,
+  ids: number[],
+  published: boolean,
+  actor: CmsPrincipal
+) {
+  return withTransaction(async (sql) => {
+    const rows = await sql.unsafe(
+      `UPDATE cic_services SET published=$1,updated_time=now() WHERE id=ANY($2::int[]) RETURNING id,title`,
+      [published ? 1 : 0, ids]
+    );
+    if (rows.length !== new Set(ids).size) throw new Error('Một hoặc nhiều dịch vụ không tồn tại.');
+    for (const row of rows) {
+      await writeAuditEvent(
+        actor,
+        {
+          action: AUDIT_ACTIONS.SERVICE_STATUS_CHANGED,
+          entityType: AUDIT_ENTITY_TYPES.SERVICE,
+          entityId: String(row.id),
+          entityTitle: String(row.title),
+          module: 'services',
+          workspace: locale,
+          result: 'success',
+          after: { published },
+        },
+        sql
+      );
+    }
+  });
+}
+
+export async function trashService(locale: ServiceLocale, id: number, actor: CmsPrincipal) {
+  return withTransaction(async (sql) => {
+    const moved = await moveServiceToTrash(sql, locale, id, actor.legacyUserId);
+    await writeAuditEvent(
+      actor,
+      {
+        action: AUDIT_ACTIONS.SERVICE_TRASHED,
+        entityType: AUDIT_ENTITY_TYPES.SERVICE,
+        entityId: String(id),
+        entityTitle: moved.title,
+        module: 'services',
+        workspace: locale,
+        result: 'success',
+        after: { trashId: moved.trashId },
+      },
+      sql
+    );
+    return moved;
+  });
+}

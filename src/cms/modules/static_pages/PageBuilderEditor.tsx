@@ -251,7 +251,16 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
     path: Array<string | number>
   ): Record<string, PageBuilderConfigValue> => {
     const cfg = { ...(section.config || {}) };
-    if (section.sectionKey === 'home.stats' && path[0] === 'items') {
+    if (section.sectionKey === 'home.hero' && path[0] === 'slides') {
+      if (!Array.isArray(cfg.slides) || cfg.slides.length === 0) {
+        const legacySlides = deepClone(getLegacyHomePageContent().hero?.slides ?? []);
+        cfg.slides = legacySlides.map((s) => ({
+          ...s,
+          subtitle: s.sub ?? '',
+          backgroundImageId: s.img ?? '',
+        })) as any;
+      }
+    } else if (section.sectionKey === 'home.stats' && path[0] === 'items') {
       if (!Array.isArray(cfg.items) || cfg.items.length === 0) {
         cfg.items = deepClone(getLegacyHomePageContent().stats?.items ?? []) as any;
       }
@@ -1161,7 +1170,7 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
 
       {/* PUBLISHING OVERLAY */}
       {isPublishing && (
-        <div className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
+        <div className="fixed inset-0 z-[9999] !m-0 flex h-dvh w-screen flex-col items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
           <div className="flex max-w-sm flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-orange-600 dark:bg-orange-950/50 dark:text-orange-400">
               <RefreshCw className="h-6 w-6 animate-spin" />

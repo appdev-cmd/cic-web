@@ -11,7 +11,7 @@ export type AvailabilitySignal = 'in_stock' | 'pre_order' | 'contact' | 'out_of_
 
 /** Lightweight CMS table/search contract. Full editor fields are loaded by id. */
 export interface CmsProductListItem {
-  id: string; name?: string; title: string; code?: string; sku: string; alias: string;
+  id: string; name?: string; name_en?: string; title: string; code?: string; sku: string; alias: string;
   summary?: string; short_description: string; image: string; icon?: string;
   price?: string; price_old?: string; tags?: string[];
   category_id: string; category_ids?: string[];
@@ -63,6 +63,14 @@ export interface ProductItem {
   seo_title?: string;
   seo_keyword?: string;
   seo_description?: string;
+  name_en?: string;
+  alias_en?: string;
+  summary_en?: string;
+  description_en?: string;
+  feature_details_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
   file_catalogue?: string;
   file_price?: string;
   link_catalogue?: string;

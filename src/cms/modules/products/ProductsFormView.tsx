@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsDeleteConfirmModal } from '@/shared/ui/cms/CmsDeleteConfirmModal';
+import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { ContentQualityPanel } from '../../components/ContentQualityPanel';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 import type {
@@ -47,6 +49,7 @@ interface ProductsFormViewProps {
   onSave: (productData: Partial<ProductItem>, actionType: 'draft' | 'publish') => Promise<void> | void;
   onCancel: () => void;
   onOpenPreview: (productData: ProductItem) => void;
+  onOpenFeaturedModal?: () => void;
 }
 
 export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
@@ -62,7 +65,9 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
   onSave,
   onCancel,
   onOpenPreview,
+  onOpenFeaturedModal,
 }) => {
+  const { toast } = useCmsToast();
   const {
     isTranslatingEn,
     enCreatedInfo,
@@ -114,6 +119,22 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
     setSeoKeyword,
     seoDescription,
     setSeoDescription,
+    nameEn,
+    setNameEn,
+    aliasEn,
+    setAliasEn,
+    summaryEn,
+    setSummaryEn,
+    descriptionEn,
+    setDescriptionEn,
+    featureDetailsEn,
+    setFeatureDetailsEn,
+    seoTitleEn,
+    setSeoTitleEn,
+    seoKeywordEn,
+    setSeoKeywordEn,
+    seoDescriptionEn,
+    setSeoDescriptionEn,
     downloads,
     updateDownload,
     fileCatalogue,
@@ -184,20 +205,6 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {locale === 'vi' && (
-            <CmsButton
-              variant="secondary"
-              size="sm"
-              disabled={isSubmitting || isTranslatingEn}
-              loading={isTranslatingEn}
-              loadingText="Đang dịch & tạo bản EN..."
-              onClick={handleTranslateToEn}
-              leadingIcon={<Globe className="h-4 w-4 text-orange-600 dark:text-orange-400" />}
-              title="Dịch toàn bộ bài viết, tính năng & SEO và tạo bản nháp sang Tiếng Anh"
-            >
-              Dịch sang bản Tiếng Anh
-            </CmsButton>
-          )}
           <CmsButton
             variant="secondary"
             size="sm"
@@ -233,51 +240,6 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
         </div>
       </header>
 
-      {/* Thông báo khi vừa dịch & tạo bản Tiếng Anh thành công */}
-      {enCreatedInfo && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border border-emerald-200 bg-emerald-50/90 dark:border-emerald-900/60 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 shadow-xs animate-in fade-in">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-              <Globe className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Bản nháp Tiếng Anh đã sẵn sàng
-              </p>
-              <h4 className="text-sm font-extrabold text-emerald-950 dark:text-emerald-50 truncate">
-                {enCreatedInfo.enName}
-              </h4>
-              <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 font-mono mt-0.5">
-                {enCreatedInfo.enUrl}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('cic_cms_workspace_locale', 'en');
-                localStorage.setItem('cms_workspace_locale', 'en');
-                document.cookie = 'cms_workspace_locale=en; path=/; max-age=31536000; SameSite=Lax';
-                window.location.reload();
-              }}
-              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Chuyển sang xem bản Tiếng Anh
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnCreatedInfo(null)}
-              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 cursor-pointer"
-              title="Đóng thông báo"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Thông báo hoàn tác khi vừa tự động điền */}
       {hasAiAutoFilled && (
         <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs animate-in fade-in duration-150">
@@ -287,7 +249,7 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
             </div>
             <div>
               <span className="font-bold text-slate-900 dark:text-white">
-                ✦ Hệ thống: Đã tự động điền Định danh kỹ thuật, Tóm tắt, SEO và Thẻ Tags.
+                Đã hoàn tất: Đã tự động điền Định danh kỹ thuật, Tóm tắt, SEO và Thẻ Tags.
               </span>
               <span className="text-slate-600 dark:text-slate-400 ml-2 hidden sm:inline">
                 (Nội dung bài viết và hình ảnh của bạn được giữ nguyên 100%)
@@ -316,72 +278,153 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
       )}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)]">
-        <main className="space-y-5">
-          <ProductBasicSection
-            name={name}
-            setName={setName}
-            manufactory={manufactory}
-            setManufactory={setManufactory}
-            categoryIds={categoryIds}
-            setCategoryIds={setCategoryIds}
-            brands={brands}
-            categories={categories}
-            isAnchorsReady={isAnchorsReady}
-            isAutoFilling={isAutoFilling}
-            onSmartAutoFill={handleSmartAutoFill}
-          />
+        <main className="min-w-0 space-y-5">
+          <BilingualTranslationPanel
+            entityLabel="sản phẩm"
+            onToast={(msg, tone) => {
+              if (tone === 'error') toast.error(msg);
+              else if (tone === 'info') toast.info(msg);
+              else toast.success(msg);
+            }}
+            fields={[
+              {
+                key: 'name_en',
+                label: 'Tên sản phẩm (Tiếng Anh)',
+                value: nameEn,
+                onChange: setNameEn,
+                sourceValue: name,
+                type: 'text',
+              },
+              {
+                key: 'alias_en',
+                label: 'Đường dẫn sản phẩm (Tiếng Anh)',
+                value: aliasEn,
+                onChange: setAliasEn,
+                sourceValue: alias,
+                type: 'slug',
+                autoSlugFromKey: 'name_en',
+              },
+              {
+                key: 'summary_en',
+                label: 'Tóm tắt ngắn (Tiếng Anh)',
+                value: summaryEn,
+                onChange: setSummaryEn,
+                sourceValue: summary,
+                type: 'textarea',
+                rows: 3,
+              },
+              {
+                key: 'description_en',
+                label: 'Tổng quan sản phẩm (Tiếng Anh)',
+                value: descriptionEn,
+                onChange: setDescriptionEn,
+                sourceValue: description,
+                type: 'richtext',
+              },
+              {
+                key: 'feature_details_en',
+                label: 'Chi tiết tính năng (Tiếng Anh)',
+                value: featureDetailsEn,
+                onChange: setFeatureDetailsEn,
+                sourceValue: featureDetails,
+                type: 'richtext',
+              },
+              {
+                key: 'seo_title_en',
+                label: 'Tiêu đề hiển thị trên Google (Tiếng Anh)',
+                value: seoTitleEn,
+                onChange: setSeoTitleEn,
+                sourceValue: seoTitle || name,
+                type: 'text',
+                isSeo: true,
+              },
+              {
+                key: 'seo_keyword_en',
+                label: 'Từ khóa tìm kiếm (Tiếng Anh)',
+                value: seoKeywordEn,
+                onChange: setSeoKeywordEn,
+                sourceValue: Array.isArray(seoKeyword) ? seoKeyword.join(', ') : String(seoKeyword || ''),
+                type: 'text',
+                isSeo: true,
+              },
+              {
+                key: 'seo_description_en',
+                label: 'Mô tả hiển thị trên Google (Tiếng Anh)',
+                value: seoDescriptionEn,
+                onChange: setSeoDescriptionEn,
+                sourceValue: seoDescription || summary,
+                type: 'textarea',
+                rows: 2,
+                isSeo: true,
+              },
+            ]}
+          >
+            <ProductBasicSection
+              name={name}
+              setName={setName}
+              manufactory={manufactory}
+              setManufactory={setManufactory}
+              categoryIds={categoryIds}
+              setCategoryIds={setCategoryIds}
+              brands={brands}
+              categories={categories}
+              isAnchorsReady={isAnchorsReady}
+              isAutoFilling={isAutoFilling}
+              onSmartAutoFill={handleSmartAutoFill}
+            />
 
-          <ProductClassificationSection
-            alias={alias}
-            setAlias={setAlias}
-            setManualAlias={setManualAlias}
-            code={code}
-            setCode={setCode}
-            otherLanguages1={otherLanguages1}
-            setOtherLanguages1={setOtherLanguages1}
-            types={types}
-            setTypes={setTypes}
-            applications={applications}
-            setApplications={setApplications}
-            productsRelates={productsRelates}
-            setProductsRelates={setProductsRelates}
-            productTypes={productTypes}
-            applicationOptions={applicationOptions}
-            relatedProducts={relatedProducts}
-            currentProductId={product?.id}
-            onAiSection2={handleAiSection2}
-          />
+            <ProductClassificationSection
+              alias={alias}
+              setAlias={setAlias}
+              setManualAlias={setManualAlias}
+              code={code}
+              setCode={setCode}
+              otherLanguages1={otherLanguages1}
+              setOtherLanguages1={setOtherLanguages1}
+              types={types}
+              setTypes={setTypes}
+              applications={applications}
+              setApplications={setApplications}
+              productsRelates={productsRelates}
+              setProductsRelates={setProductsRelates}
+              productTypes={productTypes}
+              applicationOptions={applicationOptions}
+              relatedProducts={relatedProducts}
+              currentProductId={product?.id}
+              onAiSection2={handleAiSection2}
+            />
 
-          <ProductContentSection
-            summary={summary}
-            setSummary={setSummary}
-            description={description}
-            setDescription={setDescription}
-            featureDetails={featureDetails}
-            setFeatureDetails={setFeatureDetails}
-            video={video}
-            setVideo={setVideo}
-            onAiSummary={handleAiSummary}
-            onAiOverviewOutline={handleAiOverviewOutline}
-            onAiFeaturesOutline={handleAiFeaturesOutline}
-          />
+            <ProductContentSection
+              summary={summary}
+              setSummary={setSummary}
+              description={description}
+              setDescription={setDescription}
+              featureDetails={featureDetails}
+              setFeatureDetails={setFeatureDetails}
+              video={video}
+              setVideo={setVideo}
+              onAiSummary={handleAiSummary}
+              onAiOverviewOutline={handleAiOverviewOutline}
+              onAiFeaturesOutline={handleAiFeaturesOutline}
+            />
 
-          <ProductFilesSection
-            fileCatalogue={fileCatalogue}
-            setFileCatalogue={setFileCatalogue}
-            filePrice={filePrice}
-            setFilePrice={setFilePrice}
-            linkCatalogue={linkCatalogue}
-            setLinkCatalogue={setLinkCatalogue}
-            fileDriverName={fileDriverName}
-            setFileDriverName={setFileDriverName}
-            fileDriver={fileDriver}
-            setFileDriver={setFileDriver}
-            linkDriver={linkDriver}
-            setLinkDriver={setLinkDriver}
-            downloads={downloads}
-            updateDownload={updateDownload}
-          />
+            <ProductFilesSection
+              fileCatalogue={fileCatalogue}
+              setFileCatalogue={fileCatalogue => setFileCatalogue(fileCatalogue)}
+              filePrice={filePrice}
+              setFilePrice={setFilePrice}
+              linkCatalogue={linkCatalogue}
+              setLinkCatalogue={setLinkCatalogue}
+              fileDriverName={fileDriverName}
+              setFileDriverName={setFileDriverName}
+              fileDriver={fileDriver}
+              setFileDriver={setFileDriver}
+              linkDriver={linkDriver}
+              setLinkDriver={setLinkDriver}
+              downloads={downloads}
+              updateDownload={updateDownload}
+            />
+          </BilingualTranslationPanel>
         </main>
 
         <aside className="space-y-5">
@@ -402,9 +445,9 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
               },
               { label: 'Đã chọn Hãng sản xuất', passed: Boolean(manufactory), required: true, group: 'classification', fieldKey: 'manufactory' },
               { label: 'Đã chọn Lĩnh vực / Danh mục', passed: categoryIds.length > 0, required: true, group: 'classification', fieldKey: 'category_ids' },
-              { label: 'Đường dẫn tĩnh (Slug) chuẩn', passed: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(alias), required: true, group: 'seo', fieldKey: 'alias' },
-              { label: 'SEO Title (30 - 65 ký tự)', passed: seoTitle.trim().length >= 30 && seoTitle.trim().length <= 65, required: false, group: 'seo', fieldKey: 'seo_title' },
-              { label: 'SEO Description (120 - 160 ký tự)', passed: seoDescription.trim().length >= 120 && seoDescription.trim().length <= 160, required: false, group: 'seo', fieldKey: 'seo_description' },
+              { label: 'Đường dẫn sản phẩm hợp lệ', passed: /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(alias), required: true, group: 'seo', fieldKey: 'alias' },
+              { label: 'Tiêu đề trên Google (30 - 65 ký tự)', passed: seoTitle.trim().length >= 30 && seoTitle.trim().length <= 65, required: false, group: 'seo', fieldKey: 'seo_title' },
+              { label: 'Mô tả trên Google (120 - 160 ký tự)', passed: seoDescription.trim().length >= 120 && seoDescription.trim().length <= 160, required: false, group: 'seo', fieldKey: 'seo_description' },
               { label: 'Ảnh đại diện sản phẩm', passed: Boolean(image), required: false, group: 'media', fieldKey: 'image' },
               { label: 'Thông tin Giá bán', passed: Boolean(priceOld.trim()), required: true, group: 'business', fieldKey: 'price' },
             ]}
@@ -432,6 +475,7 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
             setOrdering={setOrdering}
             featuredCount={featuredCount}
             isTouched={isTouched}
+            onOpenFeaturedModal={onOpenFeaturedModal}
           />
 
           <ProductSidebarSeo

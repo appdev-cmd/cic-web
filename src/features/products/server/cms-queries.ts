@@ -5,9 +5,17 @@ import { normalizeProductMediaUrl } from '../mappers';
 import type { ProductsModuleData } from '@/cms/data/CatalogDataSource';
 import type { CmsProductListItem, ProductItem } from '@/cms/modules/products/types';
 
-const tables = (locale: ProductLocale) => locale === 'en'
-  ? { p: 'cic_products_en', c: 'cic_products_categories_en', cr: 'cic_products_categories_rel_en', b: 'cic_manufactories_en', a: 'cic_application_en', ar: 'cic_products_applications_rel_en', t: 'cic_products_types_en', rr: 'cic_products_related_rel_en', im: 'cic_products_images_en' }
-  : { p: 'cic_products', c: 'cic_products_categories', cr: 'cic_products_categories_rel', b: 'cic_manufactories', a: 'cic_application', ar: 'cic_products_applications_rel', t: 'cic_products_types', rr: 'cic_products_related_rel', im: 'cic_products_images' };
+const TABLES = {
+  p: 'cic_products',
+  c: 'cic_products_categories',
+  cr: 'cic_products_categories_rel',
+  b: 'cic_manufactories',
+  a: 'cic_application',
+  ar: 'cic_products_applications_rel',
+  t: 'cic_products_types',
+  rr: 'cic_products_related_rel',
+  im: 'cic_products_images',
+} as const;
 
 const ids = (value: unknown) => Array.isArray(value) ? value.map(String) : [];
 const tags = (value: unknown) => String(value ?? '').split(',').map((item) => item.trim()).filter(Boolean);
@@ -16,7 +24,7 @@ const numericRelation = (value: unknown) => value && /^\d+$/.test(String(value))
 
 function mapListRow(row: Record<string, unknown>): CmsProductListItem {
   return {
-    id: String(row.id), name: String(row.name ?? ''), title: String(row.name ?? ''),
+    id: String(row.id), name: String(row.name ?? ''), name_en: String(row.name_en ?? ''), title: String(row.name ?? ''),
     sku: String(row.code ?? ''), code: String(row.code ?? ''), alias: String(row.alias ?? ''),
     summary: String(row.summary ?? ''), short_description: String(row.summary ?? ''),
     image: normalizeProductMediaUrl(row.image), icon: normalizeProductMediaUrl(row.icon),
@@ -41,6 +49,14 @@ function mapDetailRow(row: Record<string, unknown>): ProductItem {
     gallery: ids(row.gallery).map(normalizeProductMediaUrl).filter(Boolean),
     landing_page: String(row.landing_page ?? ''), seo_title: String(row.seo_title ?? ''),
     seo_keyword: String(row.seo_keyword ?? ''), seo_description: String(row.seo_description ?? ''),
+    name_en: String(row.name_en ?? ''),
+    alias_en: String(row.alias_en ?? ''),
+    summary_en: String(row.summary_en ?? ''),
+    description_en: String(row.description_en ?? ''),
+    feature_details_en: String(row.feature_details_en ?? ''),
+    seo_title_en: String(row.seo_title_en ?? ''),
+    seo_keyword_en: String(row.seo_keyword_en ?? ''),
+    seo_description_en: String(row.seo_description_en ?? ''),
     file_catalogue: String(row.file_catalogue ?? ''), file_price: String(row.file_price ?? ''),
     link_catalogue: String(row.link_catalogue ?? ''), file_driver_name: String(row.file_driver_name ?? ''),
     file_driver: String(row.file_driver ?? ''), link_driver: String(row.link_driver ?? ''),
@@ -52,12 +68,18 @@ function mapDetailRow(row: Record<string, unknown>): ProductItem {
   } as ProductItem;
 }
 
-const detailColumns = (x: ReturnType<typeof tables>) => `p.id,p.name,p.alias,p.code,p.other_languages1,p.summary,p.description,p.feature_details,p.video,p.tawk_to,p.image,p.icon,p.price,p.price_old,p.tags,p.is_hot,p.teamview,p.ordering,p.landing_page,p.seo_title,p.seo_keyword,p.seo_description,p.file_catalogue,p.file_price,p.link_catalogue,p.file_driver_name,p.file_driver,p.link_driver,p.published,p.created_time,p.edited_time,p.manufactory,p.types_id,${Array.from({ length: 6 }, (_, index) => `p.file_name${index + 1},p.file_download${index + 1},p.link_download${index + 1}`).join(',')},(SELECT array_agg(category_id ORDER BY category_id) FROM ${x.cr} WHERE product_id=p.id) category_ids,(SELECT array_agg(application_id ORDER BY ordering,application_id) FROM ${x.ar} WHERE product_id=p.id) application_ids,(SELECT array_agg(related_product_id ORDER BY ordering,related_product_id) FROM ${x.rr} WHERE product_id=p.id) related_ids,(SELECT array_agg(image ORDER BY ordering,id) FROM ${x.im} WHERE record_id=p.id AND image IS NOT NULL AND btrim(image)<>'') gallery`;
+const detailColumns = (locale: ProductLocale) => {
+  const isEn = locale === 'en';
+  const textCols = isEn
+    ? `COALESCE(NULLIF(btrim(p.name_en), ''), p.name) AS name, COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias, COALESCE(NULLIF(btrim(p.summary_en), ''), p.summary) AS summary, COALESCE(NULLIF(btrim(p.description_en), ''), p.description) AS description, COALESCE(NULLIF(btrim(p.feature_details_en), ''), p.feature_details) AS feature_details, COALESCE(NULLIF(btrim(p.seo_title_en), ''), p.seo_title) AS seo_title, COALESCE(NULLIF(btrim(p.seo_keyword_en), ''), p.seo_keyword) AS seo_keyword, COALESCE(NULLIF(btrim(p.seo_description_en), ''), p.seo_description) AS seo_description`
+    : `p.name, p.alias, p.summary, p.description, p.feature_details, p.seo_title, p.seo_keyword, p.seo_description`;
+  const downloadCols = Array.from({ length: 6 }, (_, index) => `p.file_name${index + 1},p.file_download${index + 1},p.link_download${index + 1}`).join(',');
+  return `p.id, ${textCols}, p.name_en, p.alias_en, p.summary_en, p.description_en, p.feature_details_en, p.seo_title_en, p.seo_keyword_en, p.seo_description_en, p.code, p.other_languages1, p.video, p.tawk_to, p.image, p.icon, p.price, p.price_old, p.tags, p.is_hot, p.teamview, p.ordering, p.landing_page, p.file_catalogue, p.file_price, p.link_catalogue, p.file_driver_name, p.file_driver, p.link_driver, p.published, p.created_time, p.edited_time, p.manufactory, p.types_id, ${downloadCols}, (SELECT array_agg(category_id ORDER BY category_id) FROM ${TABLES.cr} WHERE product_id=p.id) category_ids, (SELECT array_agg(application_id ORDER BY ordering,application_id) FROM ${TABLES.ar} WHERE product_id=p.id) application_ids, (SELECT array_agg(related_product_id ORDER BY ordering,related_product_id) FROM ${TABLES.rr} WHERE product_id=p.id) related_ids, (SELECT array_agg(image ORDER BY ordering,id) FROM ${TABLES.im} WHERE record_id=p.id AND image IS NOT NULL AND btrim(image)<>'') gallery`;
+};
 
 export async function getCmsProductDetail(locale: ProductLocale, productId: number): Promise<ProductItem | null> {
   const sql = getPostgresClient();
-  const x = tables(locale);
-  const rows = await sql.unsafe(`SELECT ${detailColumns(x)} FROM ${x.p} p WHERE p.id=$1`, [productId]);
+  const rows = await sql.unsafe(`SELECT ${detailColumns(locale)} FROM ${TABLES.p} p WHERE p.id=$1`, [productId]);
   return rows[0] ? mapDetailRow(rows[0] as Record<string, unknown>) : null;
 }
 
@@ -69,14 +91,21 @@ export async function getCmsProductActivity(locale: ProductLocale, productId: nu
 
 export async function getCmsProducts(locale: ProductLocale): Promise<ProductsModuleData> {
   const sql = getPostgresClient();
-  const x = tables(locale);
-  // List projection excludes full HTML and editor-only relations/media.
+  const isEn = locale === 'en';
+  const pCols = isEn
+    ? `p.id, COALESCE(NULLIF(btrim(p.name_en), ''), p.name) AS name, p.name_en, COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias, p.code, left(COALESCE(NULLIF(btrim(p.summary_en), ''), p.summary), 300) AS summary`
+    : `p.id, COALESCE(NULLIF(btrim(p.name), ''), p.name_en) AS name, p.name_en, COALESCE(NULLIF(btrim(p.alias), ''), p.alias_en) AS alias, p.code, left(COALESCE(NULLIF(btrim(p.summary), ''), p.summary_en), 300) AS summary`;
+  const cCols = isEn
+    ? `id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias`
+    : `id, name, alias`;
+  const nameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name) AS name` : `name`;
+
   const [rows, categories, brands, applications, productTypes] = await Promise.all([
-    sql.unsafe(`SELECT p.id,p.name,p.alias,p.code,p.summary,p.image,p.icon,p.price,p.price_old,p.tags,p.is_hot,p.teamview,p.ordering,p.published,p.created_time,p.edited_time,p.manufactory,p.types_id,(SELECT array_agg(category_id ORDER BY category_id) FROM ${x.cr} WHERE product_id=p.id) category_ids,(SELECT array_agg(application_id ORDER BY ordering,application_id) FROM ${x.ar} WHERE product_id=p.id) application_ids FROM ${x.p} p WHERE p.name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC`),
-    sql.unsafe(`SELECT id,name,alias FROM ${x.c} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
-    sql.unsafe(`SELECT id,name,image FROM ${x.b} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
-    sql.unsafe(`SELECT id,name,published FROM ${x.a} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, ordering, id`),
-    sql.unsafe(`SELECT id,name,published FROM ${x.t} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
+    sql.unsafe(`SELECT ${pCols},p.image,p.icon,p.price,p.price_old,p.tags,p.is_hot,p.teamview,p.ordering,p.published,p.created_time,p.edited_time,p.manufactory,p.types_id,(SELECT array_agg(category_id ORDER BY category_id) FROM ${TABLES.cr} WHERE product_id=p.id) category_ids,(SELECT array_agg(application_id ORDER BY ordering,application_id) FROM ${TABLES.ar} WHERE product_id=p.id) application_ids FROM ${TABLES.p} p WHERE COALESCE(p.name, '') NOT ILIKE '[Du lieu da bi xoa%' ORDER BY coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC`),
+    sql.unsafe(`SELECT ${cCols} FROM ${TABLES.c} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
+    sql.unsafe(`SELECT id,${nameCol},image FROM ${TABLES.b} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
+    sql.unsafe(`SELECT id,${nameCol},published FROM ${TABLES.a} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, ordering, id`),
+    sql.unsafe(`SELECT id,${nameCol},published FROM ${TABLES.t} WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
   ]);
   return {
     products: rows.map((row) => mapListRow(row as Record<string, unknown>)),

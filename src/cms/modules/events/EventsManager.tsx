@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Plus,
   Trash2,
@@ -23,6 +23,7 @@ import {
   ExternalLink,
   CheckCircle,
   RotateCcw,
+  ListOrdered,
 } from 'lucide-react';
 import { EventItem, EditorialStatus } from './types';
 import type { CmsLocale } from '../../data/CmsDataSource';
@@ -37,10 +38,16 @@ import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
-import { FEATURED_CONTENT_LIMITS } from '../featuredContentPolicy';
+import { FEATURED_CONTENT_LIMITS, EVENT_SPOTLIGHT_SLOT_LABELS } from '../featuredContentPolicy';
+import {
+  CmsFeaturedOrderModal,
+  type CmsUnifiedOrderSavePayload,
+} from '../../components/ui/CmsFeaturedOrderModal';
+import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHelpers';
 import { useRouter } from 'next/navigation';
 import {
   saveEventAction,
+  saveEventsUnifiedOrderAction,
   setEventsPublishedAction,
   trashEventAction,
   trashEventsAction,
@@ -172,19 +179,63 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
     }
   };
 
-  // Filtered Events
-  const filteredEvents = events.filter((ev) => {
-    const matchesTitle = ev.title.toLowerCase().includes(searchTitle.toLowerCase().trim());
-    
-    // Dual Status Matching
-    const currentEditorial = ev.editorial_status || (ev.published ? 'published' : 'draft');
-    const currentEventStatus = getEventProgressStatus(ev);
+  const [isFeaturedModalOpen, setIsFeaturedModalOpen] = useState(false);
+  const [quickPinEventId, setQuickPinEventId] = useState<string | null>(null);
+  const [isSavingFeatured, setIsSavingFeatured] = useState(false);
 
-    const matchesEditorial = editorialFilter === 'all' || currentEditorial === editorialFilter;
-    const matchesEventStatus = eventStatusFilter === 'all' || currentEventStatus === eventStatusFilter;
+  const orderedFeaturedIds = useMemo(
+    () =>
+      events
+        .filter((ev) => (ev.editorial_status === 'published' || ev.published) && ev.is_hot)
+        .sort((a, b) => (a.ordering || 50) - (b.ordering || 50))
+        .slice(0, FEATURED_CONTENT_LIMITS.event)
+        .map((ev) => ev.id),
+    [events]
+  );
 
-    return matchesTitle && matchesEditorial && matchesEventStatus;
-  });
+  const featuredRankById = useMemo(
+    () => new Map(orderedFeaturedIds.map((id, idx) => [id, idx + 1])),
+    [orderedFeaturedIds]
+  );
+
+  const orderedNonFeaturedIds = useMemo(() => {
+    const pinnedSet = new Set(orderedFeaturedIds);
+    return events
+      .filter((ev) => (ev.editorial_status === 'published' || ev.published) && !pinnedSet.has(ev.id))
+      .sort((a, b) => {
+        const aOrd = (a.ordering ?? 50) >= 100 ? (a.ordering ?? 50) : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? (b.ordering ?? 50) : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        return String(b.time_event || '').localeCompare(String(a.time_event || ''));
+      })
+      .map((ev) => ev.id);
+  }, [events, orderedFeaturedIds]);
+
+  // Filtered Events (Featured #1..#4 first, then Normal by ordering / time_event DESC)
+  const filteredEvents = useMemo(() => {
+    return events
+      .filter((ev) => {
+        const matchesTitle = ev.title.toLowerCase().includes(searchTitle.toLowerCase().trim());
+        const currentEditorial = ev.editorial_status || (ev.published ? 'published' : 'draft');
+        const currentEventStatus = getEventProgressStatus(ev);
+
+        const matchesEditorial = editorialFilter === 'all' || currentEditorial === editorialFilter;
+        const matchesEventStatus = eventStatusFilter === 'all' || currentEventStatus === eventStatusFilter;
+
+        return matchesTitle && matchesEditorial && matchesEventStatus;
+      })
+      .sort((a, b) => {
+        const rankA = featuredRankById.get(a.id);
+        const rankB = featuredRankById.get(b.id);
+        if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+        if (rankA !== undefined) return -1;
+        if (rankB !== undefined) return 1;
+        const aOrd = (a.ordering ?? 50) >= 100 ? (a.ordering ?? 50) : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? (b.ordering ?? 50) : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        return String(b.time_event || '').localeCompare(String(a.time_event || ''));
+      });
+  }, [events, searchTitle, editorialFilter, eventStatusFilter, featuredRankById]);
   const paginatedEvents = filteredEvents.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = paginatedEvents.map((ev) => ev.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
@@ -214,6 +265,61 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
     router.refresh();
   };
 
+  const applyLocalEventsOrder = (
+    nextPinnedIds: string[],
+    nextNonFeaturedIds: string[],
+    nonFeaturedChanged: boolean
+  ) => {
+    const pinnedRank = new Map(nextPinnedIds.map((id, idx) => [id, idx + 1]));
+    const normalRank = new Map(nextNonFeaturedIds.map((id, idx) => [id, 100 + idx]));
+    setEvents((prev) =>
+      prev.map((ev) => {
+        const pRank = pinnedRank.get(ev.id);
+        if (pRank !== undefined) {
+          return { ...ev, is_hot: true, show_in_home: true, ordering: pRank };
+        }
+        const nRank = normalRank.get(ev.id);
+        if (nonFeaturedChanged && nRank !== undefined) {
+          return { ...ev, is_hot: false, show_in_home: false, ordering: nRank };
+        }
+        if (ev.is_hot || ev.show_in_home) {
+          return {
+            ...ev,
+            is_hot: false,
+            show_in_home: false,
+            ordering: (ev.ordering ?? 50) < 50 ? 50 : ev.ordering,
+          };
+        }
+        return ev;
+      })
+    );
+  };
+
+  const handleSaveAllOrder = async ({
+    pinnedIds,
+    nonFeaturedIds,
+    nonFeaturedChanged,
+  }: CmsUnifiedOrderSavePayload) => {
+    if (!capabilities.edit) return showToast('Bạn không có quyền chỉnh sửa sự kiện.');
+    setIsSavingFeatured(true);
+    try {
+      await saveEventsUnifiedOrderAction({
+        pinnedIds,
+        nonFeaturedIds,
+        nonFeaturedChanged,
+      });
+      applyLocalEventsOrder(pinnedIds, nonFeaturedIds, nonFeaturedChanged);
+      setIsFeaturedModalOpen(false);
+      setQuickPinEventId(null);
+      showToast('Đã lưu danh sách và thứ tự Sự kiện Nổi bật & Nhóm Thường thành công!');
+      router.refresh();
+    } catch (err) {
+      showToast(sanitizeCmsErrorMessage(err, 'Không thể lưu thứ tự sự kiện.'));
+    } finally {
+      setIsSavingFeatured(false);
+    }
+  };
+
   const handleToggleFeatured = async (id: string) => {
     if (!capabilities.edit) {
       showToast('Bạn không có quyền chỉnh sửa sự kiện.');
@@ -221,41 +327,33 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
     }
     const target = events.find((item) => item.id === id);
     if (!target) return;
-    const nextHot = !target.is_hot;
-    if (nextHot && events.filter((e) => e.is_hot).length >= FEATURED_CONTENT_LIMITS.event) {
-      showToast(`Đã đủ ${FEATURED_CONTENT_LIMITS.event} sự kiện nổi bật. Hãy bỏ chọn một sự kiện khác trước.`);
+    const isPub = target.editorial_status === 'published' || target.published;
+    if (!isPub) {
+      showToast('Chỉ ghim được sự kiện Đã xuất bản.');
       return;
     }
-    const ok = await persist(
-      saveEventAction(workspaceLocale, Number(id), {
-        title: target.title,
-        alias: target.alias,
-        chuDe: target.chu_de ?? '',
-        place: target.place ?? '',
-        timeEvent: target.time_event,
-        endTime: target.end_time,
-        specificTime: target.specific_time ?? '',
-        linkDangky: target.link_dangky ?? '',
-        summary: target.summary ?? '',
-        content: target.content ?? '',
-        image: target.image ?? '',
-        tags: Array.isArray(target.tags) ? target.tags : [],
-        published: target.published,
-        isHot: nextHot,
-        showInHomepage: target.show_in_home ?? nextHot,
-        ordering: target.ordering ?? 1,
-        seoTitle: target.seo_title ?? '',
-        seoKeyword: target.seo_keyword ?? '',
-        seoDescription: target.seo_description ?? '',
-        tawkTo: target.tawk_to ?? '',
-        productsRelated: target.products_related ?? [],
-        newsRelated: target.news_related ?? [],
-        eventRelated: target.event_related ?? [],
-      })
-    );
-    if (!ok) return;
-    showToast(nextHot ? 'Đã chọn Sự kiện nổi bật.' : 'Đã bỏ Sự kiện nổi bật.');
-    router.refresh();
+    const next = toggleQuickPinInLists({
+      pinnedIds: orderedFeaturedIds,
+      nonFeaturedIds: orderedNonFeaturedIds,
+      targetId: id,
+      maxSlots: FEATURED_CONTENT_LIMITS.event,
+    });
+    try {
+      await saveEventsUnifiedOrderAction({
+        pinnedIds: next.pinnedIds,
+        nonFeaturedIds: next.nonFeaturedIds,
+        nonFeaturedChanged: false,
+      });
+      applyLocalEventsOrder(next.pinnedIds, next.nonFeaturedIds, false);
+      showToast(
+        next.wasPinned
+          ? `Đã gỡ sự kiện "${target.title}" khỏi Sự kiện Nổi bật.`
+          : `Đã ghim sự kiện "${target.title}" lên vị trí #1 Sự kiện Tâm điểm!`
+      );
+      router.refresh();
+    } catch (err) {
+      showToast(sanitizeCmsErrorMessage(err, 'Không thể cập nhật Sự kiện Nổi bật.'));
+    }
   };
 
   const handleSelectOne = (id: string) => {
@@ -377,6 +475,15 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
         productsRelated: formData.products_related || [],
         newsRelated: formData.news_related || [],
         eventRelated: formData.event_related || [],
+        title_en: formData.title_en || '',
+        alias_en: formData.alias_en || '',
+        chu_de_en: formData.chu_de_en || '',
+        place_en: formData.place_en || '',
+        summary_en: formData.summary_en || '',
+        content_en: formData.content_en || '',
+        seo_title_en: formData.seo_title_en || '',
+        seo_keyword_en: formData.seo_keyword_en || '',
+        seo_description_en: formData.seo_description_en || '',
       }),
       'Không thể lưu sự kiện.'
     );
@@ -427,13 +534,17 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
             relatedArticles={data?.relatedArticles ?? []}
             relatedProducts={data?.relatedProducts ?? []}
             mediaImages={data?.mediaImages ?? []}
-            featuredCount={events.filter((item) => item.id !== eventToEdit?.id && item.is_hot).length}
+            featuredCount={orderedFeaturedIds.filter((id) => id !== eventToEdit?.id).length}
             onSave={handleSaveEvent}
             onOpenPreview={setPreviewEvent}
             onMessage={showToast}
             onCancel={() => {
               setIsFormOpen(false);
               setEventToEdit(null);
+            }}
+            onOpenFeaturedModal={() => {
+              setQuickPinEventId(eventToEdit?.id ?? null);
+              setIsFeaturedModalOpen(true);
             }}
           />
           <EventPreviewModal
@@ -457,17 +568,32 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
         title={dict.modules.events.title}
         description={dict.modules.events.description}
         meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{events.length} {dict.modules.events.itemUnit}</span>}
-        actions={<>
-          <CmsButton
-            onClick={handleCreateNew}
-            disabled={!capabilities.create}
-            variant="primary"
-            size="sm"
-            leadingIcon={<Plus />}
-          >
-            {dict.modules.events.createButton}
-          </CmsButton>
-        </>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickPinEventId(null);
+                setIsFeaturedModalOpen(true);
+              }}
+              className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <ListOrdered className="h-4 w-4 text-orange-600" />
+              <span>
+                Quản lý Thứ tự &amp; Nổi bật ({orderedFeaturedIds.length}/{FEATURED_CONTENT_LIMITS.event})
+              </span>
+            </button>
+            <CmsButton
+              onClick={handleCreateNew}
+              disabled={!capabilities.create}
+              variant="primary"
+              size="sm"
+              leadingIcon={<Plus />}
+            >
+              {dict.modules.events.createButton}
+            </CmsButton>
+          </div>
+        }
       />
 
       {/* TOOLBAR (Search, Filters & Dual Status Controls) */}
@@ -522,141 +648,148 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
         ]} />
       </div>
 
-      {/* TABLE DATA LIST */}
+      {/* TABLE DATA LIST (Zero Horizontal Scroll - No Thumbnails) */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
         <div className="overflow-x-auto">
-          <table className="cms-data-table text-left">
+          <table className="cms-data-table text-left w-full">
             <thead>
-              <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                <th className="py-3 px-4 w-10 text-center">
+              <tr className="bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th className="py-3 px-3 w-10 text-center">
                   <CmsSelectionCheckbox checked={allPageSelected} indeterminate={hasSomePageSelected} onChange={handleSelectAll} label={dict.common.selectAll} />
                 </th>
-                {columnVisibility.title && <th className="py-3 px-4 min-w-[260px]">{dict.modules.events.columns.title}</th>}
-                {columnVisibility.time_event && <th className="py-3 px-4 w-40">{dict.modules.events.columns.time}</th>}
-                {columnVisibility.place && <th className="py-3 px-4 min-w-[180px]">{dict.modules.events.columns.place}</th>}
-                {columnVisibility.editorial_status && <th className="py-3 px-4 w-32 text-center">{dict.modules.events.columns.status}</th>}
-                {columnVisibility.progress_status && <th className="py-3 px-4 w-40 text-center">{dict.modules.events.columns.progress}</th>}
-                <th className="py-3 px-4 w-28 text-center">{dict.modules.events.columns.actions}</th>
+                <th className="py-3 px-3">Sự kiện / Hội thảo</th>
+                <th className="py-3 px-3 hidden md:table-cell">Thời gian & Địa điểm</th>
+                <th className="py-3 px-3 w-44 hidden sm:table-cell">Trạng thái & Tiến độ</th>
+                <th className="py-3 px-3 w-36 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {filteredEvents.length > 0 ? (
                 paginatedEvents.map((ev) => {
                   const isSelected = selectedIds.includes(ev.id);
-                  const isCompact = density === 'compact';
+                  const hasEn = Boolean(ev.title_en && ev.title_en.trim());
                   return (
                     <tr
                       key={ev.id}
                       className="group transition-colors hover:bg-slate-50/60 dark:hover:bg-slate-800/40"
                     >
-                      {/* Checkbox */}
-                      <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4 text-center`}>
+                      <td className="py-3 px-3 text-center align-middle">
                         <CmsSelectionCheckbox checked={isSelected} onChange={() => handleSelectOne(ev.id)} label={`Chọn sự kiện ${ev.title}`} />
                       </td>
 
-                      {/* Tiêu đề */}
-                      {columnVisibility.title && (
-                        <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4`}>
-                          <div className="flex items-start gap-3">
-                            {ev.image ? (
-                              <img
-                                src={ev.image}
-                                alt=""
-                                className="w-12 h-10 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shrink-0 mt-0.5"
-                              />
-                            ) : (
-                              <span className="flex h-10 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-800">
-                                <Calendar className="h-4 w-4" />
-                              </span>
-                            )}
-                            <div className="space-y-1">
-                              <h4
-                                onClick={() => handleEdit(ev)}
-                                className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer line-clamp-2 leading-snug"
-                              >
-                                {ev.title}
-                              </h4>
-
-                              <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono flex-wrap">
-                                <span>/{ev.alias}</span>
-                                <button type="button" onClick={() => handleToggleFeatured(ev.id)} aria-pressed={ev.is_hot} className={`px-1.5 py-0.5 font-bold rounded flex items-center gap-0.5 transition-colors ${ev.is_hot ? 'bg-amber-500/10 text-amber-600' : 'bg-slate-100 text-slate-400 hover:text-amber-600'}`}>
-                                  <Star className={`w-3 h-3 ${ev.is_hot ? 'fill-current' : ''}`} /> {ev.is_hot ? 'Nổi bật' : 'Không nổi bật'}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </td>
-                      )}
-
-
-                      {/* Thời gian sự kiện */}
-                      {columnVisibility.time_event && (
-                        <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4 text-slate-700 dark:text-slate-300 font-mono text-xs font-semibold`}>
-                          <div className="flex items-start gap-1.5">
-                            <CalendarDays className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
-                            <span>
-                              <span className="block">{formatEventDateTime(ev.time_event)}</span>
-                              <span className="block text-slate-400">
-                                đến {ev.end_time ? formatEventDateTime(ev.end_time) : 'Chưa có thời gian kết thúc'}
-                              </span>
-                            </span>
-                          </div>
-                        </td>
-                      )}
-
-                      {/* Địa điểm */}
-                      {columnVisibility.place && (
-                        <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4 text-slate-600 dark:text-slate-400`}>
-                          <div
-                            className="flex items-start gap-1.5 max-w-[200px]"
-                            title={ev.place || 'Chưa cập nhật địa điểm'}
-                          >
-                            <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />
-                            <span className="truncate">{ev.place ? ev.place : '—'}</span>
-                          </div>
-                        </td>
-                      )}
-
-                      {/* Editorial Status */}
-                      {columnVisibility.editorial_status && (
-                        <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4 text-center`}>
-                          {renderEditorialBadge(ev.editorial_status || (ev.published ? 'published' : 'draft'))}
-                        </td>
-                      )}
-
-                      {/* Event Progress Status */}
-                      {columnVisibility.progress_status && (
-                        <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4 text-center`}>
-                          {renderEventStatusBadge(getEventProgressStatus(ev))}
-                        </td>
-                      )}
-
-                      {/* Action buttons */}
-                      <td className={`${isCompact ? 'py-2' : 'py-3.5'} px-4 text-center`}>
-                        <div className="flex items-center justify-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setPreviewEvent(ev)}
-                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 rounded-lg transition-colors cursor-pointer"
-                            title="Xem trước giao diện sự kiện"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </button>
+                      {/* Col 1: Stacked Event Title + Slug + Featured (No Thumbnail) */}
+                      <td className="py-3 px-3 align-middle">
+                        <div className="min-w-0 max-w-[280px] xl:max-w-[380px] space-y-1">
                           <button
                             type="button"
                             onClick={() => handleEdit(ev)}
-                            className="p-1.5 text-slate-500 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/40 rounded-lg transition-colors cursor-pointer"
-                            title="Chỉnh sửa chi tiết"
+                            className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer text-left line-clamp-2 leading-snug block"
                           >
-                            <Edit className="w-4 h-4" />
+                            {ev.title}
                           </button>
+
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
+                            <span className="font-mono truncate max-w-[160px] xl:max-w-[220px]">/{ev.alias}</span>
+                            {featuredRankById.has(ev.id) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQuickPinEventId(ev.id);
+                                  setIsFeaturedModalOpen(true);
+                                }}
+                                title="Bấm để mở danh sách sắp xếp thứ tự Sự kiện Nổi bật (#1 → #4)"
+                                className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 transition-colors cursor-pointer"
+                              >
+                                ★ Nổi bật #{featuredRankById.get(ev.id)}
+                                {featuredRankById.get(ev.id) === 1 ? ' (Tâm điểm)' : ''}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Col 2: Stacked Time & Place */}
+                      <td className="py-3 px-3 align-middle hidden md:table-cell">
+                        <div className="min-w-0 max-w-[220px] xl:max-w-[280px] space-y-1">
+                          <div className="font-mono text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                            {formatEventDateTime(ev.time_event)}
+                            {ev.end_time ? ` → ${formatEventDateTime(ev.end_time)}` : ''}
+                          </div>
+                          <div
+                            className="text-[11px] text-slate-500 dark:text-slate-400 truncate"
+                            title={ev.place || 'Chưa cập nhật địa điểm'}
+                          >
+                            {ev.place || 'Trực tuyến / Chưa cập nhật địa điểm'}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Col 3: Stacked Editorial Status + Progress + EN state */}
+                      <td className="py-3 px-3 align-middle whitespace-nowrap hidden sm:table-cell">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {renderEditorialBadge(ev.editorial_status || (ev.published ? 'published' : 'draft'))}
+                            {renderEventStatusBadge(getEventProgressStatus(ev))}
+                          </div>
+                          <div className="flex items-center gap-1 text-[11px] pl-1">
+                            <span className="text-slate-400">EN:</span>
+                            {hasEn ? (
+                              <span className="font-semibold text-emerald-600 dark:text-emerald-400">Đã dịch</span>
+                            ) : (
+                              <span className="text-slate-400">Chưa dịch</span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Col 4: Compact Action buttons */}
+                      <td className="py-3 px-3 text-right align-middle whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            disabled={!(ev.editorial_status === 'published' || ev.published)}
+                            onClick={() => void handleToggleFeatured(ev.id)}
+                            aria-pressed={featuredRankById.has(ev.id)}
+                            title={
+                              !(ev.editorial_status === 'published' || ev.published)
+                                ? 'Chỉ ghim được sự kiện Đã xuất bản'
+                                : featuredRankById.has(ev.id)
+                                ? 'Đang ghim Nổi bật — Bấm để bỏ ghim ngay'
+                                : 'Bấm để ghim sự kiện lên vị trí Nổi bật'
+                            }
+                            className={`h-7 w-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              featuredRankById.has(ev.id)
+                                ? 'border-orange-300 bg-orange-50 text-orange-600 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
+                                : 'border-slate-200 bg-white text-slate-400 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800'
+                            }`}
+                          >
+                            <Star className={`w-3.5 h-3.5 ${featuredRankById.has(ev.id) ? 'fill-current' : ''}`} />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(ev)}
+                            className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                          >
+                            Sửa
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => setPreviewEvent(ev)}
+                            className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center transition-colors cursor-pointer"
+                            title="Xem trước giao diện sự kiện"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => handleOpenSingleDelete(ev)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                            className="h-7 w-7 rounded-lg border border-transparent hover:border-red-200 hover:bg-red-50 dark:hover:bg-red-950/40 text-slate-400 hover:text-red-600 flex items-center justify-center transition-colors cursor-pointer"
                             title="Xóa sự kiện"
                           >
-                            <Trash2 className="w-4 h-4" />
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       </td>
@@ -665,7 +798,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
                 })
               ) : (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
+                  <td colSpan={5} className="py-12 text-center text-slate-400">
                     <Calendar className="w-8 h-8 mx-auto mb-2 opacity-50 text-slate-400" />
                     <p className="text-xs font-medium">Không tìm thấy sự kiện nào phù hợp.</p>
                   </td>
@@ -691,6 +824,36 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <CmsFeaturedOrderModal
+        open={isFeaturedModalOpen}
+        title="Quản lý & Sắp xếp Sự kiện Nổi bật"
+        description="Ghim tối đa 4 Sự kiện Nổi bật (#1 → #4): vị trí #1 làm Sự kiện Tâm điểm đầu trang (/events) & Trang chủ; #2–#4 hiển thị tại các thẻ Sự kiện nổi bật ngoài Trang chủ."
+        maxSlots={FEATURED_CONTENT_LIMITS.event}
+        slotLabels={EVENT_SPOTLIGHT_SLOT_LABELS}
+        items={
+          isFeaturedModalOpen
+            ? events.map((ev) => ({
+                id: ev.id,
+                title: ev.title,
+                subtitle: ev.place || `/${ev.alias}`,
+                badge: formatEventDateTime(ev.time_event).slice(0, 10),
+                published:
+                  ev.editorial_status === 'published' || Boolean(ev.published),
+              }))
+            : []
+        }
+        initialPinnedIds={orderedFeaturedIds}
+        initialNonFeaturedIds={orderedNonFeaturedIds}
+        nonFeaturedDescription="Kéo thả hoặc bấm Đầu / ↑ ↓ để sắp xếp nhóm Sự kiện thường bên dưới."
+        quickPinItemId={quickPinEventId}
+        isSaving={isSavingFeatured}
+        onClose={() => {
+          setIsFeaturedModalOpen(false);
+          setQuickPinEventId(null);
+        }}
+        onSaveAll={handleSaveAllOrder}
       />
     </div>
   );

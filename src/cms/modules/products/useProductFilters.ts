@@ -291,6 +291,19 @@ export const useProductFilters = ({
       }
 
       return true;
+    }).sort((a, b) => {
+      const aFeatured = a.editorial_status === 'published' && Boolean(a.is_hot);
+      const bFeatured = b.editorial_status === 'published' && Boolean(b.is_hot);
+      if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
+      if (aFeatured && bFeatured) {
+        return (a.ordering || 50) - (b.ordering || 50);
+      }
+      const aOrd = (a.ordering ?? 50) >= 100 ? (a.ordering ?? 50) : 999999;
+      const bOrd = (b.ordering ?? 50) >= 100 ? (b.ordering ?? 50) : 999999;
+      if (aOrd !== bOrd) return aOrd - bOrd;
+      const bTime = String(b.updated_time || b.created_time || '');
+      const aTime = String(a.updated_time || a.created_time || '');
+      return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
     });
   }, [
     products,

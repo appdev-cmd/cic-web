@@ -97,14 +97,13 @@ export const ContactListView: React.FC<ContactListViewProps> = ({
         </div>
       </div>
 
-      {/* DATA TABLE CONTAINER */}
+      {/* DATA TABLE CONTAINER (Zero Horizontal Scroll - No Avatar Images) */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden relative">
-        <div className="overflow-x-auto">
-          <table className="cms-data-table text-left">
+        <div className="overflow-x-hidden">
+          <table className="cms-data-table text-left w-full">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                {/* Sticky Checkbox Column */}
-                <th className="py-3 px-3 w-10 sticky left-0 z-10 bg-slate-50 dark:bg-slate-800">
+                <th className="py-3 px-3 w-10 text-center">
                   <CmsSelectionCheckbox
                     checked={isAllSelected}
                     indeterminate={isIndeterminate}
@@ -112,30 +111,18 @@ export const ContactListView: React.FC<ContactListViewProps> = ({
                     label="Chọn tất cả yêu cầu trên trang"
                   />
                 </th>
-
-                {/* Sticky Request ID & Sender Column */}
-                <th className="py-3 px-3.5 sticky left-10 z-10 bg-slate-50 dark:bg-slate-800 min-w-[220px]">
-                  Mã & Người gửi
-                </th>
-
-                <th className="py-3 px-3.5 min-w-[140px]">Nguồn</th>
-                <th className="py-3 px-3.5 min-w-[180px]">Đối tượng liên quan</th>
-                <th className="py-3 px-3.5 min-w-[150px]">Phụ trách (Owner)</th>
-                <th className="py-3 px-3.5 min-w-[130px]">Trạng thái</th>
-                <th className="py-3 px-3.5 min-w-[140px]">Ưu tiên & SLA</th>
-                <th className="py-3 px-3.5 min-w-[120px]">Ngày gửi</th>
-
-                {/* Sticky Actions */}
-                <th className="py-3 px-3 text-right sticky right-0 z-10 bg-slate-50 dark:bg-slate-800 min-w-[110px]">
-                  Thao tác
-                </th>
+                <th className="py-3 px-3">Mã & Người gửi</th>
+                <th className="py-3 px-3">Nguồn & Đối tượng liên quan</th>
+                <th className="py-3 px-3">Phụ trách & SLA</th>
+                <th className="py-3 px-3 w-40">Trạng thái</th>
+                <th className="py-3 px-3 text-right w-28">Thao tác</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {contacts.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-xs text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-xs text-slate-400">
                     Không tìm thấy yêu cầu liên hệ nào phù hợp với bộ lọc.
                   </td>
                 </tr>
@@ -152,8 +139,7 @@ export const ContactListView: React.FC<ContactListViewProps> = ({
                       key={contact.id}
                       className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors group ${contact.is_unread ? 'font-medium' : ''}`}
                     >
-                      {/* Sticky Selection */}
-                      <td className={`sticky left-0 z-10 ${rowPadding} bg-white dark:bg-slate-900`}>
+                      <td className={`${rowPadding} text-center align-middle`}>
                         <CmsSelectionCheckbox
                           checked={isSelected}
                           onChange={() => onToggleSelectOne(contact.id)}
@@ -161,117 +147,100 @@ export const ContactListView: React.FC<ContactListViewProps> = ({
                         />
                       </td>
 
-                      {/* Sticky Request ID & Sender */}
-                      <td className={`sticky left-10 z-10 ${rowPadding} bg-white dark:bg-slate-900`}>
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-2">
+                      {/* Col 1: Request ID & Sender */}
+                      <td className={`${rowPadding} align-middle`}>
+                        <div className="space-y-0.5 max-w-[220px] xl:max-w-[280px]">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <button
                               onClick={() => onSelectContact(contact)}
                               className="font-mono font-bold text-slate-900 dark:text-slate-100 hover:text-orange-600 dark:hover:text-orange-400 hover:underline"
                             >
                               {contact.id}
                             </button>
+                            <span className="text-slate-300">•</span>
+                            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[140px]">
+                              {contact.sender_name}
+                            </span>
                             {contact.is_unread && (
                               <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" title="Chưa đọc" />
                             )}
                           </div>
-                          <div className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">
-                            {contact.sender_name}
-                          </div>
-                          <div className="text-[11px] text-slate-400 font-mono truncate max-w-[200px]">
+                          <div className="text-[11px] text-slate-400 font-mono truncate">
                             {contact.sender_email}
                           </div>
                         </div>
                       </td>
 
-                      {/* Source */}
-                      <td className={rowPadding}>
-                        <span className={`px-2.5 py-1 text-[11px] font-medium rounded-full border ${sourceInfo.colorClass}`}>
-                          {sourceInfo.label}
-                        </span>
-                      </td>
-
-                      {/* Related Object */}
-                      <td className={rowPadding}>
-                        {contact.related_object ? (
-                          <div className="space-y-0.5 max-w-[170px]">
-                            <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
+                      {/* Col 2: Stacked Source & Related Object */}
+                      <td className={`${rowPadding} align-middle`}>
+                        <div className="space-y-1 max-w-[200px] xl:max-w-[260px]">
+                          <div>
+                            <span className={`inline-block px-2 py-0.5 text-[10px] font-bold rounded-full border ${sourceInfo.colorClass}`}>
+                              {sourceInfo.label}
+                            </span>
+                          </div>
+                          {contact.related_object ? (
+                            <div className="font-semibold text-slate-700 dark:text-slate-300 text-xs truncate">
                               {contact.related_object.title}
                             </div>
-                            <div className="text-[10px] text-slate-400 font-mono">
-                              {contact.related_object.code || contact.related_object.category_name}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-slate-400 text-[11px]">—</span>
-                        )}
+                          ) : (
+                            <div className="text-slate-400 text-[11px]">Liên hệ chung</div>
+                          )}
+                        </div>
                       </td>
 
-                      {/* Owner */}
-                      <td className={rowPadding}>
-                        {contact.owner_name ? (
-                          <div className="flex items-center gap-2">
-                            {contact.owner_avatar && (
-                              <img src={contact.owner_avatar} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />
-                            )}
-                            <div className="truncate max-w-[120px]">
-                              <div className="font-semibold text-slate-800 dark:text-slate-200 truncate">
-                                {contact.owner_name}
-                              </div>
-                              <div className="text-[10px] text-slate-400 truncate">{contact.assigned_team}</div>
-                            </div>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => onClaim(contact.id)}
-                            className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
-                          >
-                            <UserCheck className="w-3.5 h-3.5" />
-                            <span>Nhận xử lý</span>
-                          </button>
-                        )}
-                      </td>
-
-                      {/* Status */}
-                      <td className={rowPadding}>
-                        <select
-                          value={contact.status}
-                          onChange={(e) => onQuickUpdateStatus(contact.id, e.target.value as ContactStatus)}
-                          className={`text-[11px] font-bold px-2 py-1 rounded-lg outline-none cursor-pointer ${statusInfo.colorClass}`}
-                        >
-                          <option value="new">Mới (New)</option>
-                          <option value="assigned">Đã phân công</option>
-                          <option value="in_progress">Đang xử lý</option>
-                          <option value="resolved">Đã giải quyết</option>
-                          <option value="closed">Đã đóng</option>
-                          <option value="spam">Spam / Rác</option>
-                          <option value="duplicate">Trùng lặp</option>
-                        </select>
-                      </td>
-
-                      {/* Priority & SLA */}
-                      <td className={rowPadding}>
+                      {/* Col 3: Owner & SLA / Received Date (No Avatar img) */}
+                      <td className={`${rowPadding} align-middle`}>
                         <div className="space-y-1">
-                          <span className={`px-2 py-0.5 text-[10px] rounded-md font-bold ${priorityInfo.colorClass}`}>
-                            {priorityInfo.label}
-                          </span>
-                          <div className={`text-[11px] font-semibold flex items-center gap-1 ${slaInfo.isOverdue ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500'}`}>
-                            <Clock className="w-3 h-3" />
-                            <span>{slaInfo.text}</span>
+                          {contact.owner_name ? (
+                            <div className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
+                              {contact.owner_name}
+                              {contact.assigned_team ? ` (${contact.assigned_team})` : ''}
+                            </div>
+                          ) : (
+                            <button
+                              onClick={() => onClaim(contact.id)}
+                              className="text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 border border-amber-200 dark:border-amber-800 px-2 py-0.5 rounded-lg transition-colors inline-flex items-center gap-1"
+                            >
+                              <UserCheck className="w-3 h-3" />
+                              <span>Nhận xử lý</span>
+                            </button>
+                          )}
+                          <div className="flex items-center gap-1.5 text-[11px]">
+                            <span className={`px-1.5 py-0.5 text-[10px] rounded font-bold ${priorityInfo.colorClass}`}>
+                              {priorityInfo.label}
+                            </span>
+                            <span className={`font-semibold ${slaInfo.isOverdue ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500'}`}>
+                              {slaInfo.text}
+                            </span>
                           </div>
                         </div>
                       </td>
 
-                      {/* Received Date */}
-                      <td className={rowPadding}>
-                        <div className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
-                          {contact.created_at.substring(0, 10)}
-                          <div className="text-[10px] text-slate-400">{contact.created_at.substring(11, 16)}</div>
+                      {/* Col 4: Status & Date */}
+                      <td className={`${rowPadding} align-middle`}>
+                        <div className="space-y-1">
+                          <select
+                            value={contact.status}
+                            onChange={(e) => onQuickUpdateStatus(contact.id, e.target.value as ContactStatus)}
+                            className={`text-[11px] font-bold px-2 py-1 rounded-lg outline-none cursor-pointer ${statusInfo.colorClass}`}
+                          >
+                            <option value="new">Mới (New)</option>
+                            <option value="assigned">Đã phân công</option>
+                            <option value="in_progress">Đang xử lý</option>
+                            <option value="resolved">Đã giải quyết</option>
+                            <option value="closed">Đã đóng</option>
+                            <option value="spam">Spam / Rác</option>
+                            <option value="duplicate">Trùng lặp</option>
+                          </select>
+                          <div className="text-[11px] font-mono text-slate-400 pl-1">
+                            {contact.created_at.substring(0, 16)}
+                          </div>
                         </div>
                       </td>
 
-                      {/* Sticky Actions */}
-                      <td className={`sticky right-0 z-10 text-right ${rowPadding} ${isSelected ? 'bg-orange-50/90 dark:bg-slate-900' : 'bg-white dark:bg-slate-900'}`}>
+                      {/* Col 5: Compact Actions */}
+                      <td className={`text-right align-middle ${rowPadding}`}>
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => onSelectContact(contact)}

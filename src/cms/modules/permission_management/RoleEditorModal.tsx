@@ -501,14 +501,14 @@ export const RoleEditorModal: React.FC<Props> = ({
                   </div>
 
                   {/* Table */}
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[760px] text-left text-xs">
+                  <div className="overflow-x-hidden">
+                    <table className="w-full text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-semibold text-slate-500 dark:border-slate-800/80 dark:bg-slate-800/30">
-                          <th className="min-w-64 px-4 py-2.5">Chức năng Menu CMS</th>
-                          <th className="w-16 px-2 py-2.5 text-center">Tất cả</th>
+                          <th className="px-3 py-2.5">Chức năng Menu CMS</th>
+                          <th className="w-14 px-2 py-2.5 text-center">Tất cả</th>
                           {matrixActions.map((action) => (
-                            <th key={action.code} className="w-16 px-2 py-2.5 text-center">
+                            <th key={action.code} className="w-14 px-2 py-2.5 text-center">
                               {action.label}
                             </th>
                           ))}

@@ -79,7 +79,7 @@ export const PageInlineSeoPanel: React.FC<PageInlineSeoPanelProps> = ({
             </span>
             <div>
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-900 dark:text-white">
-                Cấu hình SEO Google & Xem trước SERP ({workspaceLocale.toUpperCase()})
+                Tối ưu hiển thị trên Google ({workspaceLocale.toUpperCase()})
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Tối ưu tiêu đề (50–65 ký tự) và mô tả (120–155 ký tự) để tăng tỷ lệ nhấp trên Google.
@@ -129,7 +129,7 @@ export const PageInlineSeoPanel: React.FC<PageInlineSeoPanelProps> = ({
             <label className="block space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-700 dark:text-slate-200">
-                  Tiêu đề trên Google (SEO Title)
+                  Tiêu đề hiển thị trên Google
                 </span>
                 <span className={`font-mono text-[11px] font-bold ${titleBadgeTone}`}>
                   {titleLen}/70 ký tự {titleLen > 70 ? '(Hơi dài)' : titleLen >= 25 ? '✓ Chuẩn' : ''}
@@ -147,7 +147,7 @@ export const PageInlineSeoPanel: React.FC<PageInlineSeoPanelProps> = ({
             <label className="block space-y-1">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-slate-700 dark:text-slate-200">
-                  Mô tả tóm tắt (Meta Description)
+                  Mô tả hiển thị trên Google
                 </span>
                 <span className={`font-mono text-[11px] font-bold ${descBadgeTone}`}>
                   {descLen}/160 ký tự {descLen > 160 ? '(Sẽ bị cắt bớt)' : descLen >= 60 ? '✓ Tốt' : ''}
@@ -171,7 +171,7 @@ export const PageInlineSeoPanel: React.FC<PageInlineSeoPanelProps> = ({
                   Xem trước kết quả tìm kiếm Google
                 </span>
                 <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                  Indexable
+                  Hiển thị công khai
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -209,12 +209,12 @@ export const PageBuilderGuideCard: React.FC<{ onClose: () => void }> = ({ onClos
     {
       icon: MousePointerClick,
       title: '2. Nhấp sửa trực tiếp trên Giao diện',
-      desc: 'Bấm vào chữ để gõ và định dạng màu sắc/cỡ chữ; bấm vào ảnh để mở Kho Media DB; bấm vào nút/link để gắn Hotline, Zalo hoặc trang đích.',
+      desc: 'Bấm vào chữ để gõ và định dạng màu sắc/cỡ chữ; bấm vào ảnh để mở Thư viện ảnh; bấm vào nút/link để gắn Hotline, Zalo hoặc trang đích.',
     },
     {
       icon: Database,
-      title: '3. Quản lý Slide & Nguồn dữ liệu DB',
-      desc: 'Mở ngăn "Slide & Nguồn DB" để thêm/sắp xếp Slide Banner, hoặc chọn Dự án, Sự kiện, Tin tức hiển thị Tự động (Nổi bật) hay Thủ công (#1, #2, #3).',
+      title: '3. Quản lý Slide & Nguồn nội dung',
+      desc: 'Mở ngăn "Slide & Nội dung" để thêm/sắp xếp Slide Banner, hoặc chọn Dự án, Sự kiện, Tin tức hiển thị Tự động (Nổi bật) hay Thủ công (#1, #2, #3).',
     },
     {
       icon: Layers,

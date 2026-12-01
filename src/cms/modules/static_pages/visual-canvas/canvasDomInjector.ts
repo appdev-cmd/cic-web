@@ -5,7 +5,7 @@
 
 import { findPageBuilderImage } from '../PageMediaPickerModal';
 import { draftSectionSchemas } from '../pageBuilderDraftSchema';
-import { entityTypeLabels, sectionDefinitions } from '../pageBuilderRegistry';
+import { sectionDefinitions } from '../pageBuilderRegistry';
 import { parseLocaleNumber, parseNumberAndSuffix } from '../../../../shared/visual-editing/inlineTextEditing';
 import { serializeInlineElementValue } from '../builder/canvasTextFormatter';
 import type { DataDrawerTab } from '../builder/PageBuilderDataDrawer';
@@ -197,15 +197,6 @@ export function findFallbackNode(
   );
 }
 
-const ENTITY_ADMIN_HREF: Record<PageBuilderEntityType, string> = {
-  project: '/cms/projects',
-  event: '/cms/events',
-  news: '/cms/news',
-  product: '/cms/products',
-  service: '/cms/services',
-  partner: '/cms/products',
-};
-
 export interface CanvasDomEnhancerParams {
   root: HTMLElement | null;
   frame: HTMLIFrameElement | null;
@@ -322,19 +313,27 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       floatingMediaBtn!.style.display = 'none';
       activeMediaTarget = null;
     };
+    const onPillMouseDown = (e: MouseEvent) => {
+      e.preventDefault();
+    };
     const onPillClick = (e: MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
+      if (doc.activeElement instanceof HTMLElement && doc.activeElement !== floatingMediaBtn) {
+        doc.activeElement.blur();
+      }
       activeMediaTarget?.onClick();
     };
     floatingMediaBtn.addEventListener('mouseenter', onPillEnter);
     floatingMediaBtn.addEventListener('mouseleave', onPillLeave);
+    floatingMediaBtn.addEventListener('mousedown', onPillMouseDown);
     floatingMediaBtn.addEventListener('click', onPillClick);
     doc.body.appendChild(floatingMediaBtn);
     cleanups.push(() => {
       doc.defaultView?.clearTimeout(hideMediaTimer);
       floatingMediaBtn?.removeEventListener('mouseenter', onPillEnter);
       floatingMediaBtn?.removeEventListener('mouseleave', onPillLeave);
+      floatingMediaBtn?.removeEventListener('mousedown', onPillMouseDown);
       floatingMediaBtn?.removeEventListener('click', onPillClick);
       floatingMediaBtn?.remove();
     });
@@ -390,15 +389,21 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     node.setAttribute('role', 'textbox');
     node.title = 'Nhấp để gõ sửa trực tiếp hoặc tô chọn để chỉnh cỡ chữ / màu sắc trên thanh công cụ';
 
-    let initialSerialized = richCapable
-      ? serializeInlineElementValue(node)
-      : (node.textContent?.trim() ?? '');
+    const isHeroSlideTitle =
+      section.sectionKey === 'home.hero' && path[0] === 'slides' && fieldKey === 'title';
+
+    const readNodeValue = () => {
+      if (isHeroSlideTitle && !node.querySelector('[data-cms-style="1"]')) {
+        return (node.textContent ?? '').replace(/\s+/g, ' ').trim();
+      }
+      return richCapable ? serializeInlineElementValue(node) : (node.textContent?.trim() ?? '');
+    };
+
+    let initialSerialized = readNodeValue();
     let reactOwnedChildren: Node[] = [];
 
     const onFocus = () => {
-      initialSerialized = richCapable
-        ? serializeInlineElementValue(node)
-        : (node.textContent?.trim() ?? '');
+      initialSerialized = readNodeValue();
       reactOwnedChildren = Array.from(node.childNodes);
       onSelect(section.id);
     };
@@ -413,7 +418,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
 
     const commitValue = () => {
       const plainText = (node.textContent ?? '').trim();
-      const nextSerialized = richCapable ? serializeInlineElementValue(node) : plainText;
+      const nextSerialized = readNodeValue();
       if (nextSerialized === initialSerialized) return;
       initialSerialized = nextSerialized;
       restoreReactDomBeforeCommit();
@@ -477,13 +482,15 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       node.removeEventListener('focus', onFocus);
       node.removeEventListener('blur', commitValue);
       node.removeEventListener('keydown', onKeyDown);
-      delete node.dataset.pageBuilderInlineEdit;
-      delete node.dataset.pageBuilderRichInline;
-      delete node.dataset.pageBuilderSectionRef;
-      delete node.dataset.pageBuilderFieldPath;
-      node.removeAttribute('contenteditable');
-      node.removeAttribute('role');
-      node.removeAttribute('title');
+      if (!isEdit) {
+        delete node.dataset.pageBuilderInlineEdit;
+        delete node.dataset.pageBuilderRichInline;
+        delete node.dataset.pageBuilderSectionRef;
+        delete node.dataset.pageBuilderFieldPath;
+        node.removeAttribute('contenteditable');
+        node.removeAttribute('role');
+        node.removeAttribute('title');
+      }
     });
   };
 
@@ -493,7 +500,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     mediaNode: HTMLElement,
     path: Array<string | number>,
     currentMediaId: string,
-    label = '🖼️ Thay ảnh',
+    label = 'Thay ảnh',
     allowDirectClick = true
   ) => {
     if (!isEdit || !onEditMedia) return;
@@ -601,10 +608,18 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       btn.style.cssText = `${styles}border-radius:999px;padding:4px 9px;font:700 11px/1.2 system-ui;cursor:${
         disabled ? 'not-allowed' : 'pointer'
       };opacity:${disabled ? '0.4' : '1'};white-space:nowrap;`;
+      btn.addEventListener('mousedown', (e) => {
+        // Prevent premature blur on mousedown from destroying this pill before click fires
+        e.preventDefault();
+      });
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!disabled) handler();
+        if (disabled) return;
+        if (doc.activeElement instanceof HTMLElement && doc.activeElement !== btn) {
+          doc.activeElement.blur();
+        }
+        handler();
       });
       return btn;
     };
@@ -643,7 +658,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
 
       if (onEditMedia) {
         heroPill.appendChild(
-          makePillButton(`🖼️ Đổi ảnh Slide ${slideIdx + 1}`, () => {
+          makePillButton(`Đổi ảnh Slide ${slideIdx + 1}`, () => {
             onSelect(section.id);
             onEditMedia(section.id, ['slides', slideIdx, 'backgroundImageId'], currentImg);
           })
@@ -653,7 +668,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       if (onOpenDataDrawer) {
         heroPill.appendChild(
           makePillButton(
-            '⚙️ Quản lý Slide',
+            'Quản lý Slide',
             () => onOpenDataDrawer('slides', section.id),
             'primary'
           )
@@ -670,7 +685,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
         'position:absolute;z-index:50;right:16px;top:14px;display:flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid rgba(255,255,255,.22);border-radius:999px;background:rgba(15,23,42,.86);color:#fff;backdrop-filter:blur(8px);';
       aboutHeroPill.appendChild(
         makePillButton(
-          '🖼️ Đổi ảnh nền Hero',
+          'Đổi ảnh nền',
           () => {
             onSelect(section.id);
             onEditMedia(section.id, ['backgroundImageId'], bgId);
@@ -680,55 +695,32 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       );
       node.appendChild(aboutHeroPill);
       cleanups.push(() => aboutHeroPill.remove());
-    } else if (['home.projects', 'home.events', 'home.news'].includes(section.sectionKey)) {
+    } else if (onOpenDataDrawer && ['home.projects', 'home.events', 'home.news'].includes(section.sectionKey)) {
       const entityType: PageBuilderEntityType =
         section.sectionKey === 'home.projects'
           ? 'project'
           : section.sectionKey === 'home.events'
             ? 'event'
             : 'news';
-      const ref = section.references?.find((r) => r.entityType === entityType);
-      const isManual = ref?.source?.mode === 'manual';
-      const count = ref?.entityIds.length ?? 0;
 
-      const dbBadge = doc.createElement('div');
-      dbBadge.dataset.pageBuilderAction = 'dynamic-source-pill';
-      dbBadge.style.cssText =
-        'position:absolute;z-index:48;right:16px;top:12px;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:1px solid #fed7aa;border-radius:999px;background:rgba(255,255,255,.96);color:#0f172a;font:700 11px/1.2 system-ui;box-shadow:0 6px 18px rgba(15,23,42,.08);';
+      const pickBtn = doc.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.dataset.pageBuilderAction = 'dynamic-source-pill';
+      pickBtn.textContent = 'Chọn nguồn hiển thị';
+      pickBtn.style.cssText =
+        'position:absolute;z-index:48;right:16px;top:12px;border:1px solid #fed7aa;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.96);color:#c2410c;font:800 11px/1 system-ui;box-shadow:0 6px 18px rgba(15,23,42,.08);cursor:pointer;';
+      pickBtn.addEventListener('mousedown', (e) => e.preventDefault());
+      pickBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (doc.activeElement instanceof HTMLElement && doc.activeElement !== pickBtn) {
+          doc.activeElement.blur();
+        }
+        onOpenDataDrawer(`source:${entityType}` as DataDrawerTab, section.id);
+      });
 
-      const infoSpan = doc.createElement('span');
-      infoSpan.textContent = `${isManual ? '📌 Thủ công' : '⚡ Tự động'}: ${count} ${entityTypeLabels[
-        entityType
-      ].toLowerCase()}`;
-      infoSpan.style.cssText = 'color:#9a3412;font-weight:800;';
-      dbBadge.appendChild(infoSpan);
-
-      if (onOpenDataDrawer) {
-        const pickBtn = doc.createElement('button');
-        pickBtn.type = 'button';
-        pickBtn.textContent = 'Chọn nguồn hiển thị';
-        pickBtn.style.cssText =
-          'border:0;border-radius:999px;padding:5px 10px;background:#ea580c;color:#fff;font:700 11px/1 system-ui;cursor:pointer;';
-        pickBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          onOpenDataDrawer(`source:${entityType}` as DataDrawerTab, section.id);
-        });
-        dbBadge.appendChild(pickBtn);
-      }
-
-      const extLink = doc.createElement('a');
-      extLink.href = ENTITY_ADMIN_HREF[entityType];
-      extLink.target = '_blank';
-      extLink.rel = 'noopener noreferrer';
-      extLink.textContent = 'Quản lý gốc ↗';
-      extLink.style.cssText =
-        'border:1px solid #cbd5e1;border-radius:999px;padding:4px 9px;background:#f8fafc;color:#334155;font:700 11px/1 system-ui;text-decoration:none;';
-      extLink.addEventListener('click', (e) => e.stopPropagation());
-      dbBadge.appendChild(extLink);
-
-      node.appendChild(dbBadge);
-      cleanups.push(() => dbBadge.remove());
+      node.appendChild(pickBtn);
+      cleanups.push(() => pickBtn.remove());
     } else if (
       onOpenDataDrawer &&
       [
@@ -747,12 +739,16 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       const quickBtn = doc.createElement('button');
       quickBtn.type = 'button';
       quickBtn.dataset.pageBuilderAction = 'collection-pill';
-      quickBtn.textContent = `⚙️ Quản lý ${definition?.label ?? 'danh sách'}`;
+      quickBtn.textContent = `Quản lý ${definition?.label ?? 'danh sách'}`;
       quickBtn.style.cssText =
         'position:absolute;z-index:48;right:16px;top:12px;border:1px solid #fed7aa;border-radius:999px;padding:6px 12px;background:rgba(255,255,255,.96);color:#c2410c;font:800 11px/1 system-ui;box-shadow:0 6px 18px rgba(15,23,42,.08);cursor:pointer;';
+      quickBtn.addEventListener('mousedown', (e) => e.preventDefault());
       quickBtn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        if (doc.activeElement instanceof HTMLElement && doc.activeElement !== quickBtn) {
+          doc.activeElement.blur();
+        }
         onOpenDataDrawer(targetTab, section.id);
       });
       node.appendChild(quickBtn);
@@ -888,7 +884,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
                   imgEl,
                   [el.key, itemIdx, fKey],
                   String(fVal),
-                  `🖼️ Đổi ảnh #${itemIdx + 1}`
+                  `Đổi ảnh #${itemIdx + 1}`
                 );
               }
               return;
@@ -927,7 +923,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
             mNode,
             path,
             currentVal,
-            isHeroBg ? '🖼️ Thay ảnh nền Banner' : '🖼️ Thay ảnh',
+            isHeroBg ? 'Thay ảnh nền' : 'Thay ảnh',
             !isHeroBg
           );
         } catch {}
@@ -945,7 +941,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
           firstImg,
           [topImgEntry[0]],
           String(topImgEntry[1]),
-          '🖼️ Thay ảnh',
+          'Thay ảnh',
           !isAboutHero
         );
       }
@@ -984,7 +980,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
         };
 
         const onVEnter = () =>
-          showFloatingMediaPill(vNode, '🎬 Đổi Video YouTube / Vimeo', openVideoEditor);
+          showFloatingMediaPill(vNode, 'Đổi Video', openVideoEditor);
         const onVLeave = () => scheduleHideFloatingMediaPill();
         const onVClick = (e: MouseEvent) => {
           e.preventDefault();

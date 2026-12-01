@@ -7,9 +7,15 @@ interface UseNewsFiltersOptions {
   items: PublicNewsItem[];
   categories?: PublicNewsCategoryItem[];
   initialCategory?: string;
+  heroHighlightedIds?: string[];
 }
 
-export function useNewsFilters({ items, categories = [], initialCategory = 'all' }: UseNewsFiltersOptions) {
+export function useNewsFilters({
+  items,
+  categories = [],
+  initialCategory = 'all',
+  heroHighlightedIds = [],
+}: UseNewsFiltersOptions) {
   const [activeCategory, setActiveCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -85,95 +91,124 @@ export function useNewsFilters({ items, categories = [], initialCategory = 'all'
   }, [activeCategory]);
 
   const filteredNews = useMemo(() => {
-    return items.filter((item) => {
-      // Category filter
-      if (activeCategory !== 'all') {
-        const selectedCat = categories.find(
-          (c) => c.alias === activeCategory || c.id === activeCategory
-        );
-        const childCats = categories.filter(
-          (c) => selectedCat && c.parentId === selectedCat.id
-        );
-        const childIds = childCats.map((c) => c.id);
-        const childAliases = childCats.map((c) => c.alias);
+    const isHeroVisible = activeCategory === 'all' && !hasActiveFilters && heroHighlightedIds.length > 0;
 
-        const isDirectMatch =
-          item.category === activeCategory ||
-          item.categoryId === activeCategory ||
-          (selectedCat && (item.category === selectedCat.alias || item.categoryId === selectedCat.id));
+    const getTime = (item: PublicNewsItem) => {
+      const ts = item.rawDate ? new Date(item.rawDate).getTime() : NaN;
+      return Number.isFinite(ts) ? ts : 0;
+    };
 
-        const isChildMatch =
-          childIds.includes(item.categoryId ?? '') ||
-          childAliases.includes(item.category);
+    return items
+      .filter((item) => {
+        // Category filter
+        if (activeCategory !== 'all') {
+          const selectedCat = categories.find(
+            (c) => c.alias === activeCategory || c.id === activeCategory
+          );
+          const childCats = categories.filter(
+            (c) => selectedCat && c.parentId === selectedCat.id
+          );
+          const childIds = childCats.map((c) => c.id);
+          const childAliases = childCats.map((c) => c.alias);
 
-        const isLegacyMatch =
-          (activeCategory === 'company' && (item.category === 'tin-cong-ty' || item.categoryId === '7')) ||
-          (activeCategory === 'specialty' && (item.category === 'tin-chuyen-nganh' || item.categoryId === '8')) ||
-          (activeCategory === 'promotion' && (item.category === 'tin-khuyen-mai' || item.categoryId === '9')) ||
-          (activeCategory === 'recruitment' && (item.category === 'tin-tuyen-dung' || item.categoryId === '10')) ||
-          (activeCategory === 'shareholder' && (item.category === 'quan-he-co-dong' || item.categoryId === '11' || isChildMatch));
+          const isDirectMatch =
+            item.category === activeCategory ||
+            item.categoryId === activeCategory ||
+            (selectedCat && (item.category === selectedCat.alias || item.categoryId === selectedCat.id));
 
-        if (!isDirectMatch && !isChildMatch && !isLegacyMatch) {
-          return false;
+          const isChildMatch =
+            childIds.includes(item.categoryId ?? '') ||
+            childAliases.includes(item.category);
+
+          const isLegacyMatch =
+            (activeCategory === 'company' && (item.category === 'tin-cong-ty' || item.categoryId === '7')) ||
+            (activeCategory === 'specialty' && (item.category === 'tin-chuyen-nganh' || item.categoryId === '8')) ||
+            (activeCategory === 'promotion' && (item.category === 'tin-khuyen-mai' || item.categoryId === '9')) ||
+            (activeCategory === 'recruitment' && (item.category === 'tin-tuyen-dung' || item.categoryId === '10')) ||
+            (activeCategory === 'shareholder' && (item.category === 'quan-he-co-dong' || item.categoryId === '11' || isChildMatch));
+
+          if (!isDirectMatch && !isChildMatch && !isLegacyMatch) {
+            return false;
+          }
         }
-      }
 
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase().trim();
-        const matchTitle = item.title.toLowerCase().includes(q);
-        const matchDesc = (item.shortDesc || '').toLowerCase().includes(q);
-        const matchTags = item.tags?.some((t) => t.toLowerCase().includes(q));
-        if (!matchTitle && !matchDesc && !matchTags) return false;
-      }
-
-      // Company Sub-filter
-      if ((activeCategory === 'company' || activeCategory === 'tin-cong-ty') && companySubType !== 'Tất cả') {
-        if (item.subType !== companySubType) return false;
-      }
-
-      // Specialty Sub-filter
-      if ((activeCategory === 'specialty' || activeCategory === 'tin-chuyen-nganh') && specialtySubType !== 'Tất cả') {
-        if (item.subType !== specialtySubType) return false;
-      }
-
-      // International Sub-filter
-      if (activeCategory === 'international' && internationalSubType !== 'Tất cả') {
-        if (item.subType !== internationalSubType) return false;
-      }
-
-      // Recruitment Sub-filters
-      if (activeCategory === 'recruitment' || activeCategory === 'tin-tuyen-dung') {
-        if (recruitmentDept !== 'Tất cả' && item.department !== recruitmentDept) return false;
-        if (recruitmentLoc !== 'Tất cả' && item.location !== recruitmentLoc) return false;
-        if (recruitmentStatus !== 'Tất cả' && item.status !== recruitmentStatus) return false;
-      }
-
-      // Promotion Sub-filter
-      if (activeCategory === 'promotion' || activeCategory === 'tin-khuyen-mai') {
-        if (promotionStatus !== 'Tất cả' && item.status !== promotionStatus) return false;
-      }
-
-      // Shareholder Sub-filters
-      if (isShareholderActive) {
-        if (shareholderYear !== 0 && item.year !== shareholderYear) return false;
-        if (shareholderDocType !== 'Tất cả tài liệu' && shareholderDocType !== 'all') {
-          const docTypeLower = shareholderDocType.toLowerCase();
-          const matchDocType =
-            (item.docType && item.docType.toLowerCase().includes(docTypeLower)) ||
-            (item.categoryName && item.categoryName.toLowerCase().includes(docTypeLower)) ||
-            (item.category && item.category.toLowerCase() === docTypeLower);
-
-          if (!matchDocType) return false;
+        // Search query
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase().trim();
+          const matchTitle = item.title.toLowerCase().includes(q);
+          const matchDesc = (item.shortDesc || '').toLowerCase().includes(q);
+          const matchTags = item.tags?.some((t) => t.toLowerCase().includes(q));
+          if (!matchTitle && !matchDesc && !matchTags) return false;
         }
-      }
 
-      return true;
-    });
+        // Company Sub-filter
+        if ((activeCategory === 'company' || activeCategory === 'tin-cong-ty') && companySubType !== 'Tất cả') {
+          if (item.subType !== companySubType) return false;
+        }
+
+        // Specialty Sub-filter
+        if ((activeCategory === 'specialty' || activeCategory === 'tin-chuyen-nganh') && specialtySubType !== 'Tất cả') {
+          if (item.subType !== specialtySubType) return false;
+        }
+
+        // International Sub-filter
+        if (activeCategory === 'international' && internationalSubType !== 'Tất cả') {
+          if (item.subType !== internationalSubType) return false;
+        }
+
+        // Recruitment Sub-filters
+        if (activeCategory === 'recruitment' || activeCategory === 'tin-tuyen-dung') {
+          if (recruitmentDept !== 'Tất cả' && item.department !== recruitmentDept) return false;
+          if (recruitmentLoc !== 'Tất cả' && item.location !== recruitmentLoc) return false;
+          if (recruitmentStatus !== 'Tất cả' && item.status !== recruitmentStatus) return false;
+        }
+
+        // Promotion Sub-filter
+        if (activeCategory === 'promotion' || activeCategory === 'tin-khuyen-mai') {
+          if (promotionStatus !== 'Tất cả' && item.status !== promotionStatus) return false;
+        }
+
+        // Shareholder Sub-filters
+        if (isShareholderActive) {
+          if (shareholderYear !== 0 && item.year !== shareholderYear) return false;
+          if (shareholderDocType !== 'Tất cả tài liệu' && shareholderDocType !== 'all') {
+            const docTypeLower = shareholderDocType.toLowerCase();
+            const matchDocType =
+              (item.docType && item.docType.toLowerCase().includes(docTypeLower)) ||
+              (item.categoryName && item.categoryName.toLowerCase().includes(docTypeLower)) ||
+              (item.category && item.category.toLowerCase() === docTypeLower);
+
+            if (!matchDocType) return false;
+          }
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        // Khi khối nổi bật đã hiển thị ở trên, bên dưới chỉ sắp xếp theo thứ tự user tự đặt (>=100) rồi đến Mới nhất.
+        // Khi lọc theo chuyên mục/tìm kiếm (khối nổi bật ẩn), đưa bài nổi bật của chuyên mục đó lên đầu rồi đến thứ tự user đặt -> Mới nhất.
+        if (!isHeroVisible) {
+          const hotA = a.isHot ? 0 : 1;
+          const hotB = b.isHot ? 0 : 1;
+          if (hotA !== hotB) return hotA - hotB;
+          if (a.isHot && b.isHot) {
+            const pA = a.ordering && a.ordering > 0 ? a.ordering : 999;
+            const pB = b.ordering && b.ordering > 0 ? b.ordering : 999;
+            if (pA !== pB) return pA - pB;
+          }
+        }
+        const customA = !a.isHot && (a.ordering ?? 0) >= 100 ? (a.ordering ?? 999999) : 999999;
+        const customB = !b.isHot && (b.ordering ?? 0) >= 100 ? (b.ordering ?? 999999) : 999999;
+        if (customA !== customB) return customA - customB;
+
+        return getTime(b) - getTime(a) || Number(b.id) - Number(a.id);
+      });
   }, [
     items,
     categories,
     activeCategory,
+    hasActiveFilters,
+    heroHighlightedIds,
     isShareholderActive,
     searchQuery,
     companySubType,

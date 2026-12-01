@@ -7,11 +7,8 @@ import type {
   ProductBrandModuleData,
 } from '../types';
 
-const table = (locale: ProductBrandLocale) =>
-  locale === 'en' ? 'cic_manufactories_en' : 'cic_manufactories';
-
-const productsTable = (locale: ProductBrandLocale) =>
-  locale === 'en' ? 'cic_products_en' : 'cic_products';
+const TABLE = 'cic_manufactories';
+const PRODUCTS_TABLE = 'cic_products';
 
 const mapCmsBrand = (row: Record<string, unknown>): ProductBrandItem => ({
   id: String(row.id),
@@ -26,15 +23,17 @@ const mapCmsBrand = (row: Record<string, unknown>): ProductBrandItem => ({
 
 export async function getCmsProductBrands(locale: ProductBrandLocale) {
   const sql = getPostgresClient();
-  const source = table(locale);
-  const productSource = productsTable(locale);
+  const isEn = locale === 'en';
+  const cols = isEn
+    ? `b.id, COALESCE(NULLIF(btrim(b.name_en), ''), b.name) AS name, COALESCE(NULLIF(btrim(b.alias_en), ''), b.alias) AS alias`
+    : `b.id, b.name, b.alias`;
   const rows = await sql.unsafe(
-    `SELECT b.id,b.name,b.alias,b.ordering,b.published,b.created_time,b.updated_time,
-       (SELECT count(*)::int FROM ${productSource} p
+    `SELECT ${cols}, b.ordering, b.published, b.created_time, b.updated_time,
+       (SELECT count(*)::int FROM ${PRODUCTS_TABLE} p
         WHERE CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END=b.id AND p.name NOT ILIKE '[Du lieu da bi xoa%') usage_count
-     FROM ${source} b
+     FROM ${TABLE} b
      WHERE b.name NOT ILIKE '[Du lieu da bi xoa%'
-     ORDER BY b.ordering,b.id`,
+     ORDER BY b.ordering, b.id`,
   );
   return rows.map((row) => mapCmsBrand(row as Record<string, unknown>));
 }
@@ -46,9 +45,12 @@ export async function getProductBrandModuleData(): Promise<ProductBrandModuleDat
 
 export async function listPublishedProductBrands(locale: ProductBrandLocale) {
   const sql = getPostgresClient();
-  const source = table(locale);
+  const isEn = locale === 'en';
+  const cols = isEn
+    ? `id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias`
+    : `id, name, alias`;
   const rows = await sql.unsafe(
-    `SELECT id,name,alias,ordering FROM ${source} WHERE published=true ORDER BY ordering,id`,
+    `SELECT ${cols}, ordering FROM ${TABLE} WHERE published=true ORDER BY ordering, id`,
   );
   return rows.map((row) => ({
     id: String(row.id),

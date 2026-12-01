@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getPublishedNewsBySlug, listPublishedNews } from '@/features/news/server/queries';
 import { listPublishedProductsForReference } from '@/features/products/server/queries';
+import { listPublishedProjects } from '@/features/projects/server/queries';
+import { listPublishedEvents } from '@/features/events/server/queries';
 import { ArticleJsonLd, BreadcrumbJsonLd } from '@/features/seo/components';
 import { NewsRuntimeView } from '@/web/components/NewsRuntimeView';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
@@ -23,10 +25,41 @@ export default async function EnNewsDetailPage({ params }: { params: Promise<{ s
   const item = await getPublishedNewsBySlug(slug, 'en');
   if (!item) notFound();
 
-  const [news, products] = await Promise.all([
+  const [news, products, rawProjects, rawEvents] = await Promise.all([
     listPublishedNews({ locale: 'en', page: 1, pageSize: 30 }),
     listPublishedProductsForReference('en').catch(() => []),
+    listPublishedProjects('en').catch(() => []),
+    listPublishedEvents('en').catch(() => []),
   ]);
+  const relatedProjects = rawProjects.slice(0, 2).map((p) => ({
+    id: p.slug || p.id,
+    name: p.title,
+    sector: p.sector ?? undefined,
+    customer: p.customerName ?? undefined,
+    location: p.location ?? undefined,
+    img: p.image ?? undefined,
+  }));
+  const relatedEvents = rawEvents.slice(0, 2).map((evt) => {
+    const d = evt.timeEvent ? new Date(evt.timeEvent) : null;
+    const formattedDate =
+      d && !Number.isNaN(d.valueOf())
+        ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+        : '15/08/2026';
+    return {
+      id: evt.slug || evt.id,
+      title: evt.title,
+      shortDesc: evt.summary || '',
+      longDesc: '',
+      img: evt.image || '',
+      date: formattedDate,
+      startDate: evt.timeEvent || '',
+      location: evt.place || 'Hanoi',
+      status: evt.status,
+      isOpenRegistration: evt.isOpenRegistration,
+      media: { gallery: [] },
+      documents: [],
+    };
+  });
 
   const items = [item, ...news.items.filter((entry) => entry.id !== item.id)];
   return (
@@ -47,7 +80,13 @@ export default async function EnNewsDetailPage({ params }: { params: Promise<{ s
           { name: item.title },
         ]}
       />
-      <NewsRuntimeView items={items} products={products} initialSlug={slug} />
+      <NewsRuntimeView
+        items={items}
+        products={products}
+        relatedProjects={relatedProjects}
+        relatedEvents={relatedEvents}
+        initialSlug={slug}
+      />
     </>
   );
 }

@@ -20,6 +20,7 @@ const timestamp = (value: unknown) => {
 function mapEvent(row: Record<string, unknown>, sensitive: boolean): AuditEvent {
   const before = object(row.before_data); const afterEnvelope = object(row.after_data); const after = object('value' in afterEnvelope ? afterEnvelope.value : afterEnvelope);
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  const redactedList = Array.isArray(row.redacted_fields) ? row.redacted_fields : [];
   return {
     id: text(row.id), timestamp: timestamp(row.occurred_at),
     actor: { id: text(row.actor_id), name: text(row.actor_label) || 'Hệ thống', email: '', role: '', ipAddress: sensitive ? text(row.ip_address) : '[REDACTED]', userAgent: sensitive ? text(row.user_agent) : '[REDACTED]' },
@@ -27,7 +28,7 @@ function mapEvent(row: Record<string, unknown>, sensitive: boolean): AuditEvent 
     target: { type: text(row.entity_type), id: text(row.entity_id), title: text(row.entity_title), module: text(row.module) },
     scope: { siteId: text(row.workspace), siteName: text(row.workspace), locale: text(row.locale) || undefined }, result: row.result as AuditEvent['result'], resultMessage: text(row.result_message) || undefined,
     context: { sessionId: sensitive ? text(row.session_id) : '[REDACTED]', correlationId: text(row.correlation_id), sourceApp: text(row.source_app), environment: row.environment === 'production' ? 'production' : 'staging' },
-    changes: keys.map((field) => ({ field, oldValue: sensitive ? before[field] : '[REDACTED]', newValue: sensitive ? after[field] : '[REDACTED]', isRedacted: !sensitive || (row.redacted_fields as unknown[] | null)?.some((item) => text(item).includes(field)) })),
+    changes: keys.map((field) => ({ field, oldValue: sensitive ? before[field] : '[REDACTED]', newValue: sensitive ? after[field] : '[REDACTED]', isRedacted: !sensitive || redactedList.some((item) => text(item).includes(field)) })),
     technicalRef: sensitive ? { httpMethod: text(row.http_method) || undefined, endpoint: text(row.endpoint) || undefined, executionTimeMs: row.execution_time_ms == null ? undefined : Number(row.execution_time_ms) } : undefined,
   };
 }

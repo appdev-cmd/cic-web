@@ -11,8 +11,7 @@ const snapshotSchema = z.object({
   record: z.record(z.string(), z.unknown()),
 });
 
-const tables = (locale: EventLocale) =>
-  locale === 'en' ? 'cic_event_en' : 'cic_event';
+const tables = (_locale?: EventLocale) => 'cic_event';
 
 export async function moveEventToTrash(
   sql: Sql,
@@ -33,8 +32,12 @@ export async function moveEventToTrash(
     record: row.record,
   });
 
-  const title = String(snapshot.record.title ?? id);
-  const alias = String(snapshot.record.alias ?? id);
+  const title = String(
+    (locale === 'en' ? snapshot.record.title_en || snapshot.record.title : snapshot.record.title) ?? id
+  );
+  const alias = String(
+    (locale === 'en' ? snapshot.record.alias_en || snapshot.record.alias : snapshot.record.alias) ?? id
+  );
 
   const [trash] = await sql`
     INSERT INTO cic_trash_items(
@@ -72,7 +75,8 @@ async function inspect(sql: Sql, raw: unknown): Promise<TrashInspection> {
 
   const table = tables(parsed.data.locale);
   const id = Number(parsed.data.record.id);
-  const alias = String(parsed.data.record.alias ?? '');
+  const alias = String(parsed.data.record.alias ?? '').trim();
+  const aliasEn = String(parsed.data.record.alias_en ?? '').trim();
 
   if ((await sql.unsafe(`SELECT 1 FROM ${table} WHERE id = $1`, [id])).length) {
     return {
@@ -83,6 +87,7 @@ async function inspect(sql: Sql, raw: unknown): Promise<TrashInspection> {
   }
 
   if (
+    alias &&
     (
       await sql.unsafe(
         `SELECT 1 FROM ${table} WHERE lower(btrim(alias)) = lower(btrim($1))`,
@@ -93,6 +98,22 @@ async function inspect(sql: Sql, raw: unknown): Promise<TrashInspection> {
     return {
       status: 'conflict',
       details: 'Alias Sự kiện đã được sử dụng bởi sự kiện khác.',
+      restoreModes: [],
+    };
+  }
+
+  if (
+    aliasEn &&
+    (
+      await sql.unsafe(
+        `SELECT 1 FROM ${table} WHERE lower(btrim(alias_en)) = lower(btrim($1))`,
+        [aliasEn]
+      )
+    ).length
+  ) {
+    return {
+      status: 'conflict',
+      details: 'Alias tiếng Anh Sự kiện đã được sử dụng bởi sự kiện khác.',
       restoreModes: [],
     };
   }
@@ -129,7 +150,9 @@ async function restore(sql: Sql, raw: unknown, mode: TrashRestoreMode) {
   );
 
   return {
-    title: String(record.title ?? record.id),
+    title: String(
+      (snapshot.locale === 'en' ? record.title_en || record.title : record.title) ?? record.id
+    ),
     restoredEntityId: String(record.id),
     restoredState: 'draft' as const,
   };
@@ -156,8 +179,8 @@ const adapter = (locale: EventLocale): TrashEntityAdapter => ({
     const s = snapshotSchema.parse(value);
     return {
       version: s.version,
-      title: s.record.title,
-      slug: s.record.alias,
+      title: s.locale === 'en' ? s.record.title_en ?? s.record.title : s.record.title,
+      slug: s.locale === 'en' ? s.record.alias_en ?? s.record.alias : s.record.alias,
       timeEvent: s.record.time_event,
     };
   },

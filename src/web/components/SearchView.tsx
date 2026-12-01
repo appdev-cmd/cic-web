@@ -432,12 +432,14 @@ export function SearchView({
                         onClick={() => handleItemClick(item)}
                         className="bg-white border border-slate-200/90 rounded-[14px] hover:border-orange-500/50 hover:shadow-lg transition-all duration-300 p-4 sm:p-5 flex gap-4 group cursor-pointer shadow-2xs"
                       >
-                        <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 bg-slate-100 border border-slate-100 overflow-hidden relative rounded-[10px]">
-                          <img 
-                            src={item.img} 
-                            alt={item.title} 
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
-                          />
+                        <div className="w-24 h-24 sm:w-28 sm:h-28 shrink-0 bg-slate-100 border border-slate-100 overflow-hidden relative rounded-[10px] flex items-center justify-center">
+                          {item.img?.trim() ? (
+                            <img 
+                              src={item.img.trim()} 
+                              alt={item.title} 
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                            />
+                          ) : null}
                           <span className={`absolute top-2 left-2 px-2 py-0.5 text-[8px] font-black uppercase tracking-wider text-white shadow-2xs rounded-[4px] ${
                             item.type === 'product' ? 'bg-indigo-600' :
                             item.type === 'service' ? 'bg-orange-600' :

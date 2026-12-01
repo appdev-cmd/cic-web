@@ -391,7 +391,7 @@ export const EmailTemplatesManager: React.FC<Props> = ({
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
-          <table className="cms-data-table min-w-[980px] text-left">
+          <table className="cms-data-table w-full text-left">
             <thead>
               <tr>
                 <th className="w-10 p-3 text-center">
@@ -402,18 +402,16 @@ export const EmailTemplatesManager: React.FC<Props> = ({
                     label="Chọn tất cả trong trang"
                   />
                 </th>
-                <th className="min-w-[300px] p-3">Tên mẫu</th>
-                <th className="w-48 p-3">Sự kiện</th>
-                <th className="w-28 p-3">Đối tượng</th>
-                <th className="w-32 p-3">{workspaceLocale === "en" ? "Status" : "Trạng thái"}</th>
-                <th className="w-24 p-3">Phiên bản</th>
-                <th className="w-40 p-3 text-right">{workspaceLocale === "en" ? "Actions" : "Thao tác"}</th>
+                <th className="p-3">Tên mẫu & Tiêu đề email</th>
+                <th className="p-3 hidden md:table-cell">Sự kiện & Đối tượng</th>
+                <th className="w-32 p-3 hidden sm:table-cell">{workspaceLocale === "en" ? "Status" : "Trạng thái"}</th>
+                <th className="w-36 p-3 text-right">{workspaceLocale === "en" ? "Actions" : "Thao tác"}</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="p-12 text-center text-sm text-slate-500">
+                  <td colSpan={5} className="p-12 text-center text-sm text-slate-500">
                     Không có mẫu email phù hợp trong workspace này.
                   </td>
                 </tr>
@@ -441,9 +439,9 @@ export const EmailTemplatesManager: React.FC<Props> = ({
                         />
                       </td>
                       <td className="p-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <button
-                            className="max-w-[340px] truncate text-left font-semibold text-slate-900 hover:text-orange-600 dark:text-white"
+                            className="max-w-[280px] truncate text-left font-semibold text-slate-900 hover:text-orange-600 dark:text-white cursor-pointer"
                             onClick={() => {
                               if (canEdit) {
                                 setEditing(item);
@@ -455,35 +453,28 @@ export const EmailTemplatesManager: React.FC<Props> = ({
                           >
                             {item.name}
                           </button>
-                          {isSystemItem && (
-                            <span
-                              className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
-                              title="Mẫu email hệ thống cốt lõi (Không thể xóa)"
-                            >
-                              <ShieldCheck className="size-3" />
-                              Hệ thống
-                            </span>
-                          )}
                         </div>
-                        <p className="mt-1 max-w-[420px] truncate text-[11px] text-slate-500">{item.subject}</p>
+                        <p className="mt-1 max-w-[320px] truncate text-[11px] text-slate-500">{item.subject}</p>
                       </td>
-                      <td className="p-3 text-xs">
-                        {eventInfo ? (workspaceLocale === 'vi' ? eventInfo.label : eventInfo.labelEn) : item.event}
+                      <td className="p-3 text-xs hidden md:table-cell">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
+                          {eventInfo ? (workspaceLocale === 'vi' ? eventInfo.label : eventInfo.labelEn) : item.event}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-500">
+                          <span>{item.audience === 'customer' ? 'Khách hàng' : 'Nội bộ'}</span>
+                          <span>•</span>
+                          <button
+                            className="font-semibold text-orange-600 hover:underline cursor-pointer"
+                            onClick={() => setUsageTemplate(item)}
+                          >
+                            Xem nơi dùng
+                          </button>
+                        </div>
                       </td>
-                      <td className="p-3 text-xs">{item.audience === 'customer' ? 'Khách hàng' : 'Nội bộ'}</td>
-                      <td className="p-3">
+                      <td className="p-3 hidden sm:table-cell">
                         <span className={`rounded-md px-2 py-1 text-[11px] font-semibold ${state.className}`}>
                           {state.label}
                         </span>
-                      </td>
-                      <td className="p-3 text-xs">
-                        v{item.version}
-                        <button
-                          className="ml-2 font-semibold text-orange-600 hover:underline"
-                          onClick={() => setUsageTemplate(item)}
-                        >
-                          Nơi dùng
-                        </button>
                       </td>
                       <td className="p-3">
                         <div className="flex justify-end gap-1">

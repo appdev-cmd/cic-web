@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
 import {
   Plus,
@@ -225,7 +226,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       showToast(`Đã nhân bản biểu mẫu "${newAdminName}" thành công!`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     }
   };
 
@@ -281,7 +282,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       setTrashTargets(null);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     } finally {
       setIsDeleting(false);
     }
@@ -316,7 +317,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       showToast(`Đã chuyển trạng thái sang "${nextStatus === 'active' ? 'Đang kích hoạt' : 'Ngưng hoạt động'}"`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`);
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
     }
   };
 
@@ -406,7 +407,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
         onRefresh?.();
       } catch (e: any) {
         setForms(prevForms);
-        showToast(`Lỗi lưu biểu mẫu: ${e.message}`);
+        showToast(sanitizeCmsErrorMessage(e, 'Không thể lưu biểu mẫu. Vui lòng kiểm tra lại thông tin.'));
       }
     } else {
       // Create new form: wait for fast server response with button loading feedback
@@ -454,7 +455,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
         );
         onRefresh?.();
       } catch (e: any) {
-        showToast(`Lỗi kết nối: ${e.message}`);
+        showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
         throw e;
       }
     }
@@ -527,7 +528,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
           </div>
 
           {/* Filter Dropdowns & Controls */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs flex-wrap lg:flex-nowrap">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {/* Status filter */}
             <select
               value={filter.status || ''}

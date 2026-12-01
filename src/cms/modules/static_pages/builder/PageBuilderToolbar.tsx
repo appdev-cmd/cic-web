@@ -163,8 +163,8 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
                 {hasUnsavedEdits
                   ? 'Chưa lưu'
                   : hasDraftDiff
-                    ? `Nháp v${page.draft.version}`
-                    : `Live v${page.published.version || 1}`}
+                    ? 'Bản nháp'
+                    : 'Đã xuất bản'}
               </span>
             </div>
 
@@ -422,10 +422,10 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
             type="button"
             onClick={() => onOpenDataDrawer()}
             className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-2.5 text-xs font-extrabold text-orange-800 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300 cursor-pointer"
-            title="Mở hộp thoại quản lý Slide Banner, Chọn nguồn Dự án / Sự kiện / Tin tức từ Database & Ẩn/Hiện khu vực"
+            title="Mở hộp thoại quản lý Slide mở đầu, Chọn danh sách Dự án / Sự kiện / Tin tức & Ẩn/Hiện khu vực"
           >
             <Database className="h-3.5 w-3.5 text-orange-600" />
-            <span>{hasHeroSlides || hasDynamicSources ? 'Slide & Nguồn DB' : 'Dữ liệu & Bố cục'}</span>
+            <span>{hasHeroSlides || hasDynamicSources ? 'Slide & Nội dung' : 'Nội dung & Bố cục'}</span>
           </button>
 
           <div className="flex h-7 items-center rounded-lg border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">

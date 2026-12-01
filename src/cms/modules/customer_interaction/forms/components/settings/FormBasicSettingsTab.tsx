@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { FileText, Copy } from 'lucide-react';
 import { FormFormData } from '../../types';
 import { FORM_STATUSES, FormStatus } from '../../../shared/constants/statusTypes';

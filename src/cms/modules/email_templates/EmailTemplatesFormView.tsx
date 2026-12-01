@@ -144,14 +144,6 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
             <ArrowLeft className="size-5" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-bold uppercase tracking-wider text-orange-600">Mẫu Email</p>
-              {templateToEdit?.isSystem && (
-                <span className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800">
-                  <ShieldCheck className="size-3" /> Hệ thống (Được bảo vệ)
-                </span>
-              )}
-            </div>
             <h1 className="text-base font-black text-slate-900 dark:text-white">
               {templateToEdit ? 'Chỉnh sửa mẫu email' : 'Thêm mới mẫu email'}
             </h1>

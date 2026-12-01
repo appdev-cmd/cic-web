@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { BarChart2 } from 'lucide-react';
 import { CtaItem, CtaFormData } from '../types';
 import { CTA_STATUSES, CtaStatus } from '../../shared/constants/statusTypes';

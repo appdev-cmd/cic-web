@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Plus,
@@ -549,7 +550,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       showToast('Đã thêm ghi chú nội bộ thành công!');
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`, 'error');
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -625,7 +626,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       showToast(`Đã phân công ${requestIds.length} yêu cầu cho ${targetStaff.name}!`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`, 'error');
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -687,7 +688,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       setTrashTargets(null);
       onRefresh?.();
     } catch (e: any) {
-      showToast(`Lỗi kết nối: ${e.message}`, 'error');
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -733,7 +734,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       setRequests((prev) =>
         prev.map((r) => (r.id === id ? { ...r, status: currentStatus as RequestStatus } : r))
       );
-      showToast(`Lỗi kết nối: ${e.message}`, 'error');
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -792,7 +793,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
           return r;
         })
       );
-      showToast(`Lỗi kết nối: ${e.message}`, 'error');
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -858,7 +859,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
           return r;
         })
       );
-      showToast(`Lỗi kết nối: ${e.message}`, 'error');
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -881,7 +882,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
           />
 
           {/* Status Tabs */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs border-b border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-1.5 pb-2 text-xs border-b border-slate-200 dark:border-slate-800">
             {[
               { key: 'all' as const, label: 'Tất cả', count: stats.all },
               { key: 'new' as const, label: 'Mới tiếp nhận', count: stats.new },

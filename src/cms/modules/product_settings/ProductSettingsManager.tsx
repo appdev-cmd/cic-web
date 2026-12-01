@@ -352,38 +352,31 @@ export const ProductSettingsManager: React.FC<ProductSettingsManagerProps> = ({ 
 
           {/* MAIN UNIFIED MASTER DATA TABLE */}
           <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
-            <div className="overflow-x-auto">
-              <table className="cms-data-table text-left">
+            <div className="overflow-x-hidden">
+              <table className="cms-data-table w-full text-left">
                 <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
                   <tr>
-                    {/* Checkbox Sticky Left */}
-                    <th className="py-3 px-3 w-10 sticky left-0 z-20 bg-slate-50 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-800">
+                    <th className="py-3 px-3 w-10 text-center">
                       <CmsSelectionCheckbox checked={paginatedList.length > 0 && paginatedList.every((item) => selectedIds.includes(item.id))} indeterminate={selectedIds.some((id) => paginatedList.some((item) => item.id === id)) && !paginatedList.every((item) => selectedIds.includes(item.id))} onChange={handleSelectAllOnPage} label="Chọn tất cả mục thiết lập trên trang" />
                     </th>
 
-                    {/* Name & Code (Sticky Left) */}
-                    <th className="py-3 px-4 min-w-[260px] sticky left-10 z-20 bg-slate-50 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-800">
-                      {activeDataType === 'sales_staff' ? 'Tên nhân viên' : usesSystemAlias(activeDataType) ? 'Tiêu đề dữ liệu và tên hiệu' : 'Tên và mã nhận diện'}
+                    <th className="py-3 px-3">
+                      {activeDataType === 'sales_staff' ? 'Tên nhân viên' : usesSystemAlias(activeDataType) ? 'Tiêu đề & Đường dẫn' : 'Tên & Mã nhận diện'}
                     </th>
 
-                    {/* Ordering */}
-                    <th className="py-3 px-4 min-w-[110px]">Thứ tự</th>
+                    <th className="py-3 px-3 w-20">Thứ tự</th>
 
-                    {/* Scope / Contact Info - Only for sales staff */}
                     {activeDataType === 'sales_staff' && (
-                      <th className="py-3 px-4 min-w-[200px]">Số điện thoại / Skype / Zalo</th>
+                      <th className="py-3 px-3">Liên hệ</th>
                     )}
 
-                    {/* Status */}
-                    <th className="py-3 px-4 min-w-[130px]">Trạng thái</th>
+                    <th className="py-3 px-3 w-32">Trạng thái</th>
 
-                    {/* Updated Time */}
                     {activeDataType === 'sales_staff' && (
-                      <th className="py-3 px-4 min-w-[140px]">{activeDataType === 'sales_staff' ? 'Ngày tạo / ID' : 'Cập nhật'}</th>
+                      <th className="py-3 px-3 w-32">Ngày tạo</th>
                     )}
 
-                    {/* Sticky Right Actions */}
-                    <th className="py-3 px-4 w-24 text-center sticky right-0 z-20 bg-slate-50 dark:bg-slate-800 border-l border-slate-200 dark:border-slate-800">
+                    <th className="py-3 px-3 w-24 text-right">
                       Thao tác
                     </th>
                   </tr>
@@ -399,13 +392,11 @@ export const ProductSettingsManager: React.FC<ProductSettingsManagerProps> = ({ 
                           key={item.id}
                           className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                         >
-                          {/* Checkbox */}
-                          <td className="py-3 px-3 sticky left-0 z-10 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800">
+                          <td className="py-3 px-3 text-center">
                             <CmsSelectionCheckbox checked={isSelected} onChange={() => handleToggleSelect(item.id)} label={`Chọn mục ${item.name}`} />
                           </td>
 
-                          {/* Name & Code */}
-                          <td className="py-3 px-4 sticky left-10 z-10 bg-white dark:bg-slate-900 border-r border-slate-100 dark:border-slate-800">
+                          <td className="py-3 px-3">
                             <div className="space-y-0.5">
                               <div
                                 onClick={() => {
@@ -426,12 +417,10 @@ export const ProductSettingsManager: React.FC<ProductSettingsManagerProps> = ({ 
                             </div>
                           </td>
 
-                          {/* Ordering */}
-                          <td className="py-3 px-4 font-mono font-bold text-slate-700 dark:text-slate-300">#{item.ordering}</td>
+                          <td className="py-3 px-3 font-mono font-bold text-slate-700 dark:text-slate-300">#{item.ordering}</td>
 
-                          {/* Contact Info - Only for sales staff */}
                           {activeDataType === 'sales_staff' && (
-                            <td className="py-3 px-4 font-medium text-slate-700 dark:text-slate-300">
+                            <td className="py-3 px-3 font-medium text-slate-700 dark:text-slate-300">
                               <div className="space-y-1 text-[11px]">
                                 <span className="flex items-center gap-1 font-mono text-orange-600"><Phone className="w-3.5 h-3.5" />{(item as MasterSalesStaffItem).phone || '—'}</span>
                                 <span className="block text-slate-500">Skype: {(item as MasterSalesStaffItem).skype || '—'} · Zalo: {(item as MasterSalesStaffItem).zalo || '—'}</span>
@@ -439,10 +428,9 @@ export const ProductSettingsManager: React.FC<ProductSettingsManagerProps> = ({ 
                             </td>
                           )}
 
-                          {/* Status */}
-                          <td className="py-3 px-4">
+                          <td className="py-3 px-3">
                               <span
-                                className={`px-2.5 py-1 text-[10px] font-bold rounded-full border uppercase tracking-wider ${
+                                className={`px-2.5 py-1 text-[10px] font-bold rounded-full border ${
                                   item.status === 'active'
                                     ? 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
                                     : item.status === 'inactive'
@@ -450,20 +438,18 @@ export const ProductSettingsManager: React.FC<ProductSettingsManagerProps> = ({ 
                                     : 'bg-slate-500/10 text-slate-500 border-slate-500/20'
                                 }`}
                               >
-                                {item.status}
+                                {item.status === 'active' ? 'Đang dùng' : 'Tạm ẩn'}
                               </span>
                           </td>
 
-                          {/* Updated Time */}
                           {activeDataType === 'sales_staff' && (
-                            <td className="py-3 px-4 font-mono text-[10px] text-slate-500">
-                              {item.type === 'sales_staff' ? <><div>{item.created_time}</div><div className="mt-1 font-bold text-slate-700 dark:text-slate-300">ID: {item.id}</div></> : item.updated_time}
+                            <td className="py-3 px-3 font-mono text-[10px] text-slate-500">
+                              {item.type === 'sales_staff' ? <div>{item.created_time}</div> : item.updated_time}
                             </td>
                           )}
 
-                          {/* Sticky Actions */}
-                          <td className="py-3 px-4 sticky right-0 z-10 bg-white dark:bg-slate-900 border-l border-slate-100 dark:border-slate-800 text-center">
-                            <div className="flex items-center justify-center gap-1">
+                          <td className="py-3 px-3 text-right">
+                            <div className="flex items-center justify-end gap-1">
                               <CmsIconButton
                                 onClick={() => {
                                   setFormDrawerItem(item);

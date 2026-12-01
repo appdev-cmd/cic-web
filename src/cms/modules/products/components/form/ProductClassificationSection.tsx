@@ -52,17 +52,17 @@ export const ProductClassificationSection: React.FC<ProductClassificationSection
       <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2 font-black dark:text-white">
           <Package className="h-5 w-5 text-orange-600" />
-          2. Phân loại & Định danh kỹ thuật
+          2. Phân loại &amp; Đường dẫn sản phẩm
         </div>
         <AiMagicWand
-          label="Nhận diện kỹ thuật"
-          title="Tự động nhận diện Mã SKU, URL Tiếng Anh, Loại phần mềm & Sản phẩm liên quan"
+          label="Tự động phân loại"
+          title="Tự động gợi ý Mã sản phẩm, Loại sản phẩm, Ứng dụng & Sản phẩm liên quan"
           onTrigger={onAiSection2}
         />
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <div>
-          <label className={labelClass} htmlFor="field-alias">Alias (Đường dẫn tĩnh)</label>
+          <label className={labelClass} htmlFor="field-alias">Đường dẫn sản phẩm (Tự động tạo từ tên)</label>
           <input
             id="field-alias"
             name="alias"
@@ -75,22 +75,14 @@ export const ProductClassificationSection: React.FC<ProductClassificationSection
           />
         </div>
         <div>
-          <label className={labelClass}>Biệt danh / Mã sản phẩm</label>
+          <label className={labelClass}>Mã sản phẩm / Tên viết tắt</label>
           <input
             className={inputClass}
             value={code}
             onChange={(e) => setCode(e.target.value)}
           />
         </div>
-        <div>
-          <label className={labelClass}>URL ngôn ngữ khác (Tiếng Anh)</label>
-          <input
-            className={inputClass}
-            value={otherLanguages1}
-            onChange={(e) => setOtherLanguages1(e.target.value)}
-          />
-        </div>
-        <div>
+        <div className="md:col-span-2">
           <label className={labelClass}>Loại sản phẩm</label>
           <SearchableSelect
             options={productTypes

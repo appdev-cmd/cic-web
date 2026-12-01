@@ -13,6 +13,12 @@ export interface NewsCategory {
   seo_title?: string;
   seo_keyword?: string;
   seo_description?: string;
+  name_en?: string;
+  alias_en?: string;
+  summary_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
   created_time?: string;
   updated_time?: string;
 }
@@ -85,6 +91,15 @@ export interface NewsArticle {
   seo_title: string;
   seo_keyword: string;
   seo_description: string;
+
+  // English Translation Fields (*_en on unified cic_news table)
+  title_en?: string;
+  alias_en?: string;
+  summary_en?: string;
+  content_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
 
   // Versioning & Working Copies
   working_version_number?: number;

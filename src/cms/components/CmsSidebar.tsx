@@ -452,7 +452,6 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
               alt={user?.full_name || 'Admin'}
               className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
             />
-            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" />
           </div>
 
           {!isCollapsed && (
@@ -487,7 +486,6 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
                   alt={user?.full_name || 'Admin'}
                   className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
                 />
-                <span className="absolute bottom-0 right-0 w-2 h-2 bg-emerald-500 border-2 border-white dark:border-slate-900 rounded-full" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-bold text-slate-900 dark:text-white text-xs truncate leading-snug">

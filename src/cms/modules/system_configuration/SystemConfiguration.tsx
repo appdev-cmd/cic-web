@@ -19,6 +19,7 @@ import { SettingsEditorTab } from './SettingsEditorTab';
 import { SettingsTableView } from './SettingsTableView';
 import type { CmsSettingsData, CmsSettingsScopeId } from '@/features/system-settings/domain/model';
 import { saveCmsSystemSettingsAction } from '@/features/system-settings/server/actions';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 type Props = { websiteData: CmsSettingsData; capabilities: { edit: boolean } };
 
@@ -98,7 +99,10 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
       } catch (error) {
         setMessage({
           type: 'error',
-          text: error instanceof Error ? error.message : 'Không thể lưu cài đặt. Vui lòng kiểm tra dữ liệu và thử lại.',
+          text: sanitizeCmsErrorMessage(
+            error,
+            'Không thể lưu cài đặt. Vui lòng kiểm tra dữ liệu và thử lại.'
+          ),
         });
       }
     });
@@ -135,12 +139,7 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
             <Settings className="w-7 h-7" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20">
-                CÀI ĐẶT HỆ THỐNG
-              </span>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1">
+            <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
               Cài đặt Website & Hệ thống
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -328,7 +327,7 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
             {workspace.scope.locale === 'enjicad' ? (
               <div className="p-8 text-center text-xs text-slate-400">
-                Phân hệ enjiCAD sử dụng thông tin trụ sở kế thừa từ Tiếng Việt (VI). Vui lòng chuyển sang Scope Tiếng Việt để chỉnh sửa.
+                Phân hệ enjiCAD sử dụng thông tin trụ sở kế thừa từ Tiếng Việt (VI). Vui lòng chuyển sang phân hệ Tiếng Việt để chỉnh sửa.
               </div>
             ) : (
               <BranchesSettingsEditor
@@ -353,21 +352,14 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
           className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 p-2.5 px-4 shadow-xl shadow-slate-900/10 dark:shadow-black/40 backdrop-blur-md flex items-center justify-between border border-slate-200/90 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-3 duration-200"
         >
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-2.5 w-2.5 relative shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-orange-500" />
-            </span>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                  Thay đổi chưa lưu
-                </span>
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-400 border border-orange-200/80 dark:border-orange-800/60">
-                  {totalModifications}
+                  Thay đổi chưa lưu ({totalModifications})
                 </span>
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">
-                Lưu vào Scope {workspace.scope.name}
+                Áp dụng cho {workspace.scope.name}
               </div>
             </div>
           </div>

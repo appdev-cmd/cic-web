@@ -14,6 +14,7 @@ import { PublicRouteProgressBar } from '@/web/components/PublicRouteProgressBar'
 import type { PublicSystemSettings } from '@/features/system-settings/domain/model';
 import type { NavigationDataResult } from '@/web/features/navigation/navigationData';
 import { I18nProvider, type Locale } from '@/shared/i18n';
+import { PublicSettingsProvider } from '@/shared/context/PublicSettingsContext';
 import { captureAttribution } from '@/shared/lib/analytics';
 
 export function WebsiteShell({
@@ -50,10 +51,14 @@ export function WebsiteShell({
     router.push(href);
   };
   const headerVariant = pathname === '/' || pathname === '/en' ? 'overlay' : 'solid';
-  const hotline = settings?.values?.tel || '024 3976 1381';
+  const hotline = settings?.values?.tel || '';
+  const zaloUrl = settings?.values?.zalo_url || (hotline ? `https://zalo.me/${hotline.replace(/\D/g, '')}` : '');
+  const facebookUrl = settings?.values?.facebook || '';
+  const linkedinUrl = settings?.values?.linkedin_url || '';
 
   return (
     <I18nProvider locale={locale}>
+      <PublicSettingsProvider settings={settings}>
       <div className="public-shell min-h-screen bg-white text-slate-900 relative selection:bg-orange-500 selection:text-white">
         <PublicRouteProgressBar />
         {/* Interactive Background Engine (Chỉ hiển thị tại Trang Chủ) */}
@@ -83,38 +88,46 @@ export function WebsiteShell({
                 { 
                   id: 'chatbot',
                   icon: <Bot size={24} className="text-white" />, 
-                  label: locale === 'en' ? 'CIC Technology AI Assistant' : 'Trợ lý AI CIC Technology', 
+                  label: locale === 'en' ? `${settings?.values?.site_name || 'CIC'} AI Assistant` : `Trợ lý AI ${settings?.values?.site_name || 'CIC'}`, 
                   color: 'bg-slate-900 hover:bg-slate-800 border-2 border-orange-500 shadow-orange-500/30', 
                   onClick: () => setIsChatbotOpen(prev => !prev)
                 },
-                { 
-                  id: 'hotline',
-                  icon: <Phone size={22} className="animate-pulse text-white" />, 
-                  label: `${locale === 'en' ? 'Hotline' : 'Hotline'}: ${hotline}`,
-                  color: 'bg-orange-600 hover:bg-orange-500 shadow-orange-600/20', 
-                  link: `tel:${hotline.replace(/\D/g, '')}`
-                },
-                { 
-                  id: 'zalo',
-                  icon: <ZaloIcon size={24} />, 
-                  label: locale === 'en' ? 'Zalo Support: 024 3976 1381 / OA CIC' : 'Zalo: 024 3976 1381 / OA CIC', 
-                  color: 'bg-[#0068FF] hover:bg-[#0052cc] shadow-blue-500/20', 
-                  link: 'https://zalo.me/1727624419140352798' 
-                },
-                { 
-                  id: 'fb',
-                  icon: <Facebook size={22} className="text-white" />, 
-                  label: locale === 'en' ? 'CIC Facebook Official' : 'Fanpage Facebook CIC', 
-                  color: 'bg-[#1877F2] hover:bg-[#1566d2] shadow-blue-600/20', 
-                  link: settings?.values?.facebook || 'https://www.facebook.com/CICTechnologyandConsultancyVN'
-                },
-                { 
-                  id: 'linkedin',
-                  icon: <Linkedin size={22} className="text-white" />, 
-                  label: 'LinkedIn CIC', 
-                  color: 'bg-[#0A66C2] hover:bg-[#084e96] shadow-blue-700/20', 
-                  link: 'https://www.linkedin.com/in/c%C3%B4ng-ty-cp-c%C3%B4ng-ngh%E1%BB%87-v%C3%A0-t%C6%B0-v%E1%BA%A5n-cic/' 
-                }
+                ...(hotline
+                  ? [{ 
+                      id: 'hotline',
+                      icon: <Phone size={22} className="animate-pulse text-white" />, 
+                      label: `Hotline: ${hotline}`,
+                      color: 'bg-orange-600 hover:bg-orange-500 shadow-orange-600/20', 
+                      link: `tel:${hotline.replace(/\D/g, '')}`
+                    }]
+                  : []),
+                ...(zaloUrl
+                  ? [{ 
+                      id: 'zalo',
+                      icon: <ZaloIcon size={24} />, 
+                      label: hotline ? `Zalo: ${hotline}` : 'Zalo OA', 
+                      color: 'bg-[#0068FF] hover:bg-[#0052cc] shadow-blue-500/20', 
+                      link: zaloUrl 
+                    }]
+                  : []),
+                ...(facebookUrl
+                  ? [{ 
+                      id: 'fb',
+                      icon: <Facebook size={22} className="text-white" />, 
+                      label: locale === 'en' ? 'Official Facebook' : 'Fanpage Facebook', 
+                      color: 'bg-[#1877F2] hover:bg-[#1566d2] shadow-blue-600/20', 
+                      link: facebookUrl
+                    }]
+                  : []),
+                ...(linkedinUrl
+                  ? [{ 
+                      id: 'linkedin',
+                      icon: <Linkedin size={22} className="text-white" />, 
+                      label: 'LinkedIn', 
+                      color: 'bg-[#0A66C2] hover:bg-[#084e96] shadow-blue-700/20', 
+                      link: linkedinUrl 
+                    }]
+                  : []),
               ].map((item, i) => (
                 <motion.div
                   key={item.id}
@@ -228,6 +241,7 @@ export function WebsiteShell({
         address={settings?.branches?.find((b) => b.isHeadOffice)?.address || settings?.values?.address || (locale === 'en' ? '4th Floor, VG Building, 235 Nguyen Trai, Thanh Xuan, Hanoi, Vietnam' : 'Tầng 4, Tòa nhà VG Building, 235 Nguyễn Trãi, Thanh Xuân, Hà Nội')}
       />
       </div>
+      </PublicSettingsProvider>
     </I18nProvider>
   );
 }

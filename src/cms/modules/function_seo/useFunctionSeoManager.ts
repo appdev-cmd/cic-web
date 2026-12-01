@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useEffect, useMemo, useState } from 'react';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { useCmsWorkspaceLocale } from '@/cms/context/CmsWorkspaceLocaleContext';
@@ -17,9 +18,8 @@ export function useFunctionSeoManager({
   data,
   initialData,
 }: UseFunctionSeoManagerProps) {
-  const contextLocale = useCmsWorkspaceLocale();
-  const activeLocale: 'vi' | 'en' = (contextLocale || propLocale || 'vi') === 'en' ? 'en' : 'vi';
-  const dict = getCmsDictionary(activeLocale);
+  const [activeLocale, setActiveLocale] = useState<'vi' | 'en'>(propLocale === 'en' ? 'en' : 'vi');
+  const dict = getCmsDictionary('vi');
 
   const currentRecords = useMemo(() => {
     if (initialData) return initialData[activeLocale] ?? [];
@@ -99,7 +99,7 @@ export function useFunctionSeoManager({
       setEditingMain(null);
       notify('Đã lưu cấu hình SEO trang chính vào cơ sở dữ liệu.');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không thể lưu cấu hình SEO.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Không thể lưu cấu hình SEO.'));
     }
   };
 
@@ -119,7 +119,7 @@ export function useFunctionSeoManager({
       );
       notify(`Đã ${updated ? 'bật' : 'tắt'} lập chỉ mục cho "${record.label}".`);
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Không thể cập nhật chỉ số lập chỉ mục.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Không thể cập nhật chỉ số lập chỉ mục.'));
     }
   };
 
@@ -171,6 +171,7 @@ export function useFunctionSeoManager({
 
   return {
     activeLocale,
+    setActiveLocale,
     dict,
     records,
     query,

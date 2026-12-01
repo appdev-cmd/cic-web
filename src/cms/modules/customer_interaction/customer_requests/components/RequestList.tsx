@@ -157,10 +157,10 @@ export const RequestList: React.FC<RequestListProps> = ({
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
       <div className="overflow-x-auto">
-        <table className="cms-data-table text-left">
+        <table className="cms-data-table text-left w-full">
           <thead>
             <tr className="bg-slate-50/80 dark:bg-slate-850 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 select-none">
-              <th className="p-3 w-10 sticky left-0 bg-slate-50/90 dark:bg-slate-850 z-10">
+              <th className="p-3 w-10 text-center">
                 <CmsSelectionCheckbox
                   checked={isAllSelected}
                   onChange={() => onToggleSelectAll(pageIds)}
@@ -168,15 +168,11 @@ export const RequestList: React.FC<RequestListProps> = ({
                   label="Chọn tất cả yêu cầu trên trang"
                 />
               </th>
-              <th className="p-3 min-w-[170px]">{workspaceLocale === "en" ? "Customer" : "Khách hàng"}</th>
-              <th className="p-3 min-w-[110px]">{workspaceLocale === "en" ? "Phone" : "Điện thoại"}</th>
-              <th className="p-3 min-w-[130px]">{workspaceLocale === "en" ? "Form & CTA" : "Biểu mẫu & CTA"}</th>
-              <th className="p-3 min-w-[130px]">{workspaceLocale === "en" ? "Source Page" : "Trang gửi"}</th>
-              <th className="p-3 min-w-[110px]">{workspaceLocale === "en" ? "Submitted At" : "Ngày gửi"}</th>
-              <th className="p-3 min-w-[160px]">{workspaceLocale === "en" ? "Assignee" : "Người phụ trách"}</th>
-              <th className="p-3 min-w-[160px]">{workspaceLocale === "en" ? "Notes" : "Ghi chú"}</th>
-              <th className="p-3 min-w-[110px]">{workspaceLocale === "en" ? "Status" : "Trạng thái"}</th>
-              <th className="p-3 w-32 text-right sticky right-0 bg-slate-50/90 dark:bg-slate-850 z-10">{workspaceLocale === "en" ? "Actions" : "Thao tác"}</th>
+              <th className="p-3">Khách hàng & Liên hệ</th>
+              <th className="p-3 hidden md:table-cell">Biểu mẫu & Trang gửi</th>
+              <th className="p-3 hidden xl:table-cell">Phụ trách & Ghi chú</th>
+              <th className="p-3 w-36 hidden sm:table-cell">Trạng thái</th>
+              <th className="p-3 w-32 text-right">Thao tác</th>
             </tr>
           </thead>
 
@@ -205,8 +201,7 @@ export const RequestList: React.FC<RequestListProps> = ({
                     isEnterprise ? 'border-l-2 border-l-slate-900 dark:border-l-slate-100' : ''
                   }`}
                 >
-                  {/* Checkbox */}
-                  <td className="p-3 sticky left-0 bg-white dark:bg-slate-900 z-10">
+                  <td className="p-3 text-center align-middle">
                     <CmsSelectionCheckbox
                       checked={isSelected}
                       onChange={() => onToggleSelectRequest(request.id)}
@@ -214,151 +209,114 @@ export const RequestList: React.FC<RequestListProps> = ({
                     />
                   </td>
 
-                  {/* Khách hàng */}
-                  <td className="p-3">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => onViewRequest(request)}
-                        className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 text-left line-clamp-1 transition-colors cursor-pointer"
-                      >
-                        {name}
-                      </button>
-                      {isEnterprise && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shrink-0">
-                          Doanh nghiệp
-                        </span>
-                      )}
-                      {isIrrelevant && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shrink-0">
-                          Không phù hợp
-                        </span>
-                      )}
-                    </div>
-                    {email && (
-                      <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate max-w-[150px]">
-                        {email}
+                  {/* Col 1: Stacked Customer Name + Phone & Email */}
+                  <td className="p-3 align-middle">
+                    <div className="min-w-0 max-w-[230px] xl:max-w-[300px] space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => onViewRequest(request)}
+                          className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 text-left line-clamp-1 transition-colors cursor-pointer"
+                        >
+                          {name}
+                        </button>
+                        {isEnterprise && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 shrink-0">
+                            Doanh nghiệp
+                          </span>
+                        )}
+                        {isIrrelevant && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shrink-0">
+                            Không phù hợp
+                          </span>
+                        )}
                       </div>
-                    )}
-                  </td>
-
-                  {/* Điện thoại */}
-                  <td className="p-3">
-                    {phone ? (
-                      <a
-                        href={`tel:${phone}`}
-                        className="inline-flex items-center gap-1 font-semibold text-slate-800 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400"
-                      >
-                        <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-                        <span>{phone}</span>
-                      </a>
-                    ) : (
-                      <span className="text-slate-400">—</span>
-                    )}
-                  </td>
-
-                  {/* Biểu mẫu & CTA */}
-                  <td className="p-3">
-                    <div className="font-semibold text-slate-800 dark:text-slate-200 line-clamp-1">
-                      {request.sourceConfig.formName || '—'}
-                    </div>
-                    {request.sourceConfig.ctaName && (
-                      <span className="inline-block bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 px-1.5 py-0.5 rounded text-[10px] font-medium truncate max-w-[130px] mt-0.5">
-                        {request.sourceConfig.ctaName}
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Trang */}
-                  <td className="p-3">
-                    <div className="line-clamp-1 font-medium text-slate-700 dark:text-slate-300 max-w-[140px]" title={request.sourceConfig.pageUrl}>
-                      {request.sourceConfig.pageTitle || request.sourceConfig.pageUrl || '—'}
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 font-mono">
+                        {phone && (
+                          <a href={`tel:${phone}`} className="font-semibold text-slate-700 dark:text-slate-300 hover:text-orange-600">
+                            {phone}
+                          </a>
+                        )}
+                        {phone && email && <span className="text-slate-300">•</span>}
+                        {email && <span className="truncate max-w-[150px]">{email}</span>}
+                      </div>
                     </div>
                   </td>
 
-                  {/* Ngày gửi */}
-                  <td className="p-3">
-                    <div className="text-slate-600 dark:text-slate-400 whitespace-nowrap">
-                      {formatRelativeTime(request.sourceConfig.submittedAt || request.createdAt)}
+                  {/* Col 2: Stacked Form / CTA + Source Page & Time */}
+                  <td className="p-3 align-middle hidden md:table-cell">
+                    <div className="min-w-0 max-w-[220px] xl:max-w-[280px] space-y-0.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[150px]">
+                          {request.sourceConfig.formName || 'Biểu mẫu liên hệ'}
+                        </span>
+                        {request.sourceConfig.ctaName && (
+                          <span className="inline-block bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 px-1.5 py-0.5 rounded text-[10px] font-medium truncate max-w-[110px]">
+                            {request.sourceConfig.ctaName}
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 truncate" title={request.sourceConfig.pageUrl}>
+                        <span>{request.sourceConfig.pageTitle || request.sourceConfig.pageUrl || '—'}</span>
+                        <span className="text-slate-300"> • </span>
+                        <span>{formatRelativeTime(request.sourceConfig.submittedAt || request.createdAt)}</span>
+                      </div>
                     </div>
                   </td>
 
-                  {/* Người phụ trách (Assignee Column) */}
-                  <td className="p-3">
-                    {request.assignedUserName ? (
-                      <div className="flex items-center gap-2 group">
-                        <div className="w-6 h-6 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300 font-bold flex items-center justify-center text-[10px] shrink-0 border border-orange-200 dark:border-orange-900">
-                          {request.assignedUserName.charAt(0)}
-                        </div>
-                        <div className="min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => onReassignRequest?.(request)}
-                            className="font-bold text-slate-800 dark:text-slate-200 hover:text-orange-600 dark:hover:text-orange-400 truncate block text-left transition-colors cursor-pointer text-xs"
-                            title="Bấm để đổi người phụ trách"
-                          >
-                            {request.assignedUserName}
-                          </button>
-                        </div>
+                  {/* Col 3: Stacked Assignee & Notes */}
+                  <td className="p-3 align-middle hidden xl:table-cell">
+                    <div className="min-w-0 max-w-[200px] xl:max-w-[250px] space-y-1">
+                      {request.assignedUserName ? (
                         <button
                           type="button"
                           onClick={() => onReassignRequest?.(request)}
-                          className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 rounded transition-all cursor-pointer"
-                          title="Đổi người phụ trách"
+                          className="font-bold text-slate-800 dark:text-slate-200 hover:text-orange-600 truncate block text-left transition-colors cursor-pointer text-xs"
+                          title="Bấm để đổi người phụ trách"
                         >
-                          <UserCheck className="w-3.5 h-3.5" />
+                          {request.assignedUserName}
                         </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onReassignRequest?.(request)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400 text-[11px] font-medium transition-colors cursor-pointer bg-slate-50/50 dark:bg-slate-800/40"
-                        title="Bấm để gán nhân sự phụ trách"
-                      >
-                        <UserPlus className="w-3 h-3" />
-                        <span>Chưa phân công</span>
-                      </button>
-                    )}
-                  </td>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onReassignRequest?.(request)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 hover:border-orange-500 hover:text-orange-600 text-[11px] font-medium transition-colors cursor-pointer"
+                        >
+                          <UserPlus className="w-3 h-3" />
+                          <span>Chưa phân công</span>
+                        </button>
+                      )}
 
-                  {/* Ghi chú (Notes Column) */}
-                  <td className="p-3">
-                    {notesCount > 0 && latestNote ? (
-                      <div className="space-y-1">
+                      {notesCount > 0 && latestNote ? (
                         <button
                           type="button"
                           onClick={() => onOpenNotesModal?.(request)}
                           className="flex items-center gap-1.5 text-left group cursor-pointer"
                           title={`Xem toàn bộ ${notesCount} ghi chú`}
                         >
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold shrink-0 border border-blue-200/60 dark:border-blue-900/60">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-[10px] font-bold shrink-0">
                             <MessageSquare className="w-2.5 h-2.5" />
                             {notesCount}
                           </span>
-                          <span className="text-[11px] text-slate-600 dark:text-slate-300 truncate max-w-[110px] group-hover:text-orange-600 dark:group-hover:text-orange-400">
+                          <span className="text-[11px] text-slate-500 truncate max-w-[130px] group-hover:text-orange-600">
                             {latestNote.content}
                           </span>
                         </button>
-                        <div className="text-[9px] text-slate-400 truncate">
-                          bởi {latestNote.createdByName}
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => onOpenNotesModal?.(request)}
-                        className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 font-medium transition-colors cursor-pointer"
-                        title="Thêm ghi chú xử lý"
-                      >
-                        <Plus className="w-3 h-3" />
-                        <span>Thêm ghi chú</span>
-                      </button>
-                    )}
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onOpenNotesModal?.(request)}
+                          className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-orange-600 font-medium transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Thêm ghi chú</span>
+                        </button>
+                      )}
+                    </div>
                   </td>
 
-                  {/* Trạng thái */}
-                  <td className="p-3">
+                  {/* Col 4: Trạng thái */}
+                  <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
                     <button
                       type="button"
                       onClick={() => onQuickStatusToggle(request.id, request.status)}
@@ -370,8 +328,8 @@ export const RequestList: React.FC<RequestListProps> = ({
                     </button>
                   </td>
 
-                  {/* Actions */}
-                  <td className="p-3 text-right sticky right-0 bg-white dark:bg-slate-900 z-10">
+                  {/* Col 5: Actions */}
+                  <td className="p-3 text-right align-middle whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1">
                       <CmsIconButton
                         onClick={() => onViewRequest(request)}

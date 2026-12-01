@@ -29,6 +29,15 @@ export interface EventItemViewModel {
   productsRelated: string[];
   newsRelated: string[];
   eventRelated: string[];
+  title_en?: string;
+  alias_en?: string;
+  chu_de_en?: string;
+  place_en?: string;
+  summary_en?: string;
+  content_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
   createdTime?: string;
   updatedTime?: string;
 }

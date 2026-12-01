@@ -71,11 +71,11 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
-      <div className="overflow-x-auto scrollbar-thin">
-        <table className="cms-data-table min-w-[900px] text-left">
+      <div className="overflow-x-auto">
+        <table className="cms-data-table w-full text-left">
           <thead>
             <tr className="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <th className="p-3 w-10 text-center sticky left-0 bg-slate-50 dark:bg-slate-850 z-10">
+              <th className="p-3 w-10 text-center">
                 <CmsSelectionCheckbox
                   checked={isAllSelected}
                   indeterminate={isIndeterminate}
@@ -83,14 +83,10 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   label="Chọn tất cả tệp trên trang"
                 />
               </th>
-              <th className="p-3 min-w-[220px]">Tệp Media & Tiêu đề</th>
-              <th className="p-3">Loại tệp</th>
-              <th className="p-3">Kích thước / Dung lượng</th>
-              <th className="p-3">Metadata</th>
-              <th className="p-3">Thư mục</th>
-              <th className="p-3 text-center">Nơi sử dụng</th>
-              <th className="p-3">Người đăng</th>
-              <th className="p-3 text-right sticky right-0 bg-slate-50 dark:bg-slate-850 z-10">
+              <th className="p-3">Tên tệp & Thư mục</th>
+              <th className="p-3 w-40 hidden md:table-cell">Dung lượng & SEO</th>
+              <th className="p-3 w-40 hidden xl:table-cell">Sử dụng & Người đăng</th>
+              <th className="p-3 w-36 text-right">
                 Thao tác
               </th>
             </tr>
@@ -107,7 +103,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
                 >
                   {/* Selection */}
-                  <td className="p-3 text-center sticky left-0 bg-white dark:bg-slate-900 z-10">
+                  <td className="p-3 text-center align-middle">
                     <CmsSelectionCheckbox
                       checked={isSelected}
                       onChange={() => onToggleSelectAsset(asset.id)}
@@ -115,131 +111,91 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                     />
                   </td>
 
-                  {/* Media Item & Title */}
-                  <td className="p-3">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 overflow-hidden shrink-0 border border-slate-200/80 dark:border-slate-800 cursor-pointer relative group"
-                        onClick={() => onOpenPreview(asset)}
-                      >
-                        {isDoc ? (
-                          <div className="w-full h-full flex items-center justify-center">
-                            <FileText className="w-6 h-6 text-rose-500" />
-                          </div>
-                        ) : (
-                          <img
-                            src={asset.thumbnail_url || asset.url}
-                            alt={asset.title}
-                            className="w-full h-full object-cover"
-                          />
-                        )}
-                        {isVid && (
-                          <div className="absolute inset-0 bg-slate-900/40 flex items-center justify-center">
-                            <Video className="w-4 h-4 text-white" />
-                          </div>
-                        )}
-                        <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                          <Eye className="w-4 h-4 text-white" />
-                        </div>
-                      </div>
-
-                      <div className="min-w-0">
+                  {/* Media Item Title, Filename & Folder (No Thumbnail Image in List View) */}
+                  <td className="p-3 align-middle">
+                    <div className="min-w-0 max-w-[280px] xl:max-w-[380px] space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold text-[10px] shrink-0">
+                          {isDoc ? (
+                            <>
+                              <FileText className="w-3 h-3 text-rose-500" /> Tài liệu
+                            </>
+                          ) : isVid ? (
+                            <>
+                              <Video className="w-3 h-3 text-orange-500" /> Video
+                            </>
+                          ) : (
+                            <>
+                              <ImageIcon className="w-3 h-3 text-blue-500" /> Hình ảnh
+                            </>
+                          )}
+                        </span>
                         <h4
-                          className="font-bold text-slate-900 dark:text-white truncate hover:text-orange-600 cursor-pointer max-w-[260px]"
+                          className="font-bold text-slate-900 dark:text-white truncate hover:text-orange-600 cursor-pointer max-w-[230px]"
                           onClick={() => onOpenDetail(asset)}
                           title={asset.title}
                         >
                           {asset.title}
                         </h4>
-                        <p className="text-[11px] text-slate-400 font-mono truncate max-w-[260px]">
-                          {asset.filename}
-                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-400">
+                        <span className="font-mono truncate max-w-[180px]">{asset.filename}</span>
+                        <span>•</span>
+                        <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
+                          <Folder className="w-3 h-3 text-amber-500" /> {asset.folder_name}
+                        </span>
                       </div>
                     </div>
                   </td>
 
-                  {/* Type */}
-                  <td className="p-3 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-[11px]">
-                      {isDoc ? (
-                        <>
-                          <FileText className="w-3.5 h-3.5 text-rose-500" /> Document
-                        </>
-                      ) : isVid ? (
-                        <>
-                          <Video className="w-3.5 h-3.5 text-orange-500" /> Video
-                        </>
-                      ) : (
-                        <>
-                          <ImageIcon className="w-3.5 h-3.5 text-blue-500" /> Image
-                        </>
-                      )}
-                    </span>
-                  </td>
-
-                  {/* Size */}
-                  <td className="p-3 whitespace-nowrap text-slate-600 dark:text-slate-400">
-                    <div>{(asset.file_size_kb / 1024).toFixed(1)} MB</div>
-                    {asset.width && asset.height && (
-                      <div className="text-[10px] text-slate-400 font-mono">
-                        {asset.width}x{asset.height} px
+                  {/* Size & Metadata Status */}
+                  <td className="p-3 align-middle whitespace-nowrap hidden md:table-cell">
+                    <div className="space-y-1">
+                      <div className="text-slate-700 dark:text-slate-300 font-medium">
+                        {(asset.file_size_kb / 1024).toFixed(1)} MB
+                        {asset.width && asset.height ? (
+                          <span className="text-[11px] text-slate-400 font-mono"> • {asset.width}x{asset.height}</span>
+                        ) : null}
                       </div>
-                    )}
+                      <div>
+                        {asset.metadata_status === 'complete' ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+                            <CheckCircle2 className="w-3 h-3" /> Chuẩn SEO
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
+                            <AlertTriangle className="w-3 h-3" /> Thiếu mô tả
+                          </span>
+                        )}
+                      </div>
+                    </div>
                   </td>
 
-                  {/* Metadata Status */}
-                  <td className="p-3 whitespace-nowrap">
-                    {asset.metadata_status === 'complete' ? (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
-                        <CheckCircle2 className="w-3 h-3" /> Chuẩn SEO
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
-                        <AlertTriangle className="w-3 h-3" /> Thiếu meta
-                      </span>
-                    )}
-                  </td>
-
-                  {/* Folder */}
-                  <td className="p-3 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 font-medium">
-                      <Folder className="w-3.5 h-3.5 text-amber-500" /> {asset.folder_name}
-                    </span>
-                  </td>
-
-                  {/* Used By */}
-                  <td className="p-3 text-center whitespace-nowrap">
-                    {asset.used_by_count > 0 ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        <Layers className="w-3 h-3" /> {asset.used_by_count} nơi
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 text-[11px]">Chưa dùng</span>
-                    )}
-                  </td>
-
-                  {/* Owner */}
-                  <td className="p-3 whitespace-nowrap">
-                    <div className="flex items-center gap-2">
-                      <img
-                        src={asset.owner_avatar}
-                        alt={asset.owner_name}
-                        className="w-5 h-5 rounded-full object-cover"
-                      />
-                      <span className="text-slate-700 dark:text-slate-300 font-medium">
+                  {/* Used By & Owner (No Avatar Image) */}
+                  <td className="p-3 align-middle whitespace-nowrap hidden xl:table-cell">
+                    <div className="space-y-1">
+                      <div>
+                        {asset.used_by_count > 0 ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                            <Layers className="w-3 h-3" /> Đang dùng ở {asset.used_by_count} nơi
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-[11px]">Chưa sử dụng</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium truncate max-w-[140px]">
                         {asset.owner_name}
-                      </span>
+                      </div>
                     </div>
                   </td>
 
-                  {/* Action Sticky Right */}
-                  <td className="p-3 text-right whitespace-nowrap sticky right-0 bg-white dark:bg-slate-900 z-10">
+                  {/* Action */}
+                  <td className="p-3 text-right align-middle whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1">
                       <CmsIconButton
                         onClick={() => onOpenPreview(asset)}
                         icon={<Eye />}
                         size="sm"
-                        className="min-h-11 min-w-11"
                         aria-label="Xem chi tiết tệp"
                         title="Xem chi tiết"
                       />
@@ -248,9 +204,8 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                         disabled={!canEdit}
                         icon={<Edit />}
                         size="sm"
-                        className="min-h-11 min-w-11"
-                        aria-label="Chỉnh sửa thông tin tệp & AI Co-pilot"
-                        title="Chỉnh sửa & AI Co-pilot"
+                        aria-label="Chỉnh sửa thông tin tệp"
+                        title="Chỉnh sửa thông tin tệp"
                       />
                       {onOpenReplaceModal && (
                         <CmsIconButton
@@ -258,7 +213,6 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                           disabled={!canReplace}
                           icon={<RefreshCw className="text-blue-600" />}
                           size="sm"
-                          className="min-h-11 min-w-11"
                           aria-label="Thay thế tệp mới"
                           title="Thay thế tệp (Giữ nguyên liên kết ở tất cả các bài viết)"
                         />
@@ -268,7 +222,6 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                         disabled={!canDelete}
                         icon={<Trash2 />}
                         size="sm"
-                        className="min-h-11 min-w-11"
                         variant="danger"
                         aria-label="Xóa tệp"
                         title="Xóa tệp"

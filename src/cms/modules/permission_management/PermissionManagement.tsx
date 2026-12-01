@@ -1,4 +1,5 @@
 'use client';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Shield } from 'lucide-react';
@@ -38,7 +39,7 @@ export const PermissionManagement: React.FC<{ data: PermissionsGovernanceData; c
       setIsEditorOpen(false);
       showToast(`Đã lưu vai trò "${candidate.name}".`);
       router.refresh();
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể lưu vai trò.'); }
+    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu vai trò.')); }
     finally { setIsMutating(false); }
   };
   const toggleStatus = async (role: CmsRole) => {
@@ -46,28 +47,28 @@ export const PermissionManagement: React.FC<{ data: PermissionsGovernanceData; c
     setIsMutating(true);
     const status = role.status === 'active' ? 'inactive' : 'active';
     try { await updateCmsRoleStatusAction(role.id, status); showToast(status === 'active' ? `Đã bật vai trò "${role.name}".` : `Đã tắt vai trò "${role.name}".`); router.refresh(); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể đổi trạng thái vai trò.'); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể đổi trạng thái vai trò.')); }
     finally { setIsMutating(false); }
   };
   const assignRole = async (userId: string, roleId: string) => {
     if (isMutating) return;
     setIsMutating(true);
     try { await assignCmsRoleAction({ userId, roleId }); showToast('Đã gán nhân sự vào vai trò.'); router.refresh(); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể gán nhân sự.'); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể gán nhân sự.')); }
     finally { setIsMutating(false); }
   };
   const revokeAssignment = async (assignmentId: string) => {
     if (isMutating) return;
     setIsMutating(true);
     try { await revokeCmsRoleAssignmentAction(assignmentId); showToast('Đã thu hồi vai trò khỏi nhân sự.'); router.refresh(); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể thu hồi vai trò.'); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể thu hồi vai trò.')); }
     finally { setIsMutating(false); }
   };
   const deleteRole = async () => {
     if (!roleToDelete || isMutating) return;
     setIsMutating(true);
     try { await deleteCmsRoleAction(roleToDelete.id); showToast(`Đã chuyển vai trò "${roleToDelete.name}" vào Thùng rác.`); setRoleToDelete(null); router.refresh(); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể chuyển vai trò vào Thùng rác.', true); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể chuyển vai trò vào Thùng rác.'), true); }
     finally { setIsMutating(false); }
   };
   const activeCount = roles.filter((role) => role.status === 'active').length;

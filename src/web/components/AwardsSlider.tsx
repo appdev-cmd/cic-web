@@ -176,11 +176,13 @@ export const AwardsSlider: React.FC<AwardsSliderProps> = ({ awards, paused = fal
             >
               <div className="bg-white p-5 sm:p-6 md:p-7 shadow-sm hover:shadow-xl border border-slate-100 rounded-xl flex flex-col items-center group hover:-translate-y-1.5 hover:border-orange-300 transition-all duration-300 h-full min-h-[260px] sm:min-h-[290px] md:min-h-[310px] justify-between">
                 <div className="h-32 sm:h-40 md:h-44 flex items-center justify-center overflow-hidden w-full my-auto p-2">
-                  <img 
-                    src={award.img} 
-                    alt={award.name} 
-                    className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-500" 
-                  />
+                  {award.img?.trim() ? (
+                    <img 
+                      src={award.img.trim()} 
+                      alt={award.name} 
+                      className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-500" 
+                    />
+                  ) : null}
                 </div>
                 <h3 className="text-xs md:text-sm font-bold text-slate-800 text-center uppercase tracking-wider group-hover:text-orange-600 transition-colors line-clamp-2 mt-3 sm:mt-4">
                   {award.name}

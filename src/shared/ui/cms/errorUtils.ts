@@ -1,8 +1,52 @@
 /**
  * Tiện ích chuẩn hóa và rút gọn thông báo lỗi dùng chung cho toàn bộ CMS.
- * Tự động chuyển đổi các lỗi kỹ thuật (PostgreSQL, Foreign Key, Duplicate Key, Zod/Syntax error)
- * thành thông điệp tiếng Việt ngắn gọn, thân thiện và dễ hiểu cho người dùng.
+ * Tự động chuyển đổi các lỗi kỹ thuật (PostgreSQL, Foreign Key, Duplicate Key, Zod/Syntax error, Network/Runtime error)
+ * thành thông điệp tiếng Việt ngắn gọn, thân thiện và dễ hiểu cho người dùng không chuyên kỹ thuật.
  */
+
+const VIETNAMESE_CHAR_REGEX =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+const TECHNICAL_ERROR_PATTERNS = [
+  'malformed array literal',
+  'invalid input syntax',
+  'null value in column',
+  'violates not-null constraint',
+  'violates check constraint',
+  'value too long for type',
+  'numeric field overflow',
+  'division by zero',
+  'deadlock detected',
+  'could not serialize',
+  'operator does not exist',
+  'function ',
+  'relation "',
+  'column "',
+  'table "',
+  'schema "',
+  'type "',
+  'postgres',
+  'pgrst',
+  'supabase',
+  'syntax error',
+  'internal server error',
+  'econnrefused',
+  'econnreset',
+  'etimedout',
+  'enotfound',
+  'cannot read properties',
+  'cannot read property',
+  'is not a function',
+  'is not defined',
+  'unexpected token',
+  'unexpected end of json',
+  'server components render',
+  'digest',
+  'typeerror',
+  'referenceerror',
+  'rangeerror',
+];
+
 export function sanitizeCmsErrorMessage(
   error: unknown,
   fallback = 'Thao tác không thành công. Vui lòng thử lại sau.'
@@ -13,20 +57,28 @@ export function sanitizeCmsErrorMessage(
       ? error
       : error instanceof Error
       ? error.message
-      : typeof error === 'object' && error !== null && 'message' in error && typeof (error as { message: unknown }).message === 'string'
+      : typeof error === 'object' &&
+        error !== null &&
+        'message' in error &&
+        typeof (error as { message: unknown }).message === 'string'
       ? (error as { message: string }).message
       : '';
-  if (!msg) return fallback;
+  const trimmed = msg.trim();
+  if (!trimmed) return fallback;
 
-  const lower = msg.toLowerCase();
+  const lower = trimmed.toLowerCase();
 
   // 1. Lỗi trùng lặp dữ liệu (Unique Constraint)
   if (
     lower.includes('unique') ||
+    lower.includes('duplicate key') ||
     lower.includes('duplicate') ||
     lower.includes('already exists') ||
     lower.includes('đã tồn tại')
   ) {
+    if (VIETNAMESE_CHAR_REGEX.test(trimmed) && trimmed.length < 160 && !lower.includes('constraint')) {
+      return trimmed;
+    }
     return 'Dữ liệu này đã tồn tại trong hệ thống. Vui lòng kiểm tra lại.';
   }
 
@@ -38,16 +90,21 @@ export function sanitizeCmsErrorMessage(
     lower.includes('còn dữ liệu liên quan') ||
     lower.includes('đang được sử dụng')
   ) {
-    return 'Không thể thực hiện do bản ghi đang có liên kết với dữ liệu khác trong hệ thống.';
+    return 'Không thể thực hiện do mục này đang được liên kết với dữ liệu khác trong hệ thống.';
   }
 
-  // 3. Thiếu thông tin bắt buộc / Lỗi validate
+  // 3. Thiếu thông tin bắt buộc / Lỗi kiểm tra dữ liệu đầu vào
   if (
+    lower.includes('null value in column') ||
+    lower.includes('violates not-null constraint') ||
     lower.includes('missing') ||
     lower.includes('bắt buộc') ||
     lower.includes('required') ||
     lower.includes('chưa nhập')
   ) {
+    if (VIETNAMESE_CHAR_REGEX.test(trimmed) && trimmed.length < 160 && !lower.includes('column')) {
+      return trimmed;
+    }
     return 'Vui lòng kiểm tra và điền đầy đủ các thông tin bắt buộc.';
   }
 
@@ -55,43 +112,58 @@ export function sanitizeCmsErrorMessage(
     lower.includes('invalid input') ||
     lower.includes('invalid_type') ||
     lower.includes('expected string') ||
-    lower.includes('zoderror')
+    lower.includes('expected number') ||
+    lower.includes('zoderror') ||
+    lower.includes('validation')
   ) {
     return 'Dữ liệu nhập vào chưa đúng định dạng. Vui lòng kiểm tra lại các trường thông tin.';
   }
 
-  // 4. Lỗi phân quyền
+  // 4. Lỗi phân quyền / phiên đăng nhập
   if (
     lower.includes('permission') ||
     lower.includes('quyền') ||
     lower.includes('forbidden') ||
     lower.includes('unauthorized') ||
-    lower.includes('access denied')
+    lower.includes('access denied') ||
+    lower.includes('unauthenticated')
   ) {
-    return 'Bạn không có quyền thực hiện thao tác này.';
+    if (VIETNAMESE_CHAR_REGEX.test(trimmed) && trimmed.length < 160) {
+      return trimmed;
+    }
+    return 'Bạn không có quyền thực hiện thao tác này hoặc phiên đăng nhập đã hết hạn.';
   }
 
-  // 5. Lỗi máy chủ / Database raw exception
+  // 5. Lỗi kết nối mạng
   if (
-    lower.includes('postgres') ||
-    lower.includes('syntax error') ||
-    lower.includes('relation') ||
-    lower.includes('internal server error') ||
-    lower.includes('econnrefused')
+    lower.includes('fetch failed') ||
+    lower.includes('failed to fetch') ||
+    lower.includes('networkerror') ||
+    lower.includes('network error') ||
+    lower.includes('timeout') ||
+    lower.includes('timed out')
   ) {
-    return 'Hệ thống gặp sự cố khi xử lý dữ liệu. Vui lòng thử lại sau.';
+    return 'Kết nối mạng không ổn định. Vui lòng kiểm tra kết nối và thử lại.';
   }
 
-  // Nếu là thông báo ngắn gọn, không chứa stack trace hay code
+  // 6. Lỗi kỹ thuật / Database raw exception (PostgreSQL, Runtime, SQL...)
+  if (TECHNICAL_ERROR_PATTERNS.some((pattern) => lower.includes(pattern))) {
+    return fallback;
+  }
+
+  // 7. Chặn thông báo lỗi tiếng Anh thuần túy hoặc chứa mã kỹ thuật/stack trace
   if (
-    msg.length < 100 &&
-    !msg.includes(';') &&
-    !msg.includes('{') &&
-    !msg.includes('at ') &&
-    !msg.includes('Error:')
+    !VIETNAMESE_CHAR_REGEX.test(trimmed) ||
+    trimmed.length >= 160 ||
+    trimmed.includes(';') ||
+    trimmed.includes('{') ||
+    trimmed.includes('at ') ||
+    trimmed.includes('Error:') ||
+    trimmed.includes('::') ||
+    trimmed.includes('$1')
   ) {
-    return msg;
+    return fallback;
   }
 
-  return fallback;
+  return trimmed;
 }

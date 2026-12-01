@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { requireStaticPagesPermission } from '../permissions';
 import {
   savePageDraftRecord,
+  savePageSeoRecord,
   publishPageRecord,
   createLegalPageRecord,
   getCmsPageDetail,
@@ -36,6 +37,26 @@ export async function savePageDraftAction(
     return { success: true, data: result };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể lưu bản nháp.';
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * Server Action: Saves only SEO title & description into the page's draft revision.
+ * Requires `static_pages.edit` permission.
+ */
+export async function savePageSeoAction(
+  pageId: number,
+  seo: { title: string; description: string }
+): Promise<ActionResult<{ revisionId: string; versionNumber: number }>> {
+  try {
+    const actor = await requireStaticPagesPermission('edit');
+    const result = await savePageSeoRecord(pageId, seo, actor);
+    revalidatePath('/cms/pages');
+    revalidatePath('/cms/static-pages');
+    return { success: true, data: result };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Không thể lưu cấu hình SEO.';
     return { success: false, error: message };
   }
 }
@@ -136,7 +157,7 @@ export async function getCmsPageRevisionAction(
 
 /**
  * Server Action: Fetches real entities from database for Page Builder reference picking.
- * Requires `static_pages.view` permission and queries locale-specific tables.
+ * Queries unified canonical PostgreSQL tables with locale-aware display fallbacks.
  */
 export async function getPageBuilderEntityOptionsAction(
   workspace: 'vi' | 'en' = 'vi'
@@ -145,31 +166,33 @@ export async function getPageBuilderEntityOptionsAction(
     await requireStaticPagesPermission('view');
     const sql = getPostgresClient();
     const isEn = workspace === 'en';
-    const projTable = isEn ? sql`cic_projects_en` : sql`cic_projects`;
-    const eventTable = isEn ? sql`cic_event_en` : sql`cic_event`;
-    const newsTable = isEn ? sql`cic_news_en` : sql`cic_news`;
-    const serviceTable = isEn ? sql`cic_services_en` : sql`cic_services`;
-    const partnerTable = isEn ? sql`cic_manufactories_en` : sql`cic_manufactories`;
     const options: PageBuilderEntityOption[] = [];
 
-    // 1. Projects (fallback to cic_projects when cic_projects_en is empty)
+    // 1. Projects
     try {
-      let projectRows = await sql`
-        SELECT id, alias, title, tagline, solution, sector, image, location, is_featured, customer_name, technologies
-        FROM ${projTable}
-        WHERE published = true
-        ORDER BY is_featured DESC, ordering, id
-        LIMIT 50
-      `;
-      if (isEn && projectRows.length === 0) {
-        projectRows = await sql`
-          SELECT id, alias, title, tagline, solution, sector, image, location, is_featured, customer_name, technologies
-          FROM cic_projects
-          WHERE published = true
-          ORDER BY is_featured DESC, ordering, id
-          LIMIT 50
-        `;
-      }
+      const projectRows = isEn
+        ? await sql`
+            SELECT id,
+                   COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
+                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+                   COALESCE(NULLIF(btrim(tagline_en), ''), tagline) AS tagline,
+                   COALESCE(NULLIF(btrim(solution_en), ''), solution) AS solution,
+                   COALESCE(NULLIF(btrim(sector_en), ''), sector) AS sector,
+                   image,
+                   COALESCE(NULLIF(btrim(location_en), ''), location) AS location,
+                   is_featured, customer_name, technologies
+            FROM cic_projects
+            WHERE published = true
+            ORDER BY is_featured DESC, ordering, id
+            LIMIT 50
+          `
+        : await sql`
+            SELECT id, alias, title, tagline, solution, sector, image, location, is_featured, customer_name, technologies
+            FROM cic_projects
+            WHERE published = true
+            ORDER BY is_featured DESC, ordering, id
+            LIMIT 50
+          `;
       projectRows.forEach((p) => {
         options.push({
           id: String(p.id),
@@ -195,13 +218,28 @@ export async function getPageBuilderEntityOptionsAction(
 
     // 2. Events
     try {
-      const eventRows = await sql`
-        SELECT id, alias, title, time_event, specific_time, place, image, summary, is_hot, show_in_homepage, link_dangky
-        FROM ${eventTable}
-        WHERE published = true
-        ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC
-        LIMIT 50
-      `;
+      const eventRows = isEn
+        ? await sql`
+            SELECT id,
+                   COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
+                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+                   time_event, specific_time,
+                   COALESCE(NULLIF(btrim(place_en), ''), place) AS place,
+                   image,
+                   COALESCE(NULLIF(btrim(summary_en), ''), summary) AS summary,
+                   is_hot, show_in_homepage, link_dangky
+            FROM cic_event
+            WHERE published = true
+            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC
+            LIMIT 50
+          `
+        : await sql`
+            SELECT id, alias, title, time_event, specific_time, place, image, summary, is_hot, show_in_homepage, link_dangky
+            FROM cic_event
+            WHERE published = true
+            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC
+            LIMIT 50
+          `;
       eventRows.forEach((e) => {
         options.push({
           id: String(e.id),
@@ -227,13 +265,26 @@ export async function getPageBuilderEntityOptionsAction(
 
     // 3. News
     try {
-      const newsRows = await sql`
-        SELECT id, alias, title, category_name, start_time, created_time, image, summary, is_hot, show_in_homepage
-        FROM ${newsTable}
-        WHERE published = true
-        ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC
-        LIMIT 50
-      `;
+      const newsRows = isEn
+        ? await sql`
+            SELECT id,
+                   COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
+                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+                   category_name, start_time, created_time, image,
+                   COALESCE(NULLIF(btrim(summary_en), ''), summary) AS summary,
+                   is_hot, show_in_homepage
+            FROM cic_news
+            WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
+            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC
+            LIMIT 50
+          `
+        : await sql`
+            SELECT id, alias, title, category_name, start_time, created_time, image, summary, is_hot, show_in_homepage
+            FROM cic_news
+            WHERE published = true
+            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC
+            LIMIT 50
+          `;
       newsRows.forEach((n) => {
         options.push({
           id: String(n.id),
@@ -257,13 +308,25 @@ export async function getPageBuilderEntityOptionsAction(
 
     // 4. Services
     try {
-      const serviceRows = await sql`
-        SELECT id, title, alias, summary, show_in_homepage
-        FROM ${serviceTable}
-        WHERE published = 1
-        ORDER BY show_in_homepage DESC, id ASC
-        LIMIT 50
-      `;
+      const serviceRows = isEn
+        ? await sql`
+            SELECT id,
+                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+                   COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
+                   COALESCE(NULLIF(btrim(summary_en), ''), summary) AS summary,
+                   show_in_homepage
+            FROM cic_services
+            WHERE published = 1
+            ORDER BY show_in_homepage DESC, id ASC
+            LIMIT 50
+          `
+        : await sql`
+            SELECT id, title, alias, summary, show_in_homepage
+            FROM cic_services
+            WHERE published = 1
+            ORDER BY show_in_homepage DESC, id ASC
+            LIMIT 50
+          `;
       serviceRows.forEach((s) => {
         options.push({
           id: String(s.id),
@@ -284,13 +347,24 @@ export async function getPageBuilderEntityOptionsAction(
 
     // 5. Partners
     try {
-      const partnerRows = await sql`
-        SELECT id, name, alias, image, show_in_homepage
-        FROM ${partnerTable}
-        WHERE published = true
-        ORDER BY show_in_homepage DESC, id ASC
-        LIMIT 50
-      `;
+      const partnerRows = isEn
+        ? await sql`
+            SELECT id,
+                   COALESCE(NULLIF(btrim(name_en), ''), name) AS name,
+                   COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
+                   image, show_in_homepage
+            FROM cic_manufactories
+            WHERE published = true
+            ORDER BY show_in_homepage DESC, id ASC
+            LIMIT 50
+          `
+        : await sql`
+            SELECT id, name, alias, image, show_in_homepage
+            FROM cic_manufactories
+            WHERE published = true
+            ORDER BY show_in_homepage DESC, id ASC
+            LIMIT 50
+          `;
       partnerRows.forEach((m) => {
         options.push({
           id: String(m.id),
@@ -311,14 +385,24 @@ export async function getPageBuilderEntityOptionsAction(
 
     // 6. Products (for smart link picker in Page Builder)
     try {
-      const prodTable = isEn ? sql`cic_products_en` : sql`cic_products`;
-      const productRows = await sql`
-        SELECT id, name, alias, code, image, is_hot
-        FROM ${prodTable}
-        WHERE published = true
-        ORDER BY is_hot DESC, ordering ASC, id DESC
-        LIMIT 60
-      `;
+      const productRows = isEn
+        ? await sql`
+            SELECT id,
+                   COALESCE(NULLIF(btrim(name_en), ''), name) AS name,
+                   COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
+                   code, image, is_hot
+            FROM cic_products
+            WHERE published = true
+            ORDER BY is_hot DESC, ordering ASC, id DESC
+            LIMIT 60
+          `
+        : await sql`
+            SELECT id, name, alias, code, image, is_hot
+            FROM cic_products
+            WHERE published = true
+            ORDER BY is_hot DESC, ordering ASC, id DESC
+            LIMIT 60
+          `;
       productRows.forEach((pr) => {
         options.push({
           id: String(pr.id),
@@ -343,4 +427,3 @@ export async function getPageBuilderEntityOptionsAction(
     return { success: false, error: message };
   }
 }
-

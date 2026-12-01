@@ -119,11 +119,17 @@ export function NewsDetailSidebar({
                 onClick={() => onNavigateToProduct?.(prod.id)}
                 className="group cursor-pointer p-2 bg-transparent hover:bg-slate-100/60 border-0 transition-all flex items-center gap-3 rounded-[8px]"
               >
-                <img
-                  src={prod.img || (prod as any).image}
-                  alt={prod.name}
-                  className="w-11 h-11 object-cover border border-slate-200 shrink-0 rounded-[6px]"
-                />
+                {(prod.img || (prod as any).image)?.trim() ? (
+                  <img
+                    src={(prod.img || (prod as any).image).trim()}
+                    alt={prod.name}
+                    className="w-11 h-11 object-cover border border-slate-200 shrink-0 rounded-[6px]"
+                  />
+                ) : (
+                  <div className="w-11 h-11 bg-slate-100 border border-slate-200 shrink-0 rounded-[6px] flex items-center justify-center text-slate-400">
+                    <Box size={16} />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <h4 className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
                     {prod.name}
@@ -156,12 +162,18 @@ export function NewsDetailSidebar({
                 onClick={() => onSelectNews(article.id)}
                 className="group cursor-pointer p-2 bg-transparent hover:bg-slate-100/60 border-0 transition-all flex items-center gap-3 rounded-[8px]"
               >
-                <img
-                  src={article.img}
-                  alt={article.title}
-                  className="w-14 h-14 object-cover border border-slate-200 shrink-0 rounded-[6px]"
-                  referrerPolicy="no-referrer"
-                />
+                {article.img?.trim() ? (
+                  <img
+                    src={article.img.trim()}
+                    alt={article.title}
+                    className="w-14 h-14 object-cover border border-slate-200 shrink-0 rounded-[6px]"
+                    referrerPolicy="no-referrer"
+                  />
+                ) : (
+                  <div className="w-14 h-14 bg-slate-100 border border-slate-200 shrink-0 rounded-[6px] flex items-center justify-center text-slate-400">
+                    <Clock size={16} />
+                  </div>
+                )}
                 <div className="min-w-0 flex-1">
                   <h4 className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
                     {article.title}

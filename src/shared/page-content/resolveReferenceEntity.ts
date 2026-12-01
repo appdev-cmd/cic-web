@@ -14,7 +14,7 @@ function normalizeImageUrl(url?: string): string {
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
     return trimmed;
   }
-  return `https://www.cic.com.vn/${trimmed}`;
+  return `/${trimmed.replace(/^\/+/, "")}`;
 }
 
 function formatDisplayDate(date?: string): string {
@@ -86,7 +86,7 @@ const eventFixtureMap: Readonly<Record<string, HomeEventItemModel>> = {
     time: '08:30',
     loc: 'Online (Zoom)',
     attendees: '500+ Khách mời',
-    img: 'https://www.cic.com.vn/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
+    img: '/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
     desc: 'Khám phá xu hướng Smart Port, Digital Twin kết hợp Terminal Operating System (TOS) và các giải pháp AI tối ưu hóa hoạt động khai thác cảng biển.',
   },
   '2': {
@@ -96,7 +96,7 @@ const eventFixtureMap: Readonly<Record<string, HomeEventItemModel>> = {
     time: '09:00 - 10:40',
     loc: 'Online',
     attendees: '300+ Khách mời',
-    img: 'https://www.cic.com.vn/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg',
+    img: '/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg',
     desc: 'Giải pháp hoàn thiện cho thiết kế nhà máy hiệu quả phối hợp cùng hãng Hexagon.',
   },
   event_bentley_2026: {
@@ -106,7 +106,7 @@ const eventFixtureMap: Readonly<Record<string, HomeEventItemModel>> = {
     time: '08:30 - 16:30',
     loc: 'Trung tâm Hội nghị White Palace, TP.HCM',
     attendees: '500+ Khách mời',
-    img: 'https://www.cic.com.vn/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg',
+    img: '/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg',
     desc: 'Hội thảo thường niên lớn nhất của Bentley Systems tại Việt Nam giới thiệu các giải pháp chuyển đổi số hạ tầng.',
   },
   event_bim_enterprise: {
@@ -116,7 +116,7 @@ const eventFixtureMap: Readonly<Record<string, HomeEventItemModel>> = {
     time: '08:30 - 11:30',
     loc: 'Khách sạn JW Marriott, Hà Nội',
     attendees: '300+ Doanh nghiệp',
-    img: 'https://www.cic.com.vn/images/news/2024/05/original/hoi-thao-phan-mem-cage-carbon2_1716351734.jpg',
+    img: '/images/news/2024/05/original/hoi-thao-phan-mem-cage-carbon2_1716351734.jpg',
     desc: 'Chương trình tư vấn chuyên sâu về lộ trình áp dụng BIM theo đề án của Bộ Xây Dựng cho các doanh nghiệp xây dựng.',
   },
   event_net_zero: {
@@ -126,7 +126,7 @@ const eventFixtureMap: Readonly<Record<string, HomeEventItemModel>> = {
     time: '09:00 - 12:00',
     loc: 'Khách sạn Melia, Hà Nội',
     attendees: '200+ Chuyên gia',
-    img: 'https://www.cic.com.vn/images/news/2024/05/original/webinar-cubicost_1716945974.jpg',
+    img: '/images/news/2024/05/original/webinar-cubicost_1716945974.jpg',
     desc: 'Giải pháp tính toán phát thải, tín chỉ carbon và các tiêu chuẩn chứng nhận xanh quốc tế LEED, EDGE, LOTUS.',
   },
   event_ai_construction: {
@@ -136,7 +136,7 @@ const eventFixtureMap: Readonly<Record<string, HomeEventItemModel>> = {
     time: '14:00 - 17:00',
     loc: 'Online qua Zoom / MS Teams',
     attendees: '1000+ Kỹ sư',
-    img: 'https://www.cic.com.vn/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
+    img: '/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
     desc: 'Công nghệ thị giác máy tính và AI phân tích hình ảnh camera tại công trường nhằm cảnh báo nguy cơ mất an toàn.',
   },
 };
@@ -155,7 +155,7 @@ export function resolveEventEntity(entityId: string): HomeEventItemModel | null 
       time: meta.time || '08:30 - 16:30',
       loc: meta.location || 'Online (Zoom)',
       attendees: '300+ Khách mời',
-      img: meta.image ? normalizeImageUrl(meta.image) : 'https://www.cic.com.vn/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
+      img: meta.image ? normalizeImageUrl(meta.image) : '/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
       desc: meta.summary || opt.description,
       ctaUrl: meta.ctaUrl || undefined,
     };
@@ -172,7 +172,7 @@ export function resolveEventEntity(entityId: string): HomeEventItemModel | null 
       time: found.time,
       loc: found.loc,
       attendees: found.attendees,
-      img: (found as any).img || 'https://www.cic.com.vn/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
+      img: (found as any).img || '/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
       desc: (found as any).desc || 'Sự kiện công nghệ và hội thảo chuyên sâu do CIC và các đối tác quốc tế tổ chức.',
     };
   }
@@ -222,13 +222,13 @@ export function resolveNewsEntity(entityId: string): HomeNewsItemModel | null {
 }
 
 const partnerFixtureMap: Readonly<Record<string, HomePartnerItemModel>> = {
-  partner_bentley: { name: 'Bentley Systems', logo: 'https://www.cic.com.vn/images/banners/original/bentley_1584073443.jpg' },
-  partner_autodesk: { name: 'Autodesk', logo: 'https://www.cic.com.vn/images/banners/original/autodesk_1692843119.jpg' },
-  partner_csi: { name: 'Computers and Structures, Inc. (CSI)', logo: 'https://www.cic.com.vn/images/banners/original/csi_1584074213.jpg' },
-  partner_plaxis: { name: 'PLAXIS', logo: 'https://www.cic.com.vn/images/banners/original/plaxis_1584073809.jpg' },
-  partner_piletest: { name: 'Piletest', logo: 'https://www.cic.com.vn/images/banners/original/instantel_1584075057.jpg' },
-  partner_ids: { name: 'IDS GeoRadar', logo: 'https://www.cic.com.vn/images/banners/original/vc-group_1584082426.jpg' },
-  partner_instantel: { name: 'Instantel', logo: 'https://www.cic.com.vn/images/banners/original/instantel_1584075057.jpg' },
+  partner_bentley: { name: 'Bentley Systems', logo: '/images/banners/original/bentley_1584073443.jpg' },
+  partner_autodesk: { name: 'Autodesk', logo: '/images/banners/original/autodesk_1692843119.jpg' },
+  partner_csi: { name: 'Computers and Structures, Inc. (CSI)', logo: '/images/banners/original/csi_1584074213.jpg' },
+  partner_plaxis: { name: 'PLAXIS', logo: '/images/banners/original/plaxis_1584073809.jpg' },
+  partner_piletest: { name: 'Piletest', logo: '/images/banners/original/instantel_1584075057.jpg' },
+  partner_ids: { name: 'IDS GeoRadar', logo: '/images/banners/original/vc-group_1584082426.jpg' },
+  partner_instantel: { name: 'Instantel', logo: '/images/banners/original/instantel_1584075057.jpg' },
 };
 
 /**

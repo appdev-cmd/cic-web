@@ -6,7 +6,66 @@ import { extractProductVideoUrl, normalizeProductHtml, normalizeProductMediaUrl 
 type ProductReference = Product & { slug: string };
 type Row={id:unknown;name:unknown;alias:unknown;summary:unknown;description:unknown;image:unknown;published:unknown;ordering:unknown;category_name?:unknown};
 const map=(r:Row):ProductViewModel=>({id:String(r.id),title:String(r.name??''),slug:String(r.alias??r.id),summary:r.summary==null?(r.description==null?null:String(r.description)):String(r.summary),image:r.image==null?null:String(r.image),category:r.category_name==null?null:String(r.category_name),published:r.published===true,ordering:Number(r.ordering??0)});
-export async function listPublishedProducts(options:{categoryAlias?:string;search?:string}={}){const sql=getPostgresClient(),category=options.categoryAlias?.trim()||null,search=options.search?.trim()||null;const rows=await sql`SELECT p.id,p.name,p.alias,p.summary,p.description,p.image,p.published,p.ordering,(SELECT string_agg(c.name,', ' ORDER BY c.ordering,c.id) FROM cic_products_categories_rel r JOIN cic_products_categories c ON c.id=r.category_id AND c.published=true WHERE r.product_id=p.id) category_name FROM cic_products p WHERE p.published=true AND p.name NOT ILIKE '[Du lieu da bi xoa%' AND (${category}::text IS NULL OR EXISTS(SELECT 1 FROM cic_products_categories_rel r JOIN cic_products_categories c ON c.id=r.category_id WHERE r.product_id=p.id AND c.published=true AND c.alias=${category})) AND (${search}::text IS NULL OR p.name ILIKE '%'||${search}||'%' OR p.summary ILIKE '%'||${search}||'%') ORDER BY coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC`;return rows.map(r=>map(r as Row));}
+export async function listPublishedProducts(
+  options: { categoryAlias?: string; search?: string; locale?: 'vi' | 'en' } | 'vi' | 'en' = {}
+) {
+  const opts = typeof options === 'string' ? { locale: options } : options;
+  const locale = opts.locale === 'en' ? 'en' : 'vi';
+  const sql = getPostgresClient();
+  const category = opts.categoryAlias?.trim() || null;
+  const search = opts.search?.trim() || null;
+  const rows =
+    locale === 'en'
+      ? await sql`
+          SELECT p.id,
+                 p.name_en AS name,
+                 COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias,
+                 NULLIF(btrim(p.summary_en), '') AS summary,
+                 NULLIF(btrim(p.description_en), '') AS description,
+                 p.image, p.published, p.ordering,
+                 (SELECT string_agg(COALESCE(NULLIF(btrim(c.name_en), ''), c.name), ', ' ORDER BY c.ordering, c.id)
+                  FROM cic_products_categories_rel r
+                  JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
+                  WHERE r.product_id = p.id) AS category_name
+          FROM cic_products p
+          WHERE p.published = true
+            AND COALESCE(p.name, '') NOT ILIKE '[Du lieu da bi xoa%'
+            AND NULLIF(btrim(p.name_en), '') IS NOT NULL
+            AND (NULLIF(btrim(p.summary_en), '') IS NOT NULL OR NULLIF(btrim(p.description_en), '') IS NOT NULL)
+            AND (${category}::text IS NULL OR EXISTS(
+              SELECT 1 FROM cic_products_categories_rel r
+              JOIN cic_products_categories c ON c.id = r.category_id
+              WHERE r.product_id = p.id AND c.published = true AND (c.alias_en = ${category} OR c.alias = ${category})
+            ))
+            AND (${search}::text IS NULL
+              OR p.name_en ILIKE '%' || ${search} || '%'
+              OR coalesce(p.summary_en, '') ILIKE '%' || ${search} || '%')
+          ORDER BY CASE WHEN p.is_hot = true THEN 0 ELSE 1 END ASC,
+                   CASE WHEN p.is_hot = true AND coalesce(p.ordering, 0) > 0 THEN p.ordering WHEN coalesce(p.ordering, 0) >= 100 THEN p.ordering ELSE 999999 END ASC,
+                   coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC
+        `
+      : await sql`
+          SELECT p.id, p.name, p.alias, p.summary, p.description, p.image, p.published, p.ordering,
+                 (SELECT string_agg(c.name, ', ' ORDER BY c.ordering, c.id)
+                  FROM cic_products_categories_rel r
+                  JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
+                  WHERE r.product_id = p.id) AS category_name
+          FROM cic_products p
+          WHERE p.published = true
+            AND NULLIF(btrim(p.name), '') IS NOT NULL
+            AND p.name NOT ILIKE '[Du lieu da bi xoa%'
+            AND (${category}::text IS NULL OR EXISTS(
+              SELECT 1 FROM cic_products_categories_rel r
+              JOIN cic_products_categories c ON c.id = r.category_id
+              WHERE r.product_id = p.id AND c.published = true AND c.alias = ${category}
+            ))
+            AND (${search}::text IS NULL OR p.name ILIKE '%' || ${search} || '%' OR coalesce(p.summary, '') ILIKE '%' || ${search} || '%')
+          ORDER BY CASE WHEN p.is_hot = true THEN 0 ELSE 1 END ASC,
+                   CASE WHEN p.is_hot = true AND coalesce(p.ordering, 0) > 0 THEN p.ordering WHEN coalesce(p.ordering, 0) >= 100 THEN p.ordering ELSE 999999 END ASC,
+                   coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC
+        `;
+  return rows.map((r) => map(r as Row));
+}
 export async function getPublishedProductBySlug(slug:string){const sql=getPostgresClient();const[row]=await sql`SELECT p.id,p.name,p.alias,p.summary,p.description,p.image,p.published,p.ordering,(SELECT string_agg(c.name,', ' ORDER BY c.ordering,c.id) FROM cic_products_categories_rel r JOIN cic_products_categories c ON c.id=r.category_id AND c.published=true WHERE r.product_id=p.id) category_name FROM cic_products p WHERE p.published=true AND p.name NOT ILIKE '[Du lieu da bi xoa%' AND p.alias=${slug} LIMIT 1`;return row?map(row as Row):null;}
 
 export async function getPublishedProductById(id: number): Promise<{ id: number; alias: string; name: string } | null> {
@@ -107,6 +166,11 @@ const PRODUCT_CACHE_TTL_MS = 180_000;
 const productReferenceCache = new Map<'vi' | 'en', { data: ProductReference[]; expiresAt: number }>();
 const singleProductCache = new Map<string, { data: ProductReference | null; expiresAt: number }>();
 
+export function invalidateProductCache() {
+  productReferenceCache.clear();
+  singleProductCache.clear();
+}
+
 function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' = 'vi'): ProductReference {
   const applications = Array.isArray(row.application_names)
     ? row.application_names.map((name) => String(name)).filter(Boolean)
@@ -156,40 +220,75 @@ export async function listPublishedProductsForReference(locale: 'vi' | 'en' = 'v
 
   const sql = getPostgresClient();
   const isEn = locale === 'en';
-  const pTable = isEn ? sql`cic_products_en` : sql`cic_products`;
-  const mfgTable = isEn ? sql`cic_manufactories_en` : sql`cic_manufactories`;
-  const typeTable = isEn ? sql`cic_products_types_en` : sql`cic_products_types`;
-  const catRelTable = isEn ? sql`cic_products_categories_rel_en` : sql`cic_products_categories_rel`;
-  const catTable = isEn ? sql`cic_products_categories_en` : sql`cic_products_categories`;
-  const appRelTable = isEn ? sql`cic_products_applications_rel_en` : sql`cic_products_applications_rel`;
-  const relTable = isEn ? sql`cic_products_related_rel_en` : sql`cic_products_related_rel`;
 
-  const rows = await sql<ReferenceRow[]>`
-    SELECT p.id, p.name, p.alias, p.price, 
-      coalesce(p.summary, left(p.description, 300)) as summary,
-      p.image, p.icon, p.tags, p.seo_title, p.seo_description,
-      coalesce(b.name, p.manufactory_name) manufactory_name,
-      (SELECT array_agg(a.name ORDER BY r.ordering, a.ordering, a.id)
-       FROM ${appRelTable} r
-       JOIN cic_application a ON a.id = r.application_id AND a.published = true AND a.name NOT ILIKE '[Du lieu da bi xoa%'
-       WHERE r.product_id = p.id) application_names,
-      t.name product_type_name, p.video, p.link_video,
-      (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id) 
-       FROM ${relTable} r 
-       JOIN ${pTable} rp ON rp.id = r.related_product_id AND rp.published = true AND rp.name NOT ILIKE '[Du lieu da bi xoa%'
-       WHERE r.product_id = p.id) related_ids,
-      (SELECT array_agg(c.name ORDER BY c.ordering, c.id)
-       FROM ${catRelTable} r
-       JOIN ${catTable} c ON c.id = r.category_id AND c.published = true
-       WHERE r.product_id = p.id) category_names
-    FROM ${pTable} p
-    LEFT JOIN ${mfgTable} b
-      ON b.id = CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END
-      AND b.published = true
-    LEFT JOIN ${typeTable} t ON t.id = p.types_id AND t.published = true
-    WHERE p.published = true AND p.name NOT ILIKE '[Du lieu da bi xoa%'
-    ORDER BY coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC
-  `;
+  const rows = isEn
+    ? await sql<ReferenceRow[]>`
+        SELECT p.id,
+          p.name_en AS name,
+          COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias,
+          p.price,
+          COALESCE(NULLIF(btrim(p.summary_en), ''), NULLIF(btrim(left(regexp_replace(coalesce(p.description_en, ''), '<[^>]+>', ' ', 'g'), 300)), '')) AS summary,
+          p.image, p.icon, p.tags,
+          COALESCE(NULLIF(btrim(p.seo_title_en), ''), p.name_en) AS seo_title,
+          NULLIF(btrim(p.seo_description_en), '') AS seo_description,
+          COALESCE(NULLIF(btrim(b.name_en), ''), b.name, p.manufactory_name) AS manufactory_name,
+          (SELECT array_agg(COALESCE(NULLIF(btrim(a.name_en), ''), a.name) ORDER BY r.ordering, a.ordering, a.id)
+           FROM cic_products_applications_rel r
+           JOIN cic_application a ON a.id = r.application_id AND a.published = true AND COALESCE(a.name, '') NOT ILIKE '[Du lieu da bi xoa%'
+           WHERE r.product_id = p.id) AS application_names,
+          COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name,
+          p.video, p.link_video,
+          (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id)
+           FROM cic_products_related_rel r
+           JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND COALESCE(rp.name, '') NOT ILIKE '[Du lieu da bi xoa%' AND NULLIF(btrim(rp.name_en), '') IS NOT NULL
+           WHERE r.product_id = p.id) AS related_ids,
+          (SELECT array_agg(COALESCE(NULLIF(btrim(c.name_en), ''), c.name) ORDER BY c.ordering, c.id)
+           FROM cic_products_categories_rel r
+           JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
+           WHERE r.product_id = p.id) AS category_names
+        FROM cic_products p
+        LEFT JOIN cic_manufactories b
+          ON b.id = CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END
+          AND b.published = true
+        LEFT JOIN cic_products_types t ON t.id = p.types_id AND t.published = true
+        WHERE p.published = true
+          AND COALESCE(p.name, '') NOT ILIKE '[Du lieu da bi xoa%'
+          AND NULLIF(btrim(p.name_en), '') IS NOT NULL
+          AND (NULLIF(btrim(p.summary_en), '') IS NOT NULL OR NULLIF(btrim(p.description_en), '') IS NOT NULL)
+        ORDER BY CASE WHEN p.is_hot = true THEN 0 ELSE 1 END ASC,
+                 CASE WHEN p.is_hot = true AND coalesce(p.ordering, 0) > 0 THEN p.ordering WHEN coalesce(p.ordering, 0) >= 100 THEN p.ordering ELSE 999999 END ASC,
+                 coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC
+      `
+    : await sql<ReferenceRow[]>`
+        SELECT p.id, p.name, p.alias, p.price,
+          coalesce(p.summary, left(p.description, 300)) as summary,
+          p.image, p.icon, p.tags, p.seo_title, p.seo_description,
+          coalesce(b.name, p.manufactory_name) manufactory_name,
+          (SELECT array_agg(a.name ORDER BY r.ordering, a.ordering, a.id)
+           FROM cic_products_applications_rel r
+           JOIN cic_application a ON a.id = r.application_id AND a.published = true AND COALESCE(a.name, '') NOT ILIKE '[Du lieu da bi xoa%'
+           WHERE r.product_id = p.id) application_names,
+          t.name product_type_name, p.video, p.link_video,
+          (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id)
+           FROM cic_products_related_rel r
+           JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND NULLIF(btrim(rp.name), '') IS NOT NULL AND rp.name NOT ILIKE '[Du lieu da bi xoa%'
+           WHERE r.product_id = p.id) related_ids,
+          (SELECT array_agg(c.name ORDER BY c.ordering, c.id)
+           FROM cic_products_categories_rel r
+           JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
+           WHERE r.product_id = p.id) category_names
+        FROM cic_products p
+        LEFT JOIN cic_manufactories b
+          ON b.id = CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END
+          AND b.published = true
+        LEFT JOIN cic_products_types t ON t.id = p.types_id AND t.published = true
+        WHERE p.published = true
+          AND NULLIF(btrim(p.name), '') IS NOT NULL
+          AND p.name NOT ILIKE '[Du lieu da bi xoa%'
+        ORDER BY CASE WHEN p.is_hot = true THEN 0 ELSE 1 END ASC,
+                 CASE WHEN p.is_hot = true AND coalesce(p.ordering, 0) > 0 THEN p.ordering WHEN coalesce(p.ordering, 0) >= 100 THEN p.ordering ELSE 999999 END ASC,
+                 coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC
+      `;
   const data = rows.map((r) => mapCatalogReferenceRow(r, locale));
   productReferenceCache.set(locale, { data, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS });
   return data;
@@ -215,45 +314,91 @@ export async function getPublishedProductBySlugForReference(slug: string, locale
 
   const sql = getPostgresClient();
   const isEn = locale === 'en';
-  const pTable = isEn ? sql`cic_products_en` : sql`cic_products`;
-  const mfgTable = isEn ? sql`cic_manufactories_en` : sql`cic_manufactories`;
-  const typeTable = isEn ? sql`cic_products_types_en` : sql`cic_products_types`;
-  const catRelTable = isEn ? sql`cic_products_categories_rel_en` : sql`cic_products_categories_rel`;
-  const catTable = isEn ? sql`cic_products_categories_en` : sql`cic_products_categories`;
-  const appRelTable = isEn ? sql`cic_products_applications_rel_en` : sql`cic_products_applications_rel`;
-  const imgTable = isEn ? sql`cic_products_images_en` : sql`cic_products_images`;
-  const relTable = isEn ? sql`cic_products_related_rel_en` : sql`cic_products_related_rel`;
 
-  const rows = await sql<ReferenceRow[]>`
-    SELECT p.id,p.name,p.alias,p.price,p.summary,p.description,p.image,p.icon,p.tags,p.seo_title,p.seo_description,
-      coalesce(b.name,p.manufactory_name) manufactory_name,
-      (SELECT array_agg(a.name ORDER BY r.ordering,a.ordering,a.id)
-       FROM ${appRelTable} r
-       JOIN cic_application a ON a.id=r.application_id AND a.published=true
-       WHERE r.product_id=p.id) application_names,
-      t.name product_type_name,p.video,p.link_video,p.feature_details,
-      p.file_name1,p.file_download1,p.link_download1,p.file_name2,p.file_download2,p.link_download2,
-      p.file_name3,p.file_download3,p.link_download3,p.file_name4,p.file_download4,p.link_download4,
-      p.file_name5,p.file_download5,p.link_download5,p.file_name6,p.file_download6,p.link_download6,
-      p.file_catalogue,p.file_price,p.link_catalogue,p.file_driver_name,p.file_driver,p.link_driver,
-      (SELECT array_agg(i.image ORDER BY i.ordering,i.id) FROM ${imgTable} i WHERE i.record_id=p.id AND i.image IS NOT NULL AND btrim(i.image)<>'') slides,
-      (SELECT array_agg(r.related_product_id ORDER BY r.ordering,r.related_product_id) FROM ${relTable} r JOIN ${pTable} rp ON rp.id=r.related_product_id AND rp.published=true WHERE r.product_id=p.id) related_ids,
-      (SELECT array_agg(c.name ORDER BY c.ordering,c.id)
-       FROM ${catRelTable} r
-       JOIN ${catTable} c ON c.id=r.category_id AND c.published=true
-       WHERE r.product_id=p.id) category_names
-    FROM ${pTable} p
-    LEFT JOIN ${mfgTable} b
-      ON b.id = CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END
-      AND b.published=true
-    LEFT JOIN ${typeTable} t ON t.id=p.types_id AND t.published=true
-    WHERE p.published=true AND p.name NOT ILIKE '[Du lieu da bi xoa%' AND (p.alias=${trimmed} OR p.alias=${decoded} OR (p.alias IS NULL AND (p.id::text=${trimmed} OR p.id::text=${decoded})))
-    LIMIT 1
-  `;
-  let data = rows[0] ? mapReferenceRow(rows[0], locale) : null;
-  if (!data && isEn) {
-    data = await getPublishedProductBySlugForReference(slug, 'vi');
-  }
+  const rows = isEn
+    ? await sql<ReferenceRow[]>`
+        SELECT p.id,
+          p.name_en AS name,
+          COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias,
+          p.price,
+          NULLIF(btrim(p.summary_en), '') AS summary,
+          NULLIF(btrim(p.description_en), '') AS description,
+          p.image, p.icon, p.tags,
+          COALESCE(NULLIF(btrim(p.seo_title_en), ''), p.name_en) AS seo_title,
+          NULLIF(btrim(p.seo_description_en), '') AS seo_description,
+          COALESCE(NULLIF(btrim(b.name_en), ''), b.name, p.manufactory_name) AS manufactory_name,
+          (SELECT array_agg(COALESCE(NULLIF(btrim(a.name_en), ''), a.name) ORDER BY r.ordering, a.ordering, a.id)
+           FROM cic_products_applications_rel r
+           JOIN cic_application a ON a.id = r.application_id AND a.published = true
+           WHERE r.product_id = p.id) AS application_names,
+          COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name,
+          p.video, p.link_video,
+          NULLIF(btrim(p.feature_details_en), '') AS feature_details,
+          p.file_name1, p.file_download1, p.link_download1, p.file_name2, p.file_download2, p.link_download2,
+          p.file_name3, p.file_download3, p.link_download3, p.file_name4, p.file_download4, p.link_download4,
+          p.file_name5, p.file_download5, p.link_download5, p.file_name6, p.file_download6, p.link_download6,
+          p.file_catalogue, p.file_price, p.link_catalogue, p.file_driver_name, p.file_driver, p.link_driver,
+          (SELECT array_agg(i.image ORDER BY i.ordering, i.id) FROM cic_products_images i WHERE i.record_id = p.id AND i.image IS NOT NULL AND btrim(i.image) <> '') AS slides,
+          (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id) FROM cic_products_related_rel r JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND NULLIF(btrim(rp.name_en), '') IS NOT NULL WHERE r.product_id = p.id) AS related_ids,
+          (SELECT array_agg(COALESCE(NULLIF(btrim(c.name_en), ''), c.name) ORDER BY c.ordering, c.id)
+           FROM cic_products_categories_rel r
+           JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
+           WHERE r.product_id = p.id) AS category_names
+        FROM cic_products p
+        LEFT JOIN cic_manufactories b
+          ON b.id = CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END
+          AND b.published = true
+        LEFT JOIN cic_products_types t ON t.id = p.types_id AND t.published = true
+        WHERE p.published = true
+          AND COALESCE(p.name, '') NOT ILIKE '[Du lieu da bi xoa%'
+          AND NULLIF(btrim(p.name_en), '') IS NOT NULL
+          AND (
+            lower(btrim(p.alias_en)) = lower(btrim(${trimmed}))
+            OR lower(btrim(p.alias_en)) = lower(btrim(${decoded}))
+            OR lower(btrim(p.alias)) = lower(btrim(${trimmed}))
+            OR lower(btrim(p.alias)) = lower(btrim(${decoded}))
+            OR p.id::text = ${trimmed}
+            OR p.id::text = ${decoded}
+          )
+        LIMIT 1
+      `
+    : await sql<ReferenceRow[]>`
+        SELECT p.id, p.name, p.alias, p.price, p.summary, p.description, p.image, p.icon, p.tags, p.seo_title, p.seo_description,
+          coalesce(b.name, p.manufactory_name) manufactory_name,
+          (SELECT array_agg(a.name ORDER BY r.ordering, a.ordering, a.id)
+           FROM cic_products_applications_rel r
+           JOIN cic_application a ON a.id = r.application_id AND a.published = true
+           WHERE r.product_id = p.id) application_names,
+          t.name product_type_name, p.video, p.link_video, p.feature_details,
+          p.file_name1, p.file_download1, p.link_download1, p.file_name2, p.file_download2, p.link_download2,
+          p.file_name3, p.file_download3, p.link_download3, p.file_name4, p.file_download4, p.link_download4,
+          p.file_name5, p.file_download5, p.link_download5, p.file_name6, p.file_download6, p.link_download6,
+          p.file_catalogue, p.file_price, p.link_catalogue, p.file_driver_name, p.file_driver, p.link_driver,
+          (SELECT array_agg(i.image ORDER BY i.ordering, i.id) FROM cic_products_images i WHERE i.record_id = p.id AND i.image IS NOT NULL AND btrim(i.image) <> '') slides,
+          (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id) FROM cic_products_related_rel r JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND NULLIF(btrim(rp.name), '') IS NOT NULL WHERE r.product_id = p.id) related_ids,
+          (SELECT array_agg(c.name ORDER BY c.ordering, c.id)
+           FROM cic_products_categories_rel r
+           JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
+           WHERE r.product_id = p.id) category_names
+        FROM cic_products p
+        LEFT JOIN cic_manufactories b
+          ON b.id = CASE WHEN p.manufactory ~ '^[0-9]+$' THEN p.manufactory::int END
+          AND b.published = true
+        LEFT JOIN cic_products_types t ON t.id = p.types_id AND t.published = true
+        WHERE p.published = true
+          AND NULLIF(btrim(p.name), '') IS NOT NULL
+          AND p.name NOT ILIKE '[Du lieu da bi xoa%'
+          AND (
+            lower(btrim(p.alias)) = lower(btrim(${trimmed}))
+            OR lower(btrim(p.alias)) = lower(btrim(${decoded}))
+            OR lower(btrim(p.alias_en)) = lower(btrim(${trimmed}))
+            OR lower(btrim(p.alias_en)) = lower(btrim(${decoded}))
+            OR p.id::text = ${trimmed}
+            OR p.id::text = ${decoded}
+          )
+        LIMIT 1
+      `;
+  const data = rows[0] ? mapReferenceRow(rows[0], locale) : null;
   singleProductCache.set(cacheKey, { data, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS });
   return data;
 }

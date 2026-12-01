@@ -123,13 +123,24 @@ function getProductFacets(locale: 'vi' | 'en'): SeoFacetLevel[] {
 
 export async function getFunctionSeoData(locale: 'vi' | 'en'): Promise<FunctionSeoRecord[]> {
   const sql = getPostgresClient();
-  const table = locale === 'en' ? 'cic_config_modules_en' : 'cic_config_modules';
+  const isEn = locale === 'en';
 
-  const rows = await sql<ConfigModuleRow[]>`
-    SELECT id, module, view, task, title, value_seo_title, value_seo_keyword, value_seo_description, seo_indexable, ordering
-    FROM ${sql(table)}
-    ORDER BY ordering NULLS LAST, id ASC
-  `;
+  const rows = isEn
+    ? await sql<ConfigModuleRow[]>`
+        SELECT id, module, view, task,
+               COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+               COALESCE(NULLIF(btrim(value_seo_title_en), ''), value_seo_title) AS value_seo_title,
+               COALESCE(NULLIF(btrim(value_seo_keyword_en), ''), value_seo_keyword) AS value_seo_keyword,
+               COALESCE(NULLIF(btrim(value_seo_description_en), ''), value_seo_description) AS value_seo_description,
+               seo_indexable, ordering
+        FROM cic_config_modules
+        ORDER BY ordering NULLS LAST, id ASC
+      `
+    : await sql<ConfigModuleRow[]>`
+        SELECT id, module, view, task, title, value_seo_title, value_seo_keyword, value_seo_description, seo_indexable, ordering
+        FROM cic_config_modules
+        ORDER BY ordering NULLS LAST, id ASC
+      `;
 
   return rows.map((r) => {
     const mod = String(r.module ?? '');
@@ -163,7 +174,7 @@ export async function getFunctionSeoData(locale: 'vi' | 'en'): Promise<FunctionS
       detailPath: meta.canonical,
       detailPattern: meta.canonical,
       detailOwner: 'Quản trị viên',
-      detailStatus: title && description ? 'available' as const : 'missing' as const,
+      detailStatus: title && description ? ('available' as const) : ('missing' as const),
       facetLevels,
     };
   });
@@ -271,14 +282,25 @@ export async function resolveRedirect(pathname: string): Promise<{ targetPath: s
 
 export async function getFunctionSeoMetadata(moduleKey: string, viewKey: string, locale: 'vi' | 'en' = 'vi') {
   const sql = getPostgresClient();
-  const table = locale === 'en' ? 'cic_config_modules_en' : 'cic_config_modules';
+  const isEn = locale === 'en';
 
-  const [row] = await sql<ConfigModuleRow[]>`
-    SELECT value_seo_title, value_seo_keyword, value_seo_description, seo_indexable, title
-    FROM ${sql(table)}
-    WHERE module = ${moduleKey} AND (view = ${viewKey} OR view IS NULL)
-    LIMIT 1
-  `;
+  const [row] = isEn
+    ? await sql<ConfigModuleRow[]>`
+        SELECT COALESCE(NULLIF(btrim(value_seo_title_en), ''), value_seo_title) AS value_seo_title,
+               COALESCE(NULLIF(btrim(value_seo_keyword_en), ''), value_seo_keyword) AS value_seo_keyword,
+               COALESCE(NULLIF(btrim(value_seo_description_en), ''), value_seo_description) AS value_seo_description,
+               seo_indexable,
+               COALESCE(NULLIF(btrim(title_en), ''), title) AS title
+        FROM cic_config_modules
+        WHERE module = ${moduleKey} AND (view = ${viewKey} OR view IS NULL)
+        LIMIT 1
+      `
+    : await sql<ConfigModuleRow[]>`
+        SELECT value_seo_title, value_seo_keyword, value_seo_description, seo_indexable, title
+        FROM cic_config_modules
+        WHERE module = ${moduleKey} AND (view = ${viewKey} OR view IS NULL)
+        LIMIT 1
+      `;
 
   if (!row) return null;
 
@@ -309,7 +331,15 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   ]);
 
   for (const item of systemRecordsVi) {
-    if (item.indexable && !item.path.includes('[') && item.path !== '/search' && !item.path.endsWith('/search') && item.path !== '/about' && item.path !== '/products/categories' && item.path !== '/news/categories') {
+    if (
+      item.indexable &&
+      !item.path.includes('[') &&
+      item.path !== '/search' &&
+      !item.path.endsWith('/search') &&
+      item.path !== '/about' &&
+      item.path !== '/products/categories' &&
+      item.path !== '/news/categories'
+    ) {
       rawEntries.push({
         url: `${base}${item.path}`,
         changeFrequency: item.path === '/' ? 'daily' : 'weekly',
@@ -319,7 +349,15 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   for (const item of systemRecordsEn) {
-    if (item.indexable && !item.path.includes('[') && item.path !== '/en/gioi-thieu' && item.path !== '/en/search' && !item.path.endsWith('/search') && item.path !== '/en/products/categories' && item.path !== '/en/news/categories') {
+    if (
+      item.indexable &&
+      !item.path.includes('[') &&
+      item.path !== '/en/gioi-thieu' &&
+      item.path !== '/en/search' &&
+      !item.path.endsWith('/search') &&
+      item.path !== '/en/products/categories' &&
+      item.path !== '/en/news/categories'
+    ) {
       rawEntries.push({
         url: `${base}${item.path}`,
         changeFrequency: item.path === '/en' ? 'daily' : 'weekly',
@@ -360,75 +398,60 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
     });
   }
 
-  // 3. Published Products (VI & EN)
-  const [productsVi, productsEn] = await Promise.all([
-    sql<{ alias: string; edited_time: Date | null; created_time: Date | null }[]>`
-      SELECT alias, edited_time, created_time 
-      FROM cic_products 
-      WHERE published = true AND alias IS NOT NULL AND alias != '' 
-    `,
-    sql<{ alias: string; edited_time: Date | null; created_time: Date | null }[]>`
-      SELECT alias, edited_time, created_time 
-      FROM cic_products_en 
-      WHERE published = true AND alias IS NOT NULL AND alias != '' 
-    `,
-  ]);
+  // 3. Published Products (VI & EN from unified cic_products)
+  const products = await sql<{ alias: string; alias_en: string | null; edited_time: Date | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, edited_time, created_time 
+    FROM cic_products 
+    WHERE published = true AND alias IS NOT NULL AND alias != '' 
+  `;
 
-  for (const prod of productsVi) {
+  for (const prod of products) {
+    const lm = prod.edited_time ? new Date(prod.edited_time) : prod.created_time ? new Date(prod.created_time) : undefined;
     rawEntries.push({
       url: `${base}/products/${prod.alias}`,
-      lastModified: prod.edited_time ? new Date(prod.edited_time) : prod.created_time ? new Date(prod.created_time) : undefined,
+      lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.8,
     });
-  }
-
-  for (const prod of productsEn) {
+    const enAlias = (prod.alias_en ?? '').trim() || prod.alias;
     rawEntries.push({
-      url: `${base}/en/products/${prod.alias}`,
-      lastModified: prod.edited_time ? new Date(prod.edited_time) : prod.created_time ? new Date(prod.created_time) : undefined,
+      url: `${base}/en/products/${enAlias}`,
+      lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.7,
     });
   }
 
-  // 4. Published News (VI & EN)
-  const [newsVi, newsEn] = await Promise.all([
-    sql<{ alias: string; updated_time: Date | null; created_time: Date | null }[]>`
-      SELECT n.alias, n.updated_time, n.created_time
-      FROM cic_news n
-      JOIN cic_news_categories c ON c.id = n.category_id AND c.published = true
-      WHERE n.published = true AND n.alias IS NOT NULL AND btrim(n.alias) != ''
-    `,
-    sql<{ alias: string; updated_time: Date | null; created_time: Date | null }[]>`
-      SELECT n.alias, n.updated_time, n.created_time
-      FROM cic_news_en n
-      JOIN cic_news_categories_en c ON c.id = n.category_id AND c.published = true
-      WHERE n.published = true AND n.alias IS NOT NULL AND btrim(n.alias) != ''
-    `,
-  ]);
+  // 4. Published News (VI & EN from unified cic_news & cic_news_categories)
+  const newsRows = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
+    SELECT n.alias, n.alias_en, n.title_en, n.updated_time, n.created_time
+    FROM cic_news n
+    JOIN cic_news_categories c ON c.id = n.category_id AND c.published = true
+    WHERE n.published = true AND n.alias IS NOT NULL AND btrim(n.alias) != ''
+  `;
 
-  for (const n of newsVi) {
+  for (const n of newsRows) {
+    const lm = n.updated_time ? new Date(n.updated_time) : n.created_time ? new Date(n.created_time) : undefined;
     rawEntries.push({
       url: `${base}/news/${n.alias}`,
-      lastModified: n.updated_time ? new Date(n.updated_time) : n.created_time ? new Date(n.created_time) : undefined,
+      lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.7,
     });
+    if ((n.title_en ?? '').trim()) {
+      const enAlias = (n.alias_en ?? '').trim() || n.alias;
+      rawEntries.push({
+        url: `${base}/en/news/${enAlias}`,
+        lastModified: lm,
+        changeFrequency: 'weekly',
+        priority: 0.6,
+      });
+    }
   }
 
-  for (const n of newsEn) {
-    rawEntries.push({
-      url: `${base}/en/news/${n.alias}`,
-      lastModified: n.updated_time ? new Date(n.updated_time) : n.created_time ? new Date(n.created_time) : undefined,
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    });
-  }
-
-  // 5. Published Services (VI & EN)
-  const services = await sql<{ alias: string; created_time: Date | null }[]>`
-    SELECT alias, created_time 
+  // 5. Published Services (VI & EN from unified cic_services)
+  const services = await sql<{ alias: string; alias_en: string | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, created_time 
     FROM cic_services 
     WHERE published::int = 1 AND alias IS NOT NULL AND alias != '' 
   `;
@@ -440,23 +463,18 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
       changeFrequency: 'weekly',
       priority: 0.7,
     });
-  }
-  const servicesEn = await sql<{ alias: string; created_time: Date | null }[]>`
-    SELECT alias, created_time FROM cic_services_en
-    WHERE published::int = 1 AND alias IS NOT NULL AND btrim(alias) != ''
-  `;
-  for (const s of servicesEn) {
+    const enAlias = (s.alias_en ?? '').trim() || s.alias;
     rawEntries.push({
-      url: `${base}/en/services/${s.alias}`,
-      lastModified: s.created_time ? new Date(s.created_time) : undefined,
+      url: `${base}/en/services/${enAlias}`,
+      lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.6,
     });
   }
 
-  // 6. Published Projects (VI & EN)
-  const projects = await sql<{ alias: string; created_time: Date | null }[]>`
-    SELECT alias, created_time 
+  // 6. Published Projects (VI & EN from unified cic_projects)
+  const projects = await sql<{ alias: string; alias_en: string | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, created_time 
     FROM cic_projects 
     WHERE published = true AND alias IS NOT NULL AND alias != '' 
   `;
@@ -468,33 +486,38 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
       changeFrequency: 'monthly',
       priority: 0.6,
     });
-  }
-  const projectsEn = await sql<{ alias: string; created_time: Date | null }[]>`
-    SELECT alias, created_time FROM cic_projects_en
-    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
-  `;
-  for (const proj of projectsEn) {
+    const enAlias = (proj.alias_en ?? '').trim() || proj.alias;
     rawEntries.push({
-      url: `${base}/en/projects/${proj.alias}`,
-      lastModified: proj.created_time ? new Date(proj.created_time) : undefined,
+      url: `${base}/en/projects/${enAlias}`,
+      lastModified: lm,
       changeFrequency: 'monthly',
       priority: 0.5,
     });
   }
 
-  // 7. Published Events
-  const events = await sql<{ alias: string; updated_time: Date | null; created_time: Date | null }[]>`
-    SELECT alias, updated_time, created_time 
+  // 7. Published Events (VI & EN from unified cic_event)
+  const events = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, title_en, updated_time, created_time 
     FROM cic_event 
     WHERE published = true AND alias IS NOT NULL AND alias != '' 
   `;
   for (const ev of events) {
+    const lm = ev.updated_time ? new Date(ev.updated_time) : ev.created_time ? new Date(ev.created_time) : undefined;
     rawEntries.push({
       url: `${base}/events/${ev.alias}`,
-      lastModified: ev.updated_time ? new Date(ev.updated_time) : ev.created_time ? new Date(ev.created_time) : undefined,
+      lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.6,
     });
+    if ((ev.title_en ?? '').trim()) {
+      const enAlias = (ev.alias_en ?? '').trim() || ev.alias;
+      rawEntries.push({
+        url: `${base}/en/events/${enAlias}`,
+        lastModified: lm,
+        changeFrequency: 'weekly',
+        priority: 0.5,
+      });
+    }
   }
 
   // Deduplicate URLs

@@ -10,7 +10,7 @@ import type { CmsNotificationItem } from '@/server/notifications/types';
 import { playNotificationSound } from '../utils/soundAlert';
 
 const SOUND_STORAGE_KEY = 'cic_cms_notification_sound_enabled';
-const POLLING_INTERVAL_MS = 30_000;
+const POLLING_INTERVAL_MS = 120_000;
 
 export interface UseCmsNotificationsReturn {
   notifications: CmsNotificationItem[];
@@ -98,15 +98,8 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
       }
     }, POLLING_INTERVAL_MS);
 
-    const handleFocus = () => {
-      void fetchNotifications(true);
-    };
-
-    window.addEventListener('focus', handleFocus);
-
     return () => {
       clearInterval(intervalTimer);
-      window.removeEventListener('focus', handleFocus);
     };
   }, [fetchNotifications]);
 

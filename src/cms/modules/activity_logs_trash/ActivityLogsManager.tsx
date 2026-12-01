@@ -1,4 +1,5 @@
 'use client';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 import React, { useCallback, useState } from 'react';
 import {
@@ -68,7 +69,7 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
       showToast('Đã tạo tệp xuất nhật ký an toàn.', 'success');
     } catch (error) {
       showToast(
-        error instanceof Error ? error.message : 'Không thể tạo tệp xuất nhật ký.',
+        sanitizeCmsErrorMessage(error, 'Không thể tạo tệp xuất nhật ký.'),
         'error'
       );
     }
@@ -82,7 +83,7 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
       setAuditLogs(result.items);
       setAuditTotal(result.total);
     } catch (error) {
-      setLoadError(error instanceof Error ? error.message : 'Không thể tải nhật ký hoạt động.');
+      setLoadError(sanitizeCmsErrorMessage(error, 'Không thể tải nhật ký hoạt động.'));
     } finally {
       setIsLoading(false);
     }
@@ -137,7 +138,7 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
             document.body.removeChild(link);
           } catch (error) {
             showToast(
-              error instanceof Error ? error.message : 'Không thể tải xuống tệp xuất.',
+              sanitizeCmsErrorMessage(error, 'Không thể tải xuống tệp xuất.'),
               'error'
             );
           }

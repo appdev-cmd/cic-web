@@ -132,16 +132,20 @@ export const Footer = ({
           {/* Company Info */}
           <div className="lg:col-span-4">
             <div className="mb-8 min-h-[104px] sm:min-h-[120px]">
-              <img 
-                src={values.logo_white || values.logo || '/LOGO - 1990-08.png'}
-                alt="CIC Logo Small" 
-                width={260}
-                height={120}
-                className="h-26 sm:h-30 w-auto mb-4 rounded-[10px]"
-              />
+              {(values.logo_white || values.logo)?.trim() ? (
+                <img 
+                  src={(values.logo_white || values.logo).trim()}
+                  alt={values.site_name || 'CIC Logo'} 
+                  width={260}
+                  height={120}
+                  className="h-26 sm:h-30 w-auto mb-4 rounded-[10px]"
+                />
+              ) : null}
             </div>
-            <p className={`${typeH4} text-white mb-4 leading-tight whitespace-nowrap`}>
-              Công ty cổ phần Công nghệ và Tư vấn CIC
+            <p className={`${typeH4} text-white mb-4 leading-tight`}>
+              {values.legal_name || values.site_name || (locale === 'en'
+                ? 'CIC Technology & Consultancy Joint Stock Company'
+                : 'Công ty cổ phần Công nghệ và Tư vấn CIC')}
             </p>
             <div className="mb-8">
               <h4 className={`${typeCaption} text-white/60 mb-4`}>{t.footer.newsletterTitle}</h4>
@@ -245,9 +249,11 @@ export const Footer = ({
                   <a href={`mailto:${headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
                     <Mail size={14} className="text-orange-600" /> {headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}
                   </a>
-                  <a href="https://www.cic.com.vn" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                    <ExternalLink size={14} className="text-orange-600" /> www.cic.com.vn
-                  </a>
+                  {values.domain ? (
+                    <a href={sanitizeHref(values.domain.startsWith('http') ? values.domain : `https://${values.domain}`)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
+                      <ExternalLink size={14} className="text-orange-600" /> {values.domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}
+                    </a>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -273,7 +279,11 @@ export const Footer = ({
 
         <div className={`pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6 ${typeMeta}`}>
           <div className="flex items-center gap-4 flex-wrap">
-            <p>© {new Date().getFullYear()} CIC TECHNOLOGY. ALL RIGHTS RESERVED.</p>
+            {values.footer_bottom?.trim() ? (
+              <div dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(values.footer_bottom) }} />
+            ) : (
+              <p>© {new Date().getFullYear()} {(values.site_name || 'CIC TECHNOLOGY').toUpperCase()}. ALL RIGHTS RESERVED.</p>
+            )}
             {values.bct_badge_url && (
               <a href={sanitizeHref(values.bct_badge_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-400 hover:underline">
                 <span>{locale === 'en' ? 'Ministry of Industry & Trade Certified' : 'Chứng nhận Bộ Công Thương'}</span>

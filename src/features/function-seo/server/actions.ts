@@ -12,12 +12,15 @@ export async function updateFunctionSeo(input: FunctionSeoInput) {
   const principal = await requirePermission('function_seo', 'edit');
   const value = functionSeoInputSchema.parse(input);
   const sql = getPostgresClient();
-  const table = value.locale === 'en' ? 'cic_config_modules_en' : 'cic_config_modules';
+  const isEn = value.locale === 'en';
 
   // Read before state
   const [before] = await sql`
-    SELECT id, module, view, value_seo_title, value_seo_keyword, value_seo_description, seo_indexable
-    FROM ${sql(table)}
+    SELECT id, module, view,
+           value_seo_title, value_seo_keyword, value_seo_description,
+           value_seo_title_en, value_seo_keyword_en, value_seo_description_en,
+           seo_indexable
+    FROM cic_config_modules
     WHERE id = ${Number(value.id)}
     LIMIT 1
   `;
@@ -27,16 +30,27 @@ export async function updateFunctionSeo(input: FunctionSeoInput) {
   }
 
   // Update
-  const [after] = await sql`
-    UPDATE ${sql(table)}
-    SET
-      value_seo_title = ${value.title || null},
-      value_seo_keyword = ${value.keywords || null},
-      value_seo_description = ${value.description || null},
-      seo_indexable = ${value.indexable}
-    WHERE id = ${Number(value.id)}
-    RETURNING id, module, view, value_seo_title, value_seo_keyword, value_seo_description, seo_indexable
-  `;
+  const [after] = isEn
+    ? await sql`
+        UPDATE cic_config_modules
+        SET
+          value_seo_title_en = ${value.title || null},
+          value_seo_keyword_en = ${value.keywords || null},
+          value_seo_description_en = ${value.description || null},
+          seo_indexable = ${value.indexable}
+        WHERE id = ${Number(value.id)}
+        RETURNING id, module, view, value_seo_title_en AS value_seo_title, value_seo_keyword_en AS value_seo_keyword, value_seo_description_en AS value_seo_description, seo_indexable
+      `
+    : await sql`
+        UPDATE cic_config_modules
+        SET
+          value_seo_title = ${value.title || null},
+          value_seo_keyword = ${value.keywords || null},
+          value_seo_description = ${value.description || null},
+          seo_indexable = ${value.indexable}
+        WHERE id = ${Number(value.id)}
+        RETURNING id, module, view, value_seo_title, value_seo_keyword, value_seo_description, seo_indexable
+      `;
 
   // Audit Logging
   await writeAuditEvent(principal, {

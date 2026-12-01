@@ -5,41 +5,33 @@ import type { CmsProject, ProjectRelationOption, ProjectsModuleData } from '@/cm
 
 export type ProjectLocale = 'vi' | 'en';
 
-const tables = (l: ProjectLocale) =>
-  l === 'en'
-    ? {
-        p: 'cic_projects_en',
-        pr: 'cic_projects_products_rel_en',
-        sr: 'cic_projects_services_rel_en',
-        prod: 'cic_products_en',
-        serv: 'cic_services_en',
-      }
-    : {
-        p: 'cic_projects',
-        pr: 'cic_projects_products_rel',
-        sr: 'cic_projects_services_rel',
-        prod: 'cic_products',
-        serv: 'cic_services',
-      };
-
 export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsModuleData> {
   const sql = getPostgresClient();
-  const t = tables(locale);
+  const isEn = locale === 'en';
 
   const [projects, productRels, serviceRels, productOptions, serviceOptions] = await Promise.all([
     sql.unsafe(`
       SELECT id, title, alias, tagline, summary, content, image, sector, solution,
              technologies, customer_name, location, start_year, end_year, is_ongoing,
              is_featured, published, ordering, seo_title, seo_keyword, seo_description,
+             title_en, alias_en, tagline_en, summary_en, content_en, sector_en,
+             solution_en, location_en, seo_title_en, seo_keyword_en, seo_description_en,
              created_time, updated_time
-      FROM ${t.p}
+      FROM cic_projects
       ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, ordering ASC, id DESC
     `),
-    sql.unsafe(`SELECT project_id, product_id FROM ${t.pr} ORDER BY ordering ASC`).catch(() => []),
-    sql.unsafe(`SELECT project_id, service_id FROM ${t.sr} ORDER BY ordering ASC`).catch(() => []),
+    sql.unsafe(`SELECT project_id, product_id FROM cic_projects_products_rel ORDER BY ordering ASC`).catch(() => []),
+    sql.unsafe(`SELECT project_id, service_id FROM cic_projects_services_rel ORDER BY ordering ASC`).catch(() => []),
     sql.unsafe(`
-      SELECT p.id, p.name as label, p.image, m.name as brand, a.name as application
-      FROM ${t.prod} p
+      SELECT p.id,
+             p.name as label,
+             p.name_en as label_en,
+             p.image,
+             m.name as brand,
+             m.name_en as brand_en,
+             a.name as application,
+             a.name_en as application_en
+      FROM cic_products p
       LEFT JOIN cic_manufactories m ON m.id::text = p.manufactory
       LEFT JOIN cic_products_applications_rel par ON par.product_id = p.id
       LEFT JOIN cic_application a ON a.id = par.application_id AND a.name NOT ILIKE '[Du lieu da bi xoa%'
@@ -47,8 +39,8 @@ export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsMod
       ORDER BY p.ordering ASC, p.id ASC
     `).catch(() => []),
     sql.unsafe(`
-      SELECT id, title as label, image, category_name as category
-      FROM ${t.serv}
+      SELECT id, title as label, title_en as label_en, image, category_name as category
+      FROM cic_services
       WHERE published::text IN ('1', 'true')
       ORDER BY ordering ASC, id ASC
     `).catch(() => []),
@@ -68,22 +60,30 @@ export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsMod
     serviceRelMap.get(pId)!.push(String(r.service_id));
   }
 
+  const pick = (enVal: unknown, viVal: unknown) => {
+    if (isEn) {
+      const enStr = String(enVal ?? '').trim();
+      if (enStr) return enStr;
+    }
+    return String(viVal ?? '');
+  };
+
   const mappedProjects: CmsProject[] = (projects as Record<string, unknown>[]).map((row) => {
     const numId = Number(row.id);
     return {
       id: String(row.id),
-      title: String(row.title ?? ''),
-      alias: String(row.alias ?? row.id),
-      tagline: String(row.tagline ?? ''),
-      summary: String(row.summary ?? ''),
-      content: String(row.content ?? ''),
-      sector: String(row.sector ?? ''),
-      solution: String(row.solution ?? ''),
+      title: pick(row.title_en, row.title),
+      alias: pick(row.alias_en, row.alias ?? row.id),
+      tagline: pick(row.tagline_en, row.tagline),
+      summary: pick(row.summary_en, row.summary),
+      content: pick(row.content_en, row.content),
+      sector: pick(row.sector_en, row.sector),
+      solution: pick(row.solution_en, row.solution),
       technologies: Array.isArray(row.technologies)
         ? (row.technologies as string[]).map(String)
         : [],
       customer_name: String(row.customer_name ?? ''),
-      location: String(row.location ?? ''),
+      location: pick(row.location_en, row.location),
       start_year: row.start_year != null ? Number(row.start_year) : null,
       end_year: row.end_year != null ? Number(row.end_year) : null,
       is_ongoing: Boolean(row.is_ongoing),
@@ -93,9 +93,20 @@ export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsMod
       is_featured: Boolean(row.is_featured),
       published: Boolean(row.published),
       ordering: Number(row.ordering ?? 0),
-      seo_title: String(row.seo_title ?? ''),
-      seo_keyword: String(row.seo_keyword ?? ''),
-      seo_description: String(row.seo_description ?? ''),
+      seo_title: pick(row.seo_title_en, row.seo_title),
+      seo_keyword: pick(row.seo_keyword_en, row.seo_keyword),
+      seo_description: pick(row.seo_description_en, row.seo_description),
+      title_en: String(row.title_en ?? ''),
+      alias_en: String(row.alias_en ?? ''),
+      tagline_en: String(row.tagline_en ?? ''),
+      summary_en: String(row.summary_en ?? ''),
+      content_en: String(row.content_en ?? ''),
+      sector_en: String(row.sector_en ?? ''),
+      solution_en: String(row.solution_en ?? ''),
+      location_en: String(row.location_en ?? ''),
+      seo_title_en: String(row.seo_title_en ?? ''),
+      seo_keyword_en: String(row.seo_keyword_en ?? ''),
+      seo_description_en: String(row.seo_description_en ?? ''),
       created_time: row.created_time ? new Date(String(row.created_time)).toISOString() : new Date().toISOString(),
       updated_time: row.updated_time ? new Date(String(row.updated_time)).toISOString() : new Date().toISOString(),
     };
@@ -104,13 +115,14 @@ export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsMod
   const productMap = new Map<string, ProjectRelationOption>();
   for (const p of productOptions as Record<string, unknown>[]) {
     const idStr = String(p.id);
-    const appName = p.application ? String(p.application) : null;
+    const appName = pick(p.application_en, p.application) || null;
+    const brandName = pick(p.brand_en, p.brand) || null;
     const existing = productMap.get(idStr);
     if (!existing) {
       productMap.set(idStr, {
         id: idStr,
-        label: String(p.label ?? p.id),
-        subLabel: [p.brand, appName].filter(Boolean).map(String).join(' · '),
+        label: pick(p.label_en, p.label ?? p.id),
+        subLabel: [brandName, appName].filter(Boolean).map(String).join(' · '),
         image: normalizeMediaUrl(p.image ? String(p.image) : ''),
       });
     } else if (appName && existing.subLabel && !existing.subLabel.includes(appName)) {
@@ -125,8 +137,8 @@ export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsMod
     if (!serviceMap.has(idStr)) {
       serviceMap.set(idStr, {
         id: idStr,
-        label: String(s.label ?? s.id),
-        subLabel: String(s.category ?? 'Dịch vụ CIC'),
+        label: pick(s.label_en, s.label ?? s.id),
+        subLabel: String(s.category ?? (isEn ? 'CIC Service' : 'Dịch vụ CIC')),
         image: normalizeMediaUrl(s.image ? String(s.image) : ''),
       });
     }

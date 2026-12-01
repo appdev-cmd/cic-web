@@ -1,4 +1,5 @@
 "use client";
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Archive,
@@ -111,9 +112,7 @@ export function SalesOwnersManager({
         setToast({
           tone: "error",
           message:
-            error instanceof Error
-              ? error.message
-              : "Không thể hoàn tất thao tác.",
+            sanitizeCmsErrorMessage(error, "Không thể hoàn tất thao tác."),
         });
       }
     });
@@ -251,10 +250,10 @@ export function SalesOwnersManager({
           }
         />
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="w-full min-w-[940px] text-left text-sm">
-            <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800">
+          <table className="cms-data-table w-full text-left text-xs">
+            <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:bg-slate-800">
               <tr>
-                <th className="w-14 p-4">
+                <th className="w-10 p-3 text-center">
                   <CmsSelectionCheckbox
                     checked={all}
                     indeterminate={partial}
@@ -268,12 +267,11 @@ export function SalesOwnersManager({
                     aria-label="Chọn trang hiện tại"
                   />
                 </th>
-                <th className="p-4">Tên nhân viên</th>
-                <th className="p-4">{dict.modules.productTaxonomies.salesStaff.columns.ordering}</th>
-                <th className="p-4">Số điện thoại / Skype / Zalo</th>
-                <th className="p-4">{dict.modules.productTaxonomies.salesStaff.columns.status}</th>
-                <th className="p-4">Ngày tạo / ID</th>
-                <th className="w-28 p-4 text-right">Thao tác</th>
+                <th className="p-3">Tên nhân viên & Định danh</th>
+                <th className="p-3 hidden md:table-cell">Liên hệ (Điện thoại / Zalo / Skype)</th>
+                <th className="w-24 p-3 text-center hidden md:table-cell">{dict.modules.productTaxonomies.salesStaff.columns.ordering}</th>
+                <th className="w-32 p-3 text-center hidden sm:table-cell">{dict.modules.productTaxonomies.salesStaff.columns.status}</th>
+                <th className="w-28 p-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -282,7 +280,7 @@ export function SalesOwnersManager({
                   key={i.id}
                   className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
                 >
-                  <td className="p-4">
+                  <td className="p-3 text-center">
                     <CmsSelectionCheckbox
                       checked={selected.includes(i.id)}
                       onChange={() =>
@@ -295,65 +293,58 @@ export function SalesOwnersManager({
                       aria-label={`Chọn ${i.name}`}
                     />
                   </td>
-                  <td className="max-w-xs p-4">
-                    <button
-                      type="button"
-                      disabled={!capabilities.edit}
-                      onClick={() => setEditing(i)}
-                      className="break-words text-left font-bold text-slate-950 hover:text-orange-600 disabled:pointer-events-none dark:text-white"
-                    >
-                      {i.name}
-                    </button>
-                    {i.orphanProductIds.length > 0 && (
-                      <p className="mt-1 text-xs font-semibold text-amber-700">
-                        {i.orphanProductIds.length} liên kết legacy cần đối soát
-                      </p>
-                    )}
+                  <td className="p-3">
+                    <div className="space-y-0.5">
+                      <button
+                        type="button"
+                        disabled={!capabilities.edit}
+                        onClick={() => setEditing(i)}
+                        className="text-left font-bold text-slate-950 hover:text-orange-600 disabled:pointer-events-none dark:text-white line-clamp-1 block"
+                      >
+                        {i.name}
+                      </button>
+                      <div className="text-[11px] text-slate-400 font-mono">
+                        ID: #{i.id}
+                        {i.createdTime
+                          ? ` • ${new Intl.DateTimeFormat('vi-VN').format(new Date(i.createdTime))}`
+                          : ''}
+                      </div>
+                    </div>
                   </td>
-                  <td className="p-4 font-semibold tabular-nums">
-                    #{i.ordering}
-                  </td>
-                  <td className="p-4">
+                  <td className="p-3 hidden md:table-cell">
                     <p className="flex items-center gap-1 font-semibold text-orange-600">
-                      <Phone className="h-4 w-4" />
+                      <Phone className="h-3.5 w-3.5" />
                       {i.phone || "—"}
                     </p>
-                    <p className="mt-1 break-words text-xs text-slate-500">
-                      Skype: {i.skype || "—"} · Zalo: {i.zalo || "—"}
+                    <p className="mt-0.5 text-[11px] text-slate-500">
+                      Zalo: {i.zalo || "—"} · Skype: {i.skype || "—"}
                     </p>
                   </td>
-                  <td className="p-4">
+                  <td className="p-3 text-center font-mono font-semibold tabular-nums hidden md:table-cell">
+                    #{i.ordering}
+                  </td>
+                  <td className="p-3 text-center hidden sm:table-cell">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${i.published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${i.published ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}
                     >
-                      {i.published ? "ACTIVE" : "INACTIVE"}
+                      {i.published ? "Đang dùng" : "Tạm ẩn"}
                     </span>
                   </td>
-                  <td className="p-4 text-xs text-slate-500">
-                    <div>
-                      {i.createdTime
-                        ? new Intl.DateTimeFormat(
-                            locale === "en" ? "en-US" : "vi-VN",
-                          ).format(new Date(i.createdTime))
-                        : "—"}
-                    </div>
-                    <div className="mt-1 font-bold text-slate-700">
-                      ID: {i.id}
-                    </div>
-                  </td>
-                  <td className="p-4">
+                  <td className="p-3 text-right">
                     <div className="flex justify-end gap-1">
                       {capabilities.edit && (
-                        <CmsIconButton
-                          aria-label={`Sửa ${i.name}`}
+                        <button
+                          type="button"
                           onClick={() => setEditing(i)}
+                          className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                         >
-                          <Edit3 />
-                        </CmsIconButton>
+                          Sửa
+                        </button>
                       )}
                       {capabilities.delete && (
                         <CmsIconButton
                           variant="danger"
+                          size="sm"
                           aria-label={`Xóa ${i.name}`}
                           onClick={() => setDeleting(i)}
                         >
@@ -367,7 +358,7 @@ export function SalesOwnersManager({
               {pageItems.length === 0 && (
                 <tr>
                   <td
-                    colSpan={7}
+                    colSpan={6}
                     className="p-12 text-center text-sm text-slate-500"
                   >
                     Không tìm thấy người phụ trách phù hợp.

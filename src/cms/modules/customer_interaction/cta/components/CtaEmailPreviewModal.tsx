@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { X } from 'lucide-react';
 import { EmailTemplate, SAMPLE_VALUES } from '../../../email_templates/types';
 import { CmsButton } from '../../../../components/ui/CmsButton';

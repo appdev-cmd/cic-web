@@ -1,70 +1,110 @@
-import { isCtaCmsPath, isCustomerRequestsCmsPath, isEmailTemplatesCmsPath, isFormsCmsPath, isFunctionSeoCmsPath, isMenuCmsPath, isNewsCategoryCmsPath, isNotificationsCmsPath, isProductApplicationCmsPath, isProductBrandCmsPath, isProductCategoryCmsPath, isProductTypeCmsPath, isSalesOwnerCmsPath, isStaticPagesCmsPath, resolveCmsModule } from '@/cms/routing';
-import { NewsCategoriesRoute } from '@/cms/modules/news_categories/NewsCategoriesRoute';
-import { ProductApplicationsRoute } from '@/cms/modules/product_applications/ProductApplicationsRoute';
-import { ProductBrandsRoute } from '@/cms/modules/product_brands/ProductBrandsRoute';
-import { ProductCategoriesRoute } from '@/cms/modules/product_categories/ProductCategoriesRoute';
-import { ProductTypesRoute } from '@/cms/modules/product_types/ProductTypesRoute';
-import { SalesOwnersRoute } from '@/cms/modules/sales_owners/SalesOwnersRoute';
-import { ProductsRoute } from '@/cms/modules/products/ProductsRoute';
-import { NewsRoute } from '@/cms/modules/news/NewsRoute';
-import { ServicesRoute } from '@/cms/modules/services/ServicesRoute';
-import { EventsRoute } from '@/cms/modules/events/EventsRoute';
-import { ProjectsRoute } from '@/cms/modules/projects/ProjectsRoute';
-import { EmailTemplatesRoute } from '@/cms/modules/email_templates/EmailTemplatesRoute';
-import { CustomerRequestsRoute } from '@/cms/modules/customer_interaction/customer_requests/CustomerRequestsRoute';
-import { FormsRoute } from '@/cms/modules/customer_interaction/forms/FormsRoute';
-import { CtaRoute } from '@/cms/modules/customer_interaction/cta/CtaRoute';
-import { StaticPagesRoute } from '@/cms/modules/static_pages/StaticPagesRoute';
-import { MenuRoute } from '@/cms/modules/menu/MenuRoute';
-import { FunctionSeoRoute } from '@/cms/modules/function_seo/FunctionSeoRoute';
-import { NotificationsRoute } from '@/cms/modules/notifications/NotificationsRoute';
+import type { ReactNode } from 'react';
+import {
+  isCtaCmsPath,
+  isCustomerRequestsCmsPath,
+  isEmailTemplatesCmsPath,
+  isFormsCmsPath,
+  isFunctionSeoCmsPath,
+  isMenuCmsPath,
+  isNewsCategoryCmsPath,
+  isNotificationsCmsPath,
+  isProductApplicationCmsPath,
+  isProductBrandCmsPath,
+  isProductCategoryCmsPath,
+  isProductTypeCmsPath,
+  isSalesOwnerCmsPath,
+  isStaticPagesCmsPath,
+  resolveCmsModule,
+} from '@/cms/routing';
 import { renderCmsModuleContent } from '../../CmsFoundationRoute';
 
 interface CmsCatchAllPageProps {
   params: Promise<{ path: string[] }>;
 }
 
+async function resolveLazyRoute(cmsPath: string): Promise<ReactNode | undefined> {
+  if (isNotificationsCmsPath(cmsPath)) {
+    const { NotificationsRoute } = await import('@/cms/modules/notifications/NotificationsRoute');
+    return <NotificationsRoute />;
+  }
+  if (isFunctionSeoCmsPath(cmsPath)) {
+    const { FunctionSeoRoute } = await import('@/cms/modules/function_seo/FunctionSeoRoute');
+    return <FunctionSeoRoute />;
+  }
+  if (isMenuCmsPath(cmsPath)) {
+    const { MenuRoute } = await import('@/cms/modules/menu/MenuRoute');
+    return <MenuRoute />;
+  }
+  if (isStaticPagesCmsPath(cmsPath)) {
+    const { StaticPagesRoute } = await import('@/cms/modules/static_pages/StaticPagesRoute');
+    return <StaticPagesRoute />;
+  }
+  if (isNewsCategoryCmsPath(cmsPath)) {
+    const { NewsCategoriesRoute } = await import('@/cms/modules/news_categories/NewsCategoriesRoute');
+    return <NewsCategoriesRoute />;
+  }
+  if (cmsPath === '/cms/articles' || cmsPath === '/cms/news' || cmsPath.startsWith('/cms/news/')) {
+    const { NewsRoute } = await import('@/cms/modules/news/NewsRoute');
+    return <NewsRoute />;
+  }
+  if (['/cms/products', '/cms/products/catalog', '/cms/catalog'].includes(cmsPath)) {
+    const { ProductsRoute } = await import('@/cms/modules/products/ProductsRoute');
+    return <ProductsRoute />;
+  }
+  if (cmsPath === '/cms/services') {
+    const { ServicesRoute } = await import('@/cms/modules/services/ServicesRoute');
+    return <ServicesRoute />;
+  }
+  if (cmsPath === '/cms/events' || cmsPath.startsWith('/cms/events/')) {
+    const { EventsRoute } = await import('@/cms/modules/events/EventsRoute');
+    return <EventsRoute />;
+  }
+  if (cmsPath === '/cms/projects' || cmsPath.startsWith('/cms/projects/')) {
+    const { ProjectsRoute } = await import('@/cms/modules/projects/ProjectsRoute');
+    return <ProjectsRoute />;
+  }
+  if (isEmailTemplatesCmsPath(cmsPath)) {
+    const { EmailTemplatesRoute } = await import('@/cms/modules/email_templates/EmailTemplatesRoute');
+    return <EmailTemplatesRoute />;
+  }
+  if (isCustomerRequestsCmsPath(cmsPath)) {
+    const { CustomerRequestsRoute } = await import('@/cms/modules/customer_interaction/customer_requests/CustomerRequestsRoute');
+    return <CustomerRequestsRoute />;
+  }
+  if (isFormsCmsPath(cmsPath)) {
+    const { FormsRoute } = await import('@/cms/modules/customer_interaction/forms/FormsRoute');
+    return <FormsRoute />;
+  }
+  if (isCtaCmsPath(cmsPath)) {
+    const { CtaRoute } = await import('@/cms/modules/customer_interaction/cta/CtaRoute');
+    return <CtaRoute />;
+  }
+  if (isProductCategoryCmsPath(cmsPath)) {
+    const { ProductCategoriesRoute } = await import('@/cms/modules/product_categories/ProductCategoriesRoute');
+    return <ProductCategoriesRoute />;
+  }
+  if (isProductBrandCmsPath(cmsPath)) {
+    const { ProductBrandsRoute } = await import('@/cms/modules/product_brands/ProductBrandsRoute');
+    return <ProductBrandsRoute />;
+  }
+  if (isProductApplicationCmsPath(cmsPath)) {
+    const { ProductApplicationsRoute } = await import('@/cms/modules/product_applications/ProductApplicationsRoute');
+    return <ProductApplicationsRoute />;
+  }
+  if (isProductTypeCmsPath(cmsPath)) {
+    const { ProductTypesRoute } = await import('@/cms/modules/product_types/ProductTypesRoute');
+    return <ProductTypesRoute />;
+  }
+  if (isSalesOwnerCmsPath(cmsPath)) {
+    const { SalesOwnersRoute } = await import('@/cms/modules/sales_owners/SalesOwnersRoute');
+    return <SalesOwnersRoute />;
+  }
+  return undefined;
+}
+
 export default async function CmsCatchAllPage({ params }: CmsCatchAllPageProps) {
   const { path } = await params;
   const cmsPath = `/cms/${path.join('/')}`;
-  const moduleContent = isNotificationsCmsPath(cmsPath)
-    ? <NotificationsRoute />
-    : isFunctionSeoCmsPath(cmsPath)
-    ? <FunctionSeoRoute />
-    : isMenuCmsPath(cmsPath)
-    ? <MenuRoute />
-    : isStaticPagesCmsPath(cmsPath)
-    ? <StaticPagesRoute />
-    : isNewsCategoryCmsPath(cmsPath)
-    ? <NewsCategoriesRoute />
-    : (cmsPath==='/cms/articles'||cmsPath==='/cms/news'||cmsPath.startsWith('/cms/news/'))
-    ? <NewsRoute />
-    : ['/cms/products', '/cms/products/catalog', '/cms/catalog'].includes(cmsPath)
-    ? <ProductsRoute />
-    : cmsPath === '/cms/services'
-    ? <ServicesRoute />
-    : (cmsPath === '/cms/events' || cmsPath.startsWith('/cms/events/'))
-    ? <EventsRoute />
-    : (cmsPath === '/cms/projects' || cmsPath.startsWith('/cms/projects/'))
-    ? <ProjectsRoute />
-    : isEmailTemplatesCmsPath(cmsPath)
-    ? <EmailTemplatesRoute />
-    : isCustomerRequestsCmsPath(cmsPath)
-    ? <CustomerRequestsRoute />
-    : isFormsCmsPath(cmsPath)
-    ? <FormsRoute />
-    : isCtaCmsPath(cmsPath)
-    ? <CtaRoute />
-    : isProductCategoryCmsPath(cmsPath)
-    ? <ProductCategoriesRoute />
-    : isProductBrandCmsPath(cmsPath)
-      ? <ProductBrandsRoute />
-      : isProductApplicationCmsPath(cmsPath)
-        ? <ProductApplicationsRoute />
-        : isProductTypeCmsPath(cmsPath)
-          ? <ProductTypesRoute />
-        : isSalesOwnerCmsPath(cmsPath)
-          ? <SalesOwnersRoute />
-        : undefined;
+  const moduleContent = await resolveLazyRoute(cmsPath);
   return renderCmsModuleContent(resolveCmsModule(cmsPath), cmsPath, moduleContent);
 }

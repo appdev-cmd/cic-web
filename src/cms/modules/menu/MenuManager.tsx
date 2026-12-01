@@ -37,6 +37,7 @@ import { MenuPreviewModal } from './MenuPreviewModal';
 import { CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { CmsTabs } from '../../components/ui/CmsTabs';
+import { CmsLocaleDataTabs } from '../../components/BilingualTranslationPanel';
 
 interface MenuManagerProps {
   workspaceLocale?: CmsLocale;
@@ -63,8 +64,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
     canPublish: true,
   },
 }) => {
-  const contextLocale = useCmsWorkspaceLocale();
-  const activeLocale: 'vi' | 'en' = (contextLocale || propLocale || 'vi') === 'en' ? 'en' : 'vi';
+  const [activeLocale, setActiveLocale] = useState<'vi' | 'en'>(propLocale === 'en' ? 'en' : 'vi');
 
   const [isPending, startTransition] = useTransition();
 
@@ -402,7 +402,8 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
           title="Menu website"
           description="Thiết lập cấu trúc điều hướng theo từng nhóm menu của website từ cơ sở dữ liệu PostgreSQL."
           meta={
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <CmsLocaleDataTabs value={activeLocale} onChange={setActiveLocale} />
               <span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
                 {groups.length} nhóm menu ({activeLocale.toUpperCase()})
               </span>

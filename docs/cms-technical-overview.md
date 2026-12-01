@@ -7,6 +7,7 @@
 
 | Khi làm chức năng | Đọc và cập nhật tài liệu |
 |---|---|
+| **Kiến trúc DB Song ngữ Hợp nhất (65 bảng · 0 bảng `*_en`) & Clean Code** | `bilingual-database-unification-and-architecture.md` |
 | Người dùng | `users-roles-permissions-data-compatibility-plan.md` |
 | Vai trò & Quyền | `users-roles-permissions-data-compatibility-plan.md` |
 | Nhật ký hoạt động | `activity-audit-log-data-plan.md` |

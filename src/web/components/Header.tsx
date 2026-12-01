@@ -179,17 +179,24 @@ export const Header = ({
               }}
               className="flex items-center group h-full min-w-[130px] md:min-w-[160px]"
             >
-              <img 
-                src={
-                  (!isHeaderWhite && settings?.values?.logo_white)
-                    ? settings.values.logo_white
-                    : (settings?.values?.logo || settings?.values?.logo_white || '/LOGO - 1990-08.png')
-                } 
-                alt={settings?.values?.site_name || 'CIC Logo'} 
-                width={160}
-                height={72}
-                className="h-16 md:h-18 max-h-18 w-auto object-contain transition-all duration-300 group-hover:scale-105"
-              />
+              {(() => {
+                const headerLogo = (!isHeaderWhite && settings?.values?.logo_white)
+                  ? settings.values.logo_white.trim()
+                  : (settings?.values?.logo || settings?.values?.logo_white || '').trim();
+                return headerLogo ? (
+                  <img 
+                    src={headerLogo} 
+                    alt={settings?.values?.site_name || 'CIC Logo'} 
+                    width={160}
+                    height={72}
+                    className="h-16 md:h-18 max-h-18 w-auto object-contain transition-all duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className={`font-black text-xl tracking-tight ${isHeaderWhite ? 'text-slate-900' : 'text-white'}`}>
+                    {settings?.values?.site_name || 'CIC'}
+                  </span>
+                );
+              })()}
             </a>
           </div>
 
@@ -465,11 +472,13 @@ export const Header = ({
               {/* Drawer Top Header */}
               <div className="flex justify-between items-center pb-4 border-b border-slate-800 shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <img 
-                    src={settings?.values?.logo_white || settings?.values?.logo || '/logo.png'} 
-                    alt={settings?.values?.site_name || 'CIC Logo'} 
-                    className="h-8 w-auto object-contain filter brightness-110" 
-                  />
+                  {(settings?.values?.logo_white || settings?.values?.logo)?.trim() ? (
+                    <img 
+                      src={(settings?.values?.logo_white || settings?.values?.logo || '').trim()} 
+                      alt={settings?.values?.site_name || 'CIC Logo'} 
+                      className="h-8 w-auto object-contain" 
+                    />
+                  ) : null}
                   <span className="text-sm font-black tracking-wider text-white uppercase">{settings?.values?.site_name || 'CIC Technology'}</span>
                 </div>
                 <button 

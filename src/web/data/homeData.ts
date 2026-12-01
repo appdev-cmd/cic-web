@@ -54,35 +54,35 @@ export const homeStats = [
 export const homeAwards = [
   { 
     name: 'Huân chương Lao động hạng 3', 
-    img: 'https://www.cic.com.vn/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg' 
+    img: '/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg' 
   },
   { 
     name: 'Giải thưởng Sao Khuê 2014', 
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2014_1582012560.jpg' 
+    img: '/images/banners/original/giai-thuong-sao-khue-2014_1582012560.jpg' 
   },
   { 
     name: 'Cúp CNTT năm 2003', 
-    img: 'https://www.cic.com.vn/images/banners/original/cup-cntt-nam-2004_1582012378.jpg' 
+    img: '/images/banners/original/cup-cntt-nam-2004_1582012378.jpg' 
   },
   { 
     name: 'Giải thưởng Sao Khuê 2015', 
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg' 
+    img: '/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg' 
   },
   { 
     name: 'Cúp CNTT năm 2004', 
-    img: 'https://www.cic.com.vn/images/banners/original/cup-cntt-nam-2004_1582012378_1583307621.jpg' 
+    img: '/images/banners/original/cup-cntt-nam-2004_1582012378_1583307621.jpg' 
   },
   { 
     name: 'Giải thưởng VIFOTEC', 
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-vifotec_1582012769.jpg' 
+    img: '/images/banners/original/giai-thuong-vifotec_1582012769.jpg' 
   },
   {
     name: 'Bằng khen Bộ Xây Dựng',
-    img: 'https://www.cic.com.vn/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg'
+    img: '/images/banners/original/huan-chuong-lao-dong-hang-3_1582012829.jpg'
   },
   {
     name: 'Bằng khen Hiệp hội VINASA',
-    img: 'https://www.cic.com.vn/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg'
+    img: '/images/banners/original/giai-thuong-sao-khue-2015_1582012665.jpg'
   }
 ];
 

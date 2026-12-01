@@ -4,13 +4,17 @@ import { requireCmsPageAccess } from '@/server/auth/page-guards';
 import type { CmsUser } from '@/cms/types';
 import type { CmsLocale } from '@/cms/data/CmsDataSource';
 import { getPermittedCmsMenuGroups } from '@/cms/config/navigation';
+import { getPublicSystemSettings } from '@/features/system-settings/server/queries';
 import { CmsShellClient } from '../CmsShellClient';
 
 export default async function CmsWorkspaceLayout({ children }: Readonly<{ children: ReactNode }>) {
-  const cookieStore = await cookies();
-  const rawLocale = cookieStore.get('cms_workspace_locale')?.value;
-  const initialWorkspaceLocale: CmsLocale = rawLocale === 'en' ? 'en' : 'vi';
-  const access = await requireCmsPageAccess();
+  await cookies();
+  const initialWorkspaceLocale: CmsLocale = 'vi';
+  const [access, publicSettings] = await Promise.all([
+    requireCmsPageAccess(),
+    getPublicSystemSettings('vi'),
+  ]);
+  const brandLogoUrl = (publicSettings.values.logo || publicSettings.values.logo_white || '').trim();
   const userRole: CmsUser['role'] = access.roleCodes.includes('superadmin')
     ? 'superadmin'
     : access.roleCodes.includes('admin')
@@ -36,6 +40,7 @@ export default async function CmsWorkspaceLayout({ children }: Readonly<{ childr
       menuGroups={menuGroups}
       userRole={userRole}
       initialWorkspaceLocale={initialWorkspaceLocale}
+      brandLogoUrl={brandLogoUrl}
     >
       {children}
     </CmsShellClient>

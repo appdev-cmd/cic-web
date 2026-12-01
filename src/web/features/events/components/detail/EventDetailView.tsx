@@ -51,15 +51,17 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
           <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden space-y-2">
             {/* HERO BANNER & MAIN METADATA */}
             <div>
-              <div className="relative aspect-video bg-slate-950 overflow-hidden">
-                <img
-                  src={event.img}
-                  alt={event.title}
-                  loading="eager"
-                  fetchPriority="high"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
+              <div className="relative aspect-video bg-slate-950 overflow-hidden flex items-center justify-center">
+                {event.img?.trim() ? (
+                  <img
+                    src={event.img.trim()}
+                    alt={event.title}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                ) : null}
                 <div className="absolute top-6 left-6 flex gap-2">
                   <span
                     className={`px-3 py-1 text-xs font-bold uppercase tracking-wider shadow-md ${getStatusColor(
@@ -262,12 +264,14 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                     onClick={() => onSelectEvent(item)}
                     className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer group space-y-2.5 flex flex-col justify-between"
                   >
-                    <div className="aspect-[16/9] bg-slate-100 overflow-hidden rounded-lg">
-                      <img
-                        src={item.img}
-                        alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
-                      />
+                    <div className="aspect-[16/9] bg-slate-100 overflow-hidden rounded-lg flex items-center justify-center">
+                      {item.img?.trim() ? (
+                        <img
+                          src={item.img.trim()}
+                          alt={item.title}
+                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                        />
+                      ) : null}
                     </div>
                     <div className="px-1.5 space-y-2">
                       <div className="flex items-center justify-between text-[10px] text-[#6B7280] font-semibold">

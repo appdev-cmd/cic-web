@@ -3,8 +3,8 @@ import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { ProductTypeItem, ProductTypeLocale, ProductTypeModuleData, PublishedProductType } from '../types';
 
-const table = (locale: ProductTypeLocale) => locale === 'en' ? 'cic_products_types_en' : 'cic_products_types';
-const productsTable = (locale: ProductTypeLocale) => locale === 'en' ? 'cic_products_en' : 'cic_products';
+const TABLE = 'cic_products_types';
+const PRODUCTS_TABLE = 'cic_products';
 
 const mapItem = (row: Record<string, unknown>): ProductTypeItem => ({
   id: String(row.id), name: String(row.name ?? ''), alias: String(row.alias ?? ''),
@@ -16,10 +16,13 @@ const mapItem = (row: Record<string, unknown>): ProductTypeItem => ({
 
 export async function getCmsProductTypes(locale: ProductTypeLocale) {
   const sql = getPostgresClient();
-  const source = table(locale); const products = productsTable(locale);
-  const rows = await sql.unsafe(`SELECT t.id,t.name,t.alias,t.ordering,t.published,t.created_time,t.updated_time,
-    (SELECT count(*)::int FROM ${products} p WHERE p.types_id=t.id AND p.name NOT ILIKE '[Du lieu da bi xoa%') usage_count
-    FROM ${source} t WHERE nullif(btrim(t.alias),'') IS NOT NULL AND t.name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY t.ordering,t.id`);
+  const isEn = locale === 'en';
+  const cols = isEn
+    ? `t.id, COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS name, COALESCE(NULLIF(btrim(t.alias_en), ''), t.alias) AS alias`
+    : `t.id, t.name, t.alias`;
+  const rows = await sql.unsafe(`SELECT ${cols}, t.ordering, t.published, t.created_time, t.updated_time,
+    (SELECT count(*)::int FROM ${PRODUCTS_TABLE} p WHERE p.types_id=t.id AND p.name NOT ILIKE '[Du lieu da bi xoa%') usage_count
+    FROM ${TABLE} t WHERE nullif(btrim(t.alias),'') IS NOT NULL AND t.name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY t.ordering,t.id`);
   return rows.map((row) => mapItem(row as Record<string, unknown>));
 }
 
@@ -29,8 +32,12 @@ export async function getProductTypeModuleData(): Promise<ProductTypeModuleData>
 }
 
 export async function listPublishedProductTypes(locale: ProductTypeLocale): Promise<readonly PublishedProductType[]> {
-  const sql = getPostgresClient(); const source = table(locale);
-  const rows = await sql.unsafe(`SELECT id,name,alias,ordering FROM ${source}
+  const sql = getPostgresClient();
+  const isEn = locale === 'en';
+  const cols = isEn
+    ? `id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias`
+    : `id, name, alias`;
+  const rows = await sql.unsafe(`SELECT ${cols}, ordering FROM ${TABLE}
     WHERE published=true AND nullif(btrim(alias),'') IS NOT NULL ORDER BY ordering,id`);
   return rows.map((row) => ({ id: String(row.id), name: String(row.name ?? ''), alias: String(row.alias ?? ''),
     ordering: Number(row.ordering ?? 0) }));

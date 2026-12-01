@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight, Clock, Newspaper } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
 
@@ -20,7 +20,9 @@ export function NewsCard({
   getTypeSimpleText,
 }: NewsCardProps) {
   const [isLoaded, setIsLoaded] = React.useState(false);
+  const [hasImgError, setHasImgError] = React.useState(false);
   const { t } = useI18n();
+  const imgSrc = news.img?.trim() || '';
 
   return (
     <motion.div
@@ -34,18 +36,25 @@ export function NewsCard({
     >
       {/* Card Image */}
       <div className="w-full h-52 lg:h-56 shrink-0 relative overflow-hidden bg-slate-100 rounded-[14px]">
-        <img 
-          src={news.img} 
-          alt={news.title}
-          loading={index < 3 ? 'eager' : 'lazy'}
-          fetchPriority={index === 0 ? 'high' : 'auto'}
-          decoding="async"
-          onLoad={() => setIsLoaded(true)}
-          className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 transition-opacity duration-300 ${
-            isLoaded ? 'opacity-100' : 'opacity-0'
-          }`}
-          referrerPolicy="no-referrer"
-        />
+        {imgSrc && !hasImgError ? (
+          <img 
+            src={imgSrc} 
+            alt={news.title}
+            loading={index < 3 ? 'eager' : 'lazy'}
+            fetchPriority={index === 0 ? 'high' : 'auto'}
+            decoding="async"
+            onLoad={() => setIsLoaded(true)}
+            onError={() => setHasImgError(true)}
+            className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 transition-opacity duration-300 ${
+              isLoaded ? 'opacity-100' : 'opacity-0'
+            }`}
+            referrerPolicy="no-referrer"
+          />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-slate-100 to-slate-200/80 flex items-center justify-center text-slate-400">
+            <Newspaper className="w-10 h-10 opacity-60" />
+          </div>
+        )}
       </div>
 
       {/* Card Body */}

@@ -1,4 +1,5 @@
 'use client';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 /* eslint-disable @next/next/no-img-element -- legacy avatar URLs are rendered as-is */
 import React, { useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -191,7 +192,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
       setBatchStatusTarget(null);
       router.refresh();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Không thể cập nhật tài khoản.');
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật tài khoản.'));
     } finally {
       setIsMutating(false);
     }
@@ -209,7 +210,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     setStatusPromptUser(null);
     setChangeReason('');
     router.refresh();
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể đổi trạng thái tài khoản.'); }
+    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể đổi trạng thái tài khoản.')); }
     finally { setIsMutating(false); }
   };
 
@@ -217,7 +218,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
   const handleSendResetPassword = async (user: CicUser) => {
     setIsMutating(true);
     try { await sendCmsPasswordResetAction(user.id); showToast(`Đã gửi liên kết khôi phục mật khẩu tới email: ${user.email}`); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể gửi email khôi phục.'); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể gửi email khôi phục.')); }
     finally { setIsMutating(false); }
   };
 
@@ -229,14 +230,14 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
   const openUserEditor = async (user: CicUser) => {
     setIsMutating(true);
     try { setUserToEdit(await loadUserActivity(user)); setIsModalOpen(true); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể tải chi tiết tài khoản.'); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể tải chi tiết tài khoản.')); }
     finally { setIsMutating(false); }
   };
 
   const openUserActivity = async (user: CicUser) => {
     setIsMutating(true);
     try { setAuditUser(await loadUserActivity(user)); }
-    catch (error) { showToast(error instanceof Error ? error.message : 'Không thể tải nhật ký tài khoản.'); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể tải nhật ký tài khoản.')); }
     finally { setIsMutating(false); }
   };
 
@@ -258,7 +259,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     setIsModalOpen(false);
     setUserToEdit(null);
     router.refresh();
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể lưu tài khoản.'); }
+    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu tài khoản.')); }
     finally { setIsMutating(false); }
   };
 
@@ -276,7 +277,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
       showToast(failed.length ? `Đã chuyển ${succeeded.size} tài khoản; ${failed.length} tài khoản bị chặn: ${failed[0].message}` : `Đã chuyển ${succeeded.size} tài khoản vào Thùng rác.`);
       setDeleteTargets([]);
       router.refresh();
-    } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể chuyển tài khoản vào Thùng rác.'); }
+    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể chuyển tài khoản vào Thùng rác.')); }
     finally { setIsMutating(false); }
   };
 
@@ -367,213 +368,144 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
         onBatchDelete={() => setDeleteTargets(users.filter((user) => selectedIds.includes(user.id)))}
       />
 
-      {/* DATA TABLE VIEW */}
+      {/* DATA TABLE VIEW (Zero Horizontal Scroll - No Avatar Images) */}
       <CmsDataGridFrame
         ariaLabel="Bảng người dùng"
-        refreshKey={`${visibleColumns.size}:${[...visibleColumns].join(',')}:${paginatedUsers.length}`}
-        toolbar={(
-          <details className="relative">
-            <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-              <Columns3 className="h-4 w-4" />
-              Cột hiển thị
-            </summary>
-            <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-              <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Column Visibility</span>
-                <button type="button" onClick={() => setVisibleColumns(new Set(userColumns.filter((column) => column.defaultVisible).map((column) => column.id)))} className="text-[11px] font-semibold text-orange-600 hover:underline">Mặc định</button>
-              </div>
-              <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
-                {userColumns.map((column) => (
-                  <label key={column.id} className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 text-xs text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-                    <input type="checkbox" checked={visibleColumns.has(column.id)} onChange={() => toggleColumn(column.id)} className="h-4 w-4 rounded text-orange-600 focus:ring-orange-500" />
-                    <span>{column.label}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          </details>
-        )}
+        refreshKey={`${paginatedUsers.length}:${currentPage}`}
         footer={<CmsPagination currentPage={currentPage} pageSize={pageSize} totalCount={filteredUsers.length} itemLabel="tài khoản" onPageChange={setCurrentPage} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }} />}
       >
-          <table className="cms-data-table text-left">
-            <thead className="sticky top-0 z-30 bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px] border-b border-slate-200 dark:border-slate-800">
+        <table className="cms-data-table text-left w-full">
+          <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-800">
+            <tr>
+              <th className="py-3 px-3 w-10 text-center">
+                <CmsSelectionCheckbox checked={filteredUsers.length > 0 && selectedIds.length === filteredUsers.length} indeterminate={selectedIds.length > 0 && selectedIds.length < filteredUsers.length} onChange={handleSelectAll} label="Chọn tất cả tài khoản" />
+              </th>
+              <th className="py-3 px-3">Tài khoản & Thông tin liên hệ</th>
+              <th className="py-3 px-3 hidden md:table-cell">Vai trò & Chi nhánh</th>
+              <th className="py-3 px-3 w-44 hidden sm:table-cell">Trạng thái & Truy cập</th>
+              <th className="py-3 px-3 w-40 text-right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
+            {filteredUsers.length === 0 ? (
               <tr>
-                {/* Checkbox Sticky Left */}
-                <th className="py-3 px-3 w-10 lg:sticky lg:left-0 lg:z-40 bg-slate-50 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-800 text-center">
-                  <CmsSelectionCheckbox checked={filteredUsers.length > 0 && selectedIds.length === filteredUsers.length} indeterminate={selectedIds.length > 0 && selectedIds.length < filteredUsers.length} onChange={handleSelectAll} label="Chọn tất cả tài khoản" />
-                </th>
-                {/* Username Sticky Left */}
-                <th className="py-3 px-4 min-w-[160px] sm:min-w-[200px] sticky left-0 lg:left-10 z-40 bg-slate-50 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-800">
-                  Tài khoản (Username)
-                </th>
-                {visibleColumns.has('id') && <th className="py-3 px-4 min-w-20">ID</th>}
-                {visibleColumns.has('email') && <th className="py-3 px-4 min-w-[220px]">Email</th>}
-                {visibleColumns.has('avatar') && <th className="py-3 px-3 w-14 text-center">Avatar</th>}
-                {visibleColumns.has('fullName') && <th className="py-3 px-4 min-w-[170px]">Họ và tên</th>}
-                {visibleColumns.has('firstName') && <th className="py-3 px-4 min-w-[130px]">Tên</th>}
-                {visibleColumns.has('lastName') && <th className="py-3 px-4 min-w-[130px]">Họ</th>}
-                {visibleColumns.has('phone') && <th className="py-3 px-4 min-w-[140px]">Điện thoại</th>}
-                {visibleColumns.has('role') && <th className="py-3 px-4 min-w-[150px]">Vai trò (Role)</th>}
-                {visibleColumns.has('agencies') && <th className="py-3 px-4 min-w-[160px]">Chi nhánh / Scope</th>}
-                {visibleColumns.has('status') && <th className="py-3 px-4 min-w-[120px] text-center">Trạng thái</th>}
-                {visibleColumns.has('online') && <th className="py-3 px-4 min-w-[100px] text-center">Trực tuyến</th>}
-                {visibleColumns.has('lastVisit') && <th className="py-3 px-4 min-w-[150px]">Lần truy cập cuối</th>}
-                {visibleColumns.has('visits') && <th className="py-3 px-4 min-w-[120px] text-right">Số lượt</th>}
-                {visibleColumns.has('created') && <th className="py-3 px-4 min-w-[170px]">Ngày tạo</th>}
-                {visibleColumns.has('updated') && <th className="py-3 px-4 min-w-[170px]">Ngày cập nhật</th>}
-                {visibleColumns.has('passwordChanged') && <th className="py-3 px-4 min-w-[180px]">Đổi mật khẩu cuối</th>}
-                {visibleColumns.has('address') && <th className="py-3 px-4 min-w-[220px]">Địa chỉ</th>}
-                {visibleColumns.has('summary') && <th className="py-3 px-4 min-w-[260px]">Ghi chú</th>}
-                {/* Actions Sticky Right */}
-                <th className="py-3 px-3 sm:px-4 w-32 sm:w-36 text-center sticky right-0 z-40 bg-slate-50 dark:bg-slate-800 border-l border-slate-200 dark:border-slate-800">
-                  Thao tác
-                </th>
+                <td colSpan={5} className="p-8 text-center text-slate-400">
+                  Không tìm thấy tài khoản quản trị nào phù hợp với bộ lọc.
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
-              {filteredUsers.length === 0 ? (
-                <tr>
-                  <td colSpan={visibleColumnCount} className="p-8 text-center text-slate-400">
-                    Không tìm thấy tài khoản quản trị nào phù hợp với bộ lọc.
-                  </td>
-                </tr>
-              ) : (
-                paginatedUsers.map((user) => {
-                  const isSelected = selectedIds.includes(user.id);
-                  const userRoleObj = data.roles.find((r) => r.id === user.primaryRoleId);
-                  return (
-                    <tr
-                      key={user.id}
-                      className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
-                    >
-                      {/* Checkbox Sticky Left */}
-                      <td className="py-3 px-3 lg:sticky lg:left-0 lg:z-10 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80 border-r border-slate-100 dark:border-slate-800 text-center">
-                        <CmsSelectionCheckbox checked={isSelected} onChange={() => handleSelectOne(user.id)} label={`Chọn tài khoản ${user.username}`} />
-                      </td>
+            ) : (
+              paginatedUsers.map((user) => {
+                const isSelected = selectedIds.includes(user.id);
+                const userRoleObj = data.roles.find((r) => r.id === user.primaryRoleId);
+                const fullName = user.full_name || `${user.lname} ${user.fname}`.trim();
+                return (
+                  <tr
+                    key={user.id}
+                    className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
+                  >
+                    <td className="py-3 px-3 text-center align-middle">
+                      <CmsSelectionCheckbox checked={isSelected} onChange={() => handleSelectOne(user.id)} label={`Chọn tài khoản ${user.username}`} />
+                    </td>
 
-                      {/* Username Sticky Left */}
-                      <td className="py-3 px-4 sticky left-0 lg:left-10 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80 border-r border-slate-100 dark:border-slate-800">
-                        <div className="font-mono font-bold text-slate-900 dark:text-white">
-                          {user.username}
-                        </div>
-                      </td>
-
-                      {visibleColumns.has('id') && <td className="py-3 px-4 font-mono text-slate-500">{user.id}</td>}
-                      {visibleColumns.has('email') && <td className="py-3 px-4 font-mono text-[11px] text-slate-500 dark:text-slate-400 break-all">{user.email}</td>}
-
-                      {/* Avatar */}
-                      {visibleColumns.has('avatar') && <td className="py-3 px-3 text-center">
-                        {user.avatar ? (
-                          <img
-                            src={user.avatar}
-                            alt={user.username}
-                            className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 mx-auto"
-                          />
-                        ) : (
-                          <div className="w-8 h-8 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs flex items-center justify-center mx-auto">
-                            {user.username[0]?.toUpperCase() || 'U'}
-                          </div>
-                        )}
-                      </td>}
-
-                      {/* Full Name & Phone */}
-                      {visibleColumns.has('fullName') && <td className="py-3 px-4">
-                        <div className="font-semibold text-slate-800 dark:text-slate-200">
-                          {user.full_name || `${user.lname} ${user.fname}`.trim()}
-                        </div>
-                      </td>}
-                      {visibleColumns.has('firstName') && <td className="py-3 px-4 text-slate-700 dark:text-slate-300">{user.fname || '—'}</td>}
-                      {visibleColumns.has('lastName') && <td className="py-3 px-4 text-slate-700 dark:text-slate-300">{user.lname || '—'}</td>}
-                      {visibleColumns.has('phone') && <td className="py-3 px-4 text-[11px] text-slate-500 font-mono whitespace-nowrap">{user.phone || '—'}</td>}
-
-                      {/* Role Badge */}
-                      {visibleColumns.has('role') && <td className="py-3 px-4">
-                        <span className={`px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${userRoleObj?.badge_color || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
-                          {userRoleObj?.name || 'Chưa gán vai trò'}
-                        </span>
-                      </td>}
-
-                      {/* Agency scope */}
-                      {visibleColumns.has('agencies') && <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1">
-                          {user.agencies.map((aid) => {
-                            const ag = data.agencies.find((a) => a.id === aid);
-                            return (
-                              <span key={aid} className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold rounded">
-                                {ag?.code || aid}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </td>}
-
-                      {/* Status */}
-                      {visibleColumns.has('status') && <td className="py-3 px-4 text-center">
-                        {renderStatusBadge(user.status)}
-                      </td>}
-
-                      {/* Online Status */}
-                      {visibleColumns.has('online') && <td className="py-3 px-4 text-center">
-                        {user.isOnline ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse motion-reduce:animate-none" />
-                            <span>Online</span>
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-slate-400">Offline</span>
-                        )}
-                      </td>}
-
-                      {/* Last visit */}
-                      {visibleColumns.has('lastVisit') && <td className="py-3 px-4 text-slate-500 dark:text-slate-400 text-[11px] font-mono whitespace-nowrap">{user.last_visit_time || 'Chưa truy cập'}</td>}
-                      {visibleColumns.has('visits') && <td className="py-3 px-4 text-right font-mono text-slate-500">{user.nums_visit || 0}</td>}
-                      {visibleColumns.has('created') && <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">{user.created_time || '—'}</td>}
-                      {visibleColumns.has('updated') && <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">{user.updated_time || '—'}</td>}
-                      {visibleColumns.has('passwordChanged') && <td className="py-3 px-4 font-mono text-[11px] text-slate-500 whitespace-nowrap">{user.passwordChangedAt || '—'}</td>}
-                      {visibleColumns.has('address') && <td className="py-3 px-4 text-slate-600 dark:text-slate-400 [overflow-wrap:anywhere]">{user.address || '—'}</td>}
-                      {visibleColumns.has('summary') && <td className="py-3 px-4 text-slate-600 dark:text-slate-400 [overflow-wrap:anywhere]">{user.summary || '—'}</td>}
-
-                      {/* Actions (Sticky Right) */}
-                      <td className="py-3 px-3 sm:px-4 sticky right-0 z-20 bg-white dark:bg-slate-900 group-hover:bg-slate-50 dark:group-hover:bg-slate-800/80 border-l border-slate-100 dark:border-slate-800 text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          {/* Edit button */}
-                          {capabilities.edit && <CmsIconButton
+                    {/* Col 1: Stacked Username + Full Name + Email / Phone (No Avatar) */}
+                    <td className="py-3 px-3 align-middle">
+                      <div className="min-w-0 max-w-[260px] xl:max-w-[340px] space-y-0.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
                             onClick={() => void openUserEditor(user)}
-                            aria-label="Sửa người dùng"
-                            title="Sửa người dùng"
-                            icon={<Edit />}
-                            size="sm"
-                          />}
-                          {capabilities.delete && user.id !== capabilities.currentUserId && <CmsIconButton
-                            onClick={() => setDeleteTargets([user])}
-                            aria-label={`Chuyển tài khoản ${user.username} vào Thùng rác`}
-                            title="Chuyển vào Thùng rác"
-                            icon={<Trash2 />}
-                            variant="danger"
-                            size="sm"
-                            disabled={isMutating}
-                          />}
+                            className="font-mono font-bold text-slate-900 dark:text-white hover:text-orange-600 cursor-pointer"
+                          >
+                            {user.username}
+                          </button>
+                          {fullName && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span className="font-semibold text-slate-700 dark:text-slate-200 truncate max-w-[160px]">
+                                {fullName}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 font-mono">
+                          <span className="truncate max-w-[190px]">{user.email}</span>
+                          {user.phone && (
+                            <>
+                              <span className="text-slate-300">•</span>
+                              <span>{user.phone}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </td>
 
-                          {/* Audit activity drawer trigger */}
+                    {/* Col 2: Stacked Role & Agency Scope */}
+                    <td className="py-3 px-3 align-middle hidden md:table-cell">
+                      <div className="space-y-1">
+                        <div>
+                          <span className={`inline-block px-2.5 py-0.5 text-[10px] font-bold rounded-full border ${userRoleObj?.badge_color || 'bg-slate-100 text-slate-700 border-slate-200'}`}>
+                            {userRoleObj?.name || 'Chưa gán vai trò'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {user.agencies.length > 0 ? (
+                            user.agencies.map((aid) => {
+                              const ag = data.agencies.find((a) => a.id === aid);
+                              return (
+                                <span key={aid} className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-mono font-bold rounded">
+                                  {ag?.code || aid}
+                                </span>
+                              );
+                            })
+                          ) : (
+                            <span className="text-[11px] text-slate-400">Toàn hệ thống</span>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Col 3: Stacked Status + Last Visit */}
+                    <td className="py-3 px-3 align-middle whitespace-nowrap hidden sm:table-cell">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1.5">
+                          {renderStatusBadge(user.status)}
+                        </div>
+                        <div className="text-[11px] font-mono text-slate-400">
+                          {(user.last_visit_time || 'Chưa truy cập').slice(0, 16)}
+                        </div>
+                      </div>
+                    </td>
+
+                    {/* Col 4: Compact Actions */}
+                    <td className="py-3 px-3 text-right align-middle whitespace-nowrap">
+                      <div className="flex items-center justify-end gap-1">
+                        {capabilities.edit && (
+                          <button
+                            type="button"
+                            onClick={() => void openUserEditor(user)}
+                            className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                          >
+                            Sửa
+                          </button>
+                        )}
+                        <CmsIconButton
+                          onClick={() => void openUserActivity(user)}
+                          aria-label="Xem nhật ký bảo mật"
+                          title="Xem nhật ký bảo mật"
+                          icon={<History />}
+                          size="sm"
+                        />
+                        {capabilities.edit && (
                           <CmsIconButton
-                            onClick={() => void openUserActivity(user)}
-                            aria-label="Xem nhật ký bảo mật"
-                            title="Xem nhật ký bảo mật"
-                            icon={<History />}
-                            size="sm"
-                          />
-
-                          {/* Quick Reset Password Link */}
-                          {capabilities.edit && <CmsIconButton
                             onClick={() => handleSendResetPassword(user)}
                             aria-label="Gửi liên kết đặt lại mật khẩu"
                             title="Gửi liên kết đặt lại mật khẩu"
                             icon={<Mail />}
                             size="sm"
-                          />}
-
-                          {/* Status toggle modal trigger */}
-                          {capabilities.edit && <CmsIconButton
+                          />
+                        )}
+                        {capabilities.edit && (
+                          <CmsIconButton
                             onClick={() => {
                               setStatusPromptUser(user);
                               setTargetStatus(user.status === 'active' ? 'suspended' : 'active');
@@ -583,15 +515,27 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
                             title={user.status === 'active' ? 'Tạm khóa tài khoản' : 'Kích hoạt tài khoản'}
                             icon={user.status === 'active' ? <Lock /> : <Unlock />}
                             size="sm"
-                          />}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
+                          />
+                        )}
+                        {capabilities.delete && user.id !== capabilities.currentUserId && (
+                          <CmsIconButton
+                            onClick={() => setDeleteTargets([user])}
+                            aria-label={`Chuyển tài khoản ${user.username} vào Thùng rác`}
+                            title="Chuyển vào Thùng rác"
+                            icon={<Trash2 />}
+                            variant="danger"
+                            size="sm"
+                            disabled={isMutating}
+                          />
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </CmsDataGridFrame>
 
       {/* CREATE / EDIT MODAL */}

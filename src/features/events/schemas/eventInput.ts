@@ -27,6 +27,15 @@ export const eventInputSchema = z.object({
   productsRelated: z.array(z.string()).default([]),
   newsRelated: z.array(z.string()).default([]),
   eventRelated: z.array(z.string()).default([]),
+  title_en: z.string().trim().max(255).optional().default(''),
+  alias_en: z.string().trim().max(255).optional().default(''),
+  chu_de_en: z.string().trim().max(255).optional().default(''),
+  place_en: z.string().trim().max(255).optional().default(''),
+  summary_en: z.string().optional().default(''),
+  content_en: z.string().optional().default(''),
+  seo_title_en: z.string().trim().max(255).optional().default(''),
+  seo_keyword_en: z.string().trim().max(255).optional().default(''),
+  seo_description_en: z.string().optional().default(''),
 }).refine((data) => {
   const start = new Date(data.timeEvent).getTime();
   const end = new Date(data.endTime).getTime();

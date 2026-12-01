@@ -12,7 +12,7 @@ import {
   RotateCcw,
   User,
   AlertTriangle,
-  Home,
+  ListOrdered,
 } from 'lucide-react';
 import { NewsArticle, NewsCategory } from './types';
 import type { NewsModuleData } from '../../data/EditorialContentDataSource';
@@ -29,10 +29,21 @@ import { CmsPagination } from '../../components/ui/CmsPagination';
 import { CmsDataGridFrame, CmsTableSkeletonRows } from '@/shared/ui/cms';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { NewsCategoryManager } from './NewsCategoryManager';
-import { NEWS_PLACEMENT_LIMITS } from './newsPlacementPolicy';
+import { FEATURED_CONTENT_LIMITS, NEWS_SPOTLIGHT_SLOT_LABELS } from '../featuredContentPolicy';
+import {
+  CmsFeaturedOrderModal,
+  type CmsUnifiedOrderSavePayload,
+} from '../../components/ui/CmsFeaturedOrderModal';
+import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHelpers';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
-import { getNewsContentAction, saveNewsAction, setNewsPlacementAction, setNewsPublishedAction, trashNewsAction } from '@/features/news/server/actions';
+import {
+  getNewsContentAction,
+  saveNewsAction,
+  saveNewsUnifiedOrderAction,
+  setNewsPublishedAction,
+  trashNewsAction,
+} from '@/features/news/server/actions';
 import { CmsTrashConfirmDialog } from '@/shared/ui/cms/CmsTrashConfirmDialog';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
@@ -95,31 +106,72 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
 
   // Scope Filtered Articles
   const scopeFilteredArticles = useMemo(() => {
-    return articles.filter((item) => {
-      if (item.in_trash) return false;
-
-      return true;
-    });
+    return articles.filter((item) => !item.in_trash);
   }, [articles]);
 
-  // Final Filtered List
+  const [isFeaturedModalOpen, setIsFeaturedModalOpen] = useState(false);
+  const [quickPinArticleId, setQuickPinArticleId] = useState<string | null>(null);
+  const [isSavingFeatured, setIsSavingFeatured] = useState(false);
+
+  const orderedFeaturedIds = useMemo(
+    () =>
+      scopeFilteredArticles
+        .filter((a) => a.published && a.is_hot)
+        .sort((a, b) => (a.ordering || 50) - (b.ordering || 50))
+        .slice(0, FEATURED_CONTENT_LIMITS.news)
+        .map((a) => a.id),
+    [scopeFilteredArticles]
+  );
+
+  const featuredRankById = useMemo(
+    () => new Map(orderedFeaturedIds.map((id, idx) => [id, idx + 1])),
+    [orderedFeaturedIds]
+  );
+
+  const orderedNonFeaturedIds = useMemo(() => {
+    const pinnedSet = new Set(orderedFeaturedIds);
+    return scopeFilteredArticles
+      .filter((a) => a.published && !pinnedSet.has(a.id))
+      .sort((a, b) => {
+        const aOrd = (a.ordering ?? 50) >= 100 ? a.ordering : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? b.ordering : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        const bTime = String(b.start_time || b.created_time || '');
+        const aTime = String(a.start_time || a.created_time || '');
+        return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
+      })
+      .map((a) => a.id);
+  }, [scopeFilteredArticles, orderedFeaturedIds]);
+
+  // Final Filtered List (Featured #1..#5 first, then Normal by ordering / recency)
   const filteredArticles = useMemo(() => {
-    return scopeFilteredArticles.filter((item) => {
-      // Search
-      const matchSearch =
-        !searchQuery.trim() ||
-        item.title.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-        item.alias.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
-        item.tags?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase().trim()));
+    return scopeFilteredArticles
+      .filter((item) => {
+        const matchSearch =
+          !searchQuery.trim() ||
+          item.title.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+          item.alias.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
+          item.tags?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase().trim()));
 
-      // Category
-      const matchCat = selectedCategory === 'ALL' || item.category_id === selectedCategory;
+        const matchCat = selectedCategory === 'ALL' || item.category_id === selectedCategory;
+        const matchStatus = statusFilter === 'ALL' || (statusFilter === 'published' ? item.published : !item.published);
 
-      const matchStatus = statusFilter === 'ALL' || (statusFilter === 'published' ? item.published : !item.published);
-
-      return matchSearch && matchCat && matchStatus;
-    });
-  }, [scopeFilteredArticles, searchQuery, selectedCategory, statusFilter]);
+        return matchSearch && matchCat && matchStatus;
+      })
+      .sort((a, b) => {
+        const rankA = featuredRankById.get(a.id);
+        const rankB = featuredRankById.get(b.id);
+        if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+        if (rankA !== undefined) return -1;
+        if (rankB !== undefined) return 1;
+        const aOrd = (a.ordering ?? 50) >= 100 ? a.ordering : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? b.ordering : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        const bTime = String(b.start_time || b.created_time || '');
+        const aTime = String(a.start_time || a.created_time || '');
+        return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
+      });
+  }, [scopeFilteredArticles, searchQuery, selectedCategory, statusFilter, featuredRankById]);
   const paginatedArticles = filteredArticles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = paginatedArticles.map((a) => a.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
@@ -144,36 +196,101 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     }
   };
 
-  // Toggle Hot
-  const handleToggleHot = async (id: string) => {
-    const target = articles.find((article) => article.id === id);
-    if (!target?.is_hot && articles.filter((article) => !article.in_trash && article.is_hot).length >= NEWS_PLACEMENT_LIMITS.featured) {
-      showToast(`Hot News đã đủ ${NEWS_PLACEMENT_LIMITS.featured} tin. Hãy bỏ Nổi bật một tin khác trước.`);
-      return;
-    }
-    if(!target||!capabilities.edit)return;
+  const applyLocalNewsOrder = (
+    nextPinnedIds: string[],
+    nextNonFeaturedIds: string[],
+    nonFeaturedChanged: boolean
+  ) => {
+    const pinnedRank = new Map(nextPinnedIds.map((id, idx) => [id, idx + 1]));
+    const normalRank = new Map(nextNonFeaturedIds.map((id, idx) => [id, 100 + idx]));
+    setArticles((prev) =>
+      prev.map((a) => {
+        const pRank = pinnedRank.get(a.id);
+        if (pRank !== undefined) {
+          return {
+            ...a,
+            is_hot: true,
+            show_in_homepage: pRank <= 4,
+            ordering: pRank,
+          };
+        }
+        const nRank = normalRank.get(a.id);
+        if (nonFeaturedChanged && nRank !== undefined) {
+          return {
+            ...a,
+            is_hot: false,
+            show_in_homepage: false,
+            ordering: nRank,
+          };
+        }
+        if (a.is_hot || a.show_in_homepage) {
+          return {
+            ...a,
+            is_hot: false,
+            show_in_homepage: false,
+            ordering: (a.ordering ?? 50) < 50 ? 50 : a.ordering,
+          };
+        }
+        return a;
+      })
+    );
+  };
+
+  const handleSaveAllOrder = async ({
+    pinnedIds,
+    nonFeaturedIds,
+    nonFeaturedChanged,
+  }: CmsUnifiedOrderSavePayload) => {
+    if (!capabilities.edit) return showToast('Bạn không có quyền cập nhật bài viết.');
+    setIsSavingFeatured(true);
     try {
-      await setNewsPlacementAction(workspaceLocale,id,'hot',!target.is_hot);
-      showToast(!target.is_hot?'Đã gắn cờ Nổi bật cho bài viết!':'Đã bỏ cờ Nổi bật bài viết!');
+      await saveNewsUnifiedOrderAction({
+        pinnedIds,
+        nonFeaturedIds,
+        nonFeaturedChanged,
+      });
+      applyLocalNewsOrder(pinnedIds, nonFeaturedIds, nonFeaturedChanged);
+      setIsFeaturedModalOpen(false);
+      setQuickPinArticleId(null);
+      showToast('Đã lưu danh sách và thứ tự Tin tức Nổi bật & Nhóm Thường thành công!');
       startTransition(() => { router.refresh(); });
-    } catch(error) {
-      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật Hot News.'));
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu thứ tự bài viết.'));
+    } finally {
+      setIsSavingFeatured(false);
     }
   };
 
-  const handleToggleHomepage = async (id: string) => {
+  // Toggle Featured (1-click Star button)
+  const handleToggleHot = async (id: string) => {
+    if (!capabilities.edit) return showToast('Bạn không có quyền cập nhật bài viết.');
     const target = articles.find((article) => article.id === id);
-    if (!target?.show_in_homepage && articles.filter((article) => !article.in_trash && article.show_in_homepage).length >= NEWS_PLACEMENT_LIMITS.homepage) {
-      showToast(`Trang chủ đã đủ ${NEWS_PLACEMENT_LIMITS.homepage} tin. Hãy ẩn một tin khác khỏi Trang chủ trước.`);
+    if (!target) return;
+    if (!target.published) {
+      showToast('Chỉ ghim được bài viết Đã xuất bản.');
       return;
     }
-    if(!target||!capabilities.edit)return;
+    const next = toggleQuickPinInLists({
+      pinnedIds: orderedFeaturedIds,
+      nonFeaturedIds: orderedNonFeaturedIds,
+      targetId: id,
+      maxSlots: FEATURED_CONTENT_LIMITS.news,
+    });
     try {
-      await setNewsPlacementAction(workspaceLocale,id,'home',!target.show_in_homepage);
-      showToast(!target.show_in_homepage?'Đã cho phép hiển thị bài viết trên Trang chủ!':'Đã ẩn bài viết khỏi Trang chủ!');
+      await saveNewsUnifiedOrderAction({
+        pinnedIds: next.pinnedIds,
+        nonFeaturedIds: [],
+        nonFeaturedChanged: false,
+      });
+      applyLocalNewsOrder(next.pinnedIds, next.nonFeaturedIds, false);
+      showToast(
+        next.wasPinned
+          ? `Đã gỡ bài viết "${target.title}" khỏi Tin Nổi bật.`
+          : `Đã ghim bài viết "${target.title}" lên vị trí #1 Tin Tâm điểm!`
+      );
       startTransition(() => { router.refresh(); });
-    } catch(error) {
-      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật Trang chủ.'));
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật Tin Nổi bật.'));
     }
   };
 
@@ -241,8 +358,11 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
   const ensureArticleContent = async (article: NewsArticle): Promise<NewsArticle> => {
     if (article.content && article.content.trim().length > 0) return article;
     try {
-      const fullContent = await getNewsContentAction(workspaceLocale, article.id);
-      const updated = { ...article, content: fullContent };
+      const [fullContent, fullContentEn] = await Promise.all([
+        getNewsContentAction('vi', article.id),
+        getNewsContentAction('en', article.id),
+      ]);
+      const updated = { ...article, content: fullContent, content_en: fullContentEn };
       setArticles((prev) => prev.map((a) => a.id === article.id ? updated : a));
       return updated;
     } catch {
@@ -303,6 +423,13 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         seoKeyword: formData.seo_keyword ?? '',
         seoDescription: formData.seo_description ?? '',
         tawkTo: formData.tawk_to ?? '',
+        title_en: formData.title_en ?? '',
+        alias_en: formData.alias_en ?? '',
+        summary_en: formData.summary_en ?? '',
+        content_en: formData.content_en ?? '',
+        seo_title_en: formData.seo_title_en ?? '',
+        seo_keyword_en: formData.seo_keyword_en ?? '',
+        seo_description_en: formData.seo_description_en ?? '',
       });
       showToast(editingArticle ? 'Đã cập nhật bài viết thành công!' : 'Đã thêm bài viết mới thành công!');
       setViewMode('list');
@@ -315,9 +442,13 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     }
   };
 
+  const categoryNameById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories]
+  );
+
   const getCategoryName = (catId: string) => {
-    const found = categories.find((c) => c.id === catId);
-    return found ? found.name : 'Khác';
+    return categoryNameById.get(catId) ?? 'Khác';
   };
 
   const getRowPadding = () => {
@@ -337,8 +468,8 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
           relatedProducts={data?.relatedProducts ?? []}
           mediaImages={data?.mediaImages ?? []}
           placementCounts={{
-            featured: articles.filter((article) => !article.in_trash && article.id !== editingArticle?.id && article.is_hot).length,
-            homepage: articles.filter((article) => !article.in_trash && article.id !== editingArticle?.id && article.show_in_homepage).length,
+            featured: orderedFeaturedIds.filter((id) => id !== editingArticle?.id).length,
+            homepage: orderedFeaturedIds.filter((id) => id !== editingArticle?.id).slice(0, 4).length,
           }}
           locale={workspaceLocale}
           onSave={handleSaveArticleFromForm}
@@ -347,6 +478,10 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
             setEditingArticle(null);
           }}
           onMessage={showToast}
+          onOpenFeaturedModal={() => {
+            setQuickPinArticleId(editingArticle?.id ?? null);
+            setIsFeaturedModalOpen(true);
+          }}
         />
       ) : viewMode === 'categories' ? (
         <NewsCategoryManager categories={categories} onChange={(next) => {
@@ -360,7 +495,28 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
             title={dict.modules.news.title}
             description={dict.modules.news.description}
             meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{articles.filter((article) => !article.in_trash).length} {dict.modules.news.itemUnit}</span>}
-            actions={capabilities.create?<CmsButton onClick={handleOpenCreateForm} variant="primary" size="sm" leadingIcon={<Plus />}>{dict.modules.news.createButton}</CmsButton>:undefined}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickPinArticleId(null);
+                    setIsFeaturedModalOpen(true);
+                  }}
+                  className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <ListOrdered className="h-4 w-4 text-orange-600" />
+                  <span>
+                    Quản lý Thứ tự &amp; Nổi bật ({orderedFeaturedIds.length}/{FEATURED_CONTENT_LIMITS.news})
+                  </span>
+                </button>
+                {capabilities.create && (
+                  <CmsButton onClick={handleOpenCreateForm} variant="primary" size="sm" leadingIcon={<Plus />}>
+                    {dict.modules.news.createButton}
+                  </CmsButton>
+                )}
+              </div>
+            }
           />
 
           {/* SEARCH & FILTERS TOOLBAR */}
@@ -443,7 +599,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
               />
             }
           >
-            <table className="cms-data-table text-left">
+            <table className="cms-data-table text-left w-full">
               <thead>
                 <tr className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   <th className="p-3 w-10 text-center">
@@ -454,204 +610,179 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                       label={dict.common.selectAll}
                     />
                   </th>
-                  <th className="p-3 min-w-[280px]">{dict.modules.news.columns.articleAndAlerts}</th>
-                  {columnVisibility.category && <th className="p-3 min-w-[140px]">{dict.modules.news.columns.category}</th>}
-                  {columnVisibility.author && <th className="p-3 min-w-[140px]">{dict.modules.news.columns.author}</th>}
-                  <th className="p-3 min-w-[92px] text-center">{dict.modules.news.columns.featured}</th>
-                  <th className="p-3 min-w-[100px] text-center">{dict.modules.news.columns.home}</th>
-                  {columnVisibility.status && <th className="p-3 min-w-[120px] text-center">{dict.modules.news.columns.status}</th>}
-                  {columnVisibility.publish_time && <th className="p-3 min-w-[140px]">{dict.modules.news.columns.publishedSchedule}</th>}
-                  {columnVisibility.updated_time && <th className="p-3 min-w-[120px]">{dict.modules.news.columns.updated}</th>}
-                  {columnVisibility.actions && <th className="p-3 w-32 text-right sticky right-0 bg-slate-50 dark:bg-slate-800">{dict.modules.news.columns.actions}</th>}
+                  <th className="p-3">Bài viết Tin tức</th>
+                  <th className="p-3 hidden md:table-cell">Chuyên mục & Thời gian</th>
+                  <th className="p-3 w-36 hidden sm:table-cell">Trạng thái</th>
+                  <th className="p-3 w-36 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs">
                 {isPending && articles.length === 0 ? (
-                  <CmsTableSkeletonRows columns={10} rows={5} />
+                  <CmsTableSkeletonRows columns={5} rows={5} />
                 ) : filteredArticles.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="p-12 text-center text-slate-400">
+                    <td colSpan={5} className="p-12 text-center text-slate-400">
                       <Newspaper className="w-8 h-8 mx-auto mb-2 opacity-30" />
                       <p className="font-semibold">{dict.modules.news.emptyText}</p>
                     </td>
                   </tr>
                 ) : (
-                    paginatedArticles.map((art) => {
-                      const isSelected = selectedIds.includes(art.id);
-                      return (
-                        <tr
-                          key={art.id}
-                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
-                        >
-                          {/* Checkbox */}
-                          <td className={`p-3 text-center ${getRowPadding()}`}>
-                            <CmsSelectionCheckbox checked={isSelected} onChange={() => handleToggleSelectRow(art.id)} label={`Chọn bài viết ${art.title}`} />
-                          </td>
+                  paginatedArticles.map((art) => {
+                    const isSelected = selectedIds.includes(art.id);
+                    const hasEn = Boolean(art.title_en && art.title_en.trim());
+                    return (
+                      <tr
+                        key={art.id}
+                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                      >
+                        <td className="p-3 text-center align-middle">
+                          <CmsSelectionCheckbox checked={isSelected} onChange={() => handleToggleSelectRow(art.id)} label={`Chọn bài viết ${art.title}`} />
+                        </td>
 
-                          {/* Article Title & Warnings */}
-                          <td className={`p-3 ${getRowPadding()}`}>
-                            <div className="flex items-start gap-3">
-                              {art.image && (
-                                <img
-                                  src={art.image}
-                                  alt=""
-                                  className="w-12 h-9 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-700 mt-0.5"
-                                />
+                        {/* Col 1: Stacked Title (No thumbnail image) + Meta / Featured / Slug */}
+                        <td className="p-3 align-middle">
+                          <div className="min-w-0 max-w-[280px] xl:max-w-[380px] space-y-1">
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenEditForm(art)}
+                              className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer text-left line-clamp-2 leading-snug block"
+                            >
+                              {art.title}
+                            </button>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                              <span className="font-mono text-slate-400 truncate max-w-[160px] xl:max-w-[220px]">/{art.alias}</span>
+                              {featuredRankById.has(art.id) && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setQuickPinArticleId(art.id);
+                                    setIsFeaturedModalOpen(true);
+                                  }}
+                                  title="Bấm để mở danh sách sắp xếp thứ tự bài viết Nổi bật (#1 → #5)"
+                                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 transition-colors cursor-pointer"
+                                >
+                                  ★ Nổi bật #{featuredRankById.get(art.id)}
+                                  {featuredRankById.get(art.id) === 1
+                                    ? ' (Tin Tâm điểm)'
+                                    : (featuredRankById.get(art.id) ?? 0) <= 4
+                                    ? ' (Đáng chú ý)'
+                                    : ' (Hot News)'}
+                                </button>
                               )}
-                              <div className="space-y-0.5 max-w-md">
-                                <div className="flex items-center gap-2">
-                                  <span
-                                    onClick={() => handleOpenEditForm(art)}
-                                    className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer line-clamp-2 leading-snug"
-                                  >
-                                    {art.title}
-                                  </span>
-                                </div>
-                                <p className="text-[11px] font-mono text-slate-400 truncate">/{art.alias}</p>
-
-                                {/* Quality Warnings */}
-                                {art.quality_warnings && art.quality_warnings.length > 0 && (
-                                  <div className="pt-0.5 flex flex-wrap gap-1">
-                                    {art.quality_warnings.map((w, idx) => (
-                                      <span
-                                        key={idx}
-                                        className="px-2 py-0.5 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-medium text-[10px] rounded-md flex items-center gap-1"
-                                      >
-                                        <AlertTriangle className="w-3 h-3 text-amber-500" />
-                                        <span>{w}</span>
-                                      </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
                             </div>
-                          </td>
+                          </div>
+                        </td>
 
-                          {/* Category */}
-                          {columnVisibility.category && (
-                            <td className={`p-3 ${getRowPadding()}`}>
-                              <span className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] rounded-lg border border-slate-200 dark:border-slate-700">
+                        {/* Col 2: Category & Author / Date */}
+                        <td className="p-3 align-middle hidden md:table-cell">
+                          <div className="min-w-0 max-w-[200px] xl:max-w-[250px] space-y-1">
+                            <div>
+                              <span className="inline-flex items-center px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-[11px] rounded-md border border-slate-200 dark:border-slate-700 truncate max-w-full">
                                 {getCategoryName(art.category_id)}
                               </span>
-                            </td>
-                          )}
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate">
+                              <span>{art.author?.name || 'Ban biên tập CIC'}</span>
+                              <span className="text-slate-300"> • </span>
+                              <span className="font-mono">{(art.start_time || art.created_time || '').slice(0, 10)}</span>
+                            </div>
+                          </div>
+                        </td>
 
-                          {/* Author */}
-                          {columnVisibility.author && (
-                            <td className={`p-3 ${getRowPadding()}`}>
-                              <div className="space-y-0.5 text-xs">
-                                <p className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1">
-                                  <User className="w-3 h-3 text-slate-400" />
-                                  <span>{art.author?.name || 'Nguyễn Văn Nam'}</span>
-                                </p>
-                              </div>
-                            </td>
-                          )}
-
-                          <td className={`p-3 text-center ${getRowPadding()}`}>
-                            <button
-                              type="button"
-                              disabled={!capabilities.edit}
-                              onClick={() => handleToggleHot(art.id)}
-                              aria-pressed={art.is_hot}
-                              aria-label={`${art.is_hot ? 'Bỏ' : 'Đánh dấu'} tin nổi bật: ${art.title}`}
-                              title={art.is_hot ? 'Đang hiện tại Hot News trang Tin tức' : 'Không hiện tại Hot News trang Tin tức'}
-                              className={`inline-flex size-9 items-center justify-center rounded-lg transition-colors ${art.is_hot ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300' : 'bg-slate-100 text-slate-400 hover:text-amber-600 dark:bg-slate-800'}`}
-                            >
-                              <Star className={`h-4 w-4 ${art.is_hot ? 'fill-current' : ''}`} />
-                            </button>
-                          </td>
-
-                          <td className={`p-3 text-center ${getRowPadding()}`}>
-                            <button
-                              type="button"
-                              disabled={!capabilities.edit}
-                              onClick={() => handleToggleHomepage(art.id)}
-                              aria-pressed={art.show_in_homepage}
-                              aria-label={`${art.show_in_homepage ? 'Ẩn khỏi' : 'Hiện tại'} Trang chủ: ${art.title}`}
-                              title={art.show_in_homepage ? 'Được phép xuất hiện tại khu Tin tức Trang chủ' : 'Không xuất hiện tại Trang chủ'}
-                              className={`inline-flex size-9 items-center justify-center rounded-lg transition-colors ${art.show_in_homepage ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300' : 'bg-slate-100 text-slate-400 hover:text-blue-600 dark:bg-slate-800'}`}
-                            >
-                              <Home className="h-4 w-4" />
-                            </button>
-                          </td>
-
-                          {/* Publication Status Badge */}
-                          {columnVisibility.status && (
-                            <td className={`p-3 text-center ${getRowPadding()}`}>
-                              <span className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded-full ${
-                                art.published ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400' :
-                                'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                              }`}>
+                        {/* Col 3: Status & EN translation state */}
+                        <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
+                          <div className="space-y-1">
+                            <div>
+                              <span
+                                className={`inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${
+                                  art.published
+                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                                    : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20'
+                                }`}
+                              >
                                 {art.published ? 'Đã xuất bản' : 'Bản nháp'}
                               </span>
-                            </td>
-                          )}
-
-                          {/* Publish Time */}
-                          {columnVisibility.publish_time && (
-                            <td className={`p-3 text-slate-500 font-mono text-[11px] ${getRowPadding()}`}>
-                              {art.start_time || art.created_time}
-                            </td>
-                          )}
-
-                          {/* Updated Time */}
-                          {columnVisibility.updated_time && (
-                            <td className={`p-3 text-slate-500 font-mono text-[11px] ${getRowPadding()}`}>
-                              {art.updated_time || art.created_time}
-                            </td>
-                          )}
-
-                          {/* Actions */}
-                          {columnVisibility.actions && (
-                            <td className={`p-3 text-right sticky right-0 bg-white dark:bg-slate-900 ${getRowPadding()}`}>
-                              <div className="flex items-center justify-end gap-1">
-                              <CmsIconButton
-                                onClick={() => void handleOpenPreview(art)}
-                                icon={<Eye className={loadingContentId === art.id ? 'animate-spin' : ''} />}
-                                size="sm"
-                                aria-label="Xem trước tin tức"
-                                title="Xem trước"
-                                disabled={loadingContentId === art.id}
-                              />
-
-                              <CmsIconButton
-                                onClick={() => void handleOpenEditForm(art)}
-                                icon={<Edit className={loadingContentId === art.id ? 'animate-spin' : ''} />}
-                                size="sm"
-                                aria-label="Chỉnh sửa tin tức"
-                                title="Chỉnh sửa toàn bộ"
-                                disabled={!capabilities.edit || loadingContentId === art.id}
-                              />
-
-                              {art.in_trash ? (
-                                <CmsIconButton
-                                  onClick={() => handleRestoreFromTrash(art)}
-                                  icon={<RotateCcw />}
-                                  size="sm"
-                                  aria-label="Khôi phục tin tức"
-                                  title="Khôi phục"
-                                />
+                            </div>
+                            <div className="flex items-center gap-1 text-[11px] pl-1">
+                              <span className="text-slate-400">EN:</span>
+                              {hasEn ? (
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">Đã dịch</span>
                               ) : (
-                                <CmsIconButton
-                                  onClick={() => handleMoveToTrash(art)}
-                                  icon={<Trash2 />}
-                                  size="sm"
-                                  variant="danger"
-                                  aria-label="Chuyển tin tức vào thùng rác"
-                                  title="Chuyển vào thùng rác"
-                                  disabled={!capabilities.delete}
-                                />
+                                <span className="text-slate-400">Chưa dịch</span>
                               )}
-                              </div>
-                            </td>
-                          )}
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
+                            </div>
+                          </div>
+                        </td>
+
+                        {/* Col 4: Compact Actions (<= 130px) */}
+                        <td className="p-3 text-right align-middle whitespace-nowrap">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              disabled={!capabilities.edit || !art.published}
+                              onClick={() => void handleToggleHot(art.id)}
+                              aria-pressed={featuredRankById.has(art.id)}
+                              title={
+                                !art.published
+                                  ? 'Chỉ ghim được bài viết Đã xuất bản'
+                                  : featuredRankById.has(art.id)
+                                  ? 'Đang ghim Nổi bật — Bấm để bỏ ghim ngay'
+                                  : 'Bấm để ghim bài viết lên vị trí Nổi bật'
+                              }
+                              className={`h-7 w-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                featuredRankById.has(art.id)
+                                  ? 'border-orange-300 bg-orange-50 text-orange-600 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
+                                  : 'border-slate-200 bg-white text-slate-400 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800'
+                              }`}
+                            >
+                              <Star className={`h-3.5 w-3.5 ${featuredRankById.has(art.id) ? 'fill-current' : ''}`} />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenEditForm(art)}
+                              disabled={!capabilities.edit || loadingContentId === art.id}
+                              className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                            >
+                              Sửa
+                            </button>
+
+                            <CmsIconButton
+                              onClick={() => void handleOpenPreview(art)}
+                              icon={<Eye className={loadingContentId === art.id ? 'animate-spin' : ''} />}
+                              size="sm"
+                              aria-label="Xem trước tin tức"
+                              title="Xem trước"
+                              disabled={loadingContentId === art.id}
+                            />
+
+                            {art.in_trash ? (
+                              <CmsIconButton
+                                onClick={() => handleRestoreFromTrash(art)}
+                                icon={<RotateCcw />}
+                                size="sm"
+                                aria-label="Khôi phục tin tức"
+                                title="Khôi phục"
+                              />
+                            ) : (
+                              <CmsIconButton
+                                onClick={() => handleMoveToTrash(art)}
+                                icon={<Trash2 />}
+                                size="sm"
+                                variant="danger"
+                                aria-label="Chuyển tin tức vào thùng rác"
+                                title="Xóa"
+                                disabled={!capabilities.delete}
+                              />
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </CmsDataGridFrame>
         </>
       )}
@@ -711,6 +842,35 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <CmsFeaturedOrderModal
+        open={isFeaturedModalOpen}
+        title="Quản lý & Sắp xếp Tin tức Nổi bật"
+        description="Ghim 5 bài Tin tức Nổi bật (#1 → #5) phía trên (bài #1 làm Tin Tâm điểm, #2–#4 vào Đáng chú ý & Trang chủ, #5 vào thanh Hot News) và kéo thả sắp xếp nhóm Thường ngay bên dưới."
+        maxSlots={FEATURED_CONTENT_LIMITS.news}
+        slotLabels={NEWS_SPOTLIGHT_SLOT_LABELS}
+        items={
+          isFeaturedModalOpen
+            ? scopeFilteredArticles.map((a) => ({
+                id: a.id,
+                title: a.title,
+                subtitle: `/${a.alias}`,
+                badge: getCategoryName(a.category_id),
+                published: a.published,
+              }))
+            : []
+        }
+        initialPinnedIds={orderedFeaturedIds}
+        initialNonFeaturedIds={orderedNonFeaturedIds}
+        nonFeaturedDescription="Kéo thả hoặc bấm Đầu / ↑ ↓ để sắp xếp nhóm Thường (lưới tin bên dưới trên /news)."
+        quickPinItemId={quickPinArticleId}
+        isSaving={isSavingFeatured}
+        onClose={() => {
+          setIsFeaturedModalOpen(false);
+          setQuickPinArticleId(null);
+        }}
+        onSaveAll={handleSaveAllOrder}
       />
     </div>
   );

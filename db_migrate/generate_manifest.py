@@ -139,8 +139,8 @@ def generate_manifest():
             synthetic = False
             sources = []
 
-            # specific hardcoded synthetic columns
-            if pg_col in ("id", "entity_id", "locale"):
+            # specific hardcoded synthetic columns (including unified *_en columns filled by unified_en_merger)
+            if pg_col in ("id", "entity_id", "locale") or pg_col.endswith("_en"):
                 synthetic = True
 
             # extract sources

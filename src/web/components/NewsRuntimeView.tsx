@@ -1,8 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import type { Product } from '@/shared/types';
-import type { DetailedNewsItem, PublicNewsCategoryItem } from '../features/news/types';
+import type { EventItem, Product } from '@/shared/types';
+import type { DetailedNewsItem, NewsRelatedProject, PublicNewsCategoryItem } from '../features/news/types';
 import { NewsListView } from '../features/news/components/list/NewsListView';
 import { NewsDetailView } from '../features/news/components/detail/NewsDetailView';
 import { useI18n } from '@/shared/i18n';
@@ -29,6 +29,7 @@ export interface DatabaseNewsItem {
   seoKeyword: string | null;
   isHot: boolean;
   showInHomepage?: boolean;
+  ordering?: number;
 }
 
 const isShareholderCategory = (alias: string, name?: string) => {
@@ -70,6 +71,7 @@ const mapItem = (item: DatabaseNewsItem, locale: string = 'vi'): DetailedNewsIte
     categoryId: item.categoryId ?? undefined,
     title: item.title,
     date: shortDate(item.date, locale),
+    rawDate: item.date,
     shortDesc: item.summary ?? '',
     img: item.image ?? '',
     views: item.views,
@@ -84,6 +86,7 @@ const mapItem = (item: DatabaseNewsItem, locale: string = 'vi'): DetailedNewsIte
     seoDesc: item.seoDescription ?? undefined,
     seoKeywords: item.seoKeyword?.split(',').map((value) => value.trim()).filter(Boolean),
     isHot: item.isHot,
+    ordering: item.ordering ?? 0,
     docType: isShareholder ? item.categoryName : undefined,
     year: isShareholder && item.date ? new Date(item.date).getFullYear() : undefined,
     pdfUrl: isShareholder ? item.fileUpload ?? undefined : undefined,
@@ -96,6 +99,8 @@ export interface NewsRuntimeViewProps {
   items: DatabaseNewsItem[];
   categories?: PublicNewsCategoryItem[];
   products: RuntimeProduct[];
+  relatedProjects?: NewsRelatedProject[];
+  relatedEvents?: EventItem[];
   initialSlug?: string;
   initialCategory?: string | null;
 }
@@ -104,14 +109,18 @@ export function NewsRuntimeView({
   items,
   categories = [],
   products,
+  relatedProjects = [],
+  relatedEvents = [],
   initialSlug,
   initialCategory,
 }: NewsRuntimeViewProps) {
   const router = useRouter();
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
 
   const newsBase = locale === 'en' ? '/en/news' : '/news';
   const productsBase = locale === 'en' ? '/en/products' : '/products';
+  const projectsBase = locale === 'en' ? '/en/projects' : '/projects';
+  const eventsBase = locale === 'en' ? '/en/events' : '/events';
   const homePath = locale === 'en' ? '/en' : '/';
   const contactPath = locale === 'en' ? '/en/contact' : '/contact';
 
@@ -130,8 +139,8 @@ export function NewsRuntimeView({
           article={activeItem}
           items={mappedItems}
           relatedProducts={products}
-          relatedProjects={[]}
-          relatedEvents={[]}
+          relatedProjects={relatedProjects}
+          relatedEvents={relatedEvents}
           onBackToList={() => router.push(newsBase)}
           onSelectNews={(id: string) => {
             const target = items.find((item) => item.id === id);
@@ -141,6 +150,12 @@ export function NewsRuntimeView({
           onNavigateToProduct={(id) => {
             const target = products.find((product) => product.id === id);
             router.push(`${productsBase}/${target?.slug ?? id}`);
+          }}
+          onNavigateToProject={(projectId) => {
+            router.push(`${projectsBase}/${projectId}`);
+          }}
+          onNavigateToEvent={(eventId) => {
+            router.push(`${eventsBase}/${eventId}`);
           }}
           onOpenConsultation={() => router.push(contactPath)}
         />

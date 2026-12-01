@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight, Clock, TrendingUp } from 'lucide-react';
+import { ArrowRight, Clock, Newspaper, TrendingUp } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
 
@@ -29,12 +29,14 @@ export function NewsHeroSection({
         onClick={() => onSelectNews(mainStory.id)}
         className="lg:col-span-7 group cursor-pointer relative overflow-hidden bg-slate-950 min-h-[460px] lg:min-h-[520px] flex flex-col justify-end rounded-[12px]"
       >
-        <img 
-          src={mainStory.img}
-          alt={mainStory.title}
-          className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-[1.05] transition-all duration-500 ease-out"
-          referrerPolicy="no-referrer"
-        />
+        {mainStory.img?.trim() ? (
+          <img 
+            src={mainStory.img.trim()}
+            alt={mainStory.title}
+            className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-[1.05] transition-all duration-500 ease-out"
+            referrerPolicy="no-referrer"
+          />
+        ) : null}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
         
         <div className="relative z-10 p-6 lg:p-10 space-y-3">
@@ -51,7 +53,7 @@ export function NewsHeroSection({
             {mainStory.title}
           </h2>
 
-          <p className="text-sm lg:text-base text-slate-300 line-clamp-3 leading-relaxed font-medium max-w-3xl text-justify">
+          <p className="text-sm lg:text-base text-slate-300 line-clamp-3 leading-relaxed font-medium max-w-3xl">
             {mainStory.shortDesc}
           </p>
 
@@ -73,16 +75,20 @@ export function NewsHeroSection({
           <div 
             key={sideItem.id}
             onClick={() => onSelectNews(sideItem.id)}
-            className="group cursor-pointer flex gap-4 items-start p-2 bg-transparent hover:bg-slate-100/50 transition-all border-0 shadow-none rounded-[10px] overflow-hidden"
+            className="group cursor-pointer flex gap-4 items-center p-2 bg-transparent hover:bg-slate-100/50 transition-all border-0 shadow-none rounded-[10px] overflow-hidden"
           >
             {/* Larger Thumbnail Image */}
-            <div className="w-36 sm:w-40 lg:w-44 h-28 lg:h-32 shrink-0 overflow-hidden relative bg-slate-900 rounded-[10px]">
-              <img 
-                src={sideItem.img} 
-                alt={sideItem.title} 
-                className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-500"
-                referrerPolicy="no-referrer"
-              />
+            <div className="w-36 sm:w-40 lg:w-44 h-28 lg:h-32 shrink-0 overflow-hidden relative bg-slate-900 rounded-[10px] flex items-center justify-center">
+              {sideItem.img?.trim() ? (
+                <img 
+                  src={sideItem.img.trim()} 
+                  alt={sideItem.title} 
+                  className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-500"
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <Newspaper className="w-7 h-7 text-slate-600" />
+              )}
             </div>
 
             {/* Bigger Content & Excerpt */}
@@ -96,7 +102,7 @@ export function NewsHeroSection({
               <h4 className="text-sm lg:text-base font-bold text-slate-900 transition-colors line-clamp-2 leading-snug">
                 {sideItem.title}
               </h4>
-              <p className="text-[13px] text-slate-500 line-clamp-3 font-medium leading-relaxed text-justify">
+              <p className="text-[13px] text-slate-500 line-clamp-3 font-medium leading-relaxed">
                 {sideItem.shortDesc}
               </p>
             </div>

@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useEffect } from 'react';
 import {
   ArrowLeft,
@@ -25,6 +26,10 @@ import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 import { SearchableMultiSelect } from '../../components/SearchableSelect';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import { ContentQualityPanel } from '@/cms/components/ContentQualityPanel';
+import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
+import { CmsFormFeaturedPinCard } from '@/cms/components/ui/CmsFormFeaturedPinCard';
+import { CmsSeoFieldsCard } from '@/cms/components/ui/CmsSeoFieldsCard';
+import { FEATURED_CONTENT_LIMITS } from '../featuredContentPolicy';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsConfirmModal } from '@/shared/ui/cms';
 import {
@@ -43,9 +48,11 @@ interface ServiceFormViewProps {
   locale?: CmsLocale;
   canEdit?: boolean;
   canPublish?: boolean;
+  featuredCount?: number;
   onBack: () => void;
   onSave: (updated: ServiceItem) => Promise<void> | void;
   onOpenPreview: (item: ServiceItem) => void;
+  onOpenFeaturedModal?: () => void;
   productOptions?: Array<{ id: string; label: string; image?: string; published?: boolean }>;
 }
 
@@ -63,9 +70,11 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   locale = 'vi',
   canEdit = true,
   canPublish = true,
+  featuredCount = 0,
   onBack,
   onSave,
   onOpenPreview,
+  onOpenFeaturedModal,
   productOptions = [],
 }) => {
   const [formData, setFormData] = useState<ServiceItem>({ ...service });
@@ -76,7 +85,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // AI Co-pilot State
+  // Tự động điền State
   const [isAutoFilling, setIsAutoFilling] = useState(false);
   const [hasAiAutoFilled, setHasAiAutoFilled] = useState(false);
   const [previousData, setPreviousData] = useState<ServiceItem | null>(null);
@@ -148,7 +157,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
 
       setIsDirty(true);
       setHasAiAutoFilled(true);
-      showToast('✦ Trợ lý AI đã tự động điền Tóm tắt, Bộ 3 SEO, Thẻ Tags & Sản phẩm áp dụng!');
+      showToast('Hệ thống đã tự động điền Tóm tắt, Bộ 3 SEO, Thẻ Tags & Sản phẩm áp dụng!');
     } catch (err: any) {
       showToast(err?.message || 'Không thể tự động điền với AI. Vui lòng thử lại.');
     } finally {
@@ -178,7 +187,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
     });
     if (res.summary) {
       handleChange('summary', res.summary);
-      showToast('✦ Đã tối ưu tóm tắt dịch vụ!');
+      showToast('Đã tối ưu tóm tắt dịch vụ!');
     }
   };
 
@@ -198,7 +207,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
         setPendingProcessHtml(res.outlineHtml);
       } else {
         handleChange('description', res.outlineHtml);
-        showToast('✦ Đã tạo khung quy trình dịch vụ chuẩn!');
+        showToast('Đã tạo khung quy trình dịch vụ chuẩn!');
       }
     }
   };
@@ -221,7 +230,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       meta_keywords: res.seo_keyword,
     }));
     setIsDirty(true);
-    showToast('✦ Đã tối ưu bộ 3 thẻ SEO Google!');
+    showToast('Đã tối ưu bộ 3 thẻ SEO Google!');
   };
 
   const handleAiTags = async () => {
@@ -233,7 +242,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
     });
     if (res.tags.length > 0) {
       handleChange('tags', res.tags.join(', '));
-      showToast(`✦ Đã gợi ý ${res.tags.length} thẻ tags!`);
+      showToast(`Đã gợi ý ${res.tags.length} thẻ tags!`);
     }
   };
 
@@ -253,7 +262,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       if (res.selectedIds.length > 0) {
         const merged = Array.from(new Set([...(formData.related_product_ids || []), ...res.selectedIds]));
         handleChange('related_product_ids', merged);
-        showToast(`✦ Đã gợi ý ${res.selectedIds.length} sản phẩm áp dụng phù hợp!`);
+        showToast(`Đã gợi ý ${res.selectedIds.length} sản phẩm áp dụng phù hợp!`);
       } else {
         showToast('Không tìm thấy sản phẩm khớp với dịch vụ này.');
       }
@@ -281,12 +290,24 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
         targetLang: 'en',
       });
 
-      const enSlug = slugify(res.translations.title || formData.title);
+      const enTitle = res.translations.title || formData.title;
+      const enSlug = slugify(enTitle);
+      setFormData((prev) => ({
+        ...prev,
+        title_en: enTitle,
+        alias_en: prev.alias_en || enSlug,
+        summary_en: res.translations.summary || prev.summary_en || '',
+        content_en: res.translations.description || prev.content_en || '',
+        seo_title_en: res.translations.meta_title || prev.seo_title_en || enTitle,
+        seo_description_en: res.translations.meta_description || prev.seo_description_en || '',
+        seo_keyword_en: res.translations.meta_keywords || prev.seo_keyword_en || '',
+      }));
+      setIsDirty(true);
       setEnCreatedInfo({
-        enName: res.translations.title || formData.title,
-        enUrl: `/services/${enSlug}`,
+        enName: enTitle,
+        enUrl: `/en/services/${enSlug}`,
       });
-      showToast('✦ Đã dịch toàn bộ nội dung dịch vụ sang Tiếng Anh!');
+      showToast('Đã dịch toàn bộ nội dung dịch vụ sang Tiếng Anh!');
     } catch (err: any) {
       showToast(err?.message || 'Không thể dịch sang Tiếng Anh.');
     } finally {
@@ -346,7 +367,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       setLastAutosaved(new Date().toLocaleTimeString('vi-VN'));
       showToast('Đã lưu bản nháp dịch vụ thành công!');
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Không thể lưu dịch vụ. Vui lòng thử lại.');
+      setFormError(sanitizeCmsErrorMessage(error, 'Không thể lưu dịch vụ. Vui lòng thử lại.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -369,7 +390,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       setIsDirty(false);
       showToast('Đã xuất bản dịch vụ trên website!');
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Không thể xuất bản dịch vụ. Vui lòng thử lại.');
+      setFormError(sanitizeCmsErrorMessage(error, 'Không thể xuất bản dịch vụ. Vui lòng thử lại.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -419,21 +440,6 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             <Clock className="w-3 h-3" /> Tự động lưu: {lastAutosaved}
           </span>
 
-          {locale === 'vi' && (
-            <CmsButton
-              variant="secondary"
-              size="sm"
-              disabled={isSubmitting || isTranslatingEn}
-              loading={isTranslatingEn}
-              loadingText="Đang dịch..."
-              onClick={handleTranslateToEn}
-              leadingIcon={<Globe className="h-4 w-4 text-orange-600 dark:text-orange-400" />}
-              title="Dịch toàn bộ thông tin dịch vụ sang Tiếng Anh"
-            >
-              Dịch sang Tiếng Anh
-            </CmsButton>
-          )}
-
           <button
             type="button"
             disabled={isSubmitting}
@@ -465,45 +471,6 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
         </div>
       </div>
 
-      {/* English Draft Created Banner */}
-      {enCreatedInfo && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500 text-white shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Bản dịch Tiếng Anh đã sẵn sàng</p>
-              <h4 className="text-sm font-extrabold text-emerald-950 dark:text-emerald-50 truncate">{enCreatedInfo.enName}</h4>
-              <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 font-mono mt-0.5">{enCreatedInfo.enUrl}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('cic_cms_workspace_locale', 'en');
-                localStorage.setItem('cms_workspace_locale', 'en');
-                document.cookie = 'cms_workspace_locale=en; path=/; max-age=31536000; SameSite=Lax';
-                window.location.reload();
-              }}
-              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Chuyển sang xem bản Tiếng Anh
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnCreatedInfo(null)}
-              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 cursor-pointer"
-              title="Đóng thông báo"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Undo Notification Banner */}
       {hasAiAutoFilled && (
         <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs animate-in fade-in duration-150">
@@ -513,7 +480,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             </div>
             <div>
               <span className="font-bold text-slate-900 dark:text-white">
-                ✦ Trợ lý AI Co-pilot: Đã tự động điền Tóm tắt, Bộ 3 SEO và Thẻ Tags!
+                Tự động điền gợi ý: Đã tự động điền Tóm tắt, Bộ 3 SEO và Thẻ Tags!
               </span>
               <span className="text-slate-600 dark:text-slate-400 ml-2 hidden sm:inline">
                 (Nội dung chi tiết và hình ảnh của bạn được bảo toàn)
@@ -539,9 +506,73 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       )}
 
       {/* Main two-column layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Main form content */}
-        <div className="lg:col-span-8 space-y-5">
+        <div className="min-w-0 xl:col-span-8 space-y-5">
+          <BilingualTranslationPanel
+            entityLabel="dịch vụ"
+            onToast={(msg) => showToast(msg)}
+            fields={[
+              {
+                key: 'title_en',
+                label: 'Tên dịch vụ (Tiếng Anh)',
+                value: formData.title_en || '',
+                onChange: (val) => handleChange('title_en', val),
+                sourceValue: formData.title,
+              },
+              {
+                key: 'alias_en',
+                label: 'Đường dẫn dịch vụ (Tiếng Anh)',
+                value: formData.alias_en || '',
+                onChange: (val) => handleChange('alias_en', val),
+                type: 'slug',
+                autoSlugFromKey: 'title_en',
+              },
+              {
+                key: 'summary_en',
+                label: 'Tóm tắt dịch vụ (Tiếng Anh)',
+                value: formData.summary_en || '',
+                onChange: (val) => handleChange('summary_en', val),
+                sourceValue: formData.summary,
+                type: 'textarea',
+                rows: 3,
+              },
+              {
+                key: 'content_en',
+                label: 'Nội dung chi tiết dịch vụ (Tiếng Anh)',
+                value: formData.content_en || '',
+                onChange: (val) => handleChange('content_en', val),
+                sourceValue: formData.description,
+                type: 'richtext',
+              },
+              {
+                key: 'seo_title_en',
+                label: 'Tiêu đề hiển thị trên Google (Tiếng Anh)',
+                value: formData.seo_title_en || '',
+                onChange: (val) => handleChange('seo_title_en', val),
+                sourceValue: formData.meta_title || formData.title,
+                isSeo: true,
+              },
+              {
+                key: 'seo_keyword_en',
+                label: 'Từ khóa tìm kiếm (Tiếng Anh)',
+                value: formData.seo_keyword_en || '',
+                onChange: (val) => handleChange('seo_keyword_en', val),
+                sourceValue: formData.meta_keywords,
+                isSeo: true,
+              },
+              {
+                key: 'seo_description_en',
+                label: 'Mô tả hiển thị trên Google (Tiếng Anh)',
+                value: formData.seo_description_en || '',
+                onChange: (val) => handleChange('seo_description_en', val),
+                sourceValue: formData.meta_description || formData.summary,
+                type: 'textarea',
+                rows: 2,
+                isSeo: true,
+              },
+            ]}
+          >
           {/* SECTION 1: THÔNG TIN CHUNG */}
           <div
             id="section_general"
@@ -593,8 +624,8 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
                     />
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       {isAnchorsReady
-                        ? 'Trợ lý AI Co-pilot: Sẵn sàng tự động điền Tóm tắt, Bộ 3 SEO & Thẻ Tags!'
-                        : 'Trợ lý AI Co-pilot (Nhập Tên dịch vụ ở trên để mở khóa)'}
+                        ? 'Tự động điền gợi ý: Sẵn sàng tự động điền Tóm tắt, Bộ 3 SEO & Thẻ Tags!'
+                        : 'Tự động điền gợi ý (Nhập Tên dịch vụ ở trên để mở khóa)'}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -781,76 +812,32 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
           </div>
 
           {/* SECTION 5: SEO */}
-          <div
+          <CmsSeoFieldsCard
             id="field-seo_title"
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xs space-y-4"
-          >
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-              <div className="flex items-center gap-2">
-                <Search className="w-5 h-5 text-orange-600" />
-                <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                  5. Cấu hình SEO Google
-                </h3>
-              </div>
-              <AiMagicWand
-                label="Tối ưu SEO"
-                title="Tự động sinh bộ 3 thẻ Title, Description, Keyword chuẩn Google"
-                onTrigger={handleAiSeo}
-                disabled={!formData.title.trim()}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                SEO Title (Tiêu đề tìm kiếm)
-              </label>
-              <input
-                type="text"
-                value={formData.meta_title}
-                onChange={(e) => handleChange('meta_title', e.target.value)}
-                placeholder="Ví dụ: Dịch vụ Tư vấn Chuyển đổi số BIM — Bản quyền & Chuyển giao | CIC"
-                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-orange-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                SEO Description (Mô tả tìm kiếm)
-              </label>
-              <textarea
-                rows={2}
-                value={formData.meta_description}
-                onChange={(e) => handleChange('meta_description', e.target.value)}
-                placeholder="Mô tả ngắn 135-155 ký tự hiển thị trên kết quả tìm kiếm Google..."
-                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-orange-500"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                SEO Keywords
-              </label>
-              <input
-                type="text"
-                value={formData.meta_keywords}
-                onChange={(e) => handleChange('meta_keywords', e.target.value)}
-                placeholder="Ví dụ: tư vấn BIM, chuyển giao công nghệ, kiểm định tải trọng cầu, CIC"
-                className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-orange-500"
-              />
-            </div>
-          </div>
+            heading="5. Cấu hình SEO Google"
+            descriptionRows={3}
+            seoTitle={formData.meta_title}
+            seoKeyword={formData.meta_keywords}
+            seoDescription={formData.meta_description}
+            onChangeSeoTitle={(v) => handleChange('meta_title', v)}
+            onChangeSeoKeyword={(v) => handleChange('meta_keywords', v)}
+            onChangeSeoDescription={(v) => handleChange('meta_description', v)}
+            onAiOptimize={handleAiSeo}
+            aiDisabled={!formData.title.trim()}
+          />
+          </BilingualTranslationPanel>
         </div>
 
         {/* Publishing sidebar */}
-        <div className="cms-sticky-aside lg:col-span-4 space-y-5">
+        <div className="cms-sticky-aside min-w-0 xl:col-span-4 space-y-5">
           {/* Trạng thái chất lượng xuất bản */}
           <ContentQualityPanel
             title="Trạng thái xuất bản"
             onFieldFocus={handleFieldFocus}
             checks={[
               { label: 'Tên dịch vụ', passed: Boolean(formData.title.trim()), required: true, group: 'content', fieldKey: 'title' },
-              { label: 'Đường dẫn tĩnh (Slug) chuẩn', passed: Boolean(formData.slug.trim()), required: true, group: 'seo', fieldKey: 'slug' },
-              { label: 'Tóm tắt ngắn (Summary)', passed: formData.summary.trim().length >= 20, required: true, group: 'content', fieldKey: 'summary' },
+              { label: 'Đường dẫn dịch vụ chuẩn', passed: Boolean(formData.slug.trim()), required: true, group: 'seo', fieldKey: 'slug' },
+              { label: 'Tóm tắt ngắn', passed: formData.summary.trim().length >= 20, required: true, group: 'content', fieldKey: 'summary' },
               {
                 label: 'Nội dung mô tả chi tiết',
                 passed: formData.description.replace(/<[^>]+>/g, '').trim().length > 30,
@@ -860,13 +847,13 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
               },
               { label: 'Ảnh đại diện dịch vụ', passed: Boolean(formData.thumbnail_url), required: true, group: 'media', fieldKey: 'thumbnail_url' },
               {
-                label: 'SEO Title & Description',
+                label: 'Tiêu đề & Mô tả tìm kiếm Google',
                 passed: Boolean(formData.meta_title.trim() && formData.meta_description.trim()),
                 required: false,
                 group: 'seo',
                 fieldKey: 'seo_title',
               },
-              { label: 'Thẻ phân loại Tags', passed: Boolean(formData.tags?.trim()), required: false, group: 'classification', fieldKey: 'tags' },
+              { label: 'Từ khóa chủ đề', passed: Boolean(formData.tags?.trim()), required: false, group: 'classification', fieldKey: 'tags' },
             ]}
           />
 
@@ -897,17 +884,20 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                  Thứ tự hiển thị
-                </label>
-                <input
-                  type="number"
-                  value={formData.display_order}
-                  onChange={(e) => handleChange('display_order', Number(e.target.value))}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-orange-500"
-                />
-              </div>
+              <CmsFormFeaturedPinCard
+                itemNoun="dịch vụ"
+                isFeatured={
+                  formData.display_order >= 1 &&
+                  formData.display_order <= FEATURED_CONTENT_LIMITS.service
+                }
+                onToggleFeatured={(next) =>
+                  handleChange('display_order', next ? 1 : 50)
+                }
+                otherFeaturedCount={featuredCount}
+                maxSlots={FEATURED_CONTENT_LIMITS.service}
+                roleDescription="Ghim tối đa 4 Dịch vụ Trọng tâm (#1 → #4) luôn hiển thị ở vị trí ưu tiên đầu trang Dịch vụ (/services)."
+                onOpenFeaturedModal={onOpenFeaturedModal}
+              />
             </div>
           </div>
         </div>
@@ -938,7 +928,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
           if (pendingProcessHtml) {
             handleChange('description', pendingProcessHtml);
             setPendingProcessHtml(null);
-            showToast('✦ Đã tạo khung quy trình dịch vụ chuẩn!');
+            showToast('Đã tạo khung quy trình dịch vụ chuẩn!');
           }
         }}
       />

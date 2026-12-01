@@ -21,8 +21,6 @@
     "noEmit": true
   },
   "include": [
-    "src/App.tsx",
-    "src/main.tsx",
     "src/web/**/*.ts",
     "src/web/**/*.tsx",
     "src/cms/**/*.ts",

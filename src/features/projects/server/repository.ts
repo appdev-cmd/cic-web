@@ -7,15 +7,31 @@ import type { CmsPrincipal } from '@/server/auth/guards';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { moveProjectToTrash } from '@/features/trash/server/adapters/project';
-
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 
 export type ProjectRelations = { productIds: number[]; serviceIds: number[] };
 
-function toProjectRow(input: ProjectInput, legacyUserId: number, creating: boolean) {
+const nullIfEmpty = (val?: string | null) => {
+  const trimmed = (val ?? '').trim();
+  return trimmed ? trimmed : null;
+};
+
+function toProjectRow(sql: Sql, input: ProjectInput, legacyUserId: number, creating: boolean) {
   const row: Record<string, unknown> = {
     ...input,
+    technologies: sql.array(input.technologies ?? [], 1009),
     content: input.content ? sanitizeHtmlContent(input.content) : input.content,
+    title_en: nullIfEmpty(input.title_en),
+    alias_en: nullIfEmpty(input.alias_en),
+    tagline_en: nullIfEmpty(input.tagline_en),
+    summary_en: nullIfEmpty(input.summary_en),
+    content_en: input.content_en?.trim() ? sanitizeHtmlContent(input.content_en) : null,
+    sector_en: nullIfEmpty(input.sector_en),
+    solution_en: nullIfEmpty(input.solution_en),
+    location_en: nullIfEmpty(input.location_en),
+    seo_title_en: nullIfEmpty(input.seo_title_en),
+    seo_keyword_en: nullIfEmpty(input.seo_keyword_en),
+    seo_description_en: nullIfEmpty(input.seo_description_en),
     updated_by: legacyUserId,
     updated_time: new Date(),
   };
@@ -48,7 +64,7 @@ async function syncRelations(sql: Sql, projectId: number, relations: ProjectRela
 
 export async function createProject(input: ProjectInput, relations: ProjectRelations, legacyUserId: number) {
   return withTransaction(async (sql) => {
-    const [row] = await sql`INSERT INTO cic_projects ${sql(toProjectRow(input, legacyUserId, true))} RETURNING id`;
+    const [row] = await sql`INSERT INTO cic_projects ${sql(toProjectRow(sql, input, legacyUserId, true))} RETURNING id`;
     const id = Number(row?.id);
     if (!Number.isSafeInteger(id)) throw new Error('Unable to create project.');
     await syncRelations(sql, id, relations);
@@ -58,7 +74,7 @@ export async function createProject(input: ProjectInput, relations: ProjectRelat
 
 export async function updateProject(id: number, input: ProjectInput, relations: ProjectRelations, legacyUserId: number) {
   return withTransaction(async (sql) => {
-    const [row] = await sql`UPDATE cic_projects SET ${sql(toProjectRow(input, legacyUserId, false))} WHERE id = ${id} RETURNING id`;
+    const [row] = await sql`UPDATE cic_projects SET ${sql(toProjectRow(sql, input, legacyUserId, false))} WHERE id = ${id} RETURNING id`;
     if (!row) throw new Error('Project not found.');
     await syncRelations(sql, id, relations);
     return { id: String(id) };

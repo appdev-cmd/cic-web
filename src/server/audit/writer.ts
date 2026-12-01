@@ -29,7 +29,7 @@ export async function writeAuditEvent(principal: CmsPrincipal, rawInput: AuditWr
     INSERT INTO cic_activity_logs
       (actor_id, actor_label, action_code, category, severity, is_sensitive, entity_type, entity_id, entity_title, module, workspace, locale, result, result_message, source_app, environment, before_data, after_data, redacted_fields)
     VALUES
-      (${principal.legacyUserId}, ${principal.fullName || principal.username || principal.email}, ${input.action}, ${contract.category}, ${contract.severity}, ${redactedFields.length > 0}, ${input.entityType}, ${input.entityId}, ${sanitizedText.entityTitle}, ${input.module}, ${input.workspace}, ${input.locale ?? null}, ${input.result}, ${sanitizedText.resultMessage}, 'cms-next', ${process.env.NODE_ENV === 'production' ? 'production' : 'development'}, ${sql.json(before.value as never)}, ${sql.json({ value: after.value, metadata: metadata.value } as never)}, ${sql.array(redactedFields)}::text[])
+      (${principal.legacyUserId}, ${principal.fullName || principal.username || principal.email}, ${input.action}, ${contract.category}, ${contract.severity}, ${redactedFields.length > 0}, ${input.entityType}, ${input.entityId}, ${sanitizedText.entityTitle}, ${input.module}, ${input.workspace}, ${input.locale ?? null}, ${input.result}, ${sanitizedText.resultMessage}, 'cms-next', ${process.env.NODE_ENV === 'production' ? 'production' : 'development'}, ${sql.json(before.value as never)}, ${sql.json({ value: after.value, metadata: metadata.value } as never)}, ${sql.array(redactedFields, 1009)}::text[])
     RETURNING id
   `;
   if (!row?.id) throw new Error('Audit event was not persisted.');

@@ -6,6 +6,7 @@ import { ArrowRight, Users, Bell } from 'lucide-react';
 import { typeBadge, typeBodyLead, typeButton, typeHero } from '@shared/components/Typography';
 import type { HomeHeroSlideModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { useI18n } from '@/shared/i18n';
 
 export function formatHeroHeading(rawTitle?: string): string {
   if (!rawTitle) return '';
@@ -67,8 +68,15 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
   setActiveLink,
   setAboutSubTab,
 }) => {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const [currentSlide, setCurrentSlide] = useState(0);
-  const activeSlideIndex = Math.min(Math.max(0, currentSlide), Math.max(0, heroSlides.length - 1));
+  const effectiveSlide =
+    typeof previewSlideIndex === 'number' ? previewSlideIndex : currentSlide;
+  const activeSlideIndex = Math.min(
+    Math.max(0, effectiveSlide),
+    Math.max(0, heroSlides.length - 1)
+  );
   const currentHeroSlide = heroSlides[activeSlideIndex] ?? defaultHeroSlide ?? heroSlides[0];
 
   useEffect(() => {
@@ -101,10 +109,10 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
               fetchPriority={activeSlideIndex === 0 ? "high" : "auto"}
               loading={activeSlideIndex === 0 ? "eager" : "lazy"}
               decoding="async"
-              initial={activeSlideIndex === 0 ? false : { opacity: 0, scale: 1.05 }}
+              initial={editMode || activeSlideIndex === 0 ? false : { opacity: 0, scale: 1.05 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 1.5, ease: "easeInOut" }}
+              exit={editMode ? undefined : { opacity: 0 }}
+              transition={{ duration: editMode ? 0 : 1.5, ease: "easeInOut" }}
               className="w-full h-full object-cover animate-none"
             />
           ) : null}
@@ -115,9 +123,9 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
       <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-12 gap-12 items-center relative z-10 w-full mb-4">
         <motion.div
           key={activeSlideIndex}
-          initial={{ opacity: 0, x: -30 }}
+          initial={editMode ? false : { opacity: 0, x: -30 }}
           animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: editMode ? 0 : 0.8 }}
           className="lg:col-span-8 xl:col-span-9"
         >
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 border border-white/20 rounded-lg mb-5 backdrop-blur-md">
@@ -131,13 +139,13 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
           
           <h1 
             data-page-builder-config-path={JSON.stringify(['slides', activeSlideIndex, 'title'])}
-            className={`${typeHero} text-white mb-4`}
+            className={`${typeHero} text-white mb-4 ${editMode ? 'min-h-[1.2em]' : ''}`}
             dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(formatHeroHeading(currentHeroSlide?.title)) }}
           />
           
           <p
             data-page-builder-config-path={JSON.stringify(['slides', activeSlideIndex, 'subtitle'])}
-            className={`${typeBodyLead} text-slate-300 mb-8 max-w-xl`}
+            className={`${typeBodyLead} text-slate-300 mb-8 max-w-xl ${editMode ? 'min-h-[1.5em]' : ''}`}
             dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(currentHeroSlide?.sub || '') }}
           />
 
@@ -155,7 +163,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
               }}
               className={`px-5 py-2.5 bg-orange-600 text-white rounded-lg ${typeButton} transition-all active:scale-95 shadow-lg shadow-orange-600/20 border-2 border-orange-600 btn-modern-interaction flex items-center justify-center gap-3 cursor-pointer`}
             >
-              <span>Khám phá giải pháp</span> <ArrowRight size={20} />
+              <span>{isEn ? 'Explore Solutions' : 'Khám phá giải pháp'}</span> <ArrowRight size={20} />
             </button>
             <button 
               data-page-builder-cta-key={JSON.stringify(['slides', activeSlideIndex, 'secondaryCtaId'])}
@@ -171,7 +179,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
               }}
               className={`px-5 py-2.5 bg-white/5 text-white rounded-lg ${typeButton} transition-all hover:bg-white/10 border-2 border-white/10 flex items-center justify-center gap-3 btn-modern-interaction cursor-pointer`}
             >
-              <Users size={20} /> <span>Về chúng tôi</span>
+              <Users size={20} /> <span>{isEn ? 'About Us' : 'Về chúng tôi'}</span>
             </button>
           </div>
         </motion.div>

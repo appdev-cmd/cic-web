@@ -18,16 +18,78 @@ import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeEventSlug } from '../domain/slug';
 import type { EventInput } from '../schemas/eventInput';
 import { createCmsNotification } from '@/server/notifications/service';
+import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 
 const localeSchema = z.enum(['vi', 'en']);
 const idSchema = z.coerce.number().int().positive();
 const idsSchema = z.array(idSchema).min(1);
 
 function revalidateEvents() {
+  invalidateHomePageCache();
   revalidatePath('/events');
   revalidatePath('/events/[slug]', 'page');
+  revalidatePath('/en/events');
+  revalidatePath('/en/events/[slug]', 'page');
   revalidatePath('/cms/events');
   revalidatePath('/');
+  revalidatePath('/en');
+}
+
+export async function saveEventsUnifiedOrderAction(payload: {
+  pinnedIds: string[];
+  nonFeaturedIds: string[];
+  nonFeaturedChanged?: boolean;
+}) {
+  await requirePermission('events', 'edit');
+  const sql = getPostgresClient();
+  const pinnedNums = (payload.pinnedIds ?? [])
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 4);
+  const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
+
+  await sql.unsafe(
+    `UPDATE cic_event
+     SET is_hot = false,
+         show_in_homepage = false,
+         ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
+     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 4))
+       AND NOT (id = ANY($1::int[]))`,
+    [pinnedNums]
+  );
+
+  if (pinnedNums.length > 0) {
+    await sql.unsafe(
+      `UPDATE cic_event AS e
+       SET is_hot = true,
+           show_in_homepage = true,
+           ordering = u.ord
+       FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+       WHERE e.id = u.id`,
+      [pinnedNums, pinnedOrders]
+    );
+  }
+
+  if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
+    const normalNums = payload.nonFeaturedIds
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
+    const normalOrders = normalNums.map((_, idx) => 100 + idx);
+    if (normalNums.length > 0) {
+      await sql.unsafe(
+        `UPDATE cic_event AS e
+         SET is_hot = false,
+             show_in_homepage = false,
+             ordering = u.ord
+         FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+         WHERE e.id = u.id`,
+        [normalNums, normalOrders]
+      );
+    }
+  }
+
+  revalidateEvents();
+  return { ok: true };
 }
 
 export async function saveEventAction(
@@ -154,109 +216,74 @@ CRITICAL RULES:
   const enTitle = String(translated.title || title).trim();
   const baseEnAlias = normalizeEventSlug(enTitle) || normalizeEventSlug(title);
   const sql = getPostgresClient();
-
-  let existingEnId: number | null = null;
-  if (input.sourceEventId) {
-    const existingById = await sql.unsafe<{ id: number }[]>(
-      `SELECT id FROM cic_event_en WHERE id = $1 LIMIT 1`,
-      [Number(input.sourceEventId)]
-    );
-    if (existingById.length > 0) {
-      existingEnId = Number(existingById[0].id);
-    }
-  }
-
-  if (!existingEnId) {
-    const existingByAlias = await sql.unsafe<{ id: number }[]>(
-      `SELECT id FROM cic_event_en WHERE lower(btrim(alias)) = lower(btrim($1)) LIMIT 1`,
-      [baseEnAlias]
-    );
-    if (existingByAlias.length > 0) {
-      existingEnId = Number(existingByAlias[0].id);
-    }
-  }
+  const sourceId =
+    input.sourceEventId && Number.isInteger(Number(input.sourceEventId)) && Number(input.sourceEventId) > 0
+      ? Number(input.sourceEventId)
+      : null;
 
   let finalEnAlias = baseEnAlias;
   const isTaken = await sql.unsafe<{ id: number }[]>(
-    `SELECT id FROM cic_event_en WHERE lower(btrim(alias)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2) LIMIT 1`,
-    [finalEnAlias, existingEnId]
+    `SELECT id FROM cic_event WHERE lower(btrim(alias_en)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2) LIMIT 1`,
+    [finalEnAlias, sourceId]
   );
   if (isTaken.length > 0) {
     finalEnAlias = `${baseEnAlias}-${Date.now().toString().slice(-4)}`;
   }
 
-  // Filter valid related items for EN
-  let validEnRelatedProductIds: string[] = [];
-  if (input.productsRelated?.length) {
-    const candidateProdIds = input.productsRelated.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (candidateProdIds.length > 0) {
-      const existingProds = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_products_en WHERE id = ANY($1::int[])`,
-        [candidateProdIds]
-      );
-      validEnRelatedProductIds = existingProds.map((r) => String(r.id));
-    }
+  const enChuDe = String(translated.chu_de || input.chuDe || '').trim();
+  const enPlace = String(translated.place || input.place || '').trim();
+  const enSummary = String(translated.summary || input.summary || '').trim();
+  const enContent = String(translated.content || input.content || '<p>Event information coming soon.</p>').trim();
+  const enSeoTitle = String(translated.seo_title || enTitle).trim();
+  const enSeoKeyword = String(translated.seo_keyword || '').trim();
+  const enSeoDescription = String(translated.seo_description || enSummary || input.summary || '').trim();
+
+  if (sourceId) {
+    await sql.unsafe(
+      `UPDATE cic_event
+       SET title_en = $1,
+           alias_en = $2,
+           chu_de_en = $3,
+           place_en = $4,
+           summary_en = $5,
+           content_en = $6,
+           seo_title_en = $7,
+           seo_keyword_en = $8,
+           seo_description_en = $9,
+           updated_time = now(),
+           author_last_id = $10
+       WHERE id = $11`,
+      [
+        enTitle,
+        finalEnAlias,
+        enChuDe,
+        enPlace,
+        enSummary,
+        enContent,
+        enSeoTitle,
+        enSeoKeyword,
+        enSeoDescription,
+        actor.legacyUserId,
+        sourceId,
+      ]
+    );
+    revalidateEvents();
   }
 
-  let validEnRelatedNewsIds: string[] = [];
-  if (input.newsRelated?.length) {
-    const candidateNewsIds = input.newsRelated.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (candidateNewsIds.length > 0) {
-      const existingNews = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_news_en WHERE id = ANY($1::int[])`,
-        [candidateNewsIds]
-      );
-      validEnRelatedNewsIds = existingNews.map((r) => String(r.id));
-    }
-  }
-
-  let validEnRelatedEventIds: string[] = [];
-  if (input.eventRelated?.length) {
-    const candidateEventIds = input.eventRelated.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (candidateEventIds.length > 0) {
-      const existingEvents = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_event_en WHERE id = ANY($1::int[])`,
-        [candidateEventIds]
-      );
-      validEnRelatedEventIds = existingEvents.map((r) => String(r.id));
-    }
-  }
-
-  const enPayload: EventInput = {
-    title: enTitle,
-    alias: finalEnAlias,
-    chuDe: String(translated.chu_de || input.chuDe || '').trim(),
-    place: String(translated.place || input.place || '').trim(),
-    timeEvent: input.timeEvent,
-    endTime: input.endTime,
-    specificTime: '',
-    linkDangky: input.linkDangky || '',
-    summary: String(translated.summary || input.summary || '').trim(),
-    content: String(translated.content || input.content || '<p>Event information coming soon.</p>').trim(),
-    image: input.image || '',
-    tags: Array.isArray(input.tags) ? input.tags : [],
-    published: false,
-    isHot: false,
-    showInHomepage: false,
-    ordering: Number(input.ordering) || 1,
-    seoTitle: String(translated.seo_title || enTitle).trim(),
-    seoKeyword: String(translated.seo_keyword || '').trim(),
-    seoDescription: String(translated.seo_description || translated.summary || input.summary || '').trim(),
-    tawkTo: '',
-    productsRelated: validEnRelatedProductIds,
-    newsRelated: validEnRelatedNewsIds,
-    eventRelated: validEnRelatedEventIds,
-  };
-
-  const parsedEnPayload = eventInputSchema.parse(enPayload);
-  const result = await saveEvent('en', existingEnId, parsedEnPayload, actor);
-
-  revalidateEvents();
   return {
-    enId: result.id,
+    enId: sourceId ? String(sourceId) : '',
     enTitle,
     enAlias: finalEnAlias,
-    isUpdate: Boolean(existingEnId),
+    isUpdate: Boolean(sourceId),
+    title_en: enTitle,
+    alias_en: finalEnAlias,
+    chu_de_en: enChuDe,
+    place_en: enPlace,
+    summary_en: enSummary,
+    content_en: enContent,
+    seo_title_en: enSeoTitle,
+    seo_keyword_en: enSeoKeyword,
+    seo_description_en: enSeoDescription,
   };
 }
 
@@ -287,11 +314,8 @@ export async function registerEventAction(payload: unknown) {
 
   const input = eventRegistrationInputSchema.parse(payload);
   const now = new Date().toISOString();
-  const { getDatabaseClient } = await import('@/server/db/foundation');
   const { getPostgresClient } = await import('@/server/db/postgres');
   const { sendEmail } = await import('@/lib/email/transporter');
-
-  const client = await getDatabaseClient();
 
   const detailsNote = [
     input.company ? `Đơn vị: ${input.company}` : null,
@@ -300,37 +324,33 @@ export async function registerEventAction(payload: unknown) {
     input.note ? `Ghi chú: ${input.note}` : null,
   ].filter(Boolean).join('\n');
 
-  const { data, error } = await client
-    .from('cic_contact')
-    .insert({
-      email: input.email,
-      fullname: input.fullName,
-      telephone: input.phone,
-      subject: `Đăng ký tham dự sự kiện: ${input.eventTitle}`,
-      message: detailsNote,
-      parts_email: JSON.stringify({
-        sourceType: 'event_registration',
-        eventId: String(input.eventId),
-        eventTitle: input.eventTitle,
-        company: input.company,
-        position: input.position,
-        attendeesCount: input.attendeesCount,
-      }),
-      edited_time: now,
-      created_time: now,
-      published: false,
-    })
-    .select('id,created_time')
-    .single();
-
-  if (error || !data) {
+  const sql = getPostgresClient();
+  let data: { id: number; created_time: string };
+  try {
+    const partsPayload = JSON.stringify({
+      sourceType: 'event_registration',
+      eventId: String(input.eventId),
+      eventTitle: input.eventTitle,
+      company: input.company,
+      position: input.position,
+      attendeesCount: input.attendeesCount,
+    });
+    const [row] = await sql`
+      INSERT INTO cic_contact (
+        email, fullname, telephone, subject, message, parts_email, edited_time, created_time, published
+      ) VALUES (
+        ${input.email}, ${input.fullName}, ${input.phone}, ${`Đăng ký tham dự sự kiện: ${input.eventTitle}`}, ${detailsNote}, ${partsPayload}, ${now}, ${now}, false
+      )
+      RETURNING id, created_time
+    `;
+    data = row as { id: number; created_time: string };
+  } catch (error) {
     console.error('[registerEventAction] Error inserting contact:', error);
     throw new Error('Không thể ghi nhận đăng ký sự kiện.');
   }
 
   // Create Customer Request State
   try {
-    const sql = getPostgresClient();
     const [state] = await sql`
       INSERT INTO cic_customer_request_states (
         workspace, source_type, source_id, status, priority, tags, created_at, updated_at

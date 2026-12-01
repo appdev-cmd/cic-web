@@ -13,10 +13,10 @@ export const productsData: Product[] = [
     app: 'Thiết kế CAD & BIM',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2022/07/13/large/enjicad-3.jpg',
-      'https://www.cic.com.vn/images/products/2022/07/13/large/enjicad-4.jpg',
-      'https://www.cic.com.vn/images/products/2022/07/13/large/enjicad-2.jpg',
-      'https://www.cic.com.vn/images/products/2022/07/13/large/enjicad-1.jpg'
+      '/images/products/2022/07/13/large/enjicad-3.jpg',
+      '/images/products/2022/07/13/large/enjicad-4.jpg',
+      '/images/products/2022/07/13/large/enjicad-2.jpg',
+      '/images/products/2022/07/13/large/enjicad-1.jpg'
     ],
     overviewHtml: `<h2 style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;"><strong>enjiCAD - Giải pháp CAD thay thế, chi phí thấp, hiệu năng cao</strong></span></span></h2>
 
@@ -191,8 +191,8 @@ export const productsData: Product[] = [
   {
     id: 3,
     name: 'AllPlan Engineering - Giải pháp BIM cho các kỹ sư kết cấu',
-    icon: 'https://www.cic.com.vn/images/products/2022/07/18/original/allplan-icon_1658112091.jpg',
-    img: 'https://www.cic.com.vn/images/products/2022/07/18/large/allplan-CD.jpg',
+    icon: '/images/products/2022/07/18/original/allplan-icon_1658112091.jpg',
+    img: '/images/products/2022/07/18/large/allplan-CD.jpg',
     price: 'Liên hệ',
     description: 'ALLPLAN là công cụ có thể làm việc được trên cả môi trường 2D và 3D, giao tiếp tốt với các phần mềm khác và đưa ra chất lượng tốt nhất, đáp ứng các dự án xây dựng phức tạp và yêu cầu cao về...',
     field: 'Xây dựng & Hạ tầng',
@@ -200,7 +200,7 @@ export const productsData: Product[] = [
     app: 'Giải pháp BIM & Kết cấu',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2022/07/18/large/allplan-CD.jpg'
+      '/images/products/2022/07/18/large/allplan-CD.jpg'
     ],
     overviewHtml: `<p style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;"><strong>ALLPLAN</strong> là một trong số ít giải pháp lý tưởng có thể thực hiện được những yêu cầu sau</span></span></p>
 
@@ -278,8 +278,8 @@ export const productsData: Product[] = [
   {
     id: 4,
     name: 'KIW - Phần mềm tính toán, thiết kế khung thép tiền chế',
-    icon: 'https://www.cic.com.vn/images/products/2019/11/01/original/kiwico_1572578836.jpg',
-    img: 'https://www.cic.com.vn/images/products/2019/11/01/large/13_1572592543_1.png',
+    icon: '/images/products/2019/11/01/original/kiwico_1572578836.jpg',
+    img: '/images/products/2019/11/01/large/13_1572592543_1.png',
     price: '2.000.000 VNĐ',
     description: 'KIW là phần mềm tự động hoá phân tích thiết kế kết cấu khung thép tiền chế đưa ra kết quả cuối cùng là bản vẽ kỹ thuật thi công đối với khung thép có các cấu kiện thanh tiết diện chữ I. Đặc biệt...',
     field: 'Xây dựng & Hạ tầng',
@@ -287,11 +287,11 @@ export const productsData: Product[] = [
     app: 'Thiết kế Khung thép',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2019/11/01/large/13_1572592543_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/18_1572592545_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/25_1572592545_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/27_1572592545_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/32_1572592546_1.png'
+      '/images/products/2019/11/01/large/13_1572592543_1.png',
+      '/images/products/2019/11/01/large/18_1572592545_1.png',
+      '/images/products/2019/11/01/large/25_1572592545_1.png',
+      '/images/products/2019/11/01/large/27_1572592545_1.png',
+      '/images/products/2019/11/01/large/32_1572592546_1.png'
     ],
     overviewHtml: `<h2 style="text-align: justify;"><strong>GIỚI THIỆU PHẦN MỀM TÍNH TOÁN, THIẾT KẾ KHUNG THÉP TIỀN CHẾ (ZAMIL) - KIW</strong></h2>
 
@@ -326,8 +326,8 @@ export const productsData: Product[] = [
   {
     id: 5,
     name: 'MagiCAD: Giải pháp BIM toàn diện cho Kỹ thuật Cơ khí, Điện, Đường ống (MEP)',
-    icon: 'https://www.cic.com.vn/images/products/2024/08/20/large/MagiCAD01_1724146671_1.jpg',
-    img: 'https://www.cic.com.vn/images/products/2024/08/20/large/MagiCAD01_1724146671_1.jpg',
+    icon: '/images/products/2024/08/20/large/MagiCAD01_1724146671_1.jpg',
+    img: '/images/products/2024/08/20/large/MagiCAD01_1724146671_1.jpg',
     price: 'Liên hệ',
     description: 'MagiCAD là một giải pháp toàn diện cho thiết kế MEP (Mechanical, Electrical and Plumbing), được tích hợp chặt chẽ mượt mà với AutoCAD và Revit, mang đến một giải pháp toàn diện từ thiết kế đến quản lý dự án.',
     field: 'Cơ điện MEP & Hạ tầng',
@@ -335,7 +335,7 @@ export const productsData: Product[] = [
     app: 'Thiết kế MEP & BIM',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2024/08/20/large/MagiCAD01_1724146671_1.jpg'
+      '/images/products/2024/08/20/large/MagiCAD01_1724146671_1.jpg'
     ],
     overviewHtml: `<h2 style="text-align: justify;"><strong>MagiCAD là gì?</strong></h2>
 
@@ -370,8 +370,8 @@ export const productsData: Product[] = [
   {
     id: 6,
     name: 'PRECISION TS2 - Máy cắt nhôm 2 đầu với lưỡi cắt mặt trước',
-    icon: 'https://www.cic.com.vn/images/products/2022/09/27/original/emmegi-icon_1664252083.png',
-    img: 'https://www.cic.com.vn/images/products/2022/09/27/large/PrecisionTS2.png',
+    icon: '/images/products/2022/09/27/original/emmegi-icon_1664252083.png',
+    img: '/images/products/2022/09/27/large/PrecisionTS2.png',
     price: 'Liên hệ',
     description: 'Máy cắt nhôm 2 đầu điện tử PRECISION TS2 được phát triển bởi tập đoàn Emmegi- một hãng về công nghệ ngành nhôm hàng đầu thế giới',
     field: 'Cơ khí chế tạo & Thiết bị',
@@ -379,8 +379,8 @@ export const productsData: Product[] = [
     app: 'Gia công Nhôm Kính',
     productType: 'Thiết bị',
     slides: [
-      'https://www.cic.com.vn/images/products/2024/07/05/small/precisionts2_1720161021.png',
-      'https://www.cic.com.vn/images/products/2022/09/27/large/PrecisionTS2.png'
+      '/images/products/2024/07/05/small/precisionts2_1720161021.png',
+      '/images/products/2022/09/27/large/PrecisionTS2.png'
     ],
     overviewHtml: `<h2 style="text-align: justify;"><strong>PRECISION TS2 - máy cắt nhôm hai đầu tốc độ cao và độ chính xác tuyệt vời</strong></h2>
 
@@ -408,8 +408,8 @@ export const productsData: Product[] = [
   {
     id: 7,
     name: 'Noggin 1000 - Radar xuyên đất kiểm tra, khảo sát chất lượng công trình giao thông',
-    icon: 'https://www.cic.com.vn/images/products/2021/07/12/original/g8png_1626075680.png',
-    img: 'https://www.cic.com.vn/images/products/2021/07/12/large/g2.PNG',
+    icon: '/images/products/2021/07/12/original/g8png_1626075680.png',
+    img: '/images/products/2021/07/12/large/g2.PNG',
     price: 'Liên hệ',
     description: 'Hệ thống radar xuyên đất kiểm tra, khảo sát chất lượng công trình giao thông Noggin 1000 được sử dụng để phân tích, kiểm tra kết cấu mặt đường số lượng, chiều dày các phân lớp); xác định các điểm bất thường, cục bộ...',
     field: 'Khảo sát & Địa chất',
@@ -417,11 +417,11 @@ export const productsData: Product[] = [
     app: 'Kiểm định & Khảo sát GPR',
     productType: 'Thiết bị',
     slides: [
-      'https://www.cic.com.vn/images/products/2021/07/12/large/g2.PNG',
-      'https://www.cic.com.vn/images/products/2021/07/12/large/g6.PNG',
-      'https://www.cic.com.vn/images/products/2021/07/12/large/g3.PNG',
-      'https://www.cic.com.vn/images/products/2021/07/12/large/g5.PNG',
-      'https://www.cic.com.vn/images/products/2021/07/12/large/g1.PNG'
+      '/images/products/2021/07/12/large/g2.PNG',
+      '/images/products/2021/07/12/large/g6.PNG',
+      '/images/products/2021/07/12/large/g3.PNG',
+      '/images/products/2021/07/12/large/g5.PNG',
+      '/images/products/2021/07/12/large/g1.PNG'
     ],
     overviewHtml: `<h2 class="MsoTitleCxSpFirst" style="margin:0in 0in 0.0001pt; text-align:justify"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;"><b id="docs-internal-guid-7c951b43-7fff-90e7-db57-4828829636f4">Công nghệ Radar xuyên đất</b></span></span></h2>
 
@@ -583,8 +583,8 @@ export const productsData: Product[] = [
   {
     id: 8,
     name: 'PLAXIS 3D - Phần mềm phân tích địa kỹ thuật và nền móng 3D',
-    icon: 'https://www.cic.com.vn/images/products/2019/10/09/original/plaxis-3d_icon_1570610876.jpg',
-    img: 'https://www.cic.com.vn/images/products/2019/10/09/large/Plaxis%203D_lon.jpg',
+    icon: '/images/products/2019/10/09/original/plaxis-3d_icon_1570610876.jpg',
+    img: '/images/products/2019/10/09/large/Plaxis%203D_lon.jpg',
     price: 'Liên hệ',
     description: 'PLAXIS 3D | Giải pháp phần mềm 3D phần tử hữu hạn trong lĩnh vực địa kỹ thuật',
     field: 'Địa kỹ thuật & Địa vật lý',
@@ -592,9 +592,9 @@ export const productsData: Product[] = [
     app: 'Phân tích Địa kỹ thuật 3D',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2019/10/09/large/Plaxis%203D_icon.jpg',
-      'https://www.cic.com.vn/images/products/2019/10/09/large/Plaxis%203D_lon.jpg',
-      'https://www.cic.com.vn/images/products/2022/06/14/large/PLAXIS%203D%20Tunnel%20rock%20bolts.jpg'
+      '/images/products/2019/10/09/large/Plaxis%203D_icon.jpg',
+      '/images/products/2019/10/09/large/Plaxis%203D_lon.jpg',
+      '/images/products/2022/06/14/large/PLAXIS%203D%20Tunnel%20rock%20bolts.jpg'
     ],
     overviewHtml: `<p style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;"><img src="https://www.cic.com.vn/upload_images/images/2019/10/09/Capture(2).JPG" style="margin-right: 10px; float: left; width: 200px; height: 200px;" /><strong>PLAXIS 3D</strong>&nbsp;bộ phần mềm 3D phần tử hữu hạn mạnh mẽ trong mô hình, phân tích ổn định và biến dạng của kết cấu đất, đá trong lĩnh vực địa kỹ thuật công trình. PLAXIS được sử dụng rộng rãi trên toàn cầu bởi các công ty hàng đầu về địa kỹ thuật, các viện nghiên cứu, các kỹ sư&nbsp;xây dựng và kỹ sư địa kỹ thuật trong ngành xây dựng và địa chất công trình. Ứng dụng trong các bài toán về đào đất, đắp đất, đào hầm, hố đào sâu, khai khoáng, năng lượng và môi trường...<br />
 <br />
@@ -813,8 +813,8 @@ export const productsData: Product[] = [
   {
     id: 9,
     name: 'CSiXRevit - Công cụ chuyển đổi từ mô hình Revit sang phần mềm CSI',
-    icon: 'https://www.cic.com.vn/images/products/2019/10/09/large/CSiXRevit%20nho.jpg',
-    img: 'https://www.cic.com.vn/images/products/2019/10/09/large/CSiXRevit%20lon.jpg',
+    icon: '/images/products/2019/10/09/large/CSiXRevit%20nho.jpg',
+    img: '/images/products/2019/10/09/large/CSiXRevit%20lon.jpg',
     price: 'Liên hệ',
     description: 'CSiXRevit - công cụ link giữa Etabs, SAP2000, SAFE với phần mềm Autodesk Revit',
     field: 'Xây dựng & Hạ tầng',
@@ -822,8 +822,8 @@ export const productsData: Product[] = [
     app: 'Tương tác BIM & Revit',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2019/10/09/large/CSiXRevit%20nho.jpg',
-      'https://www.cic.com.vn/images/products/2019/10/09/large/CSiXRevit%20lon.jpg'
+      '/images/products/2019/10/09/large/CSiXRevit%20nho.jpg',
+      '/images/products/2019/10/09/large/CSiXRevit%20lon.jpg'
     ],
     overviewHtml: `<p style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;">CSiXRevit là&nbsp;công cụ link giữa <a href="https://www.consoft.vn/csi/etabs.html">Etabs</a>, <a href="https://www.consoft.vn/csi/sap2000.html">SAP2000</a>, <a href="https://www.consoft.vn/csi/safe.html">SAFE</a> với phần mềm Autodesk Revit</span></span><br />
 <span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;">CSiXRevit hỗ trợ 4 công tác chính chuyển đổi giữ liệu giữa phần mềm CSI với Autodesk Revit®:</span></span></p>
@@ -985,8 +985,8 @@ export const productsData: Product[] = [
   {
     id: 10,
     name: 'CSiPlant - Phần mềm phân tích đường ống',
-    icon: 'https://www.cic.com.vn/images/products/2019/10/08/original/csiplant-icon_1570508283.png',
-    img: 'https://www.cic.com.vn/images/products/2019/10/08/large/CSiPlant%20lon1.jpg',
+    icon: '/images/products/2019/10/08/original/csiplant-icon_1570508283.png',
+    img: '/images/products/2019/10/08/large/CSiPlant%20lon1.jpg',
     price: 'Liên hệ',
     description: 'CSiPlant - PHẦN MỀM MÔ HÌNH THIẾT KẾ HỆ THỐNG KẾT CẤU VÀ ĐƯỜNG ỐNG ÁP LỰC',
     field: 'Dầu khí & Đường ống',
@@ -994,8 +994,8 @@ export const productsData: Product[] = [
     app: 'Phân tích Đường ống Áp lực',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2019/10/08/large/CSiPlant%20lon1.jpg',
-      'https://www.cic.com.vn/images/products/2019/10/08/large/CSiPlant%20nho.jpg'
+      '/images/products/2019/10/08/large/CSiPlant%20lon1.jpg',
+      '/images/products/2019/10/08/large/CSiPlant%20nho.jpg'
     ],
     overviewHtml: `<h2><span style="font-size:16px;"><b id="docs-internal-guid-66566bc6-7fff-8ef9-8a33-6916ef9f3647">PHẦN MỀM MÔ HÌNH THIẾT KẾ HỆ THỐNG KẾT CẤU VÀ ĐƯỜNG ỐNG ÁP LỰC</b></span></h2>
 
@@ -1549,8 +1549,8 @@ export const productsData: Product[] = [
   {
     id: 11,
     name: 'GeoStudio - Gói phần mềm phân tích ổn định mái dốc',
-    icon: 'https://www.cic.com.vn/images/products/2019/10/23/original/slope-pfa_1571797775.jpg',
-    img: 'https://www.cic.com.vn/images/products/2019/10/23/large/GeoStudio_1.jpg',
+    icon: '/images/products/2019/10/23/original/slope-pfa_1571797775.jpg',
+    img: '/images/products/2019/10/23/large/GeoStudio_1.jpg',
     price: 'Liên hệ',
     description: 'GeoStudio gói phần mềm mô hình hóa địa kỹ thuật dành cho các kỹ sư, chuyên gia địa kỹ thuật',
     field: 'Địa kỹ thuật & Địa vật lý',
@@ -1558,11 +1558,11 @@ export const productsData: Product[] = [
     app: 'Phân tích Mái dốc & Đất nền',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2019/10/23/large/GeoStudio_1.jpg',
-      'https://www.cic.com.vn/images/products/2019/10/23/large/quake-pfa.jpg',
-      'https://www.cic.com.vn/images/products/2019/10/23/large/slope-pfa.jpg',
-      'https://www.cic.com.vn/images/products/2019/10/23/large/seep-pfa.jpg',
-      'https://www.cic.com.vn/images/products/2024/08/16/large/geostudio0.jpg'
+      '/images/products/2019/10/23/large/GeoStudio_1.jpg',
+      '/images/products/2019/10/23/large/quake-pfa.jpg',
+      '/images/products/2019/10/23/large/slope-pfa.jpg',
+      '/images/products/2019/10/23/large/seep-pfa.jpg',
+      '/images/products/2024/08/16/large/geostudio0.jpg'
     ],
     overviewHtml: `<p><meta charset="utf-8" /></p>
 
@@ -1878,8 +1878,8 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
   {
     id: 12,
     name: 'Sumac - Phần mềm tính toán san nền',
-    icon: 'https://www.cic.com.vn/images/products/2019/11/01/original/sumacico_1572579417.jpg',
-    img: 'https://www.cic.com.vn/images/products/2019/11/01/large/1_1572593329_1.png',
+    icon: '/images/products/2019/11/01/original/sumacico_1572579417.jpg',
+    img: '/images/products/2019/11/01/large/1_1572593329_1.png',
     price: '2.000.000 VNĐ',
     description: 'Trong lĩnh vực tư vấn thiết kế, quy hoạch xây dựng và giao thông... sự trợ giúp của máy tính với các phần mềm tính toán ngày càng trở nên thông dụng. Việc xây dựng một chương trình tính toán, mô hình hoá địa hình...',
     field: 'Xây dựng & Hạ tầng',
@@ -1887,11 +1887,11 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
     app: 'Tính toán San nền',
     productType: 'Phần mềm',
     slides: [
-      'https://www.cic.com.vn/images/products/2019/11/01/large/1_1572593329_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/6_1572593329_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/4_1572593329_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/8_1572593329_1.png',
-      'https://www.cic.com.vn/images/products/2019/11/01/large/10_1572593329_1.png'
+      '/images/products/2019/11/01/large/1_1572593329_1.png',
+      '/images/products/2019/11/01/large/6_1572593329_1.png',
+      '/images/products/2019/11/01/large/4_1572593329_1.png',
+      '/images/products/2019/11/01/large/8_1572593329_1.png',
+      '/images/products/2019/11/01/large/10_1572593329_1.png'
     ],
     overviewHtml: `<h2 style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;"><b id="docs-internal-guid-42346e9b-7fff-35fa-ed39-f23aa1d5e6de">Phần mềm tính toán, thiết kế san nền - Sumac</b><meta charset="utf-8" /></span></span></h2>
 
@@ -2530,8 +2530,8 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
   {
     id: 13,
     name: 'Summit X One - Thiết bị đo địa chấn đa kênh của hãng DMT (Đức)',
-    icon: 'https://www.cic.com.vn/images/products/2020/04/24/original/d1.JPG',
-    img: 'https://www.cic.com.vn/images/products/2020/04/24/original/d1.JPG',
+    icon: '/images/products/2020/04/24/original/d1.JPG',
+    img: '/images/products/2020/04/24/original/d1.JPG',
     price: 'Liên hệ',
     description: 'SUMMIT X One là hệ thống thu thập dữ liệu địa chấn linh hoạt, cung cấp giải pháp tốt nhất cho các phép đo địa chấn 2D và 3D độ phân giải cao ở mọi địa hình.',
     field: 'Khảo sát & Địa chất',
@@ -2539,10 +2539,10 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
     app: 'Kiểm định & Khảo sát GPR',
     productType: 'Thiết bị',
     slides: [
-      'https://www.cic.com.vn/images/products/2020/04/24/large/d1.JPG',
-      'https://www.cic.com.vn/images/products/2020/04/24/large/d2.JPG',
-      'https://www.cic.com.vn/images/products/2020/04/24/large/d3.JPG',
-      'https://www.cic.com.vn/images/products/2020/04/24/large/d5.JPG'
+      '/images/products/2020/04/24/large/d1.JPG',
+      '/images/products/2020/04/24/large/d2.JPG',
+      '/images/products/2020/04/24/large/d3.JPG',
+      '/images/products/2020/04/24/large/d5.JPG'
     ],
     overviewHtml: `<p style="text-align: justify;"><span style="font-family:Times New Roman,Times,serif;"><span style="font-size:18px;"><b>Hãng sản xuất:&nbsp;</b>DMT<br />
 <b>Model:&nbsp;</b>Summit X One</span></span><br />
@@ -2662,8 +2662,8 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
     app: 'Quản lý & Giám sát',
     productType: 'Thiết bị',
     slides: [
-      'https://www.cic.com.vn/images/products/2024/12/30/large/robot1.jpg',
-      'https://www.cic.com.vn/images/products/2024/12/30/large/robot.jpg'
+      '/images/products/2024/12/30/large/robot1.jpg',
+      '/images/products/2024/12/30/large/robot.jpg'
     ],
     videoUrl: 'https://www.youtube.com/embed/ubmXVWjJr7c',
     overviewHtml: `<p style="text-align: center;"><img alt="FIFISH E-GO" src="https://www.cic.com.vn/upload_images/images/2024/STC/1(1).jpg" style="width: 600px; max-width: 100%; height: auto;" /></p>
@@ -2765,8 +2765,8 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
   {
     id: 15,
     name: 'Piletest CHUM - Máy siêu âm cọc khoan nhồi',
-    icon: 'https://www.cic.com.vn/images/products/2023/05/05/large/4.png',
-    img: 'https://www.cic.com.vn/images/products/2023/05/05/large/4.png',
+    icon: '/images/products/2023/05/05/large/4.png',
+    img: '/images/products/2023/05/05/large/4.png',
     price: 'Liên hệ',
     description: 'Thiết bị siêu âm cọc khoan nhồi CHUM của Piletest đáp ứng TCVN 9396:2012 Cọc khoan nhồi - Xác định tính đồng nhất của bê tông - Phương pháp xung siêu âm',
     field: 'Khảo sát & Địa chất',
@@ -2774,10 +2774,10 @@ GeoStudio can read in files created by any earlier version of GeoStudio. GeoStud
     app: 'Kiểm định chất lượng',
     productType: 'Thiết bị',
     slides: [
-      'https://www.cic.com.vn/images/products/2023/05/05/large/4.png',
-      'https://www.cic.com.vn/images/products/2023/05/05/large/3.jpg',
-      'https://www.cic.com.vn/images/products/2023/05/05/large/1.png',
-      'https://www.cic.com.vn/images/products/2023/05/05/large/2.png'
+      '/images/products/2023/05/05/large/4.png',
+      '/images/products/2023/05/05/large/3.jpg',
+      '/images/products/2023/05/05/large/1.png',
+      '/images/products/2023/05/05/large/2.png'
     ],
     overviewHtml: `<h2 style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;"><b id="docs-internal-guid-4011be98-7fff-921b-a31b-74174f2ba116">Về máy siêu âm cọc khoan nhồi CHUM (Piletest)</b></span></span></h2>
 

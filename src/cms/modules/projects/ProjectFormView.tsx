@@ -23,6 +23,9 @@ import { RichTextEditor } from '../static_pages/RichTextEditor';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import { ContentQualityPanel } from '@/cms/components/ContentQualityPanel';
+import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
+import { CmsFormFeaturedPinCard } from '@/cms/components/ui/CmsFormFeaturedPinCard';
+import { CmsSeoFieldsCard } from '@/cms/components/ui/CmsSeoFieldsCard';
 import {
   generateProjectSmartDraftAction,
   generateSeoAction,
@@ -43,6 +46,7 @@ interface Props {
   onSave: (project: CmsProject) => Promise<void> | void;
   onPreview: (project: CmsProject) => void;
   onCancel: () => void;
+  onOpenFeaturedModal?: () => void;
 }
 
 const inputClass =
@@ -71,6 +75,7 @@ export const ProjectFormView: React.FC<Props> = ({
   onSave,
   onPreview,
   onCancel,
+  onOpenFeaturedModal,
 }) => {
   const initial = useMemo<CmsProject>(
     () =>
@@ -98,6 +103,17 @@ export const ProjectFormView: React.FC<Props> = ({
         seo_title: '',
         seo_keyword: '',
         seo_description: '',
+        title_en: '',
+        alias_en: '',
+        tagline_en: '',
+        summary_en: '',
+        content_en: '',
+        sector_en: '',
+        solution_en: '',
+        location_en: '',
+        seo_title_en: '',
+        seo_keyword_en: '',
+        seo_description_en: '',
         created_time: new Date().toISOString(),
         updated_time: new Date().toISOString(),
       },
@@ -112,7 +128,7 @@ export const ProjectFormView: React.FC<Props> = ({
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // AI Co-pilot State
+  // Tự động điền State
   const [isAutoFilling, setIsAutoFilling] = useState(false);
   const [hasAiAutoFilled, setHasAiAutoFilled] = useState(false);
   const [previousForm, setPreviousForm] = useState<CmsProject | null>(null);
@@ -200,7 +216,7 @@ export const ProjectFormView: React.FC<Props> = ({
       }
 
       setHasAiAutoFilled(true);
-      showToast('✦ Trợ lý AI đã tự động điền Tagline, Tóm tắt, Giải pháp, Công nghệ, SEO & Nội dung liên quan!');
+      showToast('Hệ thống đã tự động điền Tagline, Tóm tắt, Giải pháp, Công nghệ, SEO & Nội dung liên quan!');
     } catch (err: any) {
       showToast(err?.message || 'Không thể tự động điền với AI. Vui lòng thử lại.');
     } finally {
@@ -231,7 +247,7 @@ export const ProjectFormView: React.FC<Props> = ({
     });
     if (res.summary) {
       set('summary', res.summary);
-      showToast('✦ Đã tối ưu tóm tắt dự án!');
+      showToast('Đã tối ưu tóm tắt dự án!');
     }
   };
 
@@ -252,7 +268,7 @@ export const ProjectFormView: React.FC<Props> = ({
         setPendingOutlineHtml(res.outlineHtml);
       } else {
         set('content', res.outlineHtml);
-        showToast('✦ Đã tạo khung hồ sơ năng lực dự án chuẩn!');
+        showToast('Đã tạo khung hồ sơ năng lực dự án chuẩn!');
       }
     }
   };
@@ -275,7 +291,7 @@ export const ProjectFormView: React.FC<Props> = ({
       seo_description: res.seo_description,
       seo_keyword: res.seo_keyword,
     }));
-    showToast('✦ Đã tối ưu bộ 3 thẻ SEO Google!');
+    showToast('Đã tối ưu bộ 3 thẻ SEO Google!');
   };
 
   const handleAiRelatedProducts = async () => {
@@ -293,7 +309,7 @@ export const ProjectFormView: React.FC<Props> = ({
       });
       if (res.selectedIds.length > 0) {
         set('products_related', Array.from(new Set([...form.products_related, ...res.selectedIds])));
-        showToast(`✦ Đã gợi ý ${res.selectedIds.length} sản phẩm liên quan phù hợp!`);
+        showToast(`Đã gợi ý ${res.selectedIds.length} sản phẩm liên quan phù hợp!`);
       } else {
         showToast('Không tìm thấy sản phẩm khớp với dự án này.');
       }
@@ -317,7 +333,7 @@ export const ProjectFormView: React.FC<Props> = ({
       });
       if (res.selectedIds.length > 0) {
         set('services_related', Array.from(new Set([...form.services_related, ...res.selectedIds])));
-        showToast(`✦ Đã gợi ý ${res.selectedIds.length} dịch vụ liên quan phù hợp!`);
+        showToast(`Đã gợi ý ${res.selectedIds.length} dịch vụ liên quan phù hợp!`);
       } else {
         showToast('Không tìm thấy dịch vụ khớp với dự án này.');
       }
@@ -338,20 +354,38 @@ export const ProjectFormView: React.FC<Props> = ({
           title: form.title,
           tagline: form.tagline,
           summary: form.summary,
+          sector: form.sector,
           solution: form.solution,
+          location: form.location,
           content: form.content,
           seo_title: form.seo_title,
+          seo_keyword: form.seo_keyword,
           seo_description: form.seo_description,
         },
         targetLang: 'en',
       });
 
-      const enSlug = slugify(res.translations.title || form.title);
+      const enTitle = res.translations.title || form.title;
+      const enSlug = slugify(enTitle);
+      setForm((prev) => ({
+        ...prev,
+        title_en: enTitle,
+        alias_en: prev.alias_en || enSlug,
+        tagline_en: res.translations.tagline || prev.tagline_en || '',
+        summary_en: res.translations.summary || prev.summary_en || '',
+        sector_en: res.translations.sector || prev.sector_en || '',
+        solution_en: res.translations.solution || prev.solution_en || '',
+        location_en: res.translations.location || prev.location_en || '',
+        content_en: res.translations.content || prev.content_en || '',
+        seo_title_en: res.translations.seo_title || prev.seo_title_en || enTitle,
+        seo_keyword_en: res.translations.seo_keyword || prev.seo_keyword_en || '',
+        seo_description_en: res.translations.seo_description || prev.seo_description_en || '',
+      }));
       setEnCreatedInfo({
-        enName: res.translations.title || form.title,
-        enUrl: `/projects/${enSlug}`,
+        enName: enTitle,
+        enUrl: `/en/projects/${enSlug}`,
       });
-      showToast('✦ Đã dịch toàn bộ hồ sơ dự án sang Tiếng Anh!');
+      showToast('Đã dịch toàn bộ hồ sơ dự án sang Tiếng Anh!');
     } catch (err: any) {
       showToast(err?.message || 'Không thể dịch sang Tiếng Anh.');
     } finally {
@@ -429,6 +463,7 @@ export const ProjectFormView: React.FC<Props> = ({
         ...form,
         title: form.title.trim(),
         alias: slugify(form.alias),
+        alias_en: (form.alias_en || '').trim() || (form.title_en?.trim() ? slugify(form.title_en) : ''),
         technologies: splitLines(technologyInput),
         end_year: form.is_ongoing ? null : form.end_year,
         updated_time: new Date().toISOString(),
@@ -472,21 +507,6 @@ export const ProjectFormView: React.FC<Props> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {locale === 'vi' && (
-            <CmsButton
-              variant="secondary"
-              size="sm"
-              disabled={isSubmitting || isTranslatingEn}
-              loading={isTranslatingEn}
-              loadingText="Đang dịch..."
-              onClick={handleTranslateToEn}
-              leadingIcon={<Globe className="h-4 w-4 text-orange-600 dark:text-orange-400" />}
-              title="Dịch toàn bộ thông tin dự án sang Tiếng Anh"
-            >
-              Dịch sang Tiếng Anh
-            </CmsButton>
-          )}
-
           <CmsButton
             size="sm"
             variant="secondary"
@@ -511,87 +531,101 @@ export const ProjectFormView: React.FC<Props> = ({
         </div>
       </header>
 
-      {/* English Draft Created Banner */}
-      {enCreatedInfo && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500 text-white shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                Bản dịch Tiếng Anh đã sẵn sàng
-              </p>
-              <h4 className="text-sm font-extrabold text-emerald-950 dark:text-emerald-50 truncate">
-                {enCreatedInfo.enName}
-              </h4>
-              <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 font-mono mt-0.5">
-                {enCreatedInfo.enUrl}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('cic_cms_workspace_locale', 'en');
-                localStorage.setItem('cms_workspace_locale', 'en');
-                document.cookie = 'cms_workspace_locale=en; path=/; max-age=31536000; SameSite=Lax';
-                window.location.reload();
-              }}
-              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Chuyển sang xem bản Tiếng Anh
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnCreatedInfo(null)}
-              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 cursor-pointer"
-              title="Đóng thông báo"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Undo Notification Banner */}
-      {hasAiAutoFilled && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs animate-in fade-in duration-150">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white">
-                ✦ Trợ lý AI Co-pilot: Đã tự động điền Tagline, Tóm tắt, Giải pháp, Công nghệ & Bộ 3 SEO!
-              </span>
-              <span className="text-slate-600 dark:text-slate-400 ml-2 hidden sm:inline">
-                (Nội dung chi tiết và hình ảnh của bạn được bảo toàn 100%)
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleUndoAutoFill}
-            className="px-3 py-1.5 font-bold rounded-lg bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Hoàn tác về ban đầu
-          </button>
-        </div>
-      )}
-
-      {error && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-xs font-semibold text-red-700 shadow-sm animate-in fade-in">
-          {error}
-        </div>
-      )}
-
       <div className="grid gap-6 xl:grid-cols-3">
         {/* Main Column */}
-        <div className="space-y-6 xl:col-span-2">
+        <div className="min-w-0 space-y-6 xl:col-span-2">
+          <BilingualTranslationPanel
+            entityLabel="dự án"
+            onToast={(msg) => showToast(msg)}
+            fields={[
+              {
+                key: 'title_en',
+                label: 'Tên dự án (Tiếng Anh)',
+                value: form.title_en || '',
+                onChange: (val) => set('title_en', val),
+                sourceValue: form.title,
+              },
+              {
+                key: 'alias_en',
+                label: 'Đường dẫn dự án (Tiếng Anh)',
+                value: form.alias_en || '',
+                onChange: (val) => set('alias_en', val),
+                type: 'slug',
+                autoSlugFromKey: 'title_en',
+              },
+              {
+                key: 'tagline_en',
+                label: 'Câu giới thiệu ngắn (Tiếng Anh)',
+                value: form.tagline_en || '',
+                onChange: (val) => set('tagline_en', val),
+                sourceValue: form.tagline,
+              },
+              {
+                key: 'sector_en',
+                label: 'Lĩnh vực dự án (Tiếng Anh)',
+                value: form.sector_en || '',
+                onChange: (val) => set('sector_en', val),
+                sourceValue: form.sector,
+              },
+              {
+                key: 'solution_en',
+                label: 'Dịch vụ / Giải pháp chính (Tiếng Anh)',
+                value: form.solution_en || '',
+                onChange: (val) => set('solution_en', val),
+                sourceValue: form.solution,
+              },
+              {
+                key: 'location_en',
+                label: 'Địa điểm thực hiện (Tiếng Anh)',
+                value: form.location_en || '',
+                onChange: (val) => set('location_en', val),
+                sourceValue: form.location,
+              },
+              {
+                key: 'summary_en',
+                label: 'Tóm tắt quy mô dự án (Tiếng Anh)',
+                value: form.summary_en || '',
+                onChange: (val) => set('summary_en', val),
+                sourceValue: form.summary,
+                type: 'textarea',
+                rows: 3,
+              },
+              {
+                key: 'content_en',
+                label: 'Nội dung chi tiết dự án (Tiếng Anh)',
+                value: form.content_en || '',
+                onChange: (val) => set('content_en', val),
+                sourceValue: form.content,
+                type: 'richtext',
+              },
+              {
+                key: 'seo_title_en',
+                label: 'Tiêu đề hiển thị trên Google (Tiếng Anh)',
+                value: form.seo_title_en || '',
+                onChange: (val) => set('seo_title_en', val),
+                sourceValue: form.seo_title || form.title,
+                isSeo: true,
+              },
+              {
+                key: 'seo_keyword_en',
+                label: 'Từ khóa tìm kiếm (Tiếng Anh)',
+                value: form.seo_keyword_en || '',
+                onChange: (val) => set('seo_keyword_en', val),
+                sourceValue: form.seo_keyword,
+                isSeo: true,
+              },
+              {
+                key: 'seo_description_en',
+                label: 'Mô tả hiển thị trên Google (Tiếng Anh)',
+                value: form.seo_description_en || '',
+                onChange: (val) => set('seo_description_en', val),
+                sourceValue: form.seo_description || form.summary,
+                type: 'textarea',
+                rows: 2,
+                isSeo: true,
+              },
+            ]}
+          >
           {/* SECTION 1: THÔNG TIN DỰ ÁN & ANCHORS */}
           <Section icon={<FileText />} title="1. Thông tin nhận diện cốt lõi">
             <div className="grid gap-4 md:grid-cols-2">
@@ -655,8 +689,8 @@ export const ProjectFormView: React.FC<Props> = ({
                         />
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                           {isAnchorsReady
-                            ? 'Trợ lý AI Co-pilot: Sẵn sàng tự động điền Tagline, Tóm tắt, Giải pháp & SEO!'
-                            : 'Trợ lý AI Co-pilot (Nhập Tên dự án, Chủ đầu tư và Lĩnh vực ở trên để mở khóa)'}
+                            ? 'Tự động điền gợi ý: Sẵn sàng tự động điền Tagline, Tóm tắt, Giải pháp & SEO!'
+                            : 'Tự động điền gợi ý (Nhập Tên dự án, Chủ đầu tư và Lĩnh vực ở trên để mở khóa)'}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -810,6 +844,7 @@ export const ProjectFormView: React.FC<Props> = ({
               </div>
             </div>
           </Section>
+          </BilingualTranslationPanel>
         </div>
 
         {/* Aside Sidebar */}
@@ -944,84 +979,43 @@ export const ProjectFormView: React.FC<Props> = ({
             </div>
           </Section>
 
-          {/* Hiển thị */}
-          <Section icon={<BriefcaseBusiness />} title="Hiển thị & Nổi bật">
-            <div className="space-y-4">
-              <Field label="Thứ tự hiển thị">
-                <input
-                  type="number"
-                  min={0}
-                  className={inputClass}
-                  value={form.ordering}
-                  onChange={(e) =>
-                    set('ordering', Math.max(0, Number(e.target.value) || 0))
-                  }
-                />
-              </Field>
-              <label className="flex items-start gap-2 text-sm font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.is_featured}
-                  disabled={!form.is_featured && featuredCount >= FEATURED_CONTENT_LIMITS.project}
-                  onChange={(e) => set('is_featured', e.target.checked)}
-                  className="mt-0.5 size-4 accent-orange-600"
-                />
-                <span>
-                  Dự án nổi bật{' '}
-                  <span className="font-normal text-slate-400">
-                    ({featuredCount + Number(form.is_featured)}/{FEATURED_CONTENT_LIMITS.project})
-                  </span>
-                  <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
-                    Nguồn tự động cho section Dự án tiêu biểu ngoài Trang chủ.
-                  </span>
-                </span>
-              </label>
+          {/* Hiển thị & Ghim nổi bật */}
+          <Section icon={<BriefcaseBusiness />} title="Hiển thị & Ghim nổi bật">
+            <div className="space-y-3">
+              <CmsFormFeaturedPinCard
+                itemNoun="dự án"
+                isFeatured={form.is_featured}
+                onToggleFeatured={(next) => {
+                  set('is_featured', next);
+                  set('ordering', next ? 1 : 50);
+                }}
+                otherFeaturedCount={featuredCount}
+                maxSlots={FEATURED_CONTENT_LIMITS.project}
+                roleDescription={
+                  <>
+                    Thứ tự tự động: <strong>#1</strong> làm Dự án Tiêu biểu lớn (Full Card) ngoài Trang chủ &amp; đầu trang{' '}
+                    <code>/projects</code>, <strong>#2–#4</strong> hiển thị tại 3 thẻ Dự án Tiêu biểu kế tiếp.
+                  </>
+                }
+                onOpenFeaturedModal={onOpenFeaturedModal}
+              />
             </div>
           </Section>
 
           {/* Cấu hình SEO */}
-          <div id="field-seo_title">
-            <Section
-              icon={<Search />}
-              title="Cấu hình SEO Google"
-              action={
-                <AiMagicWand
-                  label="Tối ưu SEO"
-                  title="Tự động sinh bộ 3 thẻ Title, Description, Keyword chuẩn Google"
-                  onTrigger={handleAiSeo}
-                  disabled={!form.title.trim()}
-                />
-              }
-            >
-              <div className="space-y-4">
-                <Field label="SEO Title">
-                  <input
-                    className={inputClass}
-                    value={form.seo_title}
-                    placeholder="Dự án [Tên dự án] — Giải pháp kỹ thuật | CIC"
-                    onChange={(e) => set('seo_title', e.target.value)}
-                  />
-                </Field>
-                <Field label="SEO Keyword">
-                  <input
-                    className={inputClass}
-                    value={form.seo_keyword}
-                    placeholder="Từ khóa cách nhau bởi dấu phẩy"
-                    onChange={(e) => set('seo_keyword', e.target.value)}
-                  />
-                </Field>
-                <Field label="SEO Description">
-                  <textarea
-                    rows={3}
-                    className={inputClass}
-                    value={form.seo_description}
-                    placeholder="Mô tả chuẩn Google B2B 135-155 ký tự..."
-                    onChange={(e) => set('seo_description', e.target.value)}
-                  />
-                </Field>
-              </div>
-            </Section>
-          </div>
+          <CmsSeoFieldsCard
+            id="field-seo_title"
+            heading="Cấu hình SEO Google"
+            descriptionRows={3}
+            seoTitle={form.seo_title}
+            seoKeyword={form.seo_keyword}
+            seoDescription={form.seo_description}
+            onChangeSeoTitle={(v) => set('seo_title', v)}
+            onChangeSeoKeyword={(v) => set('seo_keyword', v)}
+            onChangeSeoDescription={(v) => set('seo_description', v)}
+            onAiOptimize={handleAiSeo}
+            aiDisabled={!form.title.trim()}
+          />
         </aside>
       </div>
 
@@ -1047,7 +1041,7 @@ export const ProjectFormView: React.FC<Props> = ({
           if (pendingOutlineHtml) {
             set('content', pendingOutlineHtml);
             setPendingOutlineHtml(null);
-            showToast('✦ Đã tạo khung hồ sơ năng lực dự án chuẩn!');
+            showToast('Đã tạo khung hồ sơ năng lực dự án chuẩn!');
           }
         }}
       />

@@ -24,7 +24,8 @@ export function ProductCard({
   onBuy,
 }: ProductCardProps) {
   const [hasError, setHasError] = React.useState(false);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const isEn = locale === 'en';
   const imageSrc = product.icon || product.img;
 
   return (
@@ -123,7 +124,7 @@ export function ProductCard({
 
       {/* Product Details Action at Bottom */}
       <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-[13px] font-bold text-orange-600 group-hover:text-orange-700 transition-colors">
-        <span className="font-bold tracking-tight">Chi tiết sản phẩm</span>
+        <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
         <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
       </div>
     </motion.div>

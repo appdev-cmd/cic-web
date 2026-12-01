@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { useI18n } from '@/shared/i18n';
 
 export interface HomeEcosystemItem {
   id: string;
@@ -28,6 +29,8 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
   editMode = false,
   onSelect,
 }) => {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -86,7 +89,9 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                 className="group relative flex flex-col rounded-[10px] border border-slate-200/80 bg-slate-100 p-2 text-left shadow-sm w-full transition-[border-color,box-shadow] duration-200 hover:border-slate-300"
               >
                 <span className="relative block h-[350px] overflow-hidden rounded-[8px] bg-slate-900 sm:h-[390px] lg:h-[410px]">
-                  <img src={item.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out" />
+                  {item.image?.trim() ? (
+                    <img src={item.image.trim()} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out" />
+                  ) : null}
                   <span className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/30 to-transparent" aria-hidden="true" />
                   <span className="absolute left-4 top-4 rounded-full bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
                     {item.badge}
@@ -134,10 +139,10 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
 
             <div className="mt-7 flex items-center gap-4 sm:mt-9">
               <div className="flex gap-2.5">
-                <button type="button" onClick={() => move(-1)} disabled={!canScrollLeft} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label="Xem giải pháp trước">
+                <button type="button" onClick={() => move(-1)} disabled={!canScrollLeft} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label={isEn ? "Previous solution" : "Xem giải pháp trước"}>
                   <ChevronLeft className="size-5" />
                 </button>
-                <button type="button" onClick={() => move(1)} disabled={!canScrollRight} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label="Xem giải pháp tiếp theo">
+                <button type="button" onClick={() => move(1)} disabled={!canScrollRight} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label={isEn ? "Next solution" : "Xem giải pháp tiếp theo"}>
                   <ChevronRight className="size-5" />
                 </button>
               </div>
@@ -157,12 +162,14 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                   type="button"
                   data-ecosystem-card
                   onClick={() => { if (!editMode) onSelect(item); }}
-                  aria-label={`Xem ${item.title}`}
+                  aria-label={isEn ? `View ${item.title}` : `Xem ${item.title}`}
                   aria-disabled={editMode}
                   className="group w-[82vw] max-w-[390px] shrink-0 snap-start rounded-[10px] border border-slate-200/80 bg-slate-100 p-2 text-left shadow-[0_6px_24px_-12px_rgba(15,23,42,0.18)] transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_18px_38px_-18px_rgba(15,23,42,0.3)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 sm:w-[350px] lg:w-[380px]"
                 >
                   <span className="relative block h-[350px] overflow-hidden rounded-[8px] bg-slate-900 sm:h-[390px] lg:h-[410px]">
-                    <img src={item.image} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.035]" />
+                    {item.image?.trim() ? (
+                      <img src={item.image.trim()} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.035]" />
+                    ) : null}
                     <span className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/30 to-transparent" aria-hidden="true" />
                     <span className="absolute left-4 top-4 rounded-full bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">
                       {item.badge}

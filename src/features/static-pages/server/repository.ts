@@ -92,6 +92,8 @@ export async function listCmsPages(workspace: 'vi' | 'en'): Promise<CmsStaticPag
       p.published_revision_id,
       d.version_number AS draft_version,
       d.created_at AS draft_updated_at,
+      COALESCE(NULLIF(d.seo_title, ''), pub.seo_title, '') AS draft_seo_title,
+      COALESCE(NULLIF(d.seo_description, ''), pub.seo_description, '') AS draft_seo_description,
       pub.version_number AS published_version,
       pub.published_at AS published_at,
       COALESCE(sec.section_count, 0)::int AS section_count
@@ -123,6 +125,8 @@ export async function listCmsPages(workspace: 'vi' | 'en'): Promise<CmsStaticPag
       version: Number(r.draft_version ?? 1),
       updatedAt: r.draft_updated_at ? new Date(r.draft_updated_at).toISOString() : null,
       status: 'draft',
+      seoTitle: text(r.draft_seo_title),
+      seoDescription: text(r.draft_seo_description),
     },
     published: {
       revisionId: r.published_revision_id ? String(r.published_revision_id) : null,
@@ -412,6 +416,125 @@ export async function savePageDraftRecord(
           revisionId: targetRevId,
           versionNumber: versionNum,
           sectionsCount: input.sections.length,
+        },
+      },
+      sql
+    );
+
+    return { revisionId: String(targetRevId), versionNumber: versionNum };
+  });
+}
+
+/**
+ * Lightweight transactional SEO-only update on a page's draft revision.
+ * Avoids loading or rewriting all page sections when editing SEO from the Page Directory list.
+ */
+export async function savePageSeoRecord(
+  pageId: number,
+  seo: { title: string; description: string },
+  actor: CmsPrincipal
+): Promise<{ revisionId: string; versionNumber: number }> {
+  return withTransaction(async (sql) => {
+    const [page] = await sql`
+      SELECT id, workspace, code, name, slug, draft_revision_id, published_revision_id
+      FROM cic_content_pages
+      WHERE id = ${pageId}
+      FOR UPDATE
+    `;
+    if (!page) {
+      throw new Error('Không tìm thấy trang.');
+    }
+
+    let targetRevId: number;
+    let versionNum: number;
+
+    const [existingDraft] = page.draft_revision_id
+      ? await sql`
+          SELECT id, version_number, state
+          FROM cic_content_page_revisions
+          WHERE id = ${Number(page.draft_revision_id)}
+        `
+      : [];
+
+    if (existingDraft && existingDraft.state === 'draft') {
+      targetRevId = Number(existingDraft.id);
+      versionNum = Number(existingDraft.version_number);
+      await sql`
+        UPDATE cic_content_page_revisions
+        SET seo_title = ${seo.title},
+            seo_description = ${seo.description},
+            created_at = now(),
+            created_by = ${actor.legacyUserId}
+        WHERE id = ${targetRevId}
+      `;
+    } else {
+      const sourceRevId = page.draft_revision_id ?? page.published_revision_id;
+      const [{ max_version }] = await sql`
+        SELECT COALESCE(MAX(version_number), 0)::int AS max_version
+        FROM cic_content_page_revisions
+        WHERE page_id = ${pageId}
+      `;
+      versionNum = Number(max_version) + 1;
+      const [newRev] = await sql`
+        INSERT INTO cic_content_page_revisions (
+          page_id, version_number, state, seo_title, seo_description, created_by
+        ) VALUES (
+          ${pageId}, ${versionNum}, 'draft', ${seo.title}, ${seo.description}, ${actor.legacyUserId}
+        ) RETURNING id
+      `;
+      targetRevId = Number(newRev.id);
+
+      if (sourceRevId) {
+        const sourceSections = await sql`
+          SELECT id, section_key, section_type, position, config
+          FROM cic_content_page_sections
+          WHERE revision_id = ${Number(sourceRevId)}
+          ORDER BY position ASC
+        `;
+        for (const sec of sourceSections) {
+          const [clonedSec] = await sql`
+            INSERT INTO cic_content_page_sections (
+              revision_id, section_key, section_type, position, config
+            ) VALUES (
+              ${targetRevId}, ${sec.section_key}, ${sec.section_type}, ${sec.position}, ${sec.config}
+            ) RETURNING id
+          `;
+          await sql`
+            INSERT INTO cic_content_page_section_references (
+              section_id, entity_type, entity_id, position
+            )
+            SELECT ${clonedSec.id}, entity_type, entity_id, position
+            FROM cic_content_page_section_references
+            WHERE section_id = ${sec.id}
+            ORDER BY position ASC
+          `;
+        }
+      }
+    }
+
+    await sql`
+      UPDATE cic_content_pages
+      SET draft_revision_id = ${targetRevId},
+          updated_at = now(),
+          updated_by = ${actor.legacyUserId}
+      WHERE id = ${pageId}
+    `;
+
+    await writeAuditEvent(
+      actor,
+      {
+        action: AUDIT_ACTIONS.STATIC_PAGE_UPDATED,
+        entityType: AUDIT_ENTITY_TYPES.STATIC_PAGE,
+        entityId: String(pageId),
+        entityTitle: text(page.name),
+        module: 'static_pages',
+        workspace: page.workspace as 'vi' | 'en',
+        result: 'success',
+        after: {
+          code: page.code,
+          revisionId: targetRevId,
+          versionNumber: versionNum,
+          seoUpdated: true,
         },
       },
       sql

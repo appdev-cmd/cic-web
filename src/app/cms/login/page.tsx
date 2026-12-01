@@ -1,5 +1,6 @@
 import { AlertCircle, LockKeyhole, Mail } from 'lucide-react';
 import { AuthSurface } from '@/shared/ui/application';
+import { getPublicSystemSettings } from '@/features/system-settings/server/queries';
 import { loginAction } from './actions';
 import { LoginSubmitButton } from './LoginSubmitButton';
 
@@ -15,10 +16,12 @@ const messages: Record<string, string> = {
 interface LoginSearchParams { error?: string; returnTo?: string; }
 
 export default async function CmsLoginPage({ searchParams }: Readonly<{ searchParams: Promise<LoginSearchParams> }>) {
-  const params = await searchParams;
+  const [params, settings] = await Promise.all([searchParams, getPublicSystemSettings('vi')]);
+  const logoUrl = (settings.values.logo || settings.values.logo_white || '').trim();
+  const siteName = settings.values.site_name || 'CIC Technology';
   const errorMessage = params.error ? messages[params.error] : undefined;
   return (
-    <AuthSurface title="Chào mừng trở lại" description="Đăng nhập bằng tài khoản được cấp để truy cập hệ thống quản trị.">
+    <AuthSurface title="Chào mừng trở lại" description="Đăng nhập bằng tài khoản được cấp để truy cập hệ thống quản trị." logoUrl={logoUrl} siteName={siteName}>
       <form action={loginAction} className="auth-form">
         {errorMessage ? <div role="alert" className="auth-alert"><AlertCircle aria-hidden="true" /><p>{errorMessage}</p></div> : null}
         <input type="hidden" name="returnTo" value={params.returnTo ?? '/cms'} />

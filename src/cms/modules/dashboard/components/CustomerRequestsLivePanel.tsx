@@ -87,7 +87,6 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
               <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
                 {isEn ? 'Inbound Customer Requests' : 'Yêu Cầu & Báo Giá Khách Hàng'}
               </h3>
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 inline-block" />
             </div>
             <p className="text-[11px] text-slate-400 mt-0.5">
               {isEn ? 'Direct inbound leads from storefront' : 'Nguồn khách hàng tiềm năng gửi từ website'}
@@ -194,10 +193,7 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
       </div>
 
       {/* Footer Link */}
-      <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
-        <span className="text-[11px] text-slate-400">
-          {isEn ? '761 inquiries total in PostgreSQL' : 'Tổng cộng 761 yêu cầu tồn đọng trong DB'}
-        </span>
+      <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end bg-slate-50/50 dark:bg-slate-800/30">
         <button
           type="button"
           onClick={() => onNavigate('/cms/customer-requests', isEn ? 'Customer Requests' : 'Yêu cầu khách hàng')}

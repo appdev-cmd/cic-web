@@ -1,29 +1,11 @@
 import { cookies } from 'next/headers';
 import type { CmsLocale } from '@/cms/data/CmsDataSource';
 import { requireCmsPageAccess } from '@/server/auth/page-guards';
-import { getCmsDashboardData } from '@/features/dashboard/server/queries';
-import { getCmsSearchRecords } from '@/features/cms-search/server/queries';
 import { can } from '@/server/auth/guards';
-import { getCmsUsersData } from '@/features/users/server/queries';
-import { getCmsPermissionsData } from '@/features/permissions/server/queries';
-import { getCmsSystemSettingsData } from '@/features/system-settings/server/queries';
-import { getFunctionSeoData } from '@/features/function-seo/server/queries';
 import type { CmsUser } from '@/cms/types';
 import type { CmsModuleKey } from '@/cms/routing';
-import { getCmsActivityLogsData } from '@/features/activity-logs/server/queries';
-import { getCmsTrashPage, initialTrashQuery } from '@/features/trash/server/queries';
-import { getCmsMediaData } from '@/features/media/server/queries';
 import type { ReactNode } from 'react';
 import { ApplicationLoadingState } from '@/shared/ui/application';
-import { CicUsersManager } from '@/cms/modules/cic_users/CicUsersManager';
-import { PermissionManagement } from '@/cms/modules/permission_management/PermissionManagement';
-import { SystemConfiguration } from '@/cms/modules/system_configuration/SystemConfiguration';
-import { FunctionSeoManager } from '@/cms/modules/function_seo/FunctionSeoManager';
-import { ActivityLogsManager } from '@/cms/modules/activity_logs_trash/ActivityLogsManager';
-import { TrashManager } from '@/cms/modules/activity_logs_trash/TrashManager';
-import { MediaManager } from '@/cms/modules/media/MediaManager';
-import { CmsGlobalSearchPage } from '@/cms/modules/search/CmsGlobalSearchPage';
-import { DashboardOverview } from '@/cms/modules/dashboard/DashboardOverview';
 
 function GuardedModule({ authorized, ready, message, children }: Readonly<{ authorized: boolean; ready: boolean; message: string; children: ReactNode }>) {
   if (!authorized) return <div className="rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center text-sm font-semibold text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">{message}</div>;
@@ -37,9 +19,8 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
     return customModuleContent;
   }
 
-  const cookieStore = await cookies();
-  const rawLocale = cookieStore.get('cms_workspace_locale')?.value;
-  const initialWorkspaceLocale: CmsLocale = rawLocale === 'en' ? 'en' : 'vi';
+  await cookies();
+  const initialWorkspaceLocale: CmsLocale = 'vi';
   const access = await requireCmsPageAccess();
   const userRole: CmsUser['role'] = access.roleCodes.includes('superadmin') ? 'superadmin' : access.roleCodes.includes('admin') ? 'admin' : 'viewer';
   const allowedModules = access.isAdministrator ? null : [...new Set(access.permissions.filter((item) => item.action === 'view').map((item) => item.module))];
@@ -52,11 +33,19 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   const canViewMedia = can(access, 'media', 'view');
 
   if (module === 'dashboard') {
+    const [{ getCmsDashboardData }, { DashboardOverview }] = await Promise.all([
+      import('@/features/dashboard/server/queries'),
+      import('@/cms/modules/dashboard/DashboardOverview'),
+    ]);
     const dashboardData = await getCmsDashboardData(initialWorkspaceLocale);
     return <DashboardOverview data={dashboardData} workspaceLocale={initialWorkspaceLocale} />;
   }
 
   if (module === 'users') {
+    const [{ getCmsUsersData }, { CicUsersManager }] = await Promise.all([
+      import('@/features/users/server/queries'),
+      import('@/cms/modules/cic_users/CicUsersManager'),
+    ]);
     const usersData = canViewUsers ? await getCmsUsersData() : null;
     return (
       <GuardedModule authorized={canViewUsers} ready={usersData !== null} message="Bạn không có quyền xem danh sách người dùng CMS.">
@@ -76,6 +65,10 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   }
 
   if (module === 'permissions') {
+    const [{ getCmsPermissionsData }, { PermissionManagement }] = await Promise.all([
+      import('@/features/permissions/server/queries'),
+      import('@/cms/modules/permission_management/PermissionManagement'),
+    ]);
     const permissionsData = canViewPermissions ? await getCmsPermissionsData() : null;
     return (
       <GuardedModule authorized={canViewPermissions} ready={permissionsData !== null} message="Bạn không có quyền xem phân quyền CMS.">
@@ -94,6 +87,10 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   }
 
   if (module === 'settings') {
+    const [{ getCmsSystemSettingsData }, { SystemConfiguration }] = await Promise.all([
+      import('@/features/system-settings/server/queries'),
+      import('@/cms/modules/system_configuration/SystemConfiguration'),
+    ]);
     const settingsData = canViewSettings ? await getCmsSystemSettingsData() : null;
     return (
       <GuardedModule authorized={canViewSettings} ready={settingsData !== null} message="Bạn không có quyền xem cấu hình hệ thống.">
@@ -108,11 +105,19 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   }
 
   if (module === 'function_seo') {
+    const [{ getFunctionSeoData }, { FunctionSeoManager }] = await Promise.all([
+      import('@/features/function-seo/server/queries'),
+      import('@/cms/modules/function_seo/FunctionSeoManager'),
+    ]);
     const functionSeoData = await getFunctionSeoData(initialWorkspaceLocale);
     return <FunctionSeoManager workspaceLocale={initialWorkspaceLocale} data={functionSeoData} />;
   }
 
   if (module === 'activity_logs') {
+    const [{ getCmsActivityLogsData }, { ActivityLogsManager }] = await Promise.all([
+      import('@/features/activity-logs/server/queries'),
+      import('@/cms/modules/activity_logs_trash/ActivityLogsManager'),
+    ]);
     const activityData = canViewAudit ? await getCmsActivityLogsData() : null;
     return (
       <GuardedModule authorized={canViewAudit} ready={activityData !== null} message="Bạn không có quyền xem Nhật ký hoạt động.">
@@ -127,6 +132,10 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   }
 
   if (module === 'trash') {
+    const [{ getCmsTrashPage, initialTrashQuery }, { TrashManager }] = await Promise.all([
+      import('@/features/trash/server/queries'),
+      import('@/cms/modules/activity_logs_trash/TrashManager'),
+    ]);
     const trashData = canViewTrash ? await getCmsTrashPage(initialTrashQuery) : null;
     return (
       <GuardedModule authorized={canViewTrash} ready={trashData !== null} message="Bạn không có quyền xem Thùng rác.">
@@ -144,6 +153,10 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   }
 
   if (module === 'media') {
+    const [{ getCmsMediaData }, { MediaManager }] = await Promise.all([
+      import('@/features/media/server/queries'),
+      import('@/cms/modules/media/MediaManager'),
+    ]);
     const mediaData = canViewMedia ? await getCmsMediaData(initialWorkspaceLocale) : null;
     return (
       <GuardedModule authorized={canViewMedia} ready={mediaData !== null} message="Bạn không có quyền xem Thư viện Media.">
@@ -164,6 +177,10 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
   }
 
   if (module === 'search') {
+    const [{ getCmsSearchRecords }, { CmsGlobalSearchPage }] = await Promise.all([
+      import('@/features/cms-search/server/queries'),
+      import('@/cms/modules/search/CmsGlobalSearchPage'),
+    ]);
     const searchRecords = await getCmsSearchRecords(access.isAdministrator, allowedModules);
     return (
       <CmsGlobalSearchPage

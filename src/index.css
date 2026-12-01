@@ -221,19 +221,9 @@ body.dark ::-webkit-scrollbar-thumb:hover,
 }
 
 .cms-shell .cms-data-table td {
-  padding: 0.75rem 0.875rem;
+  padding: 0.625rem 0.75rem;
   vertical-align: middle;
   line-height: 1.35;
-  white-space: nowrap;
-}
-
-/* The second column is consistently the record identity in main CMS lists. */
-.cms-shell .cms-data-table th:nth-child(2),
-.cms-shell .cms-data-table td:nth-child(2) {
-  min-width: 15rem;
-}
-
-.cms-shell .cms-data-table td:nth-child(2) {
   white-space: normal;
 }
 
@@ -254,7 +244,6 @@ body.dark ::-webkit-scrollbar-thumb:hover,
 
 .cms-shell .cms-data-table td:last-child,
 .cms-shell .cms-data-table th:last-child {
-  min-width: 7rem;
   white-space: nowrap;
 }
 

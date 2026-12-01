@@ -24,11 +24,19 @@ jobs:
           cache-dependency-path: './package-lock.json'
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
 
       - name: Type check
-        run: npm run lint
-        continue-on-error: true
+        run: npm run typecheck
+
+      - name: Check foundation boundaries
+        run: npm run check:boundaries
+
+      - name: Check repository security
+        run: npm run check:repository-security
 
       - name: Build
         run: npm run build
@@ -38,7 +46,7 @@ jobs:
         run: |
           if [ -n "$SUPABASE_ACCESS_TOKEN" ]; then
             echo "🚀 Deploying Supabase Edge Functions..."
-            npx supabase functions deploy gemini-proxy --project-ref tjkytlstopieiqqiiisy --no-verify-jwt
+            npx supabase functions deploy gemini-proxy --project-ref xktczbgqebkeeuovicxn --no-verify-jwt
             echo "✅ Edge Functions deployed successfully!"
           else
             echo "⚠️ SUPABASE_ACCESS_TOKEN secret not configured in GitHub repository. Skipping Edge Function deployment."

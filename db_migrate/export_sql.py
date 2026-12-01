@@ -22,6 +22,7 @@ from datetime import datetime
 import mysql.connector
 
 import config
+from unified_en_merger import export_all_unified_en_data
 
 logging.basicConfig(
     level=logging.INFO,
@@ -587,6 +588,9 @@ def export_base_table(sql_file, table_name, info, self_ref_cols, depends_on, val
     for row in my_cur:
         row = list(row)
         row_id = row[0]
+        if table_name == "cic_permission_tasks" and row_id is not None and int(row_id) < 100:
+            skipped_rows += 1
+            continue
         row_dict = {"id": str(row_id)}
 
         for val, col_def, my_col in zip(row[1:], data_cols, my_col_names):
@@ -679,13 +683,15 @@ def export_base_table(sql_file, table_name, info, self_ref_cols, depends_on, val
                             # If dep_table not in valid_ids, we can't validate yet - assume it's OK
                             # because it will be exported later in correct order
                             elif dep_table in valid_ids and fk_val not in valid_ids[dep_table]:
-                                # Mo coi - giu dong, se tao stub placeholder cho dep_table thay vi skip
+                                # Do not generate stub rows; skip orphan product images and nullify nullable FKs
+                                if table_name == "cic_products_images" and col == "record_id":
+                                    skip_row = True
+                                    break
                                 log.info(
-                                    "Orphan FK %s.%s=%s -> %s (se tao stub thay vi skip)",
+                                    "Orphan FK %s.%s=%s -> %s (setting to NULL instead of creating stub)",
                                     table_name, col, fk_val, dep_table
                                 )
-                                stub_needed.setdefault(dep_table, set()).add(fk_val)
-                                fk_tracking[fk_key]["stub"].add(fk_val)
+                                row_dict[col] = "NULL"
                             else:
                                 # FK matched
                                 fk_tracking[fk_key]["matched"].add(fk_val)
@@ -734,15 +740,21 @@ def export_base_table(sql_file, table_name, info, self_ref_cols, depends_on, val
 
     if rows:
         sql_file.write(f"-- Table: {table_name}\n")
-        sql_file.write(f"INSERT INTO \"{table_name}\" ({col_quoted}) OVERRIDING SYSTEM VALUE VALUES\n")
-        sql_file.write(",\n".join(rows))
-        # MySQL/MyISAM goc khong co UNIQUE constraint nao, nen du lieu that co
-        # the trung nhau o cac cot gio duoc gan UNIQUE trong Postgres (vd
-        # cic_config_en.name). Khong co ON CONFLICT thi 1 dong trung se lam
-        # ROLLBACK toan bo cau INSERT nhieu dong nay (mat luon cac dong hop le
-        # khac trong cung batch). DO NOTHING = bo qua rieng dong trung, giu
-        # lai ban ghi insert dau tien.
-        sql_file.write("\nON CONFLICT DO NOTHING;\n\n")
+        batch = []
+        batch_chars = 0
+        for r in rows:
+            batch.append(r)
+            batch_chars += len(r)
+            if len(batch) >= 20 or batch_chars >= 200000:
+                sql_file.write(f"INSERT INTO \"{table_name}\" ({col_quoted}) OVERRIDING SYSTEM VALUE VALUES\n")
+                sql_file.write(",\n".join(batch))
+                sql_file.write("\nON CONFLICT DO NOTHING;\n\n")
+                batch = []
+                batch_chars = 0
+        if batch:
+            sql_file.write(f"INSERT INTO \"{table_name}\" ({col_quoted}) OVERRIDING SYSTEM VALUE VALUES\n")
+            sql_file.write(",\n".join(batch))
+            sql_file.write("\nON CONFLICT DO NOTHING;\n\n")
 
     if self_ref_updates:
         for row_id, deferred in self_ref_updates:
@@ -863,9 +875,12 @@ def export_product_csv_rel(sql_file, *, mysql_table, pg_table, csv_column,
     my_cur.close()
     my_cnx.close()
 
+    # Filter out orphan targets without generating stub rows in target_table
     if missing:
-        generate_stub_rows(sql_file, target_table, missing, manifest, valid_ids)
-        target_ids = valid_ids.get(target_table, set())
+        log.info(
+            "Skipping %d orphan target IDs in %s (%s -> %s): %s",
+            len(missing), pg_table, csv_column, target_table, sorted(missing)
+        )
     rows = [(left, right, ordering) for left, right, ordering in parsed if right in target_ids]
     if rows:
         sql_file.write(f"-- Table: {pg_table} (N-N normalized from {mysql_table}.{csv_column})\n")
@@ -1074,6 +1089,7 @@ def main():
         sql_file.write("-- PostgreSQL Data Export from MySQL\n")
         sql_file.write(f"-- Generated: {datetime.now().isoformat()}\n")
         sql_file.write("-- Run this file in PostgreSQL after creating the schema\n\n")
+        sql_file.write('SET search_path TO "cic_web", public;\n\n')
 
         report = {}
         for t in no_pk_tables:
@@ -1115,13 +1131,14 @@ def main():
         # thay the hoan toan co che entity_id/locale/cic_blocks_translations cu.
         # Dat sau khi TAT CA base tables da export xong de valid_ids day du
         # (kem ca cic_config_modules_en, can cho FK module_id).
-        try:
-            n = export_blocks_en_table(sql_file, manifest, valid_ids, fk_stats)
-            report["cic_blocks_en"] = n
-            log.info("OK  %-35s %6d dong", "cic_blocks_en", n)
-        except Exception:
-            log.exception("LOI khi export bang cic_blocks_en")
-            report["cic_blocks_en"] = "ERROR"
+        if "cic_blocks" in manifest:
+            try:
+                n = export_blocks_en_table(sql_file, manifest, valid_ids, fk_stats)
+                report["cic_blocks_en"] = n
+                log.info("OK  %-35s %6d dong", "cic_blocks_en", n)
+            except Exception:
+                log.exception("LOI khi export bang cic_blocks_en")
+                report["cic_blocks_en"] = "ERROR"
 
         # Second pass: validate and fix orphan FKs in base tables
         # This handles cases where parent tables were exported after child tables
@@ -1136,7 +1153,7 @@ def main():
                 continue
             try:
                 my_cnx = mysql_connect(source_table)
-                my_cur = my_cnx.cursor()
+                my_cur = my_cnx.cursor(dictionary=True)
                 my_cur.execute(f"SELECT * FROM `{source_table}`")
                 rows = my_cur.fetchall()
                 my_cur.close()
@@ -1144,11 +1161,17 @@ def main():
                 
                 # Check for orphan FKs and generate UPDATE statements
                 for row in rows:
-                    row_dict = {}
-                    for i, col_def in enumerate(info["columns"]):
+                    row_dict = {
+                        "id": coerce_value(row.get("id"), "integer", "id", table_name)
+                    }
+                    for col_def in info["columns"]:
+                        if col_def.get("synthetic"):
+                            continue
                         col_name = col_def["col"]
                         pg_type = col_def["pg_type"]
-                        value = row[i]
+                        sources = col_def.get("sources") or []
+                        src_col = sources[0]["col"] if sources else col_name
+                        value = row.get(src_col)
                         row_dict[col_name] = coerce_value(value, pg_type, col_name, table_name)
                     
                     # Validate FKs
@@ -1193,7 +1216,6 @@ def main():
         # va se bi SKIPPED_NO_PK vinh vien neu khong co nhanh nay.
         rel_variants = [
             ("cic_products_categories_rel", "fs_products", "cic_products", "cic_products_categories"),
-            ("cic_products_categories_rel_en", "fs_products_en", "cic_products_en", "cic_products_categories_en"),
         ]
         for pg_table, mysql_table, product_key, category_key in rel_variants:
             if pg_table in no_pk_tables:
@@ -1213,9 +1235,7 @@ def main():
 
         csv_rel_variants = [
             dict(pg_table="cic_products_applications_rel", mysql_table="fs_products", csv_column="application", target_table="cic_application", target_column="application_id"),
-            dict(pg_table="cic_products_applications_rel_en", mysql_table="fs_products_en", csv_column="application", target_table="cic_application_en", target_column="application_id"),
             dict(pg_table="cic_products_related_rel", mysql_table="fs_products", csv_column="products_relates", target_table="cic_products", target_column="related_product_id", self_relation=True),
-            dict(pg_table="cic_products_related_rel_en", mysql_table="fs_products_en", csv_column="products_relates", target_table="cic_products_en", target_column="related_product_id", self_relation=True),
         ]
         for spec in csv_rel_variants:
             try:
@@ -1228,12 +1248,25 @@ def main():
                 log.exception("LOI khi export bang %s", spec["pg_table"])
                 report[spec["pg_table"]] = "ERROR"
 
-        # Cac relation CSV co the tao stub bang OVERRIDING SYSTEM VALUE.
-        # Dong bo sequence cua bon master locale-doc-lap de lan CREATE tiep
-        # theo khong va cham voi ID legacy/stub vua import.
+        # Phase B: Merge English data from fs_*_en into unified 65-table schema
+        try:
+            en_merge_stats = export_all_unified_en_data(
+                sql_file=sql_file,
+                valid_ids=valid_ids,
+                mysql_connect=mysql_connect,
+                get_latin1_columns=get_latin1_columns,
+                fix_mislabeled_text=fix_mislabeled_text,
+                coerce_value=coerce_value,
+                latin1_tables=LATIN1_MISLABELED_TABLES,
+            )
+            report["_unified_en_merge"] = en_merge_stats
+        except Exception:
+            log.exception("LOI khi hop nhat du lieu EN (unified_en_merger)")
+            report["_unified_en_merge"] = "ERROR"
+
         for master_table in (
-            "cic_products", "cic_products_en",
-            "cic_application", "cic_application_en",
+            "cic_products",
+            "cic_application",
         ):
             sql_file.write(
                 "SELECT setval(pg_get_serial_sequence('" + master_table + "', 'id'), "

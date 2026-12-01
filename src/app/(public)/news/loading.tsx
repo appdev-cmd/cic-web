@@ -1,6 +1,6 @@
 ﻿export default function NewsLoading() {
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-slate-800 animate-pulse" aria-busy="true" aria-label="Đang tải tin tức & sự kiện">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800 animate-pulse" aria-busy="true" aria-label="Đang tải tin tức & sự kiện">
       <div className="py-8 sm:py-12 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           {/* Main Title */}

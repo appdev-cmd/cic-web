@@ -64,6 +64,17 @@ export interface EventItem {
   seo_title: string;
   seo_keyword: string;
   seo_description: string;
+
+  // English Translation (*_en on unified cic_event table)
+  title_en?: string;
+  alias_en?: string;
+  chu_de_en?: string;
+  place_en?: string;
+  summary_en?: string;
+  content_en?: string;
+  seo_title_en?: string;
+  seo_keyword_en?: string;
+  seo_description_en?: string;
   
   // Audit & Metadata
   created_by?: string;

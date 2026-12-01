@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useRef } from 'react';
 import { Globe, Sparkles, RotateCcw, CheckCircle2, Info } from 'lucide-react';
 
@@ -24,7 +25,7 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
 
   const currentFolder = folders.find((f) => f.id === asset.folder_id)?.name;
 
-  // 1-Click All-in-One AI Co-pilot
+  // 1-Click All-in-One Tự động điền
   const handleAutoFillAllWithAi = async () => {
     try {
       setIsAiLoading(true);
@@ -48,11 +49,11 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
 
       setHasAiFilled(true);
       if (onShowToast) {
-        onShowToast('✦ AI Co-pilot đã tự động điền Tiêu đề, Alt Text chuẩn SEO & Thẻ Tags!');
+        onShowToast('Tự động điền đã tự động điền Tiêu đề, Alt Text chuẩn SEO & Thẻ Tags!');
       }
     } catch (err) {
       if (onShowToast) {
-        onShowToast(err instanceof Error ? err.message : 'Không thể chạy AI Co-pilot.');
+        onShowToast(sanitizeCmsErrorMessage(err, 'Không thể chạy Tự động điền.'));
       }
     } finally {
       setIsAiLoading(false);
@@ -82,7 +83,7 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  Trợ lý AI Co-pilot cho Media
+                  Tự động điền thông tin ảnh
                 </span>
                 <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
                   Gemini AI

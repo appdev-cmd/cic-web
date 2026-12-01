@@ -107,19 +107,15 @@ export const BranchesSettingsEditor: React.FC<Props> = ({ value, disabled, onCha
                   {branch.name || 'Chi nhánh chưa đặt tên'}
                 </span>
                 {branch.isHeadOffice ? (
-                  <span className="rounded-full bg-orange-500/10 px-2.5 py-0.5 text-[10px] font-extrabold text-orange-600 border border-orange-500/20 dark:text-orange-400">
-                    TRỤ SỞ CHÍNH
+                  <span className="rounded-lg bg-orange-500/10 px-2 py-0.5 text-[10px] font-bold text-orange-600 border border-orange-500/20 dark:text-orange-400">
+                    Trụ sở chính
                   </span>
                 ) : null}
-                {branch.published ? (
-                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 border border-emerald-500/20 dark:text-emerald-400">
-                    HIỂN THỊ CÔNG KHAI
+                {!branch.published ? (
+                  <span className="rounded-lg bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800">
+                    Đang ẩn
                   </span>
-                ) : (
-                  <span className="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800">
-                    ĐANG ẨN
-                  </span>
-                )}
+                ) : null}
               </div>
 
               <div className="flex items-center gap-1.5 self-end sm:self-auto">

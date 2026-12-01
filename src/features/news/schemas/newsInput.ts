@@ -28,6 +28,13 @@ export const newsInputSchema = z.object({
   seoKeyword: text(2_000),
   seoDescription: text(10_000),
   tawkTo: text(100_000),
+  title_en: text(255),
+  alias_en: text(255),
+  summary_en: text(20_000),
+  content_en: text(500_000),
+  seo_title_en: text(255),
+  seo_keyword_en: text(2_000),
+  seo_description_en: text(10_000),
 });
 
 export type NewsInput = z.infer<typeof newsInputSchema>;

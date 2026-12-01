@@ -139,12 +139,10 @@ export const SettingsTableView: React.FC<SettingsTableViewProps> = ({
           <table className="cms-data-table text-left w-full text-xs">
             <thead>
               <tr className="bg-slate-100/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-800">
-                <th className="py-3 px-4">Tên cài đặt & Mã</th>
-                <th className="py-3 px-4">Nhóm cài đặt</th>
-                <th className="py-3 px-4">Định dạng</th>
-                <th className="py-3 px-4">Hiển thị website</th>
-                <th className="py-3 px-4">Giá trị hiện tại</th>
-                <th className="py-3 px-4 text-right">Thao tác</th>
+                <th className="py-3 px-3">Tên cài đặt & Mô tả</th>
+                <th className="py-3 px-3 w-44 hidden md:table-cell">Nhóm & Phạm vi</th>
+                <th className="py-3 px-3 hidden sm:table-cell">Giá trị hiện tại</th>
+                <th className="py-3 px-3 w-24 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -154,8 +152,8 @@ export const SettingsTableView: React.FC<SettingsTableViewProps> = ({
 
                 return (
                   <tr key={item.key} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3 px-4">
-                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <td className="py-3 px-3">
+                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                         {item.type === 'image' && <ImageIcon className="w-3.5 h-3.5 text-orange-500" />}
                         <span>{item.label}</span>
                         {isModified && (
@@ -164,47 +162,41 @@ export const SettingsTableView: React.FC<SettingsTableViewProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="font-mono text-[10px] text-slate-400 mt-0.5">{item.key}</div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">{item.description}</div>
                     </td>
 
-                    <td className="py-3 px-4 text-slate-700 dark:text-slate-300 font-medium">
-                      <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold">
-                        {GROUP_LABELS[item.group] || item.group}
-                      </span>
-                    </td>
-
-                    <td className="py-3 px-4 text-slate-600 dark:text-slate-400 font-medium text-[11px]">
-                      {TYPE_LABELS[item.type] || item.type}
-                    </td>
-
-                    <td className="py-3 px-4">
-                      {item.publicReadable ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                          <Eye className="w-3.5 h-3.5" /> Có
+                    <td className="py-3 px-3 text-slate-700 dark:text-slate-300 font-medium hidden md:table-cell">
+                      <div className="space-y-1">
+                        <span className="inline-block px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 font-semibold text-[11px]">
+                          {GROUP_LABELS[item.group] || item.group}
                         </span>
-                      ) : (
-                        <span className="text-slate-400 text-[11px]">Nội bộ CMS</span>
-                      )}
-                    </td>
-
-                    <td className="py-3 px-4 font-mono break-all max-w-xs text-slate-700 dark:text-slate-200">
-                      {item.type === 'image' && currentValue ? (
-                        <div className="flex items-center gap-2">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={currentValue} alt="" className="h-8 max-w-16 rounded object-contain border border-slate-200 dark:border-slate-700 p-0.5" />
-                          <span className="truncate max-w-[140px] text-[10px]">{currentValue}</span>
+                        <div className="flex items-center gap-1.5 text-[11px]">
+                          <span className="text-slate-500">{TYPE_LABELS[item.type] || item.type}</span>
+                          <span className="text-slate-300">•</span>
+                          {item.publicReadable ? (
+                            <span className="inline-flex items-center gap-1 font-bold text-emerald-600 dark:text-emerald-400">
+                              <Eye className="w-3 h-3" /> Công khai
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">Nội bộ</span>
+                          )}
                         </div>
+                      </div>
+                    </td>
+
+                    <td className="py-3 px-3 font-mono break-all max-w-[240px] text-slate-700 dark:text-slate-200 hidden sm:table-cell">
+                      {item.type === 'image' && currentValue ? (
+                        <span className="truncate block max-w-[220px] text-[11px]">{currentValue}</span>
                       ) : (
-                        <span>{currentValue || <span className="text-slate-400 italic">(Trống)</span>}</span>
+                        <span className="line-clamp-2">{currentValue || <span className="text-slate-400 italic">(Trống)</span>}</span>
                       )}
                     </td>
 
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-3 text-right">
                       <button
                         type="button"
                         onClick={() => onLocateInEditor(selectedScopeId, item.group, item.key)}
-                        className="px-3 py-1.5 bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 font-bold rounded-xl border border-orange-500/20 flex items-center gap-1.5 ml-auto cursor-pointer transition-all shrink-0"
+                        className="px-2.5 py-1 bg-orange-500/10 hover:bg-orange-500/20 text-orange-600 dark:text-orange-400 font-bold rounded-xl border border-orange-500/20 inline-flex items-center gap-1 ml-auto cursor-pointer transition-all shrink-0"
                       >
                         <span>Sửa</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
@@ -215,7 +207,7 @@ export const SettingsTableView: React.FC<SettingsTableViewProps> = ({
               })}
               {paginatedItems.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                  <td colSpan={4} className="py-8 text-center text-slate-400">
                     Không tìm thấy cấu hình nào khớp với bộ lọc.
                   </td>
                 </tr>

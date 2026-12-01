@@ -6,11 +6,6 @@ import type { NewsLocale } from './placement';
 
 type Row = Record<string, unknown>;
 
-const table = (locale: NewsLocale) =>
-  locale === 'en'
-    ? { news: 'cic_news_en', category: 'cic_news_categories_en' }
-    : { news: 'cic_news', category: 'cic_news_categories' };
-
 const parseRelated = (value: unknown) =>
   String(value ?? '')
     .split(/[,|]/)
@@ -53,10 +48,23 @@ const map = (row: Row) => ({
   seoKeyword: row.seo_keyword == null ? null : String(row.seo_keyword),
   isHot: row.is_hot === true,
   showInHomepage: row.show_in_homepage === true,
+  ordering: Number(row.ordering ?? 50),
 });
 
-const listProjection = `n.id,n.title,n.alias,n.summary,n.image,n.video,n.file_upload,n.start_time,n.created_time,n.updated_time,n.author,n.hits,n.category_id,n.tags,n.products_related,n.news_related,n.seo_title,n.seo_description,n.seo_keyword,n.is_hot,n.show_in_homepage,c.name category_name,c.alias category_alias`;
-const detailProjection = `n.id,n.title,n.alias,n.summary,n.content,n.image,n.video,n.file_upload,n.start_time,n.created_time,n.updated_time,n.author,n.author_last,n.hits,n.category_id,n.tags,n.products_related,n.news_related,n.seo_title,n.seo_description,n.seo_keyword,n.is_hot,n.show_in_homepage,c.name category_name,c.alias category_alias`;
+const getListProjection = (locale: NewsLocale) =>
+  locale === 'en'
+    ? `n.id,n.title_en AS title,COALESCE(NULLIF(btrim(n.alias_en),''),n.alias) AS alias,left(NULLIF(btrim(n.summary_en),''), 360) AS summary,n.image,n.video,n.file_upload,n.start_time,n.created_time,n.updated_time,n.author,n.hits,n.category_id,n.tags,n.products_related,n.news_related,COALESCE(NULLIF(btrim(n.seo_title_en),''),n.title_en) AS seo_title,NULLIF(btrim(n.seo_description_en),'') AS seo_description,NULLIF(btrim(n.seo_keyword_en),'') AS seo_keyword,n.is_hot,n.show_in_homepage,n.ordering,COALESCE(NULLIF(btrim(c.name_en),''),c.name) AS category_name,COALESCE(NULLIF(btrim(c.alias_en),''),c.alias) AS category_alias`
+    : `n.id,n.title,n.alias,left(n.summary, 360) AS summary,n.image,n.video,n.file_upload,n.start_time,n.created_time,n.updated_time,n.author,n.hits,n.category_id,n.tags,n.products_related,n.news_related,n.seo_title,n.seo_description,n.seo_keyword,n.is_hot,n.show_in_homepage,n.ordering,c.name AS category_name,c.alias AS category_alias`;
+
+const getDetailProjection = (locale: NewsLocale) =>
+  locale === 'en'
+    ? `n.id,n.title_en AS title,COALESCE(NULLIF(btrim(n.alias_en),''),n.alias) AS alias,NULLIF(btrim(n.summary_en),'') AS summary,COALESCE(NULLIF(btrim(n.content_en),''),'') AS content,n.image,n.video,n.file_upload,n.start_time,n.created_time,n.updated_time,n.author,n.author_last,n.hits,n.category_id,n.tags,n.products_related,n.news_related,COALESCE(NULLIF(btrim(n.seo_title_en),''),n.title_en) AS seo_title,NULLIF(btrim(n.seo_description_en),'') AS seo_description,NULLIF(btrim(n.seo_keyword_en),'') AS seo_keyword,n.is_hot,n.show_in_homepage,n.ordering,COALESCE(NULLIF(btrim(c.name_en),''),c.name) AS category_name,COALESCE(NULLIF(btrim(c.alias_en),''),c.alias) AS category_alias`
+    : `n.id,n.title,n.alias,n.summary,n.content,n.image,n.video,n.file_upload,n.start_time,n.created_time,n.updated_time,n.author,n.author_last,n.hits,n.category_id,n.tags,n.products_related,n.news_related,n.seo_title,n.seo_description,n.seo_keyword,n.is_hot,n.show_in_homepage,n.ordering,c.name AS category_name,c.alias AS category_alias`;
+
+const getLocaleTitleFilter = (isEn: boolean) =>
+  isEn ? ` AND NULLIF(btrim(n.title_en), '') IS NOT NULL` : ` AND NULLIF(btrim(n.title), '') IS NOT NULL`;
+
+const NEWS_UNIFIED_ORDER_BY = `CASE WHEN n.is_hot = true THEN 0 ELSE 1 END ASC, CASE WHEN n.is_hot = true AND coalesce(n.ordering, 0) > 0 THEN n.ordering WHEN coalesce(n.ordering, 0) >= 100 THEN n.ordering ELSE 999999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC`;
 
 export async function listPublishedNews(
   options: {
@@ -68,21 +76,29 @@ export async function listPublishedNews(
   } = {}
 ) {
   const locale = options.locale ?? 'vi',
-    t = table(locale),
+    isEn = locale === 'en',
     page = Math.max(1, options.page ?? 1),
     pageSize = Math.min(30, Math.max(1, options.pageSize ?? 6)),
     offset = (page - 1) * pageSize,
     sql = getPostgresClient();
   const category = options.categoryAlias?.trim() || null,
     query = options.query?.trim() || null;
-  const where = `n.published=true AND c.published=true AND ($1::text IS NULL OR lower(btrim(c.alias))=lower(btrim($1))) AND ($2::text IS NULL OR n.title ILIKE '%'||$2||'%' OR coalesce(n.summary,'') ILIKE '%'||$2||'%')`;
+  const localeFilter = getLocaleTitleFilter(isEn);
+  const catCondition = isEn
+    ? `($1::text IS NULL OR lower(btrim(c.alias_en))=lower(btrim($1)) OR lower(btrim(c.alias))=lower(btrim($1)))`
+    : `($1::text IS NULL OR lower(btrim(c.alias))=lower(btrim($1)))`;
+  const searchCondition = isEn
+    ? `($2::text IS NULL OR n.title_en ILIKE '%'||$2||'%' OR coalesce(n.summary_en,'') ILIKE '%'||$2||'%')`
+    : `($2::text IS NULL OR n.title ILIKE '%'||$2||'%' OR coalesce(n.summary,'') ILIKE '%'||$2||'%')`;
+  const where = `n.published=true AND c.published=true${localeFilter} AND ${catCondition} AND ${searchCondition}`;
+  const projection = getListProjection(locale);
   const [rows, count] = await Promise.all([
     sql.unsafe(
-      `SELECT ${listProjection} FROM ${t.news} n JOIN ${t.category} c ON c.id=n.category_id WHERE ${where} ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT $3 OFFSET $4`,
+      `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE ${where} ORDER BY ${NEWS_UNIFIED_ORDER_BY} LIMIT $3 OFFSET $4`,
       [category, query, pageSize, offset]
     ),
     sql.unsafe(
-      `SELECT count(*)::int total FROM ${t.news} n JOIN ${t.category} c ON c.id=n.category_id WHERE ${where}`,
+      `SELECT count(*)::int total FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE ${where}`,
       [category, query]
     ),
   ]);
@@ -97,16 +113,22 @@ export async function listPublishedNews(
 const ALL_NEWS_CACHE_TTL_MS = 180_000;
 const allNewsCache = new Map<NewsLocale, { data: ReturnType<typeof map>[]; expiresAt: number }>();
 
-export async function listAllPublishedNews(locale: NewsLocale = 'vi', limit = 300) {
+export function invalidatePublicNewsCache(): void {
+  allNewsCache.clear();
+}
+
+export async function listAllPublishedNews(locale: NewsLocale = 'vi', limit = 500) {
   const cached = allNewsCache.get(locale);
   if (cached && cached.expiresAt > Date.now()) {
     return cached.data;
   }
 
-  const t = table(locale),
-    sql = getPostgresClient();
+  const sql = getPostgresClient();
+  const isEn = locale === 'en';
+  const localeFilter = getLocaleTitleFilter(isEn);
+  const projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${listProjection} FROM ${t.news} n LEFT JOIN ${t.category} c ON c.id=n.category_id WHERE n.published=true ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT $1`,
+    `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true${localeFilter} ORDER BY ${NEWS_UNIFIED_ORDER_BY} LIMIT $1`,
     [limit]
   );
   const data = rows.map((row) => map(row as Row));
@@ -115,38 +137,37 @@ export async function listAllPublishedNews(locale: NewsLocale = 'vi', limit = 30
 }
 
 export async function listPublishedNewsPlacement(locale: NewsLocale, placement: 'hot' | 'home') {
-  const t = table(locale),
-    column = placement === 'hot' ? 'is_hot' : 'show_in_homepage',
-    sql = getPostgresClient();
+  const column = placement === 'hot' ? 'is_hot' : 'show_in_homepage',
+    sql = getPostgresClient(),
+    isEn = locale === 'en',
+    localeFilter = getLocaleTitleFilter(isEn),
+    projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${listProjection} FROM ${t.news} n JOIN ${t.category} c ON c.id=n.category_id WHERE n.published=true AND c.published=true AND n.${column}=true ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 4`
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.${column}=true ORDER BY CASE WHEN coalesce(n.ordering, 0) > 0 THEN n.ordering ELSE 999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 5`
   );
   return rows.map((row) => map(row as Row));
 }
 
 export const getPublishedNewsBySlug = cache(async function (slug: string, locale: NewsLocale = 'vi') {
   const normalized = decodeURIComponent(slug).trim(),
-    t = table(locale),
-    sql = getPostgresClient();
-  let rows = await sql.unsafe(
-    `SELECT ${detailProjection} FROM ${t.news} n JOIN ${t.category} c ON c.id=n.category_id WHERE n.published=true AND c.published=true AND lower(btrim(n.alias))=lower(btrim($1)) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 1`,
+    sql = getPostgresClient(),
+    isEn = locale === 'en',
+    localeFilter = getLocaleTitleFilter(isEn),
+    projection = getDetailProjection(locale);
+  const rows = await sql.unsafe(
+    `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true${localeFilter} AND (c.id IS NULL OR c.published=true) AND (lower(btrim(n.alias_en))=lower(btrim($1)) OR lower(btrim(n.alias))=lower(btrim($1)) OR n.id::text=$1) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 1`,
     [normalized]
   );
-  if (!rows[0] && locale === 'en') {
-    const tVi = table('vi');
-    rows = await sql.unsafe(
-      `SELECT ${detailProjection} FROM ${tVi.news} n JOIN ${tVi.category} c ON c.id=n.category_id WHERE n.published=true AND c.published=true AND lower(btrim(n.alias))=lower(btrim($1)) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 1`,
-      [normalized]
-    );
-  }
   return rows[0] ? map(rows[0] as Row) : null;
 });
 
 export async function listLatestPublishedNews(locale: NewsLocale, excludeId: string, limit = 6) {
-  const t = table(locale),
-    sql = getPostgresClient();
+  const sql = getPostgresClient(),
+    isEn = locale === 'en',
+    localeFilter = getLocaleTitleFilter(isEn),
+    projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${listProjection} FROM ${t.news} n JOIN ${t.category} c ON c.id=n.category_id WHERE n.published=true AND c.published=true AND n.id<>$1 ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT $2`,
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.id<>$1 ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT $2`,
     [Number(excludeId), limit]
   );
   return rows.map((row) => map(row as Row));
@@ -155,12 +176,13 @@ export async function listLatestPublishedNews(locale: NewsLocale, excludeId: str
 export async function listPublishedNewsByIds(locale: NewsLocale, ids: string[]) {
   const normalized = ids.map(Number).filter(Number.isSafeInteger);
   if (normalized.length === 0) return [];
-  const t = table(locale),
-    sql = getPostgresClient();
+  const sql = getPostgresClient(),
+    isEn = locale === 'en',
+    localeFilter = getLocaleTitleFilter(isEn),
+    projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${listProjection} FROM ${t.news} n JOIN ${t.category} c ON c.id=n.category_id WHERE n.published=true AND c.published=true AND n.id=ANY($1::bigint[]) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC`,
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.id=ANY($1::bigint[]) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC`,
     [normalized]
   );
   return rows.map((row) => map(row as Row));
 }
-

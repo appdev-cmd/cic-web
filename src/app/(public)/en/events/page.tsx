@@ -15,11 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function EnEventsPage() {
-  let events = await listPublishedEvents('en');
-  // Graceful fallback to VI events if EN events are empty
-  if (events.length === 0) {
-    events = await listPublishedEvents('vi');
-  }
+  const events = await listPublishedEvents('en');
 
   const relatedProductIds = [
     ...new Set(
@@ -29,10 +25,7 @@ export default async function EnEventsPage() {
     ),
   ];
 
-  let products = await getPublishedEventProducts('en', relatedProductIds);
-  if (products.length === 0 && relatedProductIds.length > 0) {
-    products = await getPublishedEventProducts('vi', relatedProductIds);
-  }
+  const products = await getPublishedEventProducts('en', relatedProductIds);
 
   return <EventsRuntimeView events={events} products={products} />;
 }

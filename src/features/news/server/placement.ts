@@ -5,7 +5,6 @@ export const NEWS_PLACEMENT_LIMIT = 4;
 export type NewsLocale = 'vi' | 'en';
 export type NewsPlacement = 'hot' | 'home';
 
-const tableByLocale = { vi: 'cic_news', en: 'cic_news_en' } as const;
 const columnByPlacement = { hot: 'is_hot', home: 'show_in_homepage' } as const;
 
 /**
@@ -15,11 +14,11 @@ const columnByPlacement = { hot: 'is_hot', home: 'show_in_homepage' } as const;
  */
 export async function assertNewsPlacementCapacity(
   sql: Sql,
-  locale: NewsLocale,
+  _locale: NewsLocale,
   placement: NewsPlacement,
   articleId: number | null,
 ) {
-  const table = tableByLocale[locale];
+  const table = 'cic_news';
   const column = columnByPlacement[placement];
   await sql.unsafe('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`${table}:${column}`]);
   const [row] = await sql.unsafe(

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Monitor, Smartphone, Tablet, X } from 'lucide-react';
 import { ProjectDetailRuntimeView } from '../../../web/features/projects/ProjectDetailRuntimeView';
 import type { ProjectDetailViewModel } from '@/features/projects/types';

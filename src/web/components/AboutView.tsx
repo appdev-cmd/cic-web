@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { getHomeAwards, getHomePartners } from '../features/home/homeData';
 import { useI18n } from '@/shared/i18n';
+import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import type { AboutCapacityModel, AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
 import { productionRenderPolicy } from '@shared/page-content/models';
 import { getLegacyAboutCapacityContent, getLegacyAboutPageContent } from '@shared/page-content/legacyPageContent';
@@ -52,6 +53,7 @@ export const AboutView = ({
   onConfigValueChange,
 }: AboutViewProps) => {
   const { locale } = useI18n();
+  const { brandLogoUrl, siteName } = usePublicSettings();
   const isEn = locale === 'en';
 
   const homeAwards = useMemo(getHomeAwards, []);
@@ -132,15 +134,50 @@ export const AboutView = ({
       : defaultOfferingsItems;
 
   const defaultGalleryImages = [
-    'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&q=80',
+    '/images/about/customer/PR_2-scaled.jpg',
+    '/images/about/customer/CIC-hop-tac-quoc-te.jpg',
+    '/images/about/customer/bentley-innovation-day.jpg',
+    '/images/about/customer/CIC_hop-tac-quoc-te.jpg',
   ];
   const displayedGalleryImages =
     Array.isArray(partnersConfig.galleryImages) && partnersConfig.galleryImages.length === 4
       ? partnersConfig.galleryImages.map(String)
       : defaultGalleryImages;
+
+  const displayedPartnerActivities = useMemo(() => {
+    const rawActivities = Array.isArray(partnersConfig.activities)
+      ? (partnersConfig.activities as Array<Record<string, unknown>>)
+      : [];
+    const defaultColSpans = ['md:col-span-8', 'md:col-span-4', 'md:col-span-4', 'md:col-span-8'];
+    const defaultPositions = [
+      'object-[center_78%]',
+      'object-[55%_20%]',
+      'object-[38%_25%]',
+      'object-[center_62%]',
+    ];
+    if (rawActivities.length > 0) {
+      return rawActivities.map((act, idx) => ({
+        id: typeof act.id === 'string' && act.id ? act.id : `act-${idx + 1}`,
+        tag: typeof act.tag === 'string' ? act.tag : '',
+        title: typeof act.title === 'string' ? act.title : '',
+        caption: typeof act.caption === 'string' ? act.caption : '',
+        alt: typeof act.alt === 'string' && act.alt ? act.alt : (typeof act.title === 'string' ? act.title : 'Hoạt động đối tác'),
+        imageUrl: typeof act.imageUrl === 'string' && act.imageUrl ? act.imageUrl : (displayedGalleryImages[idx] || ''),
+        colSpan: typeof act.colSpan === 'string' && act.colSpan ? act.colSpan : (defaultColSpans[idx % 4] ?? 'md:col-span-6'),
+        objectPosition: typeof act.objectPosition === 'string' && act.objectPosition ? act.objectPosition : (defaultPositions[idx % 4] ?? 'object-center'),
+      }));
+    }
+    return displayedGalleryImages.map((imgUrl, idx) => ({
+      id: `act-${idx + 1}`,
+      tag: '',
+      title: '',
+      caption: '',
+      alt: isEn ? 'Partner activity' : 'Hoạt động đối tác',
+      imageUrl: imgUrl,
+      colSpan: defaultColSpans[idx % 4] ?? 'md:col-span-6',
+      objectPosition: defaultPositions[idx % 4] ?? 'object-center',
+    }));
+  }, [partnersConfig.activities, displayedGalleryImages, isEn]);
 
   const defaultMilestones = aboutContent?.timeline?.milestones || [];
   const timelineMilestones = Array.isArray(timelineConfig.milestones)
@@ -172,25 +209,23 @@ export const AboutView = ({
   }, [strategyCoreValues, defaultCoreValues]);
 
   const displayedPartners = useMemo(() => {
-    const syncWithHome = partnersConfig.syncWithHome !== false;
-    if (syncWithHome) {
-      return partners.map((partner, index) => ({ ...partner, entityId: `legacy-partner-${index + 1}`, link: '' }));
-    }
     const items = Array.isArray(partnersConfig.items) ? partnersConfig.items : [];
-    if (!items.length) {
-      return partners.map((partner, index) => ({ ...partner, entityId: `legacy-partner-${index + 1}`, link: '' }));
+    if (items.length > 0) {
+      return items.flatMap((item, index) =>
+        item && typeof item === 'object' && !Array.isArray(item)
+          ? [{
+              entityId: typeof item.id === 'string' ? item.id : `partner-${index + 1}`,
+              name: typeof item.name === 'string' ? item.name : '',
+              logo: typeof item.imageId === 'string' && item.imageId.trim()
+                ? resolveMediaUrl(item.imageId)
+                : (typeof item.logo === 'string' ? resolveMediaUrl(item.logo) : ''),
+              link: typeof item.link === 'string' ? item.link : '',
+            }]
+          : []
+      );
     }
-    return items.flatMap((item, index) =>
-      item && typeof item === 'object' && !Array.isArray(item)
-        ? [{
-            entityId: typeof item.id === 'string' ? item.id : `partner-${index + 1}`,
-            name: typeof item.name === 'string' ? item.name : '',
-            logo: typeof item.imageId === 'string' ? resolveMediaUrl(item.imageId) : (typeof item.logo === 'string' ? item.logo : ''),
-            link: typeof item.link === 'string' ? item.link : '',
-          }]
-        : []
-    );
-  }, [partners, partnersConfig.items, partnersConfig.syncWithHome, resolveMediaUrl]);
+    return partners.map((partner, index) => ({ ...partner, entityId: `legacy-partner-${index + 1}`, link: '' }));
+  }, [partners, partnersConfig.items, resolveMediaUrl]);
 
   const displayedAwards = useMemo(() => {
     const syncWithHome = awardsConfig.syncWithHome !== false;
@@ -282,29 +317,31 @@ export const AboutView = ({
       {/* Main Dynamic View Content Container */}
       <div className="relative min-h-[600px]">
         {/* Contained Brand Watermark */}
-        {localTab === 'structure' ? (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 pt-16" aria-hidden="true">
-            <div className="w-[240px] sm:w-[340px] md:w-[420px] lg:w-[480px] max-w-[70vw] aspect-square opacity-[0.04]">
+        {brandLogoUrl ? (
+          localTab === 'structure' ? (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none z-0 pt-16" aria-hidden="true">
+              <div className="w-[240px] sm:w-[340px] md:w-[420px] lg:w-[480px] max-w-[70vw] aspect-square opacity-[0.04]">
+                <img
+                  src={brandLogoUrl}
+                  alt={siteName}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-contain filter grayscale contrast-125"
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="absolute top-24 right-4 lg:right-10 w-[300px] md:w-[450px] lg:w-[500px] aspect-square pointer-events-none select-none opacity-[0.035] overflow-hidden z-0" aria-hidden="true">
               <img
-                src="/logo CIC-12.png"
-                alt="Watermark CIC Technology"
+                src={brandLogoUrl}
+                alt={siteName}
                 loading="lazy"
                 decoding="async"
                 className="w-full h-full object-contain filter grayscale contrast-125"
               />
             </div>
-          </div>
-        ) : (
-          <div className="absolute top-24 right-4 lg:right-10 w-[300px] md:w-[450px] lg:w-[500px] aspect-square pointer-events-none select-none opacity-[0.035] overflow-hidden z-0" aria-hidden="true">
-            <img
-              src="/logo CIC-12.png"
-              alt="Background Ambient Watermark CIC"
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-contain filter grayscale contrast-125"
-            />
-          </div>
-        )}
+          )
+        ) : null}
 
         <div className="max-w-7xl mx-auto px-6 py-8 md:py-12 relative z-10">
           <AnimatePresence mode="wait">
@@ -322,6 +359,7 @@ export const AboutView = ({
                 displayedCoreValues={displayedCoreValues}
                 displayedOfferingsItems={displayedOfferingsItems}
                 displayedGalleryImages={displayedGalleryImages}
+                displayedPartnerActivities={displayedPartnerActivities}
                 displayedAwards={displayedAwards}
                 displayedPartners={displayedPartners}
                 bindingRegistry={bindingRegistry}

@@ -76,42 +76,42 @@ export async function getCmsNotifications(
     ? sql`AND nr.read_at IS NULL`
     : sql``;
 
-  // Query notifications with read status
-  const rows = await sql`
-    SELECT
-      n.id,
-      n.title,
-      n.description,
-      n.type,
-      n.target_module,
-      n.target_action,
-      n.target_user_id,
-      n.link_url,
-      n.metadata,
-      n.created_at,
-      (nr.read_at IS NULL) AS unread
-    FROM cms_notifications n
-    LEFT JOIN cms_notification_reads nr
-      ON nr.notification_id = n.id AND nr.user_id = ${userId}
-    WHERE ${rbacFilter}
-      ${typeFilter}
-      ${unreadFilter}
-    ORDER BY n.created_at DESC, n.id DESC
-    LIMIT ${limit}
-    OFFSET ${offset}
-  `;
-
-  // Query counts
-  const [countRow] = await sql`
-    SELECT
-      COUNT(*)::int AS total,
-      COUNT(*) FILTER (WHERE nr.read_at IS NULL)::int AS unread_count
-    FROM cms_notifications n
-    LEFT JOIN cms_notification_reads nr
-      ON nr.notification_id = n.id AND nr.user_id = ${userId}
-    WHERE ${rbacFilter}
-      ${typeFilter}
-  `;
+  // Query notifications with read status & counts in parallel
+  const [rows, [countRow]] = await Promise.all([
+    sql`
+      SELECT
+        n.id,
+        n.title,
+        n.description,
+        n.type,
+        n.target_module,
+        n.target_action,
+        n.target_user_id,
+        n.link_url,
+        n.metadata,
+        n.created_at,
+        (nr.read_at IS NULL) AS unread
+      FROM cms_notifications n
+      LEFT JOIN cms_notification_reads nr
+        ON nr.notification_id = n.id AND nr.user_id = ${userId}
+      WHERE ${rbacFilter}
+        ${typeFilter}
+        ${unreadFilter}
+      ORDER BY n.created_at DESC, n.id DESC
+      LIMIT ${limit}
+      OFFSET ${offset}
+    `,
+    sql`
+      SELECT
+        COUNT(*)::int AS total,
+        COUNT(*) FILTER (WHERE nr.read_at IS NULL)::int AS unread_count
+      FROM cms_notifications n
+      LEFT JOIN cms_notification_reads nr
+        ON nr.notification_id = n.id AND nr.user_id = ${userId}
+      WHERE ${rbacFilter}
+        ${typeFilter}
+    `,
+  ]);
 
   const notifications: CmsNotificationItem[] = rows.map((r) => ({
     id: String(r.id),

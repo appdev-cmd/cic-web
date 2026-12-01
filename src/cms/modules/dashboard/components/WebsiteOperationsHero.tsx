@@ -107,16 +107,13 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
                 {isEn ? 'Traffic & Reads' : 'Lượt truy cập'}
               </span>
-              <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700">
-                {isEn ? 'Cumulative' : 'Tích lũy'}
-              </span>
             </div>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums mt-1.5">
               {formatNumber(metrics.traffic.cumulativeHits)}
             </div>
           </div>
           <div className="mt-2 text-[11px] text-slate-400 leading-tight">
-            <span>{isEn ? 'Article reads · Ready for GA4' : 'Lượt đọc bài viết (Chờ kết nối GA4)'}</span>
+            <span>{isEn ? 'Total article reads' : 'Tổng lượt đọc bài viết'}</span>
           </div>
         </div>
 
@@ -364,20 +361,6 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      </div>
-
-      {/* 3. OPERATIONAL INSIGHT (Deterministic 1-liner under chart) */}
-      <div className="bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800 rounded-lg p-3 px-4 flex items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <Sparkles className="w-4 h-4 text-orange-500 shrink-0" />
-          <p className="truncate font-medium text-slate-700 dark:text-slate-200">
-            {metrics.operationalInsight}
-          </p>
-        </div>
-
-        <span className="shrink-0 px-2 py-0.5 rounded text-[10px] font-semibold bg-white dark:bg-slate-700 border border-slate-200/80 dark:border-slate-600 text-slate-500 dark:text-slate-300 hidden sm:inline-block">
-          {isEn ? 'Live PostgreSQL Telemetry' : 'Dữ liệu thời gian thực'}
-        </span>
       </div>
     </div>
   );

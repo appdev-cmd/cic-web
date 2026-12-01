@@ -1,6 +1,6 @@
 ﻿export default function NewsDetailLoading() {
   return (
-    <div className="min-h-screen bg-[#FDFBF7] pt-8 pb-20 animate-pulse" aria-busy="true" aria-label="Đang tải bài viết">
+    <div className="min-h-screen bg-slate-50/50 pt-8 pb-20 animate-pulse" aria-busy="true" aria-label="Đang tải bài viết">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Breadcrumbs */}
         <div className="flex items-center gap-2">

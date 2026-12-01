@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { requirePermission } from '@/server/auth/guards';
 import { projectInputSchema } from '../schemas/projectInput';
 import { createProject, deleteProject, deleteProjects, updateProject, updateProjects } from './repository';
+import { getPostgresClient } from '@/server/db/postgres';
+import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 
 const relationsSchema = z.object({ products_related: z.array(z.coerce.number().int().positive()).default([]), services_related: z.array(z.coerce.number().int().positive()).default([]) });
 const idSchema = z.coerce.number().int().positive();
@@ -16,9 +18,69 @@ function parsePayload(payload: unknown) {
 }
 
 function refreshProjects() {
+  invalidateHomePageCache();
   revalidatePath('/projects');
   revalidatePath('/projects/[slug]', 'page');
+  revalidatePath('/en/projects');
+  revalidatePath('/en/projects/[slug]', 'page');
   revalidatePath('/cms');
+  revalidatePath('/cms/projects');
+  revalidatePath('/');
+  revalidatePath('/en');
+}
+
+export async function saveProjectsUnifiedOrderAction(payload: {
+  pinnedIds: string[];
+  nonFeaturedIds: string[];
+  nonFeaturedChanged?: boolean;
+}) {
+  await requirePermission('projects', 'edit');
+  const sql = getPostgresClient();
+  const pinnedNums = (payload.pinnedIds ?? [])
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 4);
+  const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
+
+  await sql.unsafe(
+    `UPDATE cic_projects
+     SET is_featured = false,
+         ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
+     WHERE (is_featured = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 4))
+       AND NOT (id = ANY($1::int[]))`,
+    [pinnedNums]
+  );
+
+  if (pinnedNums.length > 0) {
+    await sql.unsafe(
+      `UPDATE cic_projects AS p
+       SET is_featured = true,
+           ordering = u.ord
+       FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+       WHERE p.id = u.id`,
+      [pinnedNums, pinnedOrders]
+    );
+  }
+
+  if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
+    const normalNums = payload.nonFeaturedIds
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
+    const normalOrders = normalNums.map((_, idx) => 100 + idx);
+    if (normalNums.length > 0) {
+      await sql.unsafe(
+        `UPDATE cic_projects AS p
+         SET is_featured = false,
+             ordering = u.ord
+         FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+         WHERE p.id = u.id`,
+        [normalNums, normalOrders]
+      );
+    }
+  }
+
+  refreshProjects();
+  return { ok: true };
 }
 
 export async function createProjectAction(payload: unknown) {

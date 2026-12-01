@@ -324,17 +324,17 @@ export const PageBuilderLinkToolbar: React.FC<PageBuilderLinkToolbarProps> = ({
             }}
             className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 cursor-pointer"
           >
-            <option value="url">Web / Nội bộ</option>
-            <option value="tel">Điện thoại (tel:)</option>
-            <option value="zalo">Zalo (zalo.me)</option>
-            <option value="mailto">Email (mailto:)</option>
-            <option value="anchor">Neo trang (#)</option>
+            <option value="url">Trang web / Nội bộ</option>
+            <option value="tel">Gọi điện thoại</option>
+            <option value="zalo">Nhắn tin Zalo</option>
+            <option value="mailto">Gửi Email</option>
+            <option value="anchor">Mục trong trang</option>
           </select>
 
           <select
             id="pb-db-destination"
             name="pbDbDestination"
-            aria-label="Chọn đích đến từ Database"
+            aria-label="Chọn trang đích có sẵn"
             value=""
             onChange={(e) => {
               if (!e.target.value) return;
@@ -344,7 +344,7 @@ export const PageBuilderLinkToolbar: React.FC<PageBuilderLinkToolbarProps> = ({
             }}
             className="h-8 max-w-[220px] rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 cursor-pointer"
           >
-            <option value="">-- Chọn trang / bài viết DB --</option>
+            <option value="">-- Chọn nhanh trang / bài viết --</option>
             <optgroup label="Trang chính">
               {STATIC_ROUTE_OPTIONS.map((route) => (
                 <option key={route.value} value={route.value}>

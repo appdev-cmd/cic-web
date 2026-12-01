@@ -318,54 +318,27 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <h1 className="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
               {isEn ? 'Website Operations Center' : 'Trung Tâm Vận Hành Website'}
             </h1>
-            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              CIC CMS
-            </span>
           </div>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {isEn
-              ? 'Telemetry & operational health: visitor traffic, customer requests, catalog queue, and content performance.'
-              : 'Giám sát vận hành tập trung: lưu lượng, yêu cầu khách hàng, hàng đợi cần xử lý và xuất bản nội dung.'}
+              ? 'Overview of visitor traffic, customer requests, pending queue, and content publishing.'
+              : 'Tổng quan lưu lượng truy cập, yêu cầu khách hàng và tình trạng xuất bản nội dung.'}
           </p>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0 self-start md:self-auto flex-wrap">
-          {/* Requirement 7: Lean Operational Health Status Pill (No technical jargon, no giant meter) */}
-          <div className="flex items-center gap-2 px-2.5 py-1 bg-white dark:bg-slate-800/90 rounded-lg border border-slate-200/80 dark:border-slate-700 text-xs shadow-2xs">
-            <span
-              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                isHealthy
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60'
-                  : isAttention
-                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800/60'
-                  : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800/60'
-              }`}
-            >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  isHealthy ? 'bg-emerald-500' : isAttention ? 'bg-amber-500' : 'bg-rose-500'
-                }`}
-              />
-              {isHealthy
-                ? (isEn ? 'Healthy' : 'Bình thường')
-                : isAttention
-                ? (isEn ? 'Attention' : 'Cần chú ý')
-                : (isEn ? 'Alert' : 'Có sự cố')}
-            </span>
-
+          {(attentionIssues > 0 || criticalIssues > 0) && (
             <button
               type="button"
               onClick={() => setIsHealthDrawerOpen(true)}
-              className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hover:text-orange-600 dark:hover:text-orange-400 flex items-center gap-1 cursor-pointer transition-colors"
+              className="px-3 py-1.5 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-700 dark:text-amber-400 rounded-lg text-xs font-medium border border-amber-200 dark:border-amber-800/60 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <span>
-                {attentionIssues > 0 || criticalIssues > 0
-                  ? `${attentionIssues + criticalIssues} ${isEn ? 'issues' : 'việc cần tối ưu'}`
-                  : (isEn ? 'Technical diagnostics' : 'Chi tiết kỹ thuật')}
+                {`${attentionIssues + criticalIssues} ${isEn ? 'issues' : 'việc cần tối ưu'}`}
               </span>
               <span>→</span>
             </button>
-          </div>
+          )}
 
           {/* Customize Layout Button */}
           <button

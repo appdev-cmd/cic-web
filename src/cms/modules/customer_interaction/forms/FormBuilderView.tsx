@@ -346,22 +346,14 @@ export const FormBuilderView: React.FC<FormBuilderViewProps> = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
-                Biểu mẫu v{form?.currentVersion || 1}
-              </span>
-              <span className="text-xs font-mono text-slate-400">
-                {formData.code ? `code: ${formData.code}` : 'Tạo mới'}
-              </span>
-            </div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+            <h1 className="text-lg font-bold text-slate-900 dark:text-white">
               {form ? `Chỉnh sửa biểu mẫu: ${form.title}` : 'Thiết kế biểu mẫu thu thập mới'}
             </h1>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-end sm:self-auto">
           <CmsButton
             variant="secondary"
             size="sm"
@@ -404,7 +396,7 @@ export const FormBuilderView: React.FC<FormBuilderViewProps> = ({
       )}
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-2xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2 rounded-2xl shadow-2xs">
         {[
           { id: 'fields' as const, label: 'Thành phần & Trường dữ liệu', icon: Layers },
           { id: 'basic' as const, label: 'Cấu hình thông tin', icon: FileText },
@@ -432,7 +424,7 @@ export const FormBuilderView: React.FC<FormBuilderViewProps> = ({
 
       {/* Tab 1: Form Builder Studio */}
       {activeTab === 'fields' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[580px]">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 min-h-[580px]">
           <FormFieldPalette onAddField={addField} />
           <FormFieldCanvas
             fields={formData.fields}

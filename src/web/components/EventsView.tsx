@@ -57,17 +57,26 @@ export const EventsView: React.FC<EventsViewProps> = ({
     }
   }, [initialFoundEvent, initialIsRegistering]);
 
-  // Hero Event: Ưu tiên sự kiện sắp diễn ra (upcoming/ongoing) và mới nhất
-  const heroEvent = useMemo(() => {
-    if (eventsData.length === 0) return null;
+  // Khối nổi bật (Hero + Sub-featured): lấy các sự kiện Nổi bật theo đúng thứ tự user ghim trong CMS; nếu không có bài nổi bật nào thì lấy sự kiện sắp diễn ra / mới nhất
+  const featuredEvents = useMemo(() => {
+    if (eventsData.length === 0) return [];
+    const pinned = eventsData
+      .filter((e) => e.isFeatured)
+      .sort((a, b) => {
+        const ordA = a.ordering && a.ordering > 0 ? a.ordering : 999;
+        const ordB = b.ordering && b.ordering > 0 ? b.ordering : 999;
+        if (ordA !== ordB) return ordA - ordB;
+        return new Date(b.startDate || 0).getTime() - new Date(a.startDate || 0).getTime();
+      })
+      .slice(0, 4);
+    if (pinned.length > 0) return pinned;
+
     const activeEvents = eventsData.filter((e) => e.status === 'upcoming' || e.status === 'ongoing');
-    if (activeEvents.length > 0) {
-      const featuredActive = activeEvents.find((e) => e.isFeatured);
-      return featuredActive || activeEvents[0];
-    }
-    const featuredPast = eventsData.find((e) => e.isFeatured);
-    return featuredPast || eventsData[0];
+    if (activeEvents.length > 0) return [activeEvents[0]];
+    return [eventsData[0]];
   }, [eventsData]);
+
+  const heroEvent = featuredEvents[0] ?? null;
 
   // Countdown timer effect
   useEffect(() => {
@@ -136,6 +145,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             <EventListView
               eventsData={eventsData}
               heroEvent={heroEvent}
+              featuredEvents={featuredEvents}
               timeLeft={timeLeft}
               onSelectEvent={(evt) => {
                 setSelectedEvent(evt);

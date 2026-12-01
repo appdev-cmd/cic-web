@@ -1,6 +1,6 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
-import type { MenuGroupDto, MenuItemDto, MenuTreeItemDto } from '../domain/types';
+import type { MenuGroupDto, MenuItemDto } from '../domain/types';
 import type { NavLink } from '@/shared/types';
 import type { FooterNavigationItem, NavigationDataResult, PublicNavigationView } from '@/web/features/navigation/navigationData';
 
@@ -23,9 +23,10 @@ export { buildMenuTree } from '../domain/tree';
 
 export async function getMenuGroups(workspace: 'vi' | 'en' = 'vi'): Promise<MenuGroupDto[]> {
   const sql = getPostgresClient();
-  const rows = workspace === 'en'
-    ? await sql`SELECT id, group_name, published, ordering FROM cic_menus_groups_en ORDER BY ordering ASC, id ASC`
-    : await sql`SELECT id, group_name, published, ordering FROM cic_menus_groups ORDER BY ordering ASC, id ASC`;
+  const rows =
+    workspace === 'en'
+      ? await sql`SELECT id, COALESCE(NULLIF(btrim(group_name_en), ''), group_name) AS group_name, published, ordering FROM cic_menus_groups ORDER BY ordering ASC, id ASC`
+      : await sql`SELECT id, group_name, published, ordering FROM cic_menus_groups ORDER BY ordering ASC, id ASC`;
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -37,9 +38,10 @@ export async function getMenuGroups(workspace: 'vi' | 'en' = 'vi'): Promise<Menu
 
 export async function getAllMenuItems(workspace: 'vi' | 'en' = 'vi'): Promise<MenuItemDto[]> {
   const sql = getPostgresClient();
-  const rows = workspace === 'en'
-    ? await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, published, icon FROM cic_menus_items_en ORDER BY group_id ASC, ordering ASC, id ASC`
-    : await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, published, icon FROM cic_menus_items ORDER BY group_id ASC, ordering ASC, id ASC`;
+  const rows =
+    workspace === 'en'
+      ? await sql`SELECT id, group_id, parent_id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(link_en), ''), link) AS link, target, ordering, level, published, icon FROM cic_menus_items ORDER BY group_id ASC, ordering ASC, id ASC`
+      : await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, published, icon FROM cic_menus_items ORDER BY group_id ASC, ordering ASC, id ASC`;
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -58,9 +60,10 @@ export async function getAllMenuItems(workspace: 'vi' | 'en' = 'vi'): Promise<Me
 export async function getMenuItemsByGroup(groupId: number | string, workspace: 'vi' | 'en' = 'vi'): Promise<MenuItemDto[]> {
   const sql = getPostgresClient();
   const gId = Number(groupId);
-  const rows = workspace === 'en'
-    ? await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, published, icon FROM cic_menus_items_en WHERE group_id = ${gId} ORDER BY ordering ASC, id ASC`
-    : await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, published, icon FROM cic_menus_items WHERE group_id = ${gId} ORDER BY ordering ASC, id ASC`;
+  const rows =
+    workspace === 'en'
+      ? await sql`SELECT id, group_id, parent_id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(link_en), ''), link) AS link, target, ordering, level, published, icon FROM cic_menus_items WHERE group_id = ${gId} ORDER BY ordering ASC, id ASC`
+      : await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, published, icon FROM cic_menus_items WHERE group_id = ${gId} ORDER BY ordering ASC, id ASC`;
 
   return rows.map((r) => ({
     id: String(r.id),
@@ -77,34 +80,36 @@ export async function getMenuItemsByGroup(groupId: number | string, workspace: '
 }
 
 const navCache: { vi?: { data: NavigationDataResult; exp: number }; en?: { data: NavigationDataResult; exp: number } } = {};
+let navInFlight: Promise<void> | null = null;
+
+const FALLBACK_NAV_RESULT: NavigationDataResult = {
+  headerLinks: [],
+  footerPrimaryLinks: [],
+  footerSolutionLinks: [],
+  footerServiceLinks: [],
+};
 
 export function invalidateNavigationCache() {
   delete navCache.vi;
   delete navCache.en;
 }
 
-export async function getNavigationDataFromDb(workspace: 'vi' | 'en' = 'vi'): Promise<NavigationDataResult> {
-  const now = Date.now();
-  const cached = navCache[workspace];
-  if (cached && cached.exp > now) {
-    return cached.data;
-  }
+function buildNavResultForWorkspace(
+  groups: Array<Record<string, unknown>>,
+  rawItems: Array<Record<string, unknown>>,
+  isEn: boolean
+): NavigationDataResult {
+  const headerGroup = groups.find((g) => Number(g.ordering || 1) === 1) || groups[0];
+  const footerPrimaryGroup = groups.find((g) => Number(g.ordering || 1) === 2) || groups[1];
+  const footerSolutionGroup = groups.find((g) => Number(g.ordering || 1) === 3) || groups[2];
+  const footerServiceGroup = groups.find((g) => Number(g.ordering || 1) === 4) || groups[3];
 
-  const sql = getPostgresClient();
-  const isEn = workspace === 'en';
+  const allItems: Array<Record<string, unknown>> = rawItems.map((i) => ({
+    ...i,
+    name: isEn ? String(i.name_en || '').trim() || String(i.name || '') : String(i.name || ''),
+    link: isEn ? String(i.link_en || '').trim() || String(i.link || '/') : String(i.link || '/'),
+  }));
 
-  const groups = await getMenuGroups(workspace);
-  // Group 1: Header, Group 2: Footer quick links, Group 3: Solutions, Group 4: Services
-  const headerGroup = groups.find((g) => g.ordering === 1) || groups[0];
-  const footerPrimaryGroup = groups.find((g) => g.ordering === 2) || groups[1];
-  const footerSolutionGroup = groups.find((g) => g.ordering === 3) || groups[2];
-  const footerServiceGroup = groups.find((g) => g.ordering === 4) || groups[3];
-
-  const allItems = isEn
-    ? await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, icon FROM cic_menus_items_en WHERE published = true ORDER BY ordering ASC, id ASC`
-    : await sql`SELECT id, group_id, parent_id, name, link, target, ordering, level, icon FROM cic_menus_items WHERE published = true ORDER BY ordering ASC, id ASC`;
-
-  // Header NavLinks (Bỏ mục Trang chủ vì đã có logo thương hiệu ở bên trái)
   const headerItems = allItems.filter((i) => String(i.group_id) === String(headerGroup?.id));
   const headerRoots = headerItems
     .filter((i) => i.parent_id == null)
@@ -113,19 +118,20 @@ export async function getNavigationDataFromDb(workspace: 'vi' | 'en' = 'vi'): Pr
       const name = String(root.name || '').trim().toLowerCase();
       return link !== '/' && link !== '/en' && name !== 'trang chủ' && name !== 'home';
     });
+
   const headerLinks: NavLink[] = headerRoots.map((root) => {
     const children = headerItems.filter((i) => String(i.parent_id) === String(root.id));
     return {
       name: String(root.name || ''),
       href: String(root.link || '/'),
-      dropdown: children.length > 0
-        ? children.map((c) => ({ name: String(c.name || ''), href: String(c.link || '/') }))
-        : undefined,
+      dropdown:
+        children.length > 0
+          ? children.map((c) => ({ name: String(c.name || ''), href: String(c.link || '/') }))
+          : undefined,
     };
   });
 
-  // Footer Links
-  const mapToFooterItem = (item: any): FooterNavigationItem => {
+  const mapToFooterItem = (item: Record<string, unknown>): FooterNavigationItem => {
     const href = String(item.link || '/');
     const label = String(item.name || '');
     const view = resolveViewFromHref(href);
@@ -138,24 +144,49 @@ export async function getNavigationDataFromDb(workspace: 'vi' | 'en' = 'vi'): Pr
     };
   };
 
-  const footerPrimaryItems = allItems
-    .filter((i) => String(i.group_id) === String(footerPrimaryGroup?.id))
-    .map(mapToFooterItem);
-
-  const footerSolutionItems = allItems
-    .filter((i) => String(i.group_id) === String(footerSolutionGroup?.id))
-    .map(mapToFooterItem);
-
-  const footerServiceItems = allItems
-    .filter((i) => String(i.group_id) === String(footerServiceGroup?.id))
-    .map(mapToFooterItem);
-
-  const result: NavigationDataResult = {
+  return {
     headerLinks,
-    footerPrimaryLinks: footerPrimaryItems,
-    footerSolutionLinks: footerSolutionItems,
-    footerServiceLinks: footerServiceItems,
+    footerPrimaryLinks: allItems
+      .filter((i) => String(i.group_id) === String(footerPrimaryGroup?.id))
+      .map(mapToFooterItem),
+    footerSolutionLinks: allItems
+      .filter((i) => String(i.group_id) === String(footerSolutionGroup?.id))
+      .map(mapToFooterItem),
+    footerServiceLinks: allItems
+      .filter((i) => String(i.group_id) === String(footerServiceGroup?.id))
+      .map(mapToFooterItem),
   };
-  navCache[workspace] = { data: result, exp: now + 60_000 };
-  return result;
+}
+
+async function loadBothNavigationData(): Promise<void> {
+  const sql = getPostgresClient();
+  const [groups, rawItems] = await Promise.all([
+    sql`SELECT id, group_name, group_name_en, published, ordering FROM cic_menus_groups ORDER BY ordering ASC, id ASC`,
+    sql`SELECT id, group_id, parent_id, name, name_en, link, link_en, target, ordering, level, icon FROM cic_menus_items WHERE published = true ORDER BY ordering ASC, id ASC`,
+  ]);
+
+  const exp = Date.now() + 180_000;
+  navCache.vi = { data: buildNavResultForWorkspace(groups, rawItems, false), exp };
+  navCache.en = { data: buildNavResultForWorkspace(groups, rawItems, true), exp };
+}
+
+export async function getNavigationDataFromDb(workspace: 'vi' | 'en' = 'vi'): Promise<NavigationDataResult> {
+  const now = Date.now();
+  const cached = navCache[workspace];
+  if (cached && cached.exp > now) {
+    return cached.data;
+  }
+
+  try {
+    if (!navInFlight) {
+      navInFlight = loadBothNavigationData().finally(() => {
+        navInFlight = null;
+      });
+    }
+    await navInFlight;
+    return navCache[workspace]?.data ?? FALLBACK_NAV_RESULT;
+  } catch (err) {
+    console.error('[getNavigationDataFromDb fallback]:', err);
+    return navCache[workspace]?.data ?? FALLBACK_NAV_RESULT;
+  }
 }

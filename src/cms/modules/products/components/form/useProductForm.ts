@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useEffect, useState, useRef } from 'react';
 import type { CmsProductListItem, ProductBrand, ProductCategory, ProductItem } from '../../types';
 import type { MasterApplicationItem, MasterProductTypeItem } from '@/cms/modules/product_settings/types';
@@ -72,6 +73,14 @@ export function useProductForm({
   const [seoTitle, setSeoTitle] = useState(product?.seo_title || product?.meta_title || '');
   const [seoKeyword, setSeoKeyword] = useState(product?.seo_keyword || product?.meta_keywords || '');
   const [seoDescription, setSeoDescription] = useState(product?.seo_description || product?.meta_description || '');
+  const [nameEn, setNameEn] = useState(product?.name_en || '');
+  const [aliasEn, setAliasEn] = useState(product?.alias_en || '');
+  const [summaryEn, setSummaryEn] = useState(product?.summary_en || '');
+  const [descriptionEn, setDescriptionEn] = useState(product?.description_en || '');
+  const [featureDetailsEn, setFeatureDetailsEn] = useState(product?.feature_details_en || '');
+  const [seoTitleEn, setSeoTitleEn] = useState(product?.seo_title_en || '');
+  const [seoKeywordEn, setSeoKeywordEn] = useState(product?.seo_keyword_en || '');
+  const [seoDescriptionEn, setSeoDescriptionEn] = useState(product?.seo_description_en || '');
   const [downloads, setDownloads] = useState<LegacyDownload[]>(
     Array.from({ length: 6 }, (_, index) => ({
       name: (product?.[`file_name${index + 1}` as keyof ProductItem] as string) || '',
@@ -311,7 +320,7 @@ export function useProductForm({
       setHasAiAutoFilled(true);
       toast.success('Đã tự động điền Định danh kỹ thuật, Tóm tắt, SEO và Thẻ Tags!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Có lỗi khi tự động điền dữ liệu.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Có lỗi khi tự động điền dữ liệu.'));
     } finally {
       setIsAutoFilling(false);
     }
@@ -360,7 +369,7 @@ export function useProductForm({
       setSummary(res.summary);
       toast.success('Đã cập nhật Tóm tắt tự động!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi khi tạo tóm tắt.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Lỗi khi tạo tóm tắt.'));
     }
   };
 
@@ -387,7 +396,7 @@ export function useProductForm({
       setSeoKeyword(kw);
       toast.success('Đã tối ưu bộ thẻ SEO tự động!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi khi tối ưu SEO.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Lỗi khi tối ưu SEO.'));
     }
   };
 
@@ -403,7 +412,7 @@ export function useProductForm({
       setTagsText(res.tags.join(', '));
       toast.success('Đã cập nhật danh sách Thẻ Tags!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi khi gợi ý Tags.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Lỗi khi gợi ý Tags.'));
     }
   };
 
@@ -416,7 +425,7 @@ export function useProductForm({
       setDescription((prev) => (prev ? `${prev}<br/><hr/><br/>${res.outlineHtml}` : res.outlineHtml));
       toast.success('Đã chèn khung dàn ý tổng quan!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi khi tạo dàn ý tổng quan.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Lỗi khi tạo dàn ý tổng quan.'));
     }
   };
 
@@ -438,7 +447,7 @@ export function useProductForm({
       setFeatureDetails((prev) => (prev ? `${prev}<br/><hr/><br/>${res.outlineHtml}` : res.outlineHtml));
       toast.success('Đã chèn khung dàn ý tính năng!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Lỗi khi tạo dàn ý tính năng.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Lỗi khi tạo dàn ý tính năng.'));
     }
   };
 
@@ -480,10 +489,18 @@ export function useProductForm({
       });
 
       setOtherLanguages1(res.enUrl);
+      setNameEn(res.enName || '');
+      setAliasEn(res.enAlias || '');
+      if (res.enSummary) setSummaryEn(res.enSummary);
+      if (res.enDescription) setDescriptionEn(res.enDescription);
+      if (res.enFeatureDetails) setFeatureDetailsEn(res.enFeatureDetails);
+      if (res.enSeoTitle) setSeoTitleEn(res.enSeoTitle);
+      if (res.enSeoKeyword) setSeoKeywordEn(res.enSeoKeyword);
+      if (res.enSeoDescription) setSeoDescriptionEn(res.enSeoDescription);
       setEnCreatedInfo({ enName: res.enName, enUrl: res.enUrl });
-      toast.success('Đã dịch toàn bộ nội dung và tạo bản nháp Tiếng Anh thành công!');
+      toast.success('Đã dịch toàn bộ nội dung và cập nhật bản Tiếng Anh thành công!');
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : 'Có lỗi khi dịch sang Tiếng Anh.');
+      toast.error(sanitizeCmsErrorMessage(err, 'Có lỗi khi dịch sang Tiếng Anh.'));
     } finally {
       setIsTranslatingEn(false);
     }
@@ -527,6 +544,14 @@ export function useProductForm({
         ? (seoKeyword as string[]).join(', ')
         : String(seoKeyword || ''),
       seo_description: seoDescription,
+      name_en: nameEn,
+      alias_en: aliasEn,
+      summary_en: summaryEn,
+      description_en: descriptionEn,
+      feature_details_en: featureDetailsEn,
+      seo_title_en: seoTitleEn,
+      seo_keyword_en: seoKeywordEn,
+      seo_description_en: seoDescriptionEn,
       file_catalogue: fileCatalogue,
       file_price: filePrice,
       link_catalogue: linkCatalogue,
@@ -560,7 +585,7 @@ export function useProductForm({
       await onSave(payload(), action);
     } catch (error) {
       setFormError(
-        error instanceof Error ? error.message : 'Không thể lưu sản phẩm. Vui lòng kiểm tra lại thông tin.'
+        sanitizeCmsErrorMessage(error, 'Không thể lưu sản phẩm. Vui lòng kiểm tra lại thông tin.')
       );
     } finally {
       setIsSubmitting(false);
@@ -667,6 +692,22 @@ export function useProductForm({
     setSeoKeyword,
     seoDescription,
     setSeoDescription,
+    nameEn,
+    setNameEn,
+    aliasEn,
+    setAliasEn,
+    summaryEn,
+    setSummaryEn,
+    descriptionEn,
+    setDescriptionEn,
+    featureDetailsEn,
+    setFeatureDetailsEn,
+    seoTitleEn,
+    setSeoTitleEn,
+    seoKeywordEn,
+    setSeoKeywordEn,
+    seoDescriptionEn,
+    setSeoDescriptionEn,
     downloads,
     setDownloads,
     updateDownload,

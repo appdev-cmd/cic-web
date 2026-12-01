@@ -28,7 +28,7 @@ const labels = {
 
 export default async function EnSearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const query = (await searchParams).q ?? '';
-  const results = await searchPublishedContent(query);
+  const results = await searchPublishedContent(query, 'en');
 
   return (
     <section className="mx-auto max-w-5xl px-6 py-16">

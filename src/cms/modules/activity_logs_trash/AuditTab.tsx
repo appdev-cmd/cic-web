@@ -170,41 +170,35 @@ export const AuditTab: React.FC<AuditTabProps> = ({
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
         {error && <div role="alert" className="border-b border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">{error} Thay đổi bộ lọc hoặc thử lại.</div>}
         <div aria-live="polite" className="sr-only">{isLoading ? 'Đang tải nhật ký hoạt động' : `Đã tải ${logs.length} bản ghi`}</div>
-        <div className="overflow-x-auto overscroll-x-contain" tabIndex={0} aria-label="Bảng nhật ký hoạt động, có thể cuộn ngang trên màn hình hẹp">
-          <table className={`cms-data-table min-w-[68rem] text-left transition-opacity ${isLoading ? 'opacity-50' : 'opacity-100'}`} aria-busy={isLoading}>
+        <div className="overflow-x-auto" tabIndex={0} aria-label="Bảng nhật ký hoạt động">
+          <table className={`cms-data-table w-full text-left transition-opacity ${isLoading ? 'opacity-50' : 'opacity-100'}`} aria-busy={isLoading}>
             <thead>
               <tr className="bg-slate-100/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-800">
-                <th className="py-3 px-4">Thời gian</th>
-                <th className="py-3 px-4">Actor</th>
-                <th className="py-3 px-4">Hành động</th>
-                <th className="py-3 px-4">Đối tượng Tác động</th>
-                <th className="py-3 px-4">Scope</th>
-                <th className="py-3 px-4">Kết quả</th>
-                <th className="py-3 px-4 text-right">Chi tiết</th>
+                <th className="py-3 px-3">Người thực hiện & Thời gian</th>
+                <th className="py-3 px-3">Hành động</th>
+                <th className="py-3 px-3 hidden md:table-cell">Đối tượng tác động</th>
+                <th className="py-3 px-3 w-32 hidden sm:table-cell">Kết quả</th>
+                <th className="py-3 px-3 w-20 text-right">Chi tiết</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                  <td colSpan={5} className="py-8 text-center text-slate-400">
                     Không tìm thấy nhật ký hoạt động phù hợp với bộ lọc hiện tại.
                   </td>
                 </tr>
               ) : (
                 logs.map((log) => (
                   <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3.5 px-4 font-mono text-slate-500 shrink-0">
-                      {log.timestamp}
-                    </td>
-
-                    <td className="py-3.5 px-4 font-bold text-slate-800 dark:text-slate-200">
-                      <div>{log.actor.name}</div>
-                      <span className="font-mono text-[10px] text-slate-400 block font-normal">
-                        {log.actor.ipAddress} • {log.actor.role}
+                    <td className="py-3 px-3">
+                      <div className="font-bold text-slate-800 dark:text-slate-200">{log.actor.name}</div>
+                      <span className="font-mono text-[11px] text-slate-400 block font-normal">
+                        {log.timestamp} • {log.actor.role}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-3">
                       <div className="flex items-center gap-1.5">
                         <span className="font-bold text-slate-900 dark:text-white">
                           {log.action.label}
@@ -215,37 +209,33 @@ export const AuditTab: React.FC<AuditTabProps> = ({
                           </span>
                         )}
                       </div>
-                      <span className="font-mono text-[10px] text-slate-400 block">
-                        [{log.action.code}]
+                      <span className="text-[11px] text-slate-400 block">
+                        {log.scope.siteName}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-800 dark:text-slate-200 font-medium">
-                      <div className="truncate max-w-[200px]" title={log.target.title}>
+                    <td className="py-3 px-3 text-slate-800 dark:text-slate-200 font-medium hidden md:table-cell">
+                      <div className="truncate max-w-[240px]" title={log.target.title}>
                         {log.target.title}
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        Module: {log.target.module}
+                      <span className="text-[11px] text-slate-400">
+                        Phân hệ: {log.target.module}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-slate-600 dark:text-slate-300 font-bold">
-                      {log.scope.siteName}
-                    </td>
-
-                    <td className="py-3.5 px-4">
+                    <td className="py-3 px-3 hidden sm:table-cell">
                       <span
-                        className={`px-2.5 py-1 rounded-md font-mono text-[10px] font-bold uppercase tracking-wider ${
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                           log.result === 'success'
                             ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'
                             : 'bg-red-500/10 text-red-600 border border-red-500/20'
                         }`}
                       >
-                        {log.result}
+                        {log.result === 'success' ? 'Thành công' : 'Thất bại'}
                       </span>
                     </td>
 
-                    <td className="py-3.5 px-4 text-right">
+                    <td className="py-3 px-3 text-right">
                       <CmsIconButton
                         onClick={() => onOpenEventDetail(log)}
                         icon={<Eye />}

@@ -9,6 +9,7 @@ const SCOPE_DEFS = [
   { id: 'site_english', locale: 'en', name: 'CIC English', domain: 'cic.com.vn/en' },
   { id: 'site_enjicad', locale: 'enjicad', name: 'Enjicad', domain: 'enjicad.vn' },
 ] as const;
+
 const labels: Record<string, string> = {
   // 1. Thương hiệu
   site_name: 'Tên website',
@@ -85,26 +86,126 @@ const descriptions: Record<string, string> = {
   meta_pixel_id: 'Mã đo lường chuyển đổi Facebook / Meta Pixel.',
   teamview: 'Đường dẫn tải hoặc kết nối hỗ trợ kỹ thuật trực tuyến.',
 };
-const mapBranch = (row: Record<string, unknown>): CmsBranch => ({ id: String(row.id), code: String(row.code ?? ''), name: String(row.name ?? ''), address: String(row.address ?? ''), phone: String(row.phone ?? ''), email: String(row.email ?? ''), fax: String(row.fax ?? ''), workingHours: String(row.working_hours ?? ''), mapEmbedUrl: String(row.map_embed_url ?? ''), mapSearchQuery: String(row.map_search_query ?? ''), isHeadOffice: Boolean(row.is_head_office), published: Boolean(row.published), ordering: Number(row.ordering ?? 0) });
+
+const mapBranch = (row: Record<string, unknown>): CmsBranch => ({
+  id: String(row.id),
+  code: String(row.code ?? ''),
+  name: String(row.name ?? ''),
+  address: String(row.address ?? ''),
+  phone: String(row.phone ?? ''),
+  email: String(row.email ?? ''),
+  fax: String(row.fax ?? ''),
+  workingHours: String(row.working_hours ?? ''),
+  mapEmbedUrl: String(row.map_embed_url ?? ''),
+  mapSearchQuery: String(row.map_search_query ?? ''),
+  isHeadOffice: Boolean(row.is_head_office),
+  published: Boolean(row.published),
+  ordering: Number(row.ordering ?? 0),
+});
 
 export async function getCmsSystemSettingsData(): Promise<CmsSettingsData> {
-  const sql = getPostgresClient(); const keys = APPROVED_SETTINGS_MANIFEST.map((item) => item.key);
-  const [vi, en, enjicad, branches] = await Promise.all([
-    sql`SELECT name,value,title FROM cic_config WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
-    sql`SELECT name,value,title FROM cic_config_en WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
+  const sql = getPostgresClient();
+  const keys = APPROVED_SETTINGS_MANIFEST.map((item) => item.key);
+  const [cicRows, enjicad, branches] = await Promise.all([
+    sql`SELECT name,value,title,value_en,title_en FROM cic_config WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
     sql`SELECT name,value,title FROM cic_config_enjicad WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
     sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches ORDER BY workspace,ordering,id`,
   ]);
+
+  const vi = cicRows.map((row) => ({ name: row.name, value: row.value, title: row.title }));
+  const en = cicRows.map((row) => ({
+    name: row.name,
+    value: String(row.value_en ?? '').trim() ? row.value_en : row.value,
+    title: String(row.title_en ?? '').trim() ? row.title_en : row.title,
+  }));
   const rowsByScope = { vi, en, enjicad } as const;
-  return { workspaces: SCOPE_DEFS.map((scope) => { const values = new Map(rowsByScope[scope.locale].map((row) => [String(row.name).trim().toLowerCase(), row])); return { scope, settings: APPROVED_SETTINGS_MANIFEST.filter((item) => item.scopes.includes(scope.locale)).map((item) => ({ key: item.key, label: labels[item.key] ?? item.key, description: descriptions[item.key] ?? `Cấu hình ${labels[item.key] ?? item.key}.`, group: item.group, type: item.type, value: String(values.get(item.key)?.value ?? ''), publicReadable: item.publicReadable, maxLength: item.validation.maxLength })), branches: scope.locale === 'enjicad' ? [] : branches.filter((row) => row.workspace === scope.locale).map(mapBranch) }; }) };
+
+  return {
+    workspaces: SCOPE_DEFS.map((scope) => {
+      const values = new Map(
+        rowsByScope[scope.locale].map((row) => [String(row.name).trim().toLowerCase(), row] as const)
+      );
+      return {
+        scope,
+        settings: APPROVED_SETTINGS_MANIFEST.filter((item) => item.scopes.includes(scope.locale)).map((item) => ({
+          key: item.key,
+          label: labels[item.key] ?? item.key,
+          description: descriptions[item.key] ?? `Cấu hình ${labels[item.key] ?? item.key}.`,
+          group: item.group,
+          type: item.type,
+          value: String(values.get(item.key)?.value ?? ''),
+          publicReadable: item.publicReadable,
+          maxLength: item.validation.maxLength,
+        })),
+        branches:
+          scope.locale === 'enjicad'
+            ? []
+            : branches.filter((row) => row.workspace === scope.locale).map(mapBranch),
+      };
+    }),
+  };
 }
 
-const settingsCache: { vi?: { data: PublicSystemSettings; exp: number }; en?: { data: PublicSystemSettings; exp: number } } = {};
+const settingsCache: {
+  vi?: { data: PublicSystemSettings; exp: number };
+  en?: { data: PublicSystemSettings; exp: number };
+} = {};
+let settingsInFlight: Promise<void> | null = null;
+
+const FALLBACK_PUBLIC_SETTINGS: PublicSystemSettings = {
+  values: {
+    site_name: 'CIC Technology',
+    main_title: 'CIC',
+    title: 'CIC Technology — Đối tác công nghệ chiến lược',
+    logo: '/LOGO - 1990-08.png',
+    logo_white: '/LOGO - 1990-08.png',
+  },
+  branches: [],
+};
 
 export function invalidatePublicSystemSettingsCache() {
   delete settingsCache.vi;
   delete settingsCache.en;
 }
+
+const loadBothPublicSystemSettings = async (): Promise<void> => {
+  const sql = getPostgresClient();
+  const allKeys = Array.from(
+    new Set(
+      APPROVED_SETTINGS_MANIFEST.filter((item) => item.publicReadable).map((item) => item.key)
+    )
+  );
+  const [rows, branches] = await Promise.all([
+    sql`SELECT name, value, value_en FROM cic_config WHERE published IS TRUE AND lower(btrim(name)) IN ${sql(allKeys)} ORDER BY ordering NULLS LAST,id`,
+    sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches WHERE published IS TRUE ORDER BY ordering,id`,
+  ]);
+
+  const viValues: Record<string, string> = {};
+  const enValues: Record<string, string> = {};
+  for (const row of rows) {
+    const key = String(row.name).trim().toLowerCase();
+    const viVal = String(row.value ?? '');
+    const enVal = String(row.value_en ?? '').trim() || viVal;
+    viValues[key] = viVal;
+    enValues[key] = enVal;
+  }
+
+  const exp = Date.now() + 180_000;
+  settingsCache.vi = {
+    data: {
+      values: viValues,
+      branches: branches.filter((b) => b.workspace === 'vi').map(mapBranch),
+    },
+    exp,
+  };
+  settingsCache.en = {
+    data: {
+      values: enValues,
+      branches: branches.filter((b) => b.workspace === 'en').map(mapBranch),
+    },
+    exp,
+  };
+};
 
 const queryPublicSystemSettings = async (locale: 'vi' | 'en'): Promise<PublicSystemSettings> => {
   const now = Date.now();
@@ -112,16 +213,19 @@ const queryPublicSystemSettings = async (locale: 'vi' | 'en'): Promise<PublicSys
   if (cached && cached.exp > now) {
     return cached.data;
   }
-  const sql = getPostgresClient(); const table = locale === 'en' ? 'cic_config_en' : 'cic_config';
-  const keys = APPROVED_SETTINGS_MANIFEST.filter((item) => item.publicReadable && item.scopes.includes(locale)).map((item) => item.key);
-  const [values, branches] = await Promise.all([
-    sql`SELECT name,value FROM ${sql(table)} WHERE published IS TRUE AND lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
-    sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches WHERE workspace=${locale} AND published IS TRUE ORDER BY ordering,id`,
-  ]);
-  const result: PublicSystemSettings = { values: Object.fromEntries(values.map((row) => [String(row.name).trim().toLowerCase(), String(row.value ?? '')])), branches: branches.map(mapBranch) };
-  settingsCache[locale] = { data: result, exp: now + 60_000 };
-  return result;
+  try {
+    if (!settingsInFlight) {
+      settingsInFlight = loadBothPublicSystemSettings().finally(() => {
+        settingsInFlight = null;
+      });
+    }
+    await settingsInFlight;
+    return settingsCache[locale]?.data ?? FALLBACK_PUBLIC_SETTINGS;
+  } catch (err) {
+    console.error('[getPublicSystemSettings fallback]:', err);
+    return settingsCache[locale]?.data ?? FALLBACK_PUBLIC_SETTINGS;
+  }
 };
 
-/** Request/render-scoped deduplication only; this does not persist data across requests. */
+/** Request/render-scoped deduplication + in-memory cache with in-flight promise sharing. */
 export const getPublicSystemSettings = cache(queryPublicSystemSettings);

@@ -42,10 +42,10 @@ export async function saveMenuItemAction(
     if (isCreate) {
       const rows = isEn
         ? await sql`
-            INSERT INTO cic_menus_items_en (
-              group_id, parent_id, name, link, target, ordering, level, published, icon, show_admin, is_rewrite, created_time, updated_time
+            INSERT INTO cic_menus_items (
+              group_id, parent_id, name, link, name_en, link_en, target, ordering, level, published, icon, show_admin, is_rewrite, created_time, updated_time
             ) VALUES (
-              ${groupId}, ${parentId}, ${name}, ${link}, ${target}, ${ordering}, ${level}, ${published}, ${icon}, true, true, now(), now()
+              ${groupId}, ${parentId}, ${name}, ${link}, ${name}, ${link}, ${target}, ${ordering}, ${level}, ${published}, ${icon}, true, true, now(), now()
             ) RETURNING id
           `
         : await sql`
@@ -84,11 +84,11 @@ export async function saveMenuItemAction(
       const itemId = Number(input.id);
       if (isEn) {
         await sql`
-          UPDATE cic_menus_items_en
+          UPDATE cic_menus_items
           SET group_id = ${groupId},
               parent_id = ${parentId},
-              name = ${name},
-              link = ${link},
+              name_en = ${name},
+              link_en = ${link},
               target = ${target},
               ordering = ${ordering},
               level = ${level},
@@ -143,6 +143,7 @@ export async function saveMenuItemAction(
     revalidatePath('/cms/frontend-menus');
     revalidatePath('/cms/menu');
     revalidatePath('/');
+    revalidatePath('/en');
     return { success: true, data: resultItem };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể lưu mục menu.';
@@ -161,13 +162,8 @@ export async function deleteMenuItemAction(
     const actor = await requireMenuPermission('delete');
     const sql = getPostgresClient();
     const id = Number(itemId);
-    const isEn = workspace === 'en';
 
-    if (isEn) {
-      await sql`DELETE FROM cic_menus_items_en WHERE id = ${id}`;
-    } else {
-      await sql`DELETE FROM cic_menus_items WHERE id = ${id}`;
-    }
+    await sql`DELETE FROM cic_menus_items WHERE id = ${id}`;
 
     await writeAuditEvent(actor, {
       action: AUDIT_ACTIONS.MENU_DELETED,
@@ -183,6 +179,7 @@ export async function deleteMenuItemAction(
     revalidatePath('/cms/frontend-menus');
     revalidatePath('/cms/menu');
     revalidatePath('/');
+    revalidatePath('/en');
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể xóa mục menu.';
@@ -199,7 +196,6 @@ export async function reorderMenuItemsAction(
 ): Promise<ActionResult<void>> {
   try {
     const actor = await requireMenuPermission('reorder');
-    const isEn = workspace === 'en';
 
     await withTransaction(async (sql) => {
       for (const item of items) {
@@ -209,25 +205,14 @@ export async function reorderMenuItemsAction(
         const ordering = Number(item.display_order);
         const depth = Number(item.depth);
 
-        if (isEn) {
-          await sql`
-            UPDATE cic_menus_items_en
-            SET parent_id = ${parentId},
-                ordering = ${ordering},
-                level = ${depth},
-                updated_time = now()
-            WHERE id = ${id}
-          `;
-        } else {
-          await sql`
-            UPDATE cic_menus_items
-            SET parent_id = ${parentId},
-                ordering = ${ordering},
-                level = ${depth},
-                updated_time = now()
-            WHERE id = ${id}
-          `;
-        }
+        await sql`
+          UPDATE cic_menus_items
+          SET parent_id = ${parentId},
+              ordering = ${ordering},
+              level = ${depth},
+              updated_time = now()
+          WHERE id = ${id}
+        `;
       }
 
       await writeAuditEvent(
@@ -250,6 +235,7 @@ export async function reorderMenuItemsAction(
     revalidatePath('/cms/frontend-menus');
     revalidatePath('/cms/menu');
     revalidatePath('/');
+    revalidatePath('/en');
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể sắp xếp menu.';
@@ -269,13 +255,8 @@ export async function toggleMenuItemVisibilityAction(
     const actor = await requireMenuPermission('publish');
     const sql = getPostgresClient();
     const id = Number(itemId);
-    const isEn = workspace === 'en';
 
-    if (isEn) {
-      await sql`UPDATE cic_menus_items_en SET published = ${isVisible}, updated_time = now() WHERE id = ${id}`;
-    } else {
-      await sql`UPDATE cic_menus_items SET published = ${isVisible}, updated_time = now() WHERE id = ${id}`;
-    }
+    await sql`UPDATE cic_menus_items SET published = ${isVisible}, updated_time = now() WHERE id = ${id}`;
 
     await writeAuditEvent(actor, {
       action: AUDIT_ACTIONS.MENU_UPDATED,
@@ -288,9 +269,11 @@ export async function toggleMenuItemVisibilityAction(
       after: { published: isVisible },
     });
 
+    invalidateNavigationCache();
     revalidatePath('/cms/frontend-menus');
     revalidatePath('/cms/menu');
     revalidatePath('/');
+    revalidatePath('/en');
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể đổi trạng thái hiển thị.';
@@ -319,8 +302,8 @@ export async function saveMenuGroupAction(
     if (isCreate) {
       const rows = isEn
         ? await sql`
-            INSERT INTO cic_menus_groups_en (group_name, published, ordering)
-            VALUES (${name}, ${published}, ${ordering})
+            INSERT INTO cic_menus_groups (group_name, group_name_en, published, ordering)
+            VALUES (${name}, ${name}, ${published}, ${ordering})
             RETURNING id
           `
         : await sql`
@@ -346,8 +329,8 @@ export async function saveMenuGroupAction(
       const id = Number(input.id);
       if (isEn) {
         await sql`
-          UPDATE cic_menus_groups_en
-          SET group_name = ${name}, published = ${published}, ordering = ${ordering}
+          UPDATE cic_menus_groups
+          SET group_name_en = ${name}, published = ${published}, ordering = ${ordering}
           WHERE id = ${id}
         `;
       } else {
@@ -372,6 +355,7 @@ export async function saveMenuGroupAction(
       });
     }
 
+    invalidateNavigationCache();
     revalidatePath('/cms/frontend-menus');
     revalidatePath('/cms/menu');
     return { success: true, data: resultGroup };
@@ -390,18 +374,11 @@ export async function deleteMenuGroupAction(
 ): Promise<ActionResult<void>> {
   try {
     const actor = await requireMenuPermission('delete');
-    const sql = getPostgresClient();
     const id = Number(groupId);
-    const isEn = workspace === 'en';
 
     await withTransaction(async (tx) => {
-      if (isEn) {
-        await tx`DELETE FROM cic_menus_items_en WHERE group_id = ${id}`;
-        await tx`DELETE FROM cic_menus_groups_en WHERE id = ${id}`;
-      } else {
-        await tx`DELETE FROM cic_menus_items WHERE group_id = ${id}`;
-        await tx`DELETE FROM cic_menus_groups WHERE id = ${id}`;
-      }
+      await tx`DELETE FROM cic_menus_items WHERE group_id = ${id}`;
+      await tx`DELETE FROM cic_menus_groups WHERE id = ${id}`;
 
       await writeAuditEvent(
         actor,
@@ -418,6 +395,7 @@ export async function deleteMenuGroupAction(
       );
     });
 
+    invalidateNavigationCache();
     revalidatePath('/cms/frontend-menus');
     revalidatePath('/cms/menu');
     return { success: true };

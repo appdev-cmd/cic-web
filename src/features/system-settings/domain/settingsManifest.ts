@@ -1,7 +1,7 @@
 export const SETTINGS_SCOPES = ['vi', 'en', 'enjicad'] as const;
 
 export type SettingsScope = (typeof SETTINGS_SCOPES)[number];
-export type SettingsSourceTable = 'cic_config' | 'cic_config_en' | 'cic_config_enjicad';
+export type SettingsSourceTable = 'cic_config' | 'cic_config_enjicad';
 export type SettingsValueType = 'text' | 'textarea' | 'email' | 'phone' | 'url' | 'image' | 'tracking_id' | 'html';
 export type SettingsValidation = Readonly<{
   kind: SettingsValueType;
@@ -24,7 +24,7 @@ export type ApprovedSettingDefinition = Readonly<{
 }>;
 
 const ALL_SCOPES = SETTINGS_SCOPES;
-const ALL_TABLES = ['cic_config', 'cic_config_en', 'cic_config_enjicad'] as const;
+const ALL_TABLES = ['cic_config', 'cic_config_enjicad'] as const;
 
 const setting = (
   key: string,

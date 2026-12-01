@@ -179,22 +179,14 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
-                CTA
-              </span>
-              <span className="text-xs font-mono text-slate-400">
-                {formData.code ? `code: ${formData.code}` : 'Tạo mới'}
-              </span>
-            </div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">
+            <h1 className="text-lg font-bold text-slate-900 dark:text-white">
               {cta ? `Chỉnh sửa CTA: ${cta.adminName}` : 'Tạo nút CTA mới'}
             </h1>
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-end sm:self-auto">
           <CmsButton variant="secondary" size="sm" onClick={onCancel}>
             Hủy bỏ
           </CmsButton>
@@ -225,9 +217,9 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
       )}
 
       {/* Main Grid Content */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         {/* Left Column (Main Form - 2 Cols) */}
-        <div className="lg:col-span-2 space-y-6">
+        <div className="min-w-0 xl:col-span-2 space-y-6">
           <CtaIdentityCard
             formData={formData}
             setFormData={setFormData}

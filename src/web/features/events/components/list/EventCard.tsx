@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Clock, MapPin } from 'lucide-react';
+import { Calendar, Clock, MapPin } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { getDaysRemaining } from '../eventUtils';
 import { useI18n } from '@/shared/i18n';
@@ -13,6 +13,8 @@ interface EventCardProps {
 export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
   const { locale } = useI18n();
   const [isLoaded, setIsLoaded] = React.useState(false);
+  const [hasError, setHasError] = React.useState(false);
+  const imgSrc = event.img?.trim() || '';
 
   return (
     <motion.div
@@ -27,17 +29,22 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
     >
       <div>
         {/* Thumbnail Image */}
-        <div className="aspect-[16/10] bg-slate-900 rounded-[12px] overflow-hidden relative">
-          <img
-            src={event.img}
-            alt={event.title}
-            loading="lazy"
-            decoding="async"
-            onLoad={() => setIsLoaded(true)}
-            className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.04] transition-opacity duration-300 ${
-              isLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
-          />
+        <div className="aspect-[16/10] bg-slate-900 rounded-[12px] overflow-hidden relative flex items-center justify-center">
+          {imgSrc && !hasError ? (
+            <img
+              src={imgSrc}
+              alt={event.title}
+              loading="lazy"
+              decoding="async"
+              onLoad={() => setIsLoaded(true)}
+              onError={() => setHasError(true)}
+              className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.04] transition-opacity duration-300 ${
+                isLoaded ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          ) : (
+            <Calendar className="w-10 h-10 text-slate-600" />
+          )}
 
           {/* Status Indicator Badge in Top-Left */}
           <div className="absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5 flex-wrap">

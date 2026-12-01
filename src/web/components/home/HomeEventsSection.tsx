@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Calendar, MapPin, ArrowRight, ChevronRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
+import { useI18n } from '@/shared/i18n';
+import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 export type HomeEventDisplayItem = {
   id?: string | number;
   title: string;
@@ -23,14 +25,14 @@ const DEFAULT_MAIN_EVENT: HomeEventDisplayItem = {
   date: '19/08/2026',
   time: '08:30',
   loc: 'Online (Zoom)',
-  img: 'https://www.cic.com.vn/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
+  img: '/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
   desc: 'Khám phá xu hướng Smart Port, Digital Twin kết hợp Terminal Operating System (TOS) và các giải pháp AI tối ưu hóa hoạt động khai thác cảng biển.',
 };
 
 const DEFAULT_SIDE_EVENTS: readonly HomeEventDisplayItem[] = [
-  { title: 'Webinar: Phần mềm Cage Carbon - Cage CBAM trong kiểm kê phát thải khí nhà kính', date: '26/06', loc: 'Online', img: 'https://www.cic.com.vn/images/news/2024/05/original/hoi-thao-phan-mem-cage-carbon2_1716351734.jpg' },
-  { title: 'Webinar: Cập nhật tính năng mới trong Opera Job Management', date: '13/06', loc: 'Online', img: 'https://www.cic.com.vn/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg' },
-  { title: 'Webinar: Tăng tốc Chuyển đổi BIM 5D với Cubicost', date: '30/05', loc: 'Online', img: 'https://www.cic.com.vn/images/news/2024/05/original/webinar-cubicost_1716945974.jpg' },
+  { title: 'Webinar: Phần mềm Cage Carbon - Cage CBAM trong kiểm kê phát thải khí nhà kính', date: '26/06', loc: 'Online', img: '/images/news/2024/05/original/hoi-thao-phan-mem-cage-carbon2_1716351734.jpg' },
+  { title: 'Webinar: Cập nhật tính năng mới trong Opera Job Management', date: '13/06', loc: 'Online', img: '/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg' },
+  { title: 'Webinar: Tăng tốc Chuyển đổi BIM 5D với Cubicost', date: '30/05', loc: 'Online', img: '/images/news/2024/05/original/webinar-cubicost_1716945974.jpg' },
 ];
 
 export interface HomeEventsSectionProps {
@@ -58,6 +60,9 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
   setActiveEventId,
   setIsRegisteringEvent,
 }) => {
+  const { locale } = useI18n();
+  const { brandLogoUrl, siteName } = usePublicSettings();
+  const isEn = locale === 'en';
   const [activeEventTab, setActiveEventTab] = useState('upcoming');
 
   const allEvents = [...upcomingEvents, ...pastEvents];
@@ -81,9 +86,9 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
         {/* Event Tabs */}
         <div className="flex flex-wrap justify-center gap-2 mb-6">
           {[
-            { id: 'upcoming', label: 'Sắp diễn ra' },
-            { id: 'ongoing', label: 'Đang diễn ra' },
-            { id: 'featured', label: 'Sự kiện nổi bật' }
+            { id: 'upcoming', label: isEn ? 'Upcoming' : 'Sắp diễn ra' },
+            { id: 'ongoing', label: isEn ? 'Ongoing' : 'Đang diễn ra' },
+            { id: 'featured', label: isEn ? 'Featured Events' : 'Sự kiện nổi bật' }
           ].map((tab) => (
             <button
               key={tab.id}
@@ -113,12 +118,14 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
               <div className="absolute top-4 left-4 px-3 py-1 bg-red-600 text-white rounded-[4px] text-xs font-black uppercase tracking-wider shadow-xl">
-                {mainEvent.isPast ? 'Đã diễn ra' : 'Sắp diễn ra'}
+                {mainEvent.isPast ? (isEn ? 'Past Event' : 'Đã diễn ra') : (isEn ? 'Upcoming' : 'Sắp diễn ra')}
               </div>
               {/* Logo Overlay */}
-              <div className="absolute top-4 right-4 z-10 transition-all duration-300 group-hover:scale-105">
-                <img src="/logo.png" alt="CIC Logo" className="h-6 md:h-8 w-auto object-contain drop-shadow-xl" />
-              </div>
+              {brandLogoUrl ? (
+                <div className="absolute top-4 right-4 z-10 transition-all duration-300 group-hover:scale-105">
+                  <img src={brandLogoUrl} alt={siteName} className="h-6 md:h-8 w-auto object-contain drop-shadow-xl" />
+                </div>
+              ) : null}
             </div>
             <div className="p-6 md:p-8">
               <h3 className="text-xl md:text-2xl font-black text-white mb-3 group-hover:text-orange-600 transition-colors">
@@ -153,7 +160,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 }}
                 className="px-6 py-3 bg-orange-600 hover:bg-white text-white hover:text-orange-600 rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 transition-all shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
               >
-                Đăng ký tham dự ngay <ArrowRight size={16} />
+                {isEn ? 'Register Now' : 'Đăng ký tham dự ngay'} <ArrowRight size={16} />
               </button>
             </div>
           </motion.div>
@@ -187,19 +194,21 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                     className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-500 rounded-[10px]"
                   />
                   {/* Watermark */}
-                  <div className="absolute bottom-2 right-2 opacity-10 group-hover:opacity-40 transition-all w-7">
-                     <img src="/logo.png" alt="" className="w-full invert" />
-                  </div>
+                  {brandLogoUrl ? (
+                    <div className="absolute bottom-2 right-2 opacity-20 group-hover:opacity-50 transition-all w-7">
+                       <img src={brandLogoUrl} alt="" className="w-full" />
+                    </div>
+                  ) : null}
                 </div>
                 <div className="flex flex-col justify-center min-w-0 flex-1">
                   <h4 className="font-black text-white mb-1.5 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 text-sm md:text-base">
                     {ev.title}
                   </h4>
                   <div className="text-[11px] text-slate-400 font-black uppercase tracking-widest mb-1.5">
-                    {ev.date} • {ev.loc || 'Hội thảo'}
+                    {ev.date} • {ev.loc || (isEn ? 'Webinar' : 'Hội thảo')}
                   </div>
                   <div className="flex items-center gap-1 text-orange-600 text-[11px] font-black uppercase tracking-tighter">
-                    Chi tiết <ChevronRight size={12} />
+                    {isEn ? 'Details' : 'Chi tiết'} <ChevronRight size={12} />
                   </div>
                 </div>
               </motion.div>
@@ -220,7 +229,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 }}
                 className="w-full py-2.5 border-2 border-orange-600/20 text-orange-600 rounded-[8px] font-bold text-sm hover:bg-orange-600 hover:text-white transition-all uppercase tracking-widest shadow-sm btn-modern-interaction cursor-pointer"
               >
-                <span>{ctaLabel || 'Xem tất cả sự kiện'}</span>
+                <span>{ctaLabel || (isEn ? 'View All Events' : 'Xem tất cả sự kiện')}</span>
               </button>
             </div>
           </div>

@@ -97,6 +97,7 @@ export interface EventItem {
   address?: string;
   eventType?: string; // e.g. "Webinar", "Workshop", "Hội thảo", "Triển lãm", "Lễ ký kết"
   isFeatured?: boolean; // Highlight for Hero Event
+  ordering?: number;
   status: 'upcoming' | 'ongoing' | 'past'; // upcoming = Sắp diễn ra, ongoing = Đang diễn ra, past = Đã diễn ra
   isOpenRegistration: boolean; // Đang mở đăng ký
   targetAudience?: string[];

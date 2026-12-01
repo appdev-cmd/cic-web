@@ -79,13 +79,29 @@ export const CtaList: React.FC<CtaListProps> = ({
     return num.toString();
   };
 
+  const getActionTypeLabel = (type: string): string => {
+    const map: Record<string, string> = {
+      open_form: 'Mở biểu mẫu',
+      navigate_url: 'Chuyển trang',
+      url: 'Chuyển trang',
+      link: 'Mở liên kết',
+      phone_call: 'Gọi điện',
+      call: 'Gọi điện',
+      email: 'Gửi email',
+      scroll: 'Cuộn tới mục',
+      scroll_to: 'Cuộn tới mục',
+      download: 'Tải tài liệu',
+    };
+    return map[type] || type;
+  };
+
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-2xs">
       <div className="overflow-x-auto">
-        <table className="cms-data-table text-left">
+        <table className="cms-data-table w-full text-left">
           <thead>
             <tr className="bg-slate-50/80 dark:bg-slate-850 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 select-none">
-              <th className="p-3 w-10 sticky left-0 bg-slate-50/90 dark:bg-slate-850 z-10">
+              <th className="p-3 w-10 text-center">
                 <CmsSelectionCheckbox
                   checked={isAllSelected}
                   onChange={() => onToggleSelectAll(pageIds)}
@@ -93,14 +109,11 @@ export const CtaList: React.FC<CtaListProps> = ({
                   label="Chọn tất cả CTA trên trang"
                 />
               </th>
-              <th className="p-3 min-w-[200px]">{workspaceLocale === "en" ? "Admin Name" : "Tên quản trị"}</th>
-              <th className="p-3 min-w-[150px]">{workspaceLocale === "en" ? "Content / Label" : "Nội dung"}</th>
-              <th className="p-3 min-w-[100px]">{workspaceLocale === "en" ? "Action Type" : "Hành động"}</th>
-              <th className="p-3 min-w-[210px]">{workspaceLocale === "en" ? "Embedded Locations" : "Vị trí đang dùng"}</th>
-              <th className="p-3 min-w-[120px]">{workspaceLocale === "en" ? "Analytics" : "Thống kê"}</th>
-              <th className="p-3 min-w-[120px]">{workspaceLocale === "en" ? "Status" : "Trạng thái"}</th>
-              <th className="p-3 min-w-[100px]">{workspaceLocale === "en" ? "Created" : "Ngày tạo"}</th>
-              <th className="p-3 w-28 text-right sticky right-0 bg-slate-50/90 dark:bg-slate-850 z-10">{workspaceLocale === "en" ? "Actions" : "Thao tác"}</th>
+              <th className="p-3">{workspaceLocale === "en" ? "CTA & Button Label" : "Tên nút & Nội dung hiển thị"}</th>
+              <th className="p-3 hidden xl:table-cell">{workspaceLocale === "en" ? "Embedded Locations" : "Vị trí đang dùng"}</th>
+              <th className="p-3 w-36 hidden md:table-cell">{workspaceLocale === "en" ? "Analytics & Date" : "Thống kê & Ngày tạo"}</th>
+              <th className="p-3 w-28 hidden sm:table-cell">{workspaceLocale === "en" ? "Status" : "Trạng thái"}</th>
+              <th className="p-3 w-32 text-right">{workspaceLocale === "en" ? "Actions" : "Thao tác"}</th>
             </tr>
           </thead>
 
@@ -114,7 +127,7 @@ export const CtaList: React.FC<CtaListProps> = ({
                   className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                 >
                   {/* Checkbox */}
-                  <td className="p-3 sticky left-0 bg-white dark:bg-slate-900 z-10">
+                  <td className="p-3 text-center align-middle">
                     <CmsSelectionCheckbox
                       checked={isSelected}
                       onChange={() => onToggleSelectCta(cta.id)}
@@ -122,52 +135,40 @@ export const CtaList: React.FC<CtaListProps> = ({
                     />
                   </td>
 
-                  {/* Admin Name */}
-                  <td className="p-3">
-                    <button
-                      type="button"
-                      onClick={() => onEditCta(cta)}
-                      className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 text-left line-clamp-1 transition-colors"
-                    >
-                      {cta.adminName}
-                    </button>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="font-mono text-[10px] text-slate-400">{cta.code}</span>
-                      <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-bold ${cta.governance.origin === 'system' ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>
-                        {cta.governance.origin === 'system' ? 'Hệ thống' : 'Bổ sung'}
-                      </span>
-                      {cta.description && (
-                        <span className="text-[10px] text-slate-400 truncate max-w-[100px]">
-                          {cta.description}
+                  {/* Admin Name + Display Text + Action Type */}
+                  <td className="p-3 align-middle">
+                    <div className="min-w-0 max-w-[260px] xl:max-w-[340px] space-y-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={() => onEditCta(cta)}
+                          className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 text-left line-clamp-1 transition-colors cursor-pointer"
+                        >
+                          {cta.adminName}
+                        </button>
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
+                        <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[180px]">
+                          Nhãn nút: “{cta.displayText}”
                         </span>
-                      )}
+                        <span className="text-slate-300">•</span>
+                        <span className="rounded bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-400">
+                          {getActionTypeLabel(cta.actionConfig.type)}
+                        </span>
+                      </div>
                     </div>
                   </td>
 
-                  {/* Display Text */}
-                  <td className="p-3">
-                    <span className="font-medium text-slate-800 dark:text-slate-200">
-                      {cta.displayText}
-                    </span>
-                  </td>
-
-                  {/* Action Type */}
-                  <td className="p-3">
-                    <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-                      {cta.actionConfig.type}
-                    </span>
-                  </td>
-
                   {/* Embedded Locations */}
-                  <td className="p-3">
+                  <td className="p-3 align-middle hidden xl:table-cell">
                     {cta.usedByPages && cta.usedByPages.length > 0 ? (
                       <div className="space-y-1">
-                        <div className="flex flex-col gap-1">
+                        <div className="flex flex-col gap-0.5">
                           {cta.usedByPages.slice(0, 2).map((page, idx) => (
                             <div
                               key={idx}
                               className="inline-flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300"
-                              title={`${page.pageTitle} (${page.placementKey})`}
+                              title={page.pageTitle}
                             >
                               <span className="w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
                               <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[160px]">
@@ -195,49 +196,44 @@ export const CtaList: React.FC<CtaListProps> = ({
                         )}
                       </div>
                     ) : (
-                      <span className="text-[11px] text-slate-400 italic">Chưa xác định</span>
+                      <span className="text-[11px] text-slate-400 italic">Chưa gắn vào trang</span>
                     )}
                   </td>
 
-                  {/* Analytics */}
-                  <td className="p-3">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
+                  {/* Analytics & Created Date */}
+                  <td className="p-3 align-middle whitespace-nowrap hidden md:table-cell">
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-1.5">
                         <span className="font-semibold text-slate-800 dark:text-slate-200">
                           {formatNumber(cta.analytics.clicks)}
                         </span>
-                        <span className="text-[10px] text-slate-400">clicks</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
+                        <span className="text-[10px] text-slate-400">lượt bấm</span>
+                        <span className="text-slate-300">•</span>
+                        <span className="font-semibold text-slate-700 dark:text-slate-300">
                           {cta.analytics.ctr}%
                         </span>
                         {getTrendIcon(cta.analytics.trend)}
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        {new Date(cta.createdAt).toLocaleDateString('vi-VN')}
                       </div>
                     </div>
                   </td>
 
                   {/* Status */}
-                  <td className="p-3">
+                  <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
                     <button
                       type="button"
                       onClick={() => onQuickStatusToggle(cta.id, cta.status)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all ${getStatusColor(cta.status)}`}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all cursor-pointer ${getStatusColor(cta.status)}`}
                     >
                       <span className="w-1.5 h-1.5 rounded-full bg-current" />
                       <span>{CTA_STATUS_LABELS[cta.status]}</span>
                     </button>
                   </td>
 
-                  {/* Created Date */}
-                  <td className="p-3">
-                    <div className="text-slate-600 dark:text-slate-400">
-                      {new Date(cta.createdAt).toLocaleDateString('vi-VN')}
-                    </div>
-                  </td>
-
                   {/* Actions */}
-                  <td className="p-3 text-right sticky right-0 bg-white dark:bg-slate-900 z-10">
+                  <td className="p-3 text-right align-middle whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1">
                       <CmsIconButton
                         onClick={() => onOpenPreview(cta)}

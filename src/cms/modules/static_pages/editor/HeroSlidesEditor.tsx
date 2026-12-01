@@ -39,14 +39,22 @@ export function HeroSlidesEditor({
   const currentSlide = slides[currentIdx] ?? {
     title: '',
     subtitle: '',
+    sub: '',
     backgroundImageId: '',
+    img: '',
     mobileImageId: '',
     primaryCtaId: '',
     secondaryCtaId: '',
   };
 
   const updateSlideField = (field: string, val: unknown) => {
-    const next = slides.map((s, idx) => (idx === currentIdx ? { ...s, [field]: val } : s));
+    const next = slides.map((s, idx) => {
+      if (idx !== currentIdx) return s;
+      const patch: Record<string, unknown> = { ...s, [field]: val };
+      if (field === 'subtitle') patch.sub = val;
+      if (field === 'backgroundImageId') patch.img = val;
+      return patch;
+    });
     onChange(path, next as any);
   };
 
@@ -94,7 +102,8 @@ export function HeroSlidesEditor({
     setActiveSlideIndex(targetIdx);
   };
 
-  const bgAsset = findPageBuilderImage(String(currentSlide.backgroundImageId ?? ''), mediaImages);
+  const rawBgId = String(currentSlide.backgroundImageId || (currentSlide as any).img || '');
+  const bgAsset = findPageBuilderImage(rawBgId, mediaImages);
   const mobileAsset = findPageBuilderImage(String(currentSlide.mobileImageId ?? ''), mediaImages);
 
   return (
@@ -222,7 +231,7 @@ export function HeroSlidesEditor({
           {/* Tiêu đề Slide */}
           <label className="block space-y-1.5">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              Tiêu đề Slide (Heading chính) <span className="text-red-500">*</span>
+              Tiêu đề chính của Slide <span className="text-red-500">*</span>
             </span>
             <input
               type="text"
@@ -236,11 +245,11 @@ export function HeroSlidesEditor({
           {/* Mô tả phụ Slide */}
           <label className="block space-y-1.5">
             <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-              Mô tả ngắn Slide (Subtitle)
+              Mô tả ngắn dưới tiêu đề
             </span>
             <textarea
               rows={2}
-              value={String(currentSlide.subtitle ?? '')}
+              value={String(currentSlide.subtitle ?? (currentSlide as any).sub ?? '')}
               onChange={(e) => updateSlideField('subtitle', e.target.value)}
               placeholder="Mô tả thông điệp cốt lõi của slide..."
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
@@ -251,11 +260,11 @@ export function HeroSlidesEditor({
           <div className="space-y-1.5">
             <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
               <Image className="h-3.5 w-3.5 text-orange-600" />
-              Ảnh nền Slide (Background Image)
+              Ảnh nền Slide (Máy tính)
             </span>
             <button
               type="button"
-              onClick={() => onPickImage([...path, currentIdx, 'backgroundImageId'], String(currentSlide.backgroundImageId ?? ''))}
+              onClick={() => onPickImage([...path, currentIdx, 'backgroundImageId'], rawBgId)}
               className="group flex w-full items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-left hover:border-orange-400 dark:border-slate-700 dark:bg-slate-800"
             >
               {bgAsset ? (
@@ -276,22 +285,22 @@ export function HeroSlidesEditor({
           </div>
 
           <div className="space-y-1.5">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"><Smartphone className="h-3.5 w-3.5 text-orange-600" />Ảnh Mobile</span>
-            <button type="button" onClick={() => onPickImage([...path, currentIdx, 'mobileImageId'], String(currentSlide.mobileImageId ?? ''))} className="group flex w-full items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-left hover:border-orange-400 dark:border-slate-700 dark:bg-slate-800">{mobileAsset ? <><img src={mobileAsset.thumbnail_url ?? mobileAsset.url} alt="" className="h-16 w-12 rounded-lg object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{mobileAsset.title}</p><p className="text-[11px] font-medium text-orange-600 group-hover:underline">Nhấn để thay ảnh mobile</p></div></> : <div className="flex h-14 w-full items-center justify-center gap-2 text-xs font-semibold text-slate-500"><Smartphone className="h-5 w-5 text-slate-400" /><span>Dùng ảnh desktop nếu để trống</span></div>}</button>
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200"><Smartphone className="h-3.5 w-3.5 text-orange-600" />Ảnh hiển thị trên Điện thoại</span>
+            <button type="button" onClick={() => onPickImage([...path, currentIdx, 'mobileImageId'], String(currentSlide.mobileImageId ?? ''))} className="group flex w-full items-center gap-3 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2 text-left hover:border-orange-400 dark:border-slate-700 dark:bg-slate-800">{mobileAsset ? <><img src={mobileAsset.thumbnail_url ?? mobileAsset.url} alt="" className="h-16 w-12 rounded-lg object-cover" /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-slate-800 dark:text-slate-100">{mobileAsset.title}</p><p className="text-[11px] font-medium text-orange-600 group-hover:underline">Nhấn để thay ảnh điện thoại</p></div></> : <div className="flex h-14 w-full items-center justify-center gap-2 text-xs font-semibold text-slate-500"><Smartphone className="h-5 w-5 text-slate-400" /><span>Tự động dùng chung ảnh máy tính nếu để trống</span></div>}</button>
           </div>
 
           {/* CTA Buttons in a 2-column layout */}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block space-y-1.5">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Nút hành động chính (Primary CTA)
+                Nút bấm chính
               </span>
               <select
                 value={String(currentSlide.primaryCtaId ?? '')}
                 onChange={(e) => updateSlideField('primaryCtaId', e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950 cursor-pointer"
               >
-                <option value="">-- Không dùng CTA --</option>
+                <option value="">-- Không hiển thị nút --</option>
                 {CTA_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
@@ -300,14 +309,14 @@ export function HeroSlidesEditor({
 
             <label className="block space-y-1.5">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                Nút hành động phụ (Secondary CTA)
+                Nút bấm phụ
               </span>
               <select
                 value={String(currentSlide.secondaryCtaId ?? '')}
                 onChange={(e) => updateSlideField('secondaryCtaId', e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950 cursor-pointer"
               >
-                <option value="">-- Không dùng CTA --</option>
+                <option value="">-- Không hiển thị nút --</option>
                 {CTA_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}

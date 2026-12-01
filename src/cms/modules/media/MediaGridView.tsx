@@ -207,7 +207,7 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
                   onClick={() => onOpenDetail(asset)}
                   disabled={!canEdit}
                   className="flex min-h-11 min-w-11 items-center justify-center bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  title="Chỉnh sửa Metadata & AI Co-pilot"
+                  title="Chỉnh sửa Metadata & Tự động điền"
                 >
                   <Edit className="w-3.5 h-3.5" />
                 </button>

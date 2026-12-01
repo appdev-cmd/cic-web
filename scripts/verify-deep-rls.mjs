@@ -12,7 +12,7 @@ async function verify() {
       SELECT c.relname, c.relrowsecurity
       FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname = 'public' AND c.relkind = 'r'
+      WHERE n.nspname = 'cic_web' AND c.relkind = 'r'
       ORDER BY c.relname;
     `;
 
@@ -35,7 +35,7 @@ async function verify() {
              has_table_privilege('anon', c.oid, 'DELETE') as can_delete
       FROM pg_class c
       JOIN pg_namespace n ON n.oid = c.relnamespace
-      WHERE n.nspname = 'public' AND c.relkind = 'r'
+      WHERE n.nspname = 'cic_web' AND c.relkind = 'r'
         AND (
           has_table_privilege('anon', c.oid, 'SELECT') OR
           has_table_privilege('anon', c.oid, 'INSERT') OR

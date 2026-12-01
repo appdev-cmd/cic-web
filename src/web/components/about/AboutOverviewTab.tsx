@@ -18,6 +18,17 @@ import type { AboutPageModel, PageRenderPolicy } from '@shared/page-content/mode
 import { useI18n } from '@/shared/i18n';
 import { bindElement, getYoutubeEmbedUrl, textFrom } from './aboutUtils';
 
+export interface AboutPartnerActivityItem {
+  id: string;
+  tag: string;
+  title: string;
+  caption: string;
+  alt: string;
+  imageUrl: string;
+  colSpan: string;
+  objectPosition: string;
+}
+
 interface AboutOverviewTabProps {
   overviewConfig: Record<string, unknown>;
   timelineConfig: Record<string, unknown>;
@@ -31,6 +42,7 @@ interface AboutOverviewTabProps {
   displayedCoreValues: readonly ({ id?: string; value?: string } | string)[];
   displayedOfferingsItems: Array<{ title: string; desc: string }>;
   displayedGalleryImages: string[];
+  displayedPartnerActivities?: AboutPartnerActivityItem[];
   displayedAwards: Array<{ name: string; img: string }>;
   displayedPartners: Array<{ entityId: string; name: string; logo: string; link: string }>;
   bindingRegistry: ElementBindingRegistry;
@@ -51,6 +63,7 @@ export function AboutOverviewTab({
   displayedCoreValues,
   displayedOfferingsItems,
   displayedGalleryImages,
+  displayedPartnerActivities,
   displayedAwards,
   displayedPartners,
   bindingRegistry,
@@ -530,95 +543,103 @@ export function AboutOverviewTab({
             </p>
           </div>
 
-          {/* Modern Photo Album (Bento Grid) */}
-          <div className="mt-12 grid grid-cols-1 md:grid-cols-12 gap-4 auto-rows-[250px] mb-12">
-            <div
-              data-page-builder-media-path={JSON.stringify(['galleryImages', 0])}
-              data-page-builder-media-id={displayedGalleryImages[0]}
-              className="md:col-span-8 rounded-[10px] overflow-hidden shadow-sm relative group cursor-pointer"
-            >
-              <img
-                data-page-builder-media-path={JSON.stringify(['galleryImages', 0])}
-                data-page-builder-media-id={displayedGalleryImages[0]}
-                src={resolveMediaUrl(displayedGalleryImages[0])}
-                alt="Hoạt động đối tác"
-                loading="lazy"
-                decoding="async"
-                className={`w-full h-full object-cover rounded-[10px] ${
-                  renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
-                }`}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
-            </div>
-            <div
-              data-page-builder-media-path={JSON.stringify(['galleryImages', 1])}
-              data-page-builder-media-id={displayedGalleryImages[1]}
-              className="md:col-span-4 rounded-[10px] overflow-hidden shadow-sm relative group cursor-pointer"
-            >
-              <img
-                data-page-builder-media-path={JSON.stringify(['galleryImages', 1])}
-                data-page-builder-media-id={displayedGalleryImages[1]}
-                src={resolveMediaUrl(displayedGalleryImages[1])}
-                alt="Hoạt động đối tác"
-                loading="lazy"
-                decoding="async"
-                className={`w-full h-full object-cover rounded-[10px] ${
-                  renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
-                }`}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
-            </div>
-            <div
-              data-page-builder-media-path={JSON.stringify(['galleryImages', 2])}
-              data-page-builder-media-id={displayedGalleryImages[2]}
-              className="md:col-span-4 rounded-[10px] overflow-hidden shadow-sm relative group cursor-pointer"
-            >
-              <img
-                data-page-builder-media-path={JSON.stringify(['galleryImages', 2])}
-                data-page-builder-media-id={displayedGalleryImages[2]}
-                src={resolveMediaUrl(displayedGalleryImages[2])}
-                alt="Hoạt động đối tác"
-                loading="lazy"
-                decoding="async"
-                className={`w-full h-full object-cover rounded-[10px] ${
-                  renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
-                }`}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
-            </div>
-            <div
-              data-page-builder-media-path={JSON.stringify(['galleryImages', 3])}
-              data-page-builder-media-id={displayedGalleryImages[3]}
-              className="md:col-span-8 rounded-[10px] overflow-hidden shadow-sm relative group cursor-pointer"
-            >
-              <img
-                data-page-builder-media-path={JSON.stringify(['galleryImages', 3])}
-                data-page-builder-media-id={displayedGalleryImages[3]}
-                src={resolveMediaUrl(displayedGalleryImages[3])}
-                alt="Hoạt động đối tác"
-                loading="lazy"
-                decoding="async"
-                className={`w-full h-full object-cover rounded-[10px] ${
-                  renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
-                }`}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
-            </div>
+          {/* Modern Photo Album (Bento Grid 8-4 / 4-8 matching robot-web) */}
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 auto-rows-[250px] sm:auto-rows-[300px] md:auto-rows-[340px] lg:auto-rows-[380px] mb-12">
+            {(displayedPartnerActivities && displayedPartnerActivities.length > 0
+              ? displayedPartnerActivities
+              : displayedGalleryImages.map((img, idx) => ({
+                  id: `gallery-${idx}`,
+                  tag: '',
+                  title: '',
+                  caption: '',
+                  alt: isEn ? 'Partner activity' : 'Hoạt động đối tác',
+                  imageUrl: img,
+                  colSpan: idx === 0 || idx === 3 ? 'md:col-span-8' : 'md:col-span-4',
+                  objectPosition: 'object-center',
+                }))
+            ).map((act, slotIdx) => {
+              const rawId = act.imageUrl || '';
+              const resolvedSrc = resolveMediaUrl(rawId)?.trim() || '';
+              const hasActivitiesInConfig = Array.isArray(partnersConfig.activities) && partnersConfig.activities.length > slotIdx;
+              const mediaPath = hasActivitiesInConfig
+                ? JSON.stringify(['activities', slotIdx, 'imageUrl'])
+                : JSON.stringify(['galleryImages', slotIdx]);
+              return (
+                <div
+                  key={act.id || slotIdx}
+                  data-page-builder-media-path={mediaPath}
+                  data-page-builder-media-id={rawId}
+                  className={`${act.colSpan} group relative rounded-[14px] overflow-hidden shadow-xs hover:shadow-xl border border-slate-200/80 transition-all duration-300 bg-slate-100`}
+                >
+                  {resolvedSrc ? (
+                    <img
+                      data-page-builder-media-path={mediaPath}
+                      data-page-builder-media-id={rawId}
+                      src={resolvedSrc}
+                      alt={act.alt || (isEn ? 'Partner activity' : 'Hoạt động đối tác')}
+                      loading="lazy"
+                      decoding="async"
+                      className={`w-full h-full object-cover ${act.objectPosition} ${
+                        renderPolicy.motionEnabled ? 'transition-transform duration-500 group-hover:scale-105' : ''
+                      }`}
+                    />
+                  ) : null}
+                  {(act.tag || act.title || act.caption) ? (
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-5 sm:p-6 text-white">
+                      {act.tag ? (
+                        <span
+                          data-page-builder-config-path={hasActivitiesInConfig ? JSON.stringify(['activities', slotIdx, 'tag']) : undefined}
+                          className="text-[11px] font-bold text-orange-300 uppercase tracking-wider mb-1"
+                        >
+                          {act.tag}
+                        </span>
+                      ) : null}
+                      {act.title ? (
+                        <h3
+                          data-page-builder-config-path={hasActivitiesInConfig ? JSON.stringify(['activities', slotIdx, 'title']) : undefined}
+                          className="text-base sm:text-lg font-bold text-white drop-shadow-sm mb-1 line-clamp-1"
+                        >
+                          {act.title}
+                        </h3>
+                      ) : null}
+                      {act.caption ? (
+                        <p
+                          data-page-builder-config-path={hasActivitiesInConfig ? JSON.stringify(['activities', slotIdx, 'caption']) : undefined}
+                          className="text-xs sm:text-sm text-slate-200 line-clamp-2 leading-relaxed font-normal"
+                        >
+                          {act.caption}
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Slider Partners */}
-        <div className="relative group z-10">
-          <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none"></div>
-          <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
+        {/* Partner Logos Marquee (Full-color crisp logos, smooth CSS marquee matching robot-web) */}
+        <div
+          data-page-collection="partner"
+          className="relative group z-10 overflow-hidden py-4"
+        >
+          <div className="absolute left-0 top-0 bottom-0 w-24 md:w-32 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
+          <div className="absolute right-0 top-0 bottom-0 w-24 md:w-32 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
 
-          <motion.div
-            data-page-collection="partner"
-            {...(renderPolicy.motionEnabled ? { animate: { x: ['0%', '-50%'] }, transition: { repeat: Infinity, duration: 40, ease: 'linear' } } : { initial: false })}
-            className={renderPolicy.motionEnabled ? 'flex gap-6 whitespace-nowrap' : 'mx-auto grid max-w-7xl grid-cols-2 gap-4 px-6 md:grid-cols-4'}
+          <div
+            className={
+              renderPolicy.motionEnabled
+                ? 'flex gap-6 w-max animate-partner-marquee'
+                : 'mx-auto grid max-w-7xl grid-cols-2 gap-4 px-6 md:grid-cols-4'
+            }
           >
-            {(renderPolicy.motionEnabled ? [...displayedPartners, ...displayedPartners] : displayedPartners).map((partner, i) => (
-              <motion.div
+            {(renderPolicy.motionEnabled
+              ? [...displayedPartners, ...displayedPartners]
+              : displayedPartners
+            ).map((partner, i) => (
+              <div
                 key={`${partner.entityId}-${i}`}
                 {...bindElement<HTMLDivElement>(
                   bindingRegistry,
@@ -632,8 +653,7 @@ export function AboutOverviewTab({
                     collectionPath: 'items',
                   })
                 )}
-                {...(renderPolicy.motionEnabled ? { whileHover: { scale: 1.05, y: -5 } } : {})}
-                className="flex-shrink-0 flex items-center justify-center p-4 md:p-6 rounded-[10px] bg-white border border-slate-100 hover:shadow-xl hover:border-orange-200 transition-all cursor-pointer h-20 md:h-24 w-44 md:w-48 group"
+                className="flex-shrink-0 flex items-center justify-center p-4 md:p-6 rounded-[10px] bg-white border border-slate-100 hover:shadow-xl hover:border-orange-200 hover:-translate-y-1 transition-all duration-300 h-20 md:h-24 w-44 md:w-48 group/partner"
               >
                 {partner.logo ? (
                   <img
@@ -641,14 +661,14 @@ export function AboutOverviewTab({
                     alt={partner.name}
                     loading="lazy"
                     decoding="async"
-                    className="max-h-12 md:max-h-14 w-full object-contain grayscale opacity-60 group-hover:opacity-100 group-hover:grayscale-0 transition-all duration-500"
+                    className="max-h-12 md:max-h-14 w-full object-contain group-hover/partner:scale-105 transition-transform duration-300"
                   />
                 ) : (
                   <span className="whitespace-normal text-center text-sm font-bold capitalize text-slate-700">{partner.name}</span>
                 )}
-              </motion.div>
+              </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
     </motion.div>

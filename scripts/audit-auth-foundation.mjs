@@ -21,7 +21,7 @@ try {
   const columns = await sql`
     select table_name, column_name, data_type, is_nullable
     from information_schema.columns
-    where table_schema = 'public' and table_name in ${sql(tables)}
+    where table_schema = 'cic_web' and table_name in ${sql(tables)}
     order by table_name, ordinal_position
   `;
   const existingTables = new Set(columns.map((column) => column.table_name));

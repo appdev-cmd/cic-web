@@ -6,6 +6,7 @@ import { ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import { typeH2, typeProse } from '@shared/components/Typography';
 import type { HomeIntroModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { useI18n } from '@/shared/i18n';
 
 function formatIntroHeadingHtml(rawTitle?: string): string {
   if (!rawTitle) {
@@ -41,6 +42,8 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
   setActiveLink,
   setAboutSubTab,
 }) => {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
   return (
@@ -92,7 +95,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                 }}
                 className="px-4 py-2 sm:px-5 sm:py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg font-bold uppercase tracking-wider text-xs transition-all active:scale-95 shadow-sm shadow-orange-600/20 border-2 border-orange-600 btn-modern-interaction flex items-center gap-2 cursor-pointer"
               >
-                <span>{introData?.primaryCtaLabel || "Khám phá hành trình CIC"}</span> <ArrowRight size={15} />
+                <span>{introData?.primaryCtaLabel || (isEn ? "Explore CIC Journey" : "Khám phá hành trình CIC")}</span> <ArrowRight size={15} />
               </button>
               <a 
                 href={introData?.profilePdfUrl || "https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf"}
@@ -100,7 +103,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                 rel="noopener noreferrer"
                 className="px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-slate-900 rounded-lg font-bold uppercase tracking-wider text-xs transition-all active:scale-95 shadow-sm border border-slate-200 hover:bg-slate-100 hover:border-slate-300 btn-modern-interaction flex items-center gap-2 cursor-pointer"
               >
-                Hồ sơ năng lực <ArrowUpRight size={15} />
+                {isEn ? "Company Profile" : "Hồ sơ năng lực"} <ArrowUpRight size={15} />
               </a>
             </div>
           </motion.div>
@@ -120,14 +123,14 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsVideoPlaying(true); } }}
                 role="button"
                 tabIndex={0}
-                aria-label="Phát video giới thiệu CIC"
+                aria-label={isEn ? "Play CIC introduction video" : "Phát video giới thiệu CIC"}
               >
                 <img 
                   src="https://img.youtube.com/vi/hdLFK_09-tU/maxresdefault.jpg" 
                   onError={(e) => {
                     (e.target as HTMLImageElement).src = 'https://img.youtube.com/vi/hdLFK_09-tU/hqdefault.jpg';
                   }}
-                  alt="Video giới thiệu CIC" 
+                  alt={isEn ? "CIC introduction video" : "Video giới thiệu CIC"} 
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover scale-[1.18] group-hover:scale-[1.25] transition-transform duration-500 ease-out origin-center"

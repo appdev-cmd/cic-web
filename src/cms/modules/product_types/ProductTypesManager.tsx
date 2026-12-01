@@ -1,4 +1,5 @@
 "use client";
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -100,9 +101,7 @@ export function ProductTypesManager({
         setToast({
           tone: "error",
           message:
-            error instanceof Error
-              ? error.message
-              : "Không thể hoàn tất thao tác.",
+            sanitizeCmsErrorMessage(error, "Không thể hoàn tất thao tác."),
         });
       }
     });
@@ -203,10 +202,10 @@ export function ProductTypesManager({
           }
         />
         <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
-          <table className="min-w-[760px] w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800">
+          <table className="cms-data-table w-full text-left text-xs">
+            <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500 dark:bg-slate-800">
               <tr>
-                <th className="w-14 p-4">
+                <th className="w-10 p-3 text-center">
                   <CmsSelectionCheckbox
                     checked={all}
                     indeterminate={partial}
@@ -220,11 +219,11 @@ export function ProductTypesManager({
                     aria-label="Chọn trang hiện tại"
                   />
                 </th>
-                <th className="p-4">Tên và tên hiệu</th>
-                <th className="p-4">{dict.modules.productTaxonomies.types.columns.ordering}</th>
-                <th className="p-4">Sử dụng</th>
-                <th className="p-4">{dict.modules.productTaxonomies.types.columns.status}</th>
-                <th className="w-28 p-4 text-right">Thao tác</th>
+                <th className="p-3">Tên loại hình & Đường dẫn</th>
+                <th className="w-24 p-3 text-center hidden md:table-cell">{dict.modules.productTaxonomies.types.columns.ordering}</th>
+                <th className="w-28 p-3 text-center hidden md:table-cell">Sử dụng</th>
+                <th className="w-32 p-3 text-center hidden sm:table-cell">{dict.modules.productTaxonomies.types.columns.status}</th>
+                <th className="w-28 p-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -233,7 +232,7 @@ export function ProductTypesManager({
                   key={item.id}
                   className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40"
                 >
-                  <td className="p-4">
+                  <td className="p-3 text-center">
                     <CmsSelectionCheckbox
                       checked={selected.includes(item.id)}
                       onChange={() =>
@@ -246,42 +245,49 @@ export function ProductTypesManager({
                       aria-label={`Chọn ${item.name}`}
                     />
                   </td>
-                  <td className="max-w-md p-4">
-                    <div className="min-w-0">
-                        <p className="break-words font-bold text-slate-950 dark:text-white">
-                          {item.name}
-                        </p>
-                        <p className="truncate text-xs text-slate-500">
-                          {item.alias}
-                        </p>
+                  <td className="p-3">
+                    <div className="min-w-0 space-y-0.5">
+                      <button
+                        type="button"
+                        disabled={!capabilities.edit}
+                        onClick={() => setEditing(item)}
+                        className="font-bold text-slate-950 dark:text-white hover:text-orange-600 text-left line-clamp-1 block"
+                      >
+                        {item.name}
+                      </button>
+                      <p className="truncate font-mono text-[11px] text-slate-400">
+                        /{item.alias}
+                      </p>
                     </div>
                   </td>
-                  <td className="p-4 font-semibold tabular-nums">
+                  <td className="p-3 text-center font-mono font-bold tabular-nums hidden md:table-cell">
                     #{item.ordering}
                   </td>
-                  <td className="p-4 tabular-nums">
-                    {item.usageCount} sản phẩm
+                  <td className="p-3 text-center font-semibold tabular-nums hidden md:table-cell">
+                    {item.usageCount} SP
                   </td>
-                  <td className="p-4">
+                  <td className="p-3 text-center hidden sm:table-cell">
                     <span
-                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.published ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${item.published ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700" : "border-slate-200 bg-slate-100 text-slate-600"}`}
                     >
-                      {item.published ? "ACTIVE" : "INACTIVE"}
+                      {item.published ? "Đang dùng" : "Tạm ẩn"}
                     </span>
                   </td>
-                  <td className="p-4">
+                  <td className="p-3 text-right">
                     <div className="flex justify-end gap-1">
                       {capabilities.edit && (
-                        <CmsIconButton
-                          aria-label={`Sửa ${item.name}`}
+                        <button
+                          type="button"
                           onClick={() => setEditing(item)}
+                          className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                         >
-                          <Edit3 />
-                        </CmsIconButton>
+                          Sửa
+                        </button>
                       )}
                       {capabilities.delete && (
                         <CmsIconButton
                           variant="danger"
+                          size="sm"
                           aria-label={`Xóa ${item.name}`}
                           onClick={() => setDeleting(item)}
                         >

@@ -13,18 +13,13 @@ export async function EventsRoute() {
     );
   }
 
-  const cookieStore = await (await import('next/headers')).cookies();
-  const rawLocale = cookieStore.get('cms_workspace_locale')?.value;
-  const activeLocale = rawLocale === 'en' ? 'en' : 'vi';
-
-  const activeData = await getCmsEvents(activeLocale);
-  const emptyFallback = { events: [], relatedProducts: [], relatedArticles: [], activityLogs: [] };
+  const viData = await getCmsEvents('vi');
 
   return (
     <EventsScreen
       data={{
-        vi: activeLocale === 'vi' ? activeData : emptyFallback,
-        en: activeLocale === 'en' ? activeData : emptyFallback,
+        vi: viData,
+        en: viData,
       }}
       capabilities={{
         create: can(principal, 'events', 'create'),

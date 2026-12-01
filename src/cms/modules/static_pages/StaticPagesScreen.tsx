@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { Loader2, X } from 'lucide-react';
 import { useCmsWorkspaceLocale } from '@/cms/context/CmsWorkspaceLocaleContext';
@@ -31,6 +32,7 @@ import type {
 } from './pageBuilderTypes';
 import {
   savePageDraftAction,
+  savePageSeoAction,
   publishPageAction,
   createLegalPageAction,
   getCmsPageDetailAction,
@@ -174,6 +176,46 @@ function enrichSectionConfig(
   rawConfig: Record<string, any> | null | undefined
 ): Record<string, any> {
   const cfg = { ...(rawConfig || {}) };
+  if (sectionKey === 'home.hero') {
+    const legacyHero = getLegacyHomePageContent().hero;
+    if (!cfg.badge) cfg.badge = legacyHero?.badge ?? 'Leading Innovation since 1990';
+    const rawSlides =
+      Array.isArray(cfg.slides) && cfg.slides.length > 0
+        ? cfg.slides
+        : deepClone(legacyHero?.slides ?? []);
+    cfg.slides = rawSlides.map((s: Record<string, any>, idx: number) => {
+      const fallback = legacyHero?.slides?.[idx % Math.max(1, legacyHero?.slides?.length ?? 1)];
+      const title =
+        typeof s?.title === 'string' && s.title.trim() ? s.title : (fallback?.title ?? '');
+      const subtitle =
+        typeof s?.subtitle === 'string' && s.subtitle.trim()
+          ? s.subtitle
+          : typeof s?.sub === 'string' && s.sub.trim()
+            ? s.sub
+            : (fallback?.sub ?? '');
+      const backgroundImageId =
+        typeof s?.backgroundImageId === 'string' && s.backgroundImageId.trim()
+          ? s.backgroundImageId
+          : typeof s?.img === 'string' && s.img.trim()
+            ? s.img
+            : (fallback?.img ?? '/banner_hero/doi_tac_cong_nghe_chien_luoc.png');
+      return {
+        ...s,
+        title,
+        subtitle,
+        sub: subtitle,
+        backgroundImageId,
+        img: backgroundImageId,
+      };
+    });
+    if (!Array.isArray(cfg.tickerItems) || cfg.tickerItems.length === 0) {
+      cfg.tickerItems = deepClone(
+        Array.isArray(cfg.marqueeTexts) && cfg.marqueeTexts.length > 0
+          ? cfg.marqueeTexts
+          : (legacyHero?.marqueeTexts ?? [])
+      );
+    }
+  }
   if (sectionKey === 'home.stats' && (!cfg.items || !Array.isArray(cfg.items) || cfg.items.length === 0)) {
     cfg.items = deepClone(getLegacyHomePageContent().stats?.items ?? []);
   }
@@ -443,7 +485,7 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
   const [mediaImages, setMediaImages] = useState<CmsMediaPickerItem[]>([]);
   const [showGuide, setShowGuide] = useState(false);
   const [inlineSeoState, setInlineSeoState] = useState<{
-    page: PageBuilderPage;
+    page: CmsStaticPageListItem;
     seo: PageInlineSeoValues;
     saving: boolean;
   } | null>(null);
@@ -547,46 +589,57 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
     }
   };
 
-  const handleOpenInlineSeo = async (pageListItem: CmsStaticPageListItem) => {
+  const handleOpenInlineSeo = (pageListItem: CmsStaticPageListItem) => {
     if (inlineSeoState?.page.id === pageListItem.id) {
       setInlineSeoState(null);
       return;
     }
-    setIsLoadingDetail(true);
-    try {
-      const res = await getCmsPageDetailAction(Number(pageListItem.id));
-      if (!res.success || !res.data) {
-        showToast(res.error ?? 'Không thể tải cấu hình SEO của trang.', 'error');
-        return;
-      }
-      const fullPage = toPageBuilderPage(res.data as StaticPageFullDetail);
-      setInlineSeoState({
-        page: fullPage,
-        seo: { ...fullPage.draft.seo },
-        saving: false,
-      });
-    } finally {
-      setIsLoadingDetail(false);
-    }
+    setInlineSeoState({
+      page: pageListItem,
+      seo: {
+        title: pageListItem.draft.seoTitle?.trim() || `${pageListItem.name} | CIC Technology`,
+        description: pageListItem.draft.seoDescription || '',
+      },
+      saving: false,
+    });
   };
 
   const handleSaveInlineSeo = async () => {
     if (!inlineSeoState) return;
     setInlineSeoState((curr) => (curr ? { ...curr, saving: true } : null));
     try {
-      const updatedPage: PageBuilderPage = {
-        ...inlineSeoState.page,
-        draft: {
-          ...inlineSeoState.page.draft,
-          seo: {
-            ...inlineSeoState.page.draft.seo,
-            title: inlineSeoState.seo.title.trim() || `${inlineSeoState.page.name} | CIC Technology`,
-            description: inlineSeoState.seo.description,
-          },
-        },
+      const nextSeo = {
+        title: inlineSeoState.seo.title.trim() || `${inlineSeoState.page.name} | CIC Technology`,
+        description: inlineSeoState.seo.description,
       };
-      await handleSaveDraft(updatedPage, globalWorkspaceLocale);
+      const res = await savePageSeoAction(Number(inlineSeoState.page.id), nextSeo);
+      if (!res.success || !res.data) {
+        showToast(res.error ?? 'Không thể lưu cấu hình SEO.', 'error');
+        return;
+      }
+      const newVersion = res.data.versionNumber;
+      const nowIso = new Date().toISOString();
+      setPagesMap((current) => ({
+        ...current,
+        [globalWorkspaceLocale]: current[globalWorkspaceLocale].map((p) =>
+          p.id === inlineSeoState.page.id
+            ? {
+                ...p,
+                draft: {
+                  ...p.draft,
+                  version: newVersion,
+                  updatedAt: nowIso,
+                  seoTitle: nextSeo.title,
+                  seoDescription: nextSeo.description,
+                },
+              }
+            : p
+        ),
+      }));
+      showToast('Đã lưu cấu hình SEO vào bản nháp.');
       setInlineSeoState(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Có lỗi xảy ra khi lưu cấu hình SEO.', 'error');
     } finally {
       setInlineSeoState((curr) => (curr ? { ...curr, saving: false } : null));
     }
@@ -632,7 +685,7 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
             : p
         ),
       }));
-      showToast('Đã lưu bản nháp vào Database. Website công khai chưa thay đổi.');
+      showToast('Đã lưu bản nháp. Website công khai chưa thay đổi.');
     } catch (err: any) {
       showToast(err?.message || 'Có lỗi xảy ra khi lưu bản nháp.', 'error');
     }
@@ -779,7 +832,7 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
 
     return (
       <>
-        {isLoadingDetail && <LoadingOverlay message="Đang chuyển đổi dữ liệu trang..." />}
+        {isLoadingDetail && <LoadingOverlay message="Đang chuyển ngôn ngữ trang..." />}
         <PageBuilderEditor
           key={`${editingPage.id}-${builderLocale}-${editingPage.draft.version}-${editingPage.published.version}`}
           workspaceLocale={builderLocale}
@@ -806,7 +859,7 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
 
   return (
     <div className="space-y-4">
-      {isLoadingDetail && <LoadingOverlay message="Đang tải dữ liệu trang từ Database..." />}
+      {isLoadingDetail && <LoadingOverlay message="Đang mở trình chỉnh sửa trang..." />}
 
       <PageDirectoryListView
         workspaceLocale={globalWorkspaceLocale}
@@ -830,12 +883,12 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
           startTransition(() => {
             router.refresh();
           });
-          showToast('Đã đồng bộ lại danh sách trang từ máy chủ.');
+          showToast('Đã làm mới danh sách trang.');
         }}
         canCreateLegal={capabilities.createLegal}
         onOpenCreateModal={() => setCreateOpen(true)}
         inlineSeoState={inlineSeoState}
-        onToggleInlineSeo={(p) => void handleOpenInlineSeo(p)}
+        onToggleInlineSeo={(p) => handleOpenInlineSeo(p)}
         onChangeInlineSeo={(patch) =>
           setInlineSeoState((curr) => (curr ? { ...curr, seo: { ...curr.seo, ...patch } } : null))
         }
@@ -877,14 +930,16 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
 }
 
 function LoadingOverlay({ message }: { message: string }) {
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/40 backdrop-blur-xs">
+  const overlay = (
+    <div className="fixed inset-0 z-[9999] !m-0 flex h-dvh w-screen items-center justify-center bg-slate-950/45 backdrop-blur-xs">
       <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-4 text-sm font-bold text-slate-800 shadow-2xl dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
         <Loader2 className="h-5 w-5 animate-spin text-orange-600" />
         {message}
       </div>
     </div>
   );
+  if (typeof document === 'undefined') return overlay;
+  return createPortal(overlay, document.body);
 }
 
 function CreatePageModal({
@@ -902,9 +957,9 @@ function CreatePageModal({
   onClose: () => void;
   onCreate: () => void;
 }) {
-  return (
+  const modal = (
     <div
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[9990] !m-0 flex h-dvh w-screen items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
       role="dialog"
       aria-modal="true"
       aria-label="Tạo trang nội dung"
@@ -959,10 +1014,12 @@ function CreatePageModal({
             Hủy
           </CmsButton>
           <CmsButton onClick={onCreate} disabled={!name.trim() || isSubmitting}>
-            {isSubmitting ? 'Đang tạo...' : 'Tạo Draft'}
+            {isSubmitting ? 'Đang tạo...' : 'Tạo bản nháp'}
           </CmsButton>
         </div>
       </div>
     </div>
   );
+  if (typeof document === 'undefined') return modal;
+  return createPortal(modal, document.body);
 }

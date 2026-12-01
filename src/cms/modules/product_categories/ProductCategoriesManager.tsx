@@ -1,4 +1,5 @@
 'use client';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 import { FolderTree, Plus } from 'lucide-react';
 import { useState, useTransition } from 'react';
@@ -59,7 +60,7 @@ export function ProductCategoriesManager({
         setDeletingCategory(null);
         router.refresh();
       } catch (error) {
-        setMessage(error instanceof Error ? error.message : 'Không thể hoàn tất thao tác.');
+        setMessage(sanitizeCmsErrorMessage(error, 'Không thể hoàn tất thao tác.'));
       }
     });
   };

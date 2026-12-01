@@ -129,7 +129,7 @@ export const UploadQueueDrawer: React.FC<UploadQueueDrawerProps> = ({
                   {item.ai_status === 'processing' && (
                     <div className="flex items-center gap-2 text-[11px] text-amber-300 bg-amber-950/30 border border-amber-900/50 px-2.5 py-1.5 rounded-lg">
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-400 shrink-0" />
-                      <span>✦ AI đang phân tích ảnh & điền Tiêu đề, Alt Text chuẩn SEO...</span>
+                      <span>AI đang phân tích ảnh & điền Tiêu đề, Alt Text chuẩn SEO...</span>
                     </div>
                   )}
 
@@ -137,7 +137,7 @@ export const UploadQueueDrawer: React.FC<UploadQueueDrawerProps> = ({
                     <div className="space-y-1.5 bg-emerald-950/20 border border-emerald-900/40 p-2.5 rounded-lg text-[11px]">
                       <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>✦ AI đã điền metadata hoàn tất</span>
+                        <span>AI đã điền metadata hoàn tất</span>
                       </div>
                       {item.ai_result?.title && (
                         <p className="text-slate-300 text-[10px] truncate">

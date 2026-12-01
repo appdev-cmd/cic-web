@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useTransition } from 'react';
 import { AlertTriangle, Edit3, ExternalLink, Link2, RotateCw, X } from 'lucide-react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
@@ -96,7 +97,7 @@ export function RedirectWorkspaceTab({
         setEditingId(null);
         setShowForm(false);
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Có lỗi khi lưu redirect.');
+        setError(sanitizeCmsErrorMessage(err, 'Có lỗi khi lưu redirect.'));
       }
     });
   };
@@ -110,7 +111,7 @@ export function RedirectWorkspaceTab({
         );
         onNotify?.(`Đã ${!redirect.active ? 'bật' : 'tắt'} chuyển hướng.`);
       } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : 'Không thể thay đổi trạng thái.');
+        toast.error(sanitizeCmsErrorMessage(err, 'Không thể thay đổi trạng thái.'));
       }
     });
   };
@@ -129,7 +130,7 @@ export function RedirectWorkspaceTab({
         onNotify?.('Đã xóa quy tắc chuyển hướng.');
         setDeletingRedirect(null);
       } catch (err: unknown) {
-        toast.error(err instanceof Error ? err.message : 'Không thể xóa redirect.');
+        toast.error(sanitizeCmsErrorMessage(err, 'Không thể xóa redirect.'));
       }
     });
   };
@@ -257,58 +258,59 @@ export function RedirectWorkspaceTab({
 
       {/* Redirects Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full min-w-[800px] text-left text-xs">
+        <table className="w-full text-left text-xs">
           <thead className="bg-slate-50 text-slate-500 dark:bg-slate-800/70">
             <tr>
-              <th className="px-4 py-3">URL cũ (Nguồn)</th>
-              <th className="px-4 py-3">URL mới (Đích)</th>
-              <th className="px-4 py-3">Loại</th>
-              <th className="px-4 py-3">Nguồn</th>
-              <th className="px-4 py-3">Số lần chuyển</th>
-              <th className="px-4 py-3">Trạng thái</th>
-              <th className="px-4 py-3 text-right">Thao tác</th>
+              <th className="px-3 py-3">Đường dẫn cũ → Đường dẫn mới</th>
+              <th className="px-3 py-3 w-36 hidden md:table-cell">Loại & Nguồn</th>
+              <th className="px-3 py-3 w-28 hidden md:table-cell">Lượt chuyển</th>
+              <th className="px-3 py-3 w-28 hidden sm:table-cell">Trạng thái</th>
+              <th className="px-3 py-3 w-24 text-right">Thao tác</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {redirects.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
                   Chưa có quy tắc chuyển hướng nào trong cơ sở dữ liệu.
                 </td>
               </tr>
             ) : (
               redirects.map((redirect) => (
                 <tr key={redirect.id}>
-                  <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                    {redirect.from}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-300">
-                    <div className="flex items-center gap-1.5">
+                  <td className="px-3 py-3">
+                    <div className="font-mono font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[300px]" title={redirect.from}>
+                      {redirect.from}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>→</span>
                       <span className="truncate max-w-[280px]" title={redirect.to}>{redirect.to}</span>
                       {/^https?:\/\//i.test(redirect.to) && (
-                        <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 shrink-0" title="Chuyển hướng ra ngoài website (External Domain)">
+                        <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 font-sans text-[10px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 shrink-0" title="Chuyển hướng ra ngoài website">
                           <ExternalLink className="size-2.5" />
-                          Ext
+                          Ngoài
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded px-1.5 py-0.5 font-bold ${
-                        redirect.type === '301'
-                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
-                          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
-                      }`}
-                    >
-                      {redirect.type}
-                    </span>
+                  <td className="px-3 py-3 hidden md:table-cell">
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-bold ${
+                          redirect.type === '301'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                            : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                        }`}
+                      >
+                        {redirect.type}
+                      </span>
+                      <span className="text-[11px] text-slate-500">{redirect.source}</span>
+                    </div>
                   </td>
-                  <td className="px-4 py-3 text-slate-500">{redirect.source}</td>
-                  <td className="px-4 py-3 font-mono text-slate-600 dark:text-slate-400">
+                  <td className="px-3 py-3 font-mono text-slate-600 dark:text-slate-400 hidden md:table-cell">
                     {redirect.hitCount.toLocaleString()}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 hidden sm:table-cell">
                     <span
                       className={`font-semibold ${
                         redirect.active
@@ -319,7 +321,7 @@ export function RedirectWorkspaceTab({
                       {redirect.active ? 'Hoạt động' : 'Tạm tắt'}
                     </span>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3">
                     <div className="flex justify-end gap-1">
                       {canEdit && (
                         <>

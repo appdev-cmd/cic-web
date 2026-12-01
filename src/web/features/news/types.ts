@@ -54,6 +54,8 @@ export interface PublicNewsItem {
   seoDesc?: string;
   seoKeywords?: string[];
   isHot?: boolean;
+  ordering?: number;
+  rawDate?: string;
 
   // Presentation-only metadata used by the current design when supplied.
   // It is not part of the PostgreSQL news schema and is optional for API data.

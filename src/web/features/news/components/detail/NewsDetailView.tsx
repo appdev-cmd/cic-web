@@ -92,7 +92,7 @@ export function NewsDetailView({
     return extractTocItems(selectedItem.contentMarkdown);
   }, [selectedItem.contentMarkdown]);
 
-  const showTOC = tocItems.length >= 2;
+  const showTOC = tocItems.length >= 1;
 
   // Tự động highlight mục lục khi người dùng cuộn bài viết (Scroll spy)
   useEffect(() => {
@@ -191,7 +191,7 @@ export function NewsDetailView({
   };
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] text-slate-800">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800">
       <ReadingProgress />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">

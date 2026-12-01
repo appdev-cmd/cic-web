@@ -93,7 +93,7 @@ export async function saveFormDestinations(
       UPDATE cic_forms
       SET 
         send_admin_email = ${Boolean(emailDest.isEnabled && cfg?.sendAdminEmail)},
-        admin_emails = ${sql.array(cfg?.adminEmails || [])},
+        admin_emails = ${sql.array(cfg?.adminEmails || [], 1009)},
         admin_email_template_id = ${adminTplId},
         send_confirmation_email = ${Boolean(emailDest.isEnabled && cfg?.sendConfirmationEmail)},
         confirmation_email_template_id = ${confTplId}
@@ -151,7 +151,7 @@ export async function createForm(input: CreateFormInput, actor: CmsPrincipal): P
         1,
         ${input.submitConfig.createCustomerRequest !== false},
         ${Boolean(input.submitConfig.sendAdminEmail)},
-        ${sql.array(input.submitConfig.adminEmails || [])},
+        ${sql.array(input.submitConfig.adminEmails || [], 1009)},
         ${adminEmailTemplateId},
         ${Boolean(input.submitConfig.sendConfirmationEmail)},
         ${confirmationEmailTemplateId},
@@ -270,7 +270,7 @@ export async function updateForm(
         current_version = ${nextVersion},
         create_customer_request = ${input.submitConfig.createCustomerRequest !== false},
         send_admin_email = ${Boolean(input.submitConfig.sendAdminEmail)},
-        admin_emails = ${sql.array(input.submitConfig.adminEmails || [])},
+        admin_emails = ${sql.array(input.submitConfig.adminEmails || [], 1009)},
         admin_email_template_id = ${adminEmailTemplateId},
         send_confirmation_email = ${Boolean(input.submitConfig.sendConfirmationEmail)},
         confirmation_email_template_id = ${confirmationEmailTemplateId},
@@ -582,7 +582,7 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
           INSERT INTO cic_customer_request_states (
             workspace, source_type, source_id, status, priority, tags, created_at, updated_at
           ) VALUES (
-            ${formRow.workspace}, 'form_submission', ${subRow.id}, 'new', 'medium', ${sql.array([formRow.code || 'form'])}, now(), now()
+            ${formRow.workspace}, 'form_submission', ${subRow.id}, 'new', 'medium', ${sql.array([formRow.code || 'form'], 1009)}, now(), now()
           )
           ON CONFLICT (workspace, source_type, source_id) DO NOTHING
           RETURNING id

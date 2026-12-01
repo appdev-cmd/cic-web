@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { MousePointer2, Copy } from 'lucide-react';
 import { CtaFormData } from '../types';
 
@@ -22,9 +22,9 @@ export const CtaIdentityCard: React.FC<CtaIdentityCardProps> = ({
       <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800/80 pb-3">
         <h2 className="text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200 flex items-center gap-2">
           <MousePointer2 className="w-4 h-4 text-orange-500" />
-          Thông tin định danh CTA
+          Thông tin nút hành động
         </h2>
-        <span className="text-xs text-slate-400">Bắt buộc (*Check)</span>
+        <span className="text-xs text-slate-400">Thông tin bắt buộc (*)</span>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -46,7 +46,7 @@ export const CtaIdentityCard: React.FC<CtaIdentityCardProps> = ({
 
         <div>
           <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-            Mã định danh (Code) <span className="text-red-500">*</span>
+            Mã nhúng nút <span className="text-red-500">*</span>
           </label>
           <div className="relative">
             <input

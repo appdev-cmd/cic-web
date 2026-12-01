@@ -56,11 +56,22 @@ export function updateAtPath(config: Record<string, PageBuilderConfigValue>, pat
       }
     }
     cursor[lastPart] = value;
-    if (lastPart === 'value' && typeof cursor === 'object' && !Array.isArray(cursor) && 'val' in cursor) {
-      (cursor as Record<string, unknown>).val = value;
-    }
-    if (lastPart === 'val' && typeof cursor === 'object' && !Array.isArray(cursor) && 'value' in cursor) {
-      (cursor as Record<string, unknown>).value = value;
+    if (typeof cursor === 'object' && !Array.isArray(cursor)) {
+      const rec = cursor as Record<string, unknown>;
+      if (lastPart === 'value' && 'val' in rec) rec.val = value;
+      if (lastPart === 'val' && 'value' in rec) rec.value = value;
+      if (lastPart === 'subtitle' && 'sub' in rec) rec.sub = value;
+      if (lastPart === 'sub' && 'subtitle' in rec) rec.subtitle = value;
+      if (lastPart === 'description' && 'desc' in rec) rec.desc = value;
+      if (lastPart === 'desc' && 'description' in rec) rec.description = value;
+      if (lastPart === 'backgroundImageId' && 'img' in rec) rec.img = value;
+      if (lastPart === 'imageId') {
+        if ('img' in rec) rec.img = value;
+        if ('image' in rec) rec.image = value;
+        if ('logo' in rec) rec.logo = value;
+      }
+      if (lastPart === 'tickerItems' && 'marqueeTexts' in rec) rec.marqueeTexts = value;
+      if (lastPart === 'marqueeTexts' && 'tickerItems' in rec) rec.tickerItems = value;
     }
   }
   return next;

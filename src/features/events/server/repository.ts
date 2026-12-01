@@ -7,13 +7,13 @@ import { withTransaction } from '@/server/db/postgres';
 import { moveEventToTrash } from '@/features/trash/server/adapters/event';
 import type { EventInput } from '../schemas/eventInput';
 import type { EventLocale } from '../types';
-
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 
-const tables = (locale: EventLocale) =>
-  locale === 'en' ? 'cic_event_en' : 'cic_event';
-
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
+const nullIfEmpty = (value?: string | null) => {
+  const trimmed = (value ?? '').trim();
+  return trimmed ? trimmed : null;
+};
 
 async function validate(
   sql: Sql,
@@ -21,14 +21,22 @@ async function validate(
   id: number | null,
   input: EventInput
 ) {
-  const table = tables(locale);
-  // Kiểm tra duplicate alias
+  const aliasColumn = locale === 'en' ? 'alias_en' : 'alias';
   const dup = await sql.unsafe(
-    `SELECT 1 FROM ${table} WHERE lower(btrim(alias)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2)`,
+    `SELECT 1 FROM cic_event WHERE lower(btrim(${aliasColumn})) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2)`,
     [input.alias, id]
   );
   if (dup.length > 0) {
     throw new Error('Alias đã được sự kiện khác sử dụng.');
+  }
+  if (locale === 'vi' && input.alias_en?.trim()) {
+    const dupEn = await sql.unsafe(
+      `SELECT 1 FROM cic_event WHERE lower(btrim(alias_en)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2)`,
+      [input.alias_en.trim(), id]
+    );
+    if (dupEn.length > 0) {
+      throw new Error('Alias Tiếng Anh đã được sự kiện khác sử dụng.');
+    }
   }
 
   // Ràng buộc thời gian kết thúc phải sau thời gian bắt đầu
@@ -47,12 +55,11 @@ export async function saveEvent(
 ) {
   return withTransaction(async (sql) => {
     await validate(sql, locale, id, input);
-    const table = tables(locale);
 
     const before = id
       ? (
           await sql.unsafe(
-            `SELECT id, title, alias, published, is_hot FROM ${table} WHERE id = $1 FOR UPDATE`,
+            `SELECT id, title, alias, title_en, alias_en, published, is_hot FROM cic_event WHERE id = $1 FOR UPDATE`,
             [id]
           )
         )[0]
@@ -63,7 +70,7 @@ export async function saveEvent(
     // Kiểm tra giới hạn sự kiện nổi bật (tối đa 4)
     if (input.isHot && (!before || !before.is_hot)) {
       const currentHotCountRows = await sql.unsafe(
-        `SELECT COUNT(*)::int as count FROM ${table} WHERE is_hot = true AND ($1::int IS NULL OR id <> $1)`,
+        `SELECT COUNT(*)::int as count FROM cic_event WHERE is_hot = true AND ($1::int IS NULL OR id <> $1)`,
         [id]
       );
       const currentHotCount = Number(currentHotCountRows[0]?.count ?? 0);
@@ -72,72 +79,156 @@ export async function saveEvent(
       }
     }
 
-    const values = [
-      input.title,
-      input.alias,
-      input.chuDe,
-      input.place,
-      new Date(input.timeEvent).toISOString(),
-      new Date(input.endTime).toISOString(),
-      input.specificTime,
-      input.linkDangky,
-      input.summary,
-      cleanHtml(input.content),
-      input.image,
-      input.tags.join(', '),
-      input.published,
-      input.isHot,
-      input.showInHomepage,
-      input.ordering,
-      input.seoTitle,
-      input.seoKeyword,
-      input.seoDescription,
-      input.tawkTo,
-      input.productsRelated.join(','),
-      input.newsRelated.join(','),
-      input.eventRelated.join(','),
-    ];
+    let rows;
+    if (locale === 'en' && id) {
+      const values = [
+        input.title_en?.trim() || input.title,
+        input.alias_en?.trim() || input.alias,
+        input.chu_de_en?.trim() || input.chuDe,
+        input.place_en?.trim() || input.place,
+        new Date(input.timeEvent).toISOString(),
+        new Date(input.endTime).toISOString(),
+        input.specificTime,
+        input.linkDangky,
+        input.summary_en?.trim() || input.summary,
+        cleanHtml(input.content_en?.trim() ? input.content_en : input.content),
+        input.image,
+        input.tags.join(', '),
+        input.published,
+        input.isHot,
+        input.showInHomepage,
+        input.ordering,
+        input.seo_title_en?.trim() || input.seoTitle,
+        input.seo_keyword_en?.trim() || input.seoKeyword,
+        input.seo_description_en?.trim() || input.seoDescription,
+        input.tawkTo,
+        input.productsRelated.join(','),
+        input.newsRelated.join(','),
+        input.eventRelated.join(','),
+      ];
+      const columns = [
+        'title_en',
+        'alias_en',
+        'chu_de_en',
+        'place_en',
+        'time_event',
+        'end_time',
+        'specific_time',
+        'link_dangky',
+        'summary_en',
+        'content_en',
+        'image',
+        'tags',
+        'published',
+        'is_hot',
+        'show_in_homepage',
+        'ordering',
+        'seo_title_en',
+        'seo_keyword_en',
+        'seo_description_en',
+        'tawk_to',
+        'products_related',
+        'news_related',
+        'event_related',
+      ];
+      rows = await sql.unsafe(
+        `UPDATE cic_event 
+         SET ${columns.map((c, i) => `${c} = $${i + 1}`).join(',')}, updated_time = now(), author_last_id = $${values.length + 1} 
+         WHERE id = $${values.length + 2} 
+         RETURNING id, COALESCE(NULLIF(btrim(title_en),''), title) AS title`,
+        [...values, actor.legacyUserId, id]
+      );
+    } else {
+      const isEnInsert = locale === 'en';
+      const values = [
+        input.title,
+        input.alias,
+        input.chuDe,
+        input.place,
+        new Date(input.timeEvent).toISOString(),
+        new Date(input.endTime).toISOString(),
+        input.specificTime,
+        input.linkDangky,
+        input.summary,
+        cleanHtml(input.content),
+        input.image,
+        input.tags.join(', '),
+        input.published,
+        input.isHot,
+        input.showInHomepage,
+        input.ordering,
+        input.seoTitle,
+        input.seoKeyword,
+        input.seoDescription,
+        input.tawkTo,
+        input.productsRelated.join(','),
+        input.newsRelated.join(','),
+        input.eventRelated.join(','),
+        isEnInsert ? (input.title_en?.trim() || input.title) : nullIfEmpty(input.title_en),
+        isEnInsert ? (input.alias_en?.trim() || input.alias) : nullIfEmpty(input.alias_en),
+        isEnInsert ? (input.chu_de_en?.trim() || input.chuDe) : nullIfEmpty(input.chu_de_en),
+        isEnInsert ? (input.place_en?.trim() || input.place) : nullIfEmpty(input.place_en),
+        isEnInsert ? (input.summary_en?.trim() || input.summary) : nullIfEmpty(input.summary_en),
+        isEnInsert
+          ? cleanHtml(input.content_en?.trim() ? input.content_en : input.content)
+          : input.content_en?.trim()
+          ? cleanHtml(input.content_en)
+          : null,
+        isEnInsert ? (input.seo_title_en?.trim() || input.seoTitle) : nullIfEmpty(input.seo_title_en),
+        isEnInsert ? (input.seo_keyword_en?.trim() || input.seoKeyword) : nullIfEmpty(input.seo_keyword_en),
+        isEnInsert ? (input.seo_description_en?.trim() || input.seoDescription) : nullIfEmpty(input.seo_description_en),
+      ];
 
-    const columns = [
-      'title',
-      'alias',
-      'chu_de',
-      'place',
-      'time_event',
-      'end_time',
-      'specific_time',
-      'link_dangky',
-      'summary',
-      'content',
-      'image',
-      'tags',
-      'published',
-      'is_hot',
-      'show_in_homepage',
-      'ordering',
-      'seo_title',
-      'seo_keyword',
-      'seo_description',
-      'tawk_to',
-      'products_related',
-      'news_related',
-      'event_related',
-    ];
+      const columns = [
+        'title',
+        'alias',
+        'chu_de',
+        'place',
+        'time_event',
+        'end_time',
+        'specific_time',
+        'link_dangky',
+        'summary',
+        'content',
+        'image',
+        'tags',
+        'published',
+        'is_hot',
+        'show_in_homepage',
+        'ordering',
+        'seo_title',
+        'seo_keyword',
+        'seo_description',
+        'tawk_to',
+        'products_related',
+        'news_related',
+        'event_related',
+        'title_en',
+        'alias_en',
+        'chu_de_en',
+        'place_en',
+        'summary_en',
+        'content_en',
+        'seo_title_en',
+        'seo_keyword_en',
+        'seo_description_en',
+      ];
 
-    const rows = id
-      ? await sql.unsafe(
-          `UPDATE ${table} 
-           SET ${columns.map((c, i) => `${c} = $${i + 1}`).join(',')}, updated_time = now(), author_last_id = $${values.length + 1} 
-           WHERE id = $${values.length + 2} 
-           RETURNING id, title`,
-          [...values, actor.legacyUserId, id]
-        )
-      : await sql.unsafe(
-          `INSERT INTO ${table}(${columns.join(',')}, created_time, updated_time, author_id, author_last_id) 
-           VALUES(${values.map((_, i) => `$${i + 1}`).join(',')}, now(), now(), $${values.length + 1}, $${values.length + 1}) 
-           RETURNING id, title`,
-          [...values, actor.legacyUserId]
-        );
+      rows = id
+        ? await sql.unsafe(
+            `UPDATE cic_event 
+             SET ${columns.map((c, i) => `${c} = $${i + 1}`).join(',')}, updated_time = now(), author_last_id = $${values.length + 1} 
+             WHERE id = $${values.length + 2} 
+             RETURNING id, title`,
+            [...values, actor.legacyUserId, id]
+          )
+        : await sql.unsafe(
+            `INSERT INTO cic_event(${columns.join(',')}, created_time, updated_time, author_id, author_last_id) 
+             VALUES(${values.map((_, i) => `$${i + 1}`).join(',')}, now(), now(), $${values.length + 1}, $${values.length + 1}) 
+             RETURNING id, title`,
+            [...values, actor.legacyUserId]
+          );
+    }
 
     const row = rows[0];
 
@@ -168,9 +259,8 @@ export async function setEventsPublished(
   actor: CmsPrincipal
 ) {
   return withTransaction(async (sql) => {
-    const table = tables(locale);
     const rows = await sql.unsafe(
-      `UPDATE ${table} 
+      `UPDATE cic_event 
        SET published = $1, updated_time = now(), author_last_id = $2 
        WHERE id = ANY($3::int[]) 
        RETURNING id, title`,

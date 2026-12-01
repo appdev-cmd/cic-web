@@ -1,4 +1,5 @@
 'use client';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
@@ -113,7 +114,7 @@ export function ProductBrandsManager({
       } catch (error) {
         setToast({
           tone: 'error',
-          message: error instanceof Error ? error.message : 'Không thể hoàn tất thao tác.',
+          message: sanitizeCmsErrorMessage(error, 'Không thể hoàn tất thao tác.'),
         });
       }
     });
@@ -228,10 +229,10 @@ export function ProductBrandsManager({
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <div className="overflow-x-auto">
-          <table className="cms-data-table min-w-[720px] text-left">
-            <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800">
+          <table className="cms-data-table w-full text-left">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-800">
               <tr>
-                <th className="sticky left-0 z-20 w-10 border-r border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800">
+                <th className="w-10 p-3 text-center">
                   <CmsSelectionCheckbox
                     checked={isWholePageSelected}
                     indeterminate={isPartOfPageSelected}
@@ -239,14 +240,10 @@ export function ProductBrandsManager({
                     label="Chọn tất cả hãng trên trang"
                   />
                 </th>
-                <th className="sticky left-10 z-20 min-w-[280px] border-r border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-800">
-                  Tên và tên hiệu
-                </th>
-                <th className="min-w-28 p-3">{dict.modules.productTaxonomies.brands.columns.ordering}</th>
-                <th className="min-w-32 p-3">{dict.modules.productTaxonomies.brands.columns.status}</th>
-                <th className="sticky right-0 z-20 w-24 border-l border-slate-200 bg-slate-50 p-3 text-center dark:border-slate-800 dark:bg-slate-800">
-                  Thao tác
-                </th>
+                <th className="p-3">Tên hãng & Đường dẫn</th>
+                <th className="w-24 p-3 text-center hidden md:table-cell">{dict.modules.productTaxonomies.brands.columns.ordering}</th>
+                <th className="w-32 p-3 text-center hidden sm:table-cell">{dict.modules.productTaxonomies.brands.columns.status}</th>
+                <th className="w-28 p-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -255,7 +252,7 @@ export function ProductBrandsManager({
                   key={item.id}
                   className="transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50"
                 >
-                  <td className="sticky left-0 z-10 border-r border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <td className="p-3 text-center">
                     <CmsSelectionCheckbox
                       checked={selectedIds.includes(item.id)}
                       onChange={() =>
@@ -268,45 +265,45 @@ export function ProductBrandsManager({
                       label={`Chọn ${item.name}`}
                     />
                   </td>
-                  <td className="sticky left-10 z-10 border-r border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+                  <td className="p-3">
                     <button
                       type="button"
                       disabled={!capabilities.edit}
                       onClick={() => setEditingItem(item)}
-                      className="max-w-full text-left disabled:cursor-default"
+                      className="max-w-full text-left disabled:cursor-default space-y-0.5"
                     >
-                      <span className="block break-words font-bold text-slate-900 transition-colors hover:text-orange-600 dark:text-white">
+                      <span className="block font-bold text-slate-900 transition-colors hover:text-orange-600 dark:text-white line-clamp-1">
                         {item.name}
                       </span>
-                      <span className="block break-all font-mono text-[10px] font-bold text-slate-500">
-                        {item.alias}
+                      <span className="block font-mono text-[11px] text-slate-400">
+                        /{item.alias}
                       </span>
                     </button>
                   </td>
-                  <td className="p-3 font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
+                  <td className="p-3 text-center font-mono text-xs font-bold text-slate-700 dark:text-slate-300 hidden md:table-cell">
                     #{item.ordering}
                   </td>
-                  <td className="p-3">
+                  <td className="p-3 text-center hidden sm:table-cell">
                     <span
-                      className={`rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${
+                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                         item.published
                           ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
                           : 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400'
                       }`}
                     >
-                      {item.published ? 'active' : 'inactive'}
+                      {item.published ? 'Đang dùng' : 'Tạm ẩn'}
                     </span>
                   </td>
-                  <td className="sticky right-0 z-10 border-l border-slate-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex justify-center gap-1">
+                  <td className="p-3 text-right">
+                    <div className="flex justify-end gap-1">
                       {capabilities.edit && (
-                        <CmsIconButton
-                          size="sm"
-                          icon={<Edit3 />}
+                        <button
+                          type="button"
                           onClick={() => setEditingItem(item)}
-                          aria-label={`Chỉnh sửa ${item.name}`}
-                          title="Chỉnh sửa"
-                        />
+                          className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                        >
+                          Sửa
+                        </button>
                       )}
                       {capabilities.delete && (
                         <CmsIconButton

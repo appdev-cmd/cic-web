@@ -1,16 +1,32 @@
-import Image from 'next/image';
 import type { ReactNode } from 'react';
 
-interface AuthSurfaceProps { title: string; description: string; children: ReactNode; icon?: ReactNode; }
+interface AuthSurfaceProps {
+  title: string;
+  description: string;
+  children: ReactNode;
+  icon?: ReactNode;
+  logoUrl?: string;
+  siteName?: string;
+}
 
 /** Shared, server-renderable shell for CMS authentication and access states. */
-export function AuthSurface({ title, description, children, icon }: Readonly<AuthSurfaceProps>) {
+export function AuthSurface({
+  title,
+  description,
+  children,
+  icon,
+  logoUrl,
+  siteName = 'CIC Technology',
+}: Readonly<AuthSurfaceProps>) {
   return (
     <main className="auth-surface">
       <section className="auth-surface__frame" aria-labelledby="auth-surface-title">
         <div className="auth-surface__brand">
           <div className="auth-surface__brand-main">
-            <Image src="/cic-logo-full.png" alt="CIC Technology" width={180} height={101} className="auth-surface__logo" priority />
+            {logoUrl?.trim() ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={logoUrl.trim()} alt={siteName} width={180} height={101} className="auth-surface__logo" />
+            ) : null}
             <div className="auth-surface__brand-copy">
               <h2>Hệ thống quản trị<br />nội dung CIC</h2>
               <p>Quản lý nội dung, sản phẩm và thông tin vận hành website CIC.</p>

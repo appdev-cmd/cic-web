@@ -10,6 +10,7 @@ import { useI18n } from '@/shared/i18n';
 interface EventListViewProps {
   eventsData: EventItem[];
   heroEvent: EventItem | null;
+  featuredEvents?: EventItem[];
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
   onSelectEvent: (event: EventItem) => void;
   onOpenRegistration: (event: EventItem) => void;
@@ -19,6 +20,7 @@ interface EventListViewProps {
 export const EventListView: React.FC<EventListViewProps> = ({
   eventsData,
   heroEvent,
+  featuredEvents = [],
   timeLeft,
   onSelectEvent,
   onOpenRegistration,
@@ -35,19 +37,42 @@ export const EventListView: React.FC<EventListViewProps> = ({
     setCurrentPage(1);
   }, [statusFilter, searchTerm, sortBy]);
 
+  const showHeroBlock = Boolean(heroEvent && statusFilter === 'all' && !searchTerm.trim());
+
   const filteredEvents = useMemo(() => {
     return eventsData
       .filter((event) => {
+        const q = searchTerm.toLowerCase().trim();
         const matchesSearch =
-          event.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          event.shortDesc.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          event.location.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (event.eventType && event.eventType.toLowerCase().includes(searchTerm.toLowerCase()));
+          !q ||
+          event.title.toLowerCase().includes(q) ||
+          event.shortDesc.toLowerCase().includes(q) ||
+          event.location.toLowerCase().includes(q) ||
+          (event.eventType && event.eventType.toLowerCase().includes(q));
 
         const matchesStatus = statusFilter === 'all' || event.status === statusFilter;
         return matchesSearch && matchesStatus;
       })
       .sort((a, b) => {
+        const dateA = new Date(a.startDate).getTime() || 0;
+        const dateB = new Date(b.startDate).getTime() || 0;
+
+        if (sortBy === 'oldest') {
+          return dateA - dateB;
+        }
+
+        // Khi lọc theo trạng thái/tìm kiếm (khối Hero ẩn), đưa sự kiện nổi bật của nhóm đó lên đầu
+        if (!showHeroBlock) {
+          const featA = a.isFeatured ? 0 : 1;
+          const featB = b.isFeatured ? 0 : 1;
+          if (featA !== featB) return featA - featB;
+          if (a.isFeatured && b.isFeatured) {
+            const pA = a.ordering && a.ordering > 0 ? a.ordering : 999;
+            const pB = b.ordering && b.ordering > 0 ? b.ordering : 999;
+            if (pA !== pB) return pA - pB;
+          }
+        }
+
         if (statusFilter === 'all') {
           const statusPriority: Record<string, number> = {
             ongoing: 1,
@@ -61,11 +86,14 @@ export const EventListView: React.FC<EventListViewProps> = ({
           }
         }
 
-        const dateA = new Date(a.startDate).getTime();
-        const dateB = new Date(b.startDate).getTime();
-        return sortBy === 'newest' ? dateB - dateA : dateA - dateB;
+        // Tôn trọng thứ tự user tự sắp xếp trong CMS (>=100), sau đó mới đến Mới nhất
+        const customA = !a.isFeatured && (a.ordering ?? 0) >= 100 ? (a.ordering ?? 999999) : 999999;
+        const customB = !b.isFeatured && (b.ordering ?? 0) >= 100 ? (b.ordering ?? 999999) : 999999;
+        if (customA !== customB) return customA - customB;
+
+        return dateB - dateA || Number(b.id) - Number(a.id);
       });
-  }, [eventsData, searchTerm, statusFilter, sortBy]);
+  }, [eventsData, searchTerm, statusFilter, sortBy, showHeroBlock, featuredEvents, heroEvent]);
 
   const totalPages = Math.ceil(filteredEvents.length / ITEMS_PER_PAGE);
   const currentEvents = filteredEvents.slice(
@@ -119,9 +147,10 @@ export const EventListView: React.FC<EventListViewProps> = ({
       </div>
 
       {/* TẦNG 1: HERO EVENT CARD (SỰ KIỆN SẮP DIỄN RA / TIÊU BIỂU) */}
-      {heroEvent && statusFilter === 'all' && !searchTerm && (
+      {showHeroBlock && heroEvent && (
         <EventHeroBanner
           heroEvent={heroEvent}
+          secondaryFeaturedEvents={featuredEvents.slice(1, 4)}
           timeLeft={timeLeft}
           onSelectEvent={onSelectEvent}
           onOpenRegistration={onOpenRegistration}

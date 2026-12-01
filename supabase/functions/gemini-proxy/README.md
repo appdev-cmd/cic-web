@@ -5,7 +5,7 @@ Edge Function này đóng vai trò là **AI Gateway** cho toàn bộ hệ sinh t
 - **Bảo mật khóa API:** `GEMINI_API_KEY` chỉ lưu trữ an toàn trong Supabase Secrets (Frontend và Vercel không nắm khóa).
 - **Kiểm soát hoạt động (Operation Registry):** Chuẩn hóa các thao tác AI (`product.prefill`, `field.enrich`, `raw.generate`), ngăn chặn việc client tự ý can thiệp model hay prompt injection.
 - **Human-in-the-loop:** AI chỉ đưa ra đề xuất (draft/suggestions) để cán bộ CMS duyệt trước khi lưu vào Database.
-- **Project Ref CIC:** `tjkytlstopieiqqiiisy`
+- **Project Ref CIC:** `xktczbgqebkeeuovicxn`
 
 ---
 

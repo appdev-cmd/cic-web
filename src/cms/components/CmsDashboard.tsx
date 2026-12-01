@@ -212,6 +212,7 @@ export interface CmsDashboardProps {
   navigationPending?: boolean;
   moduleAccess?: Partial<Record<CmsModuleKey, boolean>>;
   initialWorkspaceLocale?: CmsLocale;
+  brandLogoUrl?: string;
 }
 
 function GuardedModule({ authorized, ready, message, children }: Readonly<{ authorized: boolean; ready: boolean; message: string; children: ReactNode }>) {
@@ -220,7 +221,7 @@ function GuardedModule({ authorized, ready, message, children }: Readonly<{ auth
   return children;
 }
 
-export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/dashboard', children, onSwitchToWebsite, onLogout, onNavigate, currentUser: authenticatedUser, menuGroups, dashboardData: initialDashboardData, searchRecords = [], userRole = 'authenticated', usersData = null, userCapabilities = { create: false, edit: false, delete: false, currentUserId: '' }, permissionsData = null, permissionCapabilities = { create: false, edit: false, delete: false }, settingsData = null, settingsCapabilities = { edit: false }, functionSeoData = [], activityData = null, auditCapabilities = { export: false }, trashData = null, trashCapabilities = { restore: false, purge: false }, mediaData = null, mediaCapabilities = { create:false,edit:false,delete:false,replace:false }, moduleContent, navigationPending = false, moduleAccess = {}, initialWorkspaceLocale }) => {
+export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/dashboard', children, onSwitchToWebsite, onLogout, onNavigate, currentUser: authenticatedUser, menuGroups, dashboardData: initialDashboardData, searchRecords = [], userRole = 'authenticated', usersData = null, userCapabilities = { create: false, edit: false, delete: false, currentUserId: '' }, permissionsData = null, permissionCapabilities = { create: false, edit: false, delete: false }, settingsData = null, settingsCapabilities = { edit: false }, functionSeoData = [], activityData = null, auditCapabilities = { export: false }, trashData = null, trashCapabilities = { restore: false, purge: false }, mediaData = null, mediaCapabilities = { create:false,edit:false,delete:false,replace:false }, moduleContent, navigationPending = false, moduleAccess = {}, initialWorkspaceLocale, brandLogoUrl }) => {
   // Theme & Layout States (Persisted & Synced)
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     try {
@@ -258,34 +259,8 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
     }
   }, [navigationPending]);
 
-  const [workspaceLocale, setWorkspaceLocale] = useState<CmsLocale>(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const saved = localStorage.getItem('cic_cms_workspace_locale') || localStorage.getItem('cms_workspace_locale');
-        if (saved === 'en' || saved === 'vi') return saved;
-        const match = document.cookie.match(/(?:^|;\s*)cms_workspace_locale=(en|vi)/);
-        if (match) return match[1] as CmsLocale;
-      } catch {
-        // ignore
-      }
-    }
-    return initialWorkspaceLocale ?? 'vi';
-  });
-
-  const handleToggleWorkspaceLocale = () => {
-    const next: CmsLocale = workspaceLocale === 'vi' ? 'en' : 'vi';
-    setWorkspaceLocale(next);
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem('cic_cms_workspace_locale', next);
-        localStorage.setItem('cms_workspace_locale', next);
-        document.cookie = `cms_workspace_locale=${next}; path=/; max-age=31536000; SameSite=Lax`;
-        window.location.reload();
-      } catch {
-        // ignore
-      }
-    }
-  };
+  const workspaceLocale: CmsLocale = 'vi';
+  const handleToggleWorkspaceLocale = () => {};
   const cmsDict = getCmsDictionary(workspaceLocale);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -298,8 +273,8 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
     .sort((left, right) => (right.path?.length ?? 0) - (left.path?.length ?? 0))
     .find((item) => item.path && (normalizedActivePath === item.path || normalizedActivePath.startsWith(`${item.path}/`)));
   const currentPageTitle = activePath.includes('/brands') || activePath.includes('/manufacturers')
-    ? (workspaceLocale === 'en' ? 'Manufacturers' : 'Hãng sản xuất')
-    : (matchedMenuItem ? (cmsDict.menu.items[matchedMenuItem.id] || matchedMenuItem.title) : (resolveCmsModule(activePath) === 'dashboard' ? (workspaceLocale === 'en' ? 'Dashboard Overview' : 'Tổng quan CMS') : 'CMS'));
+    ? 'Hãng sản xuất'
+    : (matchedMenuItem ? (cmsDict.menu.items[matchedMenuItem.id] || matchedMenuItem.title) : (resolveCmsModule(activePath) === 'dashboard' ? 'Tổng quan CMS' : 'CMS'));
 
   // Command Palette & Right Drawer
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -379,6 +354,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
       {/* 1. HEADER */}
       <CmsHeader
         user={currentUser}
+        brandLogoUrl={brandLogoUrl}
         initialNotifications={[]}
         isDarkMode={isDarkMode}
         onToggleTheme={() => setIsDarkMode(!isDarkMode)}

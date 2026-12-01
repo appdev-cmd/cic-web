@@ -28,6 +28,8 @@ import {
   History,
   X,
   Image as ImageIcon,
+  Star,
+  ListOrdered,
 } from 'lucide-react';
 import {
   ServiceItem,
@@ -47,8 +49,15 @@ import { ActivityLogDrawer } from './ActivityLogDrawer';
 import { VersionHistoryDrawer } from './VersionHistoryDrawer';
 import { UsedByDrawer } from './UsedByDrawer';
 import { RelatedContactsDrawer } from './RelatedContactsDrawer';
+import { FEATURED_CONTENT_LIMITS, SERVICE_SPOTLIGHT_SLOT_LABELS } from '../featuredContentPolicy';
+import {
+  CmsFeaturedOrderModal,
+  type CmsUnifiedOrderSavePayload,
+} from '../../components/ui/CmsFeaturedOrderModal';
+import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHelpers';
 import {
   saveServiceAction,
+  saveServicesUnifiedOrderAction,
   setServicesPublishedAction,
   trashServiceAction,
   trashServicesAction,
@@ -149,29 +158,164 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   };
 
 
+  const [isFeaturedModalOpen, setIsFeaturedModalOpen] = useState(false);
+  const [quickPinServiceId, setQuickPinServiceId] = useState<string | null>(null);
+  const [isSavingFeatured, setIsSavingFeatured] = useState(false);
+
+  const orderedFeaturedIds = useMemo(
+    () =>
+      services
+        .filter(
+          (s) =>
+            !s.is_deleted &&
+            s.editorial_status === 'published' &&
+            s.display_order >= 1 &&
+            s.display_order <= FEATURED_CONTENT_LIMITS.service
+        )
+        .sort((a, b) => a.display_order - b.display_order)
+        .slice(0, FEATURED_CONTENT_LIMITS.service)
+        .map((s) => s.id),
+    [services]
+  );
+
+  const featuredRankById = useMemo(
+    () => new Map(orderedFeaturedIds.map((id, idx) => [id, idx + 1])),
+    [orderedFeaturedIds]
+  );
+
+  const orderedNonFeaturedIds = useMemo(() => {
+    const pinnedSet = new Set(orderedFeaturedIds);
+    return services
+      .filter((s) => !s.is_deleted && s.editorial_status === 'published' && !pinnedSet.has(s.id))
+      .sort((a, b) => {
+        const aOrd = (a.display_order ?? 50) >= 100 ? a.display_order : 999999;
+        const bOrd = (b.display_order ?? 50) >= 100 ? b.display_order : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        return String(b.updated_at || b.created_at || '').localeCompare(
+          String(a.updated_at || a.created_at || '')
+        );
+      })
+      .map((s) => s.id);
+  }, [services, orderedFeaturedIds]);
+
+  const applyLocalServicesOrder = (
+    nextPinnedIds: string[],
+    nextNonFeaturedIds: string[],
+    nonFeaturedChanged: boolean
+  ) => {
+    const pinnedRank = new Map(nextPinnedIds.map((id, idx) => [id, idx + 1]));
+    const normalRank = new Map(nextNonFeaturedIds.map((id, idx) => [id, 100 + idx]));
+    setServices((prev) =>
+      prev.map((s) => {
+        const pRank = pinnedRank.get(s.id);
+        if (pRank !== undefined) {
+          return { ...s, display_order: pRank };
+        }
+        const nRank = normalRank.get(s.id);
+        if (nonFeaturedChanged && nRank !== undefined) {
+          return { ...s, display_order: nRank };
+        }
+        if (s.display_order >= 1 && s.display_order <= FEATURED_CONTENT_LIMITS.service) {
+          return { ...s, display_order: 50 };
+        }
+        return s;
+      })
+    );
+  };
+
+  const handleSaveAllOrder = async ({
+    pinnedIds,
+    nonFeaturedIds,
+    nonFeaturedChanged,
+  }: CmsUnifiedOrderSavePayload) => {
+    if (!capabilities.edit) return showToast('Bạn không có quyền chỉnh sửa dịch vụ.');
+    setIsSavingFeatured(true);
+    try {
+      await saveServicesUnifiedOrderAction({
+        pinnedIds,
+        nonFeaturedIds,
+        nonFeaturedChanged,
+      });
+      applyLocalServicesOrder(pinnedIds, nonFeaturedIds, nonFeaturedChanged);
+      setIsFeaturedModalOpen(false);
+      setQuickPinServiceId(null);
+      showToast('Đã lưu danh sách và thứ tự Dịch vụ Trọng tâm & Nhóm Thường thành công!');
+      router.refresh();
+    } catch (err) {
+      showToast(sanitizeCmsErrorMessage(err, 'Không thể lưu thứ tự dịch vụ.'));
+    } finally {
+      setIsSavingFeatured(false);
+    }
+  };
+
+  const handleToggleFeatured = async (id: string) => {
+    if (!capabilities.edit) return showToast('Bạn không có quyền chỉnh sửa dịch vụ.');
+    const target = services.find((s) => s.id === id);
+    if (!target) return;
+    if (target.editorial_status !== 'published') {
+      showToast('Chỉ ghim được dịch vụ Đã xuất bản.');
+      return;
+    }
+    const next = toggleQuickPinInLists({
+      pinnedIds: orderedFeaturedIds,
+      nonFeaturedIds: orderedNonFeaturedIds,
+      targetId: id,
+      maxSlots: FEATURED_CONTENT_LIMITS.service,
+    });
+    try {
+      await saveServicesUnifiedOrderAction({
+        pinnedIds: next.pinnedIds,
+        nonFeaturedIds: next.nonFeaturedIds,
+        nonFeaturedChanged: false,
+      });
+      applyLocalServicesOrder(next.pinnedIds, next.nonFeaturedIds, false);
+      showToast(
+        next.wasPinned
+          ? `Đã gỡ dịch vụ "${target.title}" khỏi Dịch vụ Trọng tâm.`
+          : `Đã ghim dịch vụ "${target.title}" lên vị trí #1 Dịch vụ Trọng tâm!`
+      );
+      router.refresh();
+    } catch (err) {
+      showToast(sanitizeCmsErrorMessage(err, 'Không thể cập nhật Dịch vụ Trọng tâm.'));
+    }
+  };
+
   // Filtered Services list
   const filteredServices = useMemo(() => {
-    return services.filter((item) => {
-      if (item.is_deleted) return false;
+    return services
+      .filter((item) => {
+        if (item.is_deleted) return false;
 
-      // Search term
-      if (searchTerm) {
-        const term = searchTerm.toLowerCase();
-        const matchTitle = item.title.toLowerCase().includes(term);
-        const matchSummary = item.summary.toLowerCase().includes(term);
-        if (!matchTitle && !matchSummary) return false;
-      }
+        if (searchTerm) {
+          const term = searchTerm.toLowerCase();
+          const matchTitle = item.title.toLowerCase().includes(term);
+          const matchSummary = item.summary.toLowerCase().includes(term);
+          if (!matchTitle && !matchSummary) return false;
+        }
 
-      // Editorial status filter
-      if (filterEditorialStatus !== 'all' && item.editorial_status !== filterEditorialStatus)
-        return false;
+        if (filterEditorialStatus !== 'all' && item.editorial_status !== filterEditorialStatus)
+          return false;
 
-      return true;
-    });
+        return true;
+      })
+      .sort((a, b) => {
+        const rankA = featuredRankById.get(a.id);
+        const rankB = featuredRankById.get(b.id);
+        if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+        if (rankA !== undefined) return -1;
+        if (rankB !== undefined) return 1;
+        const aOrd = (a.display_order ?? 50) >= 100 ? a.display_order : 999999;
+        const bOrd = (b.display_order ?? 50) >= 100 ? b.display_order : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        return String(b.updated_at || b.created_at || '').localeCompare(
+          String(a.updated_at || a.created_at || '')
+        );
+      });
   }, [
     services,
     searchTerm,
     filterEditorialStatus,
+    featuredRankById,
   ]);
 
   // Pagination calculations
@@ -253,6 +397,13 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         published: updated.editorial_status === 'published',
         ordering: updated.display_order,
         relatedProductIds: updated.related_product_ids ?? [],
+        title_en: updated.title_en ?? '',
+        alias_en: updated.alias_en ?? '',
+        summary_en: updated.summary_en ?? '',
+        content_en: updated.content_en ?? '',
+        seo_title_en: updated.seo_title_en ?? '',
+        seo_keyword_en: updated.seo_keyword_en ?? '',
+        seo_description_en: updated.seo_description_en ?? '',
       })
     );
     if (!ok) return;
@@ -279,12 +430,17 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
             locale={workspaceLocale}
             canEdit={capabilities.edit}
             canPublish={capabilities.edit}
+            featuredCount={orderedFeaturedIds.filter((id) => id !== editingService.id).length}
             onBack={() => setEditingService(null)}
             onSave={(updated) => {
               void handleSaveServiceFromForm(updated);
             }}
             productOptions={data?.productOptions ?? []}
             onOpenPreview={(item) => setPreviewService(item)}
+            onOpenFeaturedModal={() => {
+              setQuickPinServiceId(editingService.id || null);
+              setIsFeaturedModalOpen(true);
+            }}
           />
           <ServicePreviewModal
             isOpen={Boolean(previewService)}
@@ -301,15 +457,32 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         title={dict.modules.services.title}
         description={dict.modules.services.description}
         meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{filteredServices.length} {dict.modules.services.itemUnit}</span>}
-        actions={<CmsButton
-          onClick={handleCreateNew}
-          disabled={!capabilities.create}
-          variant="primary"
-          size="sm"
-          leadingIcon={<Plus />}
-        >
-          {dict.modules.services.createButton}
-        </CmsButton>}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setQuickPinServiceId(null);
+                setIsFeaturedModalOpen(true);
+              }}
+              className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <ListOrdered className="h-4 w-4 text-orange-600" />
+              <span>
+                Quản lý Thứ tự &amp; Nổi bật ({orderedFeaturedIds.length}/{FEATURED_CONTENT_LIMITS.service})
+              </span>
+            </button>
+            <CmsButton
+              onClick={handleCreateNew}
+              disabled={!capabilities.create}
+              variant="primary"
+              size="sm"
+              leadingIcon={<Plus />}
+            >
+              {dict.modules.services.createButton}
+            </CmsButton>
+          </div>
+        }
       />
 
       {/* TOOLBAR & FILTERS */}
@@ -440,20 +613,16 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       {/* Main Full-Width Data Table */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="cms-data-table text-left">
+          <table className="cms-data-table text-left w-full">
             <thead>
               <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                <th className="p-3 w-10 text-center sticky left-0 bg-slate-50 dark:bg-slate-800 z-10">
+                <th className="p-3 w-10 text-center">
                   <CmsSelectionCheckbox checked={allPageSelected} indeterminate={hasSomePageSelected} onChange={handleSelectAll} label={dict.common.selectAll} />
                 </th>
-                <th className="p-3 min-w-[280px] sticky left-10 bg-slate-50 dark:bg-slate-800 z-10">
-                  {dict.modules.services.columns.service}
-                </th>
-                <th className="p-3 min-w-[130px]">{dict.modules.services.columns.status}</th>
-                <th className="p-3 min-w-[130px]">{dict.modules.services.columns.updated}</th>
-                <th className="p-3 w-28 text-right sticky right-0 bg-slate-50 dark:bg-slate-800 z-10">
-                  {dict.modules.services.columns.actions}
-                </th>
+                <th className="p-3">Dịch vụ & Đường dẫn</th>
+                <th className="p-3 hidden md:table-cell">Tóm tắt năng lực</th>
+                <th className="p-3 w-36 hidden sm:table-cell">Trạng thái</th>
+                <th className="p-3 w-32 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
@@ -466,80 +635,115 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               ) : (
                 paginatedServices.map((item) => {
                   const isSelected = selectedIds.includes(item.id);
+                  const hasEn = Boolean(item.title_en && item.title_en.trim());
                   return (
                     <tr
                       key={item.id}
                       className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                     >
-                      {/* Checkbox */}
-                      <td className="p-3 text-center sticky left-0 bg-white dark:bg-slate-900 z-10">
+                      <td className="p-3 text-center align-middle">
                         <CmsSelectionCheckbox checked={isSelected} onChange={() => handleToggleSelect(item.id)} label={`Chọn dịch vụ ${item.title}`} />
                       </td>
 
-                      {/* Title */}
-                      <td className="p-3 sticky left-10 bg-white dark:bg-slate-900 z-10">
-                        <div className="flex items-start gap-3">
-                          {item.thumbnail_url ? (
-                            <img
-                              src={item.thumbnail_url}
-                              alt={item.title}
-                              className="w-12 h-12 rounded-lg object-cover shrink-0 border border-slate-200 dark:border-slate-800 shadow-2xs"
-                            />
-                          ) : (
-                            <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-slate-400">
-                              <ImageIcon className="w-5 h-5" />
-                            </div>
-                          )}
-                          <div className="space-y-0.5 max-w-xs">
-                            <h4
-                              onClick={() => {
-                                if (!capabilities.edit) {
-                                  setPreviewService(item);
-                                  return;
-                                }
-                                setEditingService(item);
-                              }}
-                              className="font-bold text-slate-900 dark:text-slate-100 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer line-clamp-1"
-                            >
-                              {item.title}
-                            </h4>
-                            <p className="text-[11px] text-slate-400 line-clamp-1">
-                              {item.summary}
-                            </p>
+                      {/* Col 1: Service Title & Slug (No thumbnail image) */}
+                      <td className="p-3 align-middle">
+                        <div className="min-w-0 max-w-[260px] xl:max-w-[340px] space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (!capabilities.edit) {
+                                setPreviewService(item);
+                                return;
+                              }
+                              setEditingService(item);
+                            }}
+                            title={item.title}
+                            className="font-bold text-slate-900 dark:text-slate-100 hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer text-left line-clamp-1 block"
+                          >
+                            {item.title}
+                          </button>
+                          <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
+                            <span className="font-mono truncate max-w-[160px] xl:max-w-[200px]">/{item.slug}</span>
+                            {featuredRankById.has(item.id) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setQuickPinServiceId(item.id);
+                                  setIsFeaturedModalOpen(true);
+                                }}
+                                title="Nhấn để quản lý thứ tự Dịch vụ Trọng tâm (#1 → #4)"
+                                className="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 cursor-pointer shrink-0 whitespace-nowrap"
+                              >
+                                ★ Nổi bật #{featuredRankById.get(item.id)}
+                              </button>
+                            )}
                           </div>
                         </div>
                       </td>
 
-                      {/* Editorial Status */}
-                      <td className="p-3">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                            item.editorial_status === 'published'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                          }`}
-                        >
-                          {editorialStatusLabels[item.editorial_status]}
-                        </span>
+                      {/* Col 2: Summary & Updated Date */}
+                      <td className="p-3 align-middle hidden md:table-cell">
+                        <div className="min-w-0 max-w-[240px] xl:max-w-[320px] space-y-0.5">
+                          <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1" title={item.summary}>
+                            {item.summary || 'Chưa có tóm tắt dịch vụ'}
+                          </p>
+                          <div className="text-[11px] text-slate-400 font-mono">
+                            Cập nhật: {(item.updated_at || '').slice(0, 10) || '—'}
+                          </div>
+                        </div>
                       </td>
 
-                      {/* Updated */}
-                      <td className="p-3 text-slate-500 text-[11px]">
-                        <div className="text-[10px] text-slate-400">{item.updated_at}</div>
+                      {/* Col 3: Status & EN translation state */}
+                      <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
+                        <div className="space-y-1">
+                          <div>
+                            <span
+                              className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                item.editorial_status === 'published'
+                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20'
+                                  : 'bg-slate-500/10 text-slate-600 dark:text-slate-300 border-slate-500/20'
+                              }`}
+                            >
+                              {editorialStatusLabels[item.editorial_status]}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1 text-[11px] pl-1">
+                            <span className="text-slate-400">EN:</span>
+                            {hasEn ? (
+                              <span className="font-semibold text-emerald-600 dark:text-emerald-400">Đã dịch</span>
+                            ) : (
+                              <span className="text-slate-400">Chưa dịch</span>
+                            )}
+                          </div>
+                        </div>
                       </td>
 
-                      {/* Actions Sticky Right */}
-                      <td className="p-3 text-right sticky right-0 bg-white dark:bg-slate-900 z-10">
+                      {/* Col 4: Compact Actions */}
+                      <td className="p-3 text-right align-middle whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1">
-                          <CmsIconButton
-                            onClick={() => setPreviewService(item)}
-                            icon={<Eye />}
-                            size="sm"
-                            aria-label="Xem trước dịch vụ"
-                            title="Xem trước"
-                          />
+                          <button
+                            type="button"
+                            disabled={!capabilities.edit || item.editorial_status !== 'published'}
+                            onClick={() => void handleToggleFeatured(item.id)}
+                            aria-pressed={featuredRankById.has(item.id)}
+                            title={
+                              item.editorial_status !== 'published'
+                                ? 'Chỉ ghim được dịch vụ Đã xuất bản'
+                                : featuredRankById.has(item.id)
+                                ? 'Đang ghim Nổi bật — Bấm để bỏ ghim ngay'
+                                : 'Bấm để ghim dịch vụ lên vị trí Trọng tâm Nổi bật'
+                            }
+                            className={`h-7 w-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              featuredRankById.has(item.id)
+                                ? 'border-orange-300 bg-orange-50 text-orange-600 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
+                                : 'border-slate-200 bg-white text-slate-400 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800'
+                            }`}
+                          >
+                            <Star className={`h-3.5 w-3.5 ${featuredRankById.has(item.id) ? 'fill-current' : ''}`} />
+                          </button>
 
-                          <CmsIconButton
+                          <button
+                            type="button"
                             onClick={() => {
                               if (!capabilities.edit) {
                                 showToast('Bạn không có quyền chỉnh sửa dịch vụ.');
@@ -548,10 +752,17 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                               setEditingService(item);
                             }}
                             disabled={!capabilities.edit}
-                            icon={<Edit />}
+                            className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                          >
+                            Sửa
+                          </button>
+
+                          <CmsIconButton
+                            onClick={() => setPreviewService(item)}
+                            icon={<Eye />}
                             size="sm"
-                            aria-label="Chỉnh sửa dịch vụ"
-                            title="Chỉnh sửa chi tiết"
+                            aria-label="Xem trước dịch vụ"
+                            title="Xem trước"
                           />
 
                           <CmsIconButton
@@ -642,6 +853,37 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
+      />
+
+      <CmsFeaturedOrderModal
+        open={isFeaturedModalOpen}
+        title="Quản lý & Sắp xếp thứ tự Dịch vụ"
+        description="Ghim 4 Dịch vụ Trọng tâm (#1 → #4) phía trên và kéo thả sắp xếp nhóm Thường ngay bên dưới trong cùng 1 bảng."
+        maxSlots={FEATURED_CONTENT_LIMITS.service}
+        slotLabels={SERVICE_SPOTLIGHT_SLOT_LABELS}
+        items={
+          isFeaturedModalOpen
+            ? services
+                .filter((s) => !s.is_deleted)
+                .map((s) => ({
+                  id: s.id,
+                  title: s.title,
+                  subtitle: s.summary || `/${s.slug}`,
+                  badge: `/${s.slug}`,
+                  published: s.editorial_status === 'published',
+                }))
+            : []
+        }
+        initialPinnedIds={orderedFeaturedIds}
+        initialNonFeaturedIds={orderedNonFeaturedIds}
+        nonFeaturedDescription="Kéo thả hoặc bấm Đầu / ↑ ↓ để sắp xếp nhóm Dịch vụ thường bên dưới."
+        quickPinItemId={quickPinServiceId}
+        isSaving={isSavingFeatured}
+        onClose={() => {
+          setIsFeaturedModalOpen(false);
+          setQuickPinServiceId(null);
+        }}
+        onSaveAll={handleSaveAllOrder}
       />
     </div>
   );

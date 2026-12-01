@@ -10,6 +10,7 @@ import {
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { CmsTabs } from '../../components/ui/CmsTabs';
+import { CmsLocaleDataTabs } from '../../components/BilingualTranslationPanel';
 import type { FunctionSeoRecord, RedirectRule, SeoHealthMetrics } from '@/features/function-seo/types';
 import { useFunctionSeoManager } from './useFunctionSeoManager';
 import { SeoOverviewTab } from './components/SeoOverviewTab';
@@ -38,6 +39,7 @@ export const FunctionSeoManager: React.FC<Props> = ({
 }) => {
   const {
     activeLocale,
+    setActiveLocale,
     dict,
     records,
     query,
@@ -77,9 +79,12 @@ export const FunctionSeoManager: React.FC<Props> = ({
         title={dict.modules.system.seo.title}
         description={dict.modules.system.seo.description}
         meta={
-          <span className="rounded-md bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
-            {activeLocale.toUpperCase()} · {records.length} {dict.modules.system.seo.itemUnit}
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <CmsLocaleDataTabs value={activeLocale} onChange={setActiveLocale} />
+            <span className="rounded-md bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+              {activeLocale.toUpperCase()} · {records.length} {dict.modules.system.seo.itemUnit}
+            </span>
+          </div>
         }
       />
 

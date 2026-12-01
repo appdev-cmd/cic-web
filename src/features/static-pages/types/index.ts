@@ -32,6 +32,8 @@ export interface CmsStaticPageListItem {
     version: number;
     updatedAt: string | null;
     status: 'draft';
+    seoTitle?: string;
+    seoDescription?: string;
   };
   published: {
     revisionId: string | null;

@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Plus } from 'lucide-react';
 import { FIELD_TYPES, FieldType } from '../../../shared/constants/fieldTypes';
 
@@ -8,7 +8,7 @@ interface FormFieldPaletteProps {
 
 export const FormFieldPalette: React.FC<FormFieldPaletteProps> = ({ onAddField }) => {
   return (
-    <div className="lg:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4">
+    <div className="min-w-0 xl:col-span-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-4">
       <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
         <span>Thêm loại trường</span>
         <Plus className="w-3.5 h-3.5 text-orange-500" />

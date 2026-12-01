@@ -1,4 +1,5 @@
 'use client';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 import React, { useCallback, useRef, useState, useTransition } from 'react';
 import { AlertCircle, CheckCircle2, Trash2 } from 'lucide-react';
@@ -51,7 +52,7 @@ export const TrashManager: React.FC<{
         const nextPage = await getTrashPageAction(nextQuery);
         if (sequence === requestSequence.current) setPageData(nextPage);
       } catch (error) {
-        showToast(error instanceof Error ? error.message : 'Không thể tải danh sách Thùng rác.', 'error');
+        showToast(sanitizeCmsErrorMessage(error, 'Không thể tải danh sách Thùng rác.'), 'error');
       }
     });
   }, [showToast]);
@@ -66,7 +67,7 @@ export const TrashManager: React.FC<{
     setTrashDetailOpen(true);
     startLoading(async () => {
       try { setSelectedTrashItem(await getTrashDetailAction(item.id)); }
-      catch (error) { setTrashDetailOpen(false); showToast(error instanceof Error ? error.message : 'Không thể tải chi tiết mục đã xóa.', 'error'); }
+      catch (error) { setTrashDetailOpen(false); showToast(sanitizeCmsErrorMessage(error, 'Không thể tải chi tiết mục đã xóa.'), 'error'); }
     });
   };
 
@@ -80,7 +81,7 @@ export const TrashManager: React.FC<{
         const result = await restoreTrashItemAction({ id: item.id, mode: mode ?? 'as_draft' });
         if (!result.ok) { showToast(result.message, 'error'); return; }
         setConflictItem(null); setTrashDetailOpen(false); showToast(result.message, 'success'); await reloadCurrentPage();
-      } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể phục hồi mục đã chọn.', 'error'); }
+      } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể phục hồi mục đã chọn.'), 'error'); }
     });
   };
 
@@ -90,7 +91,7 @@ export const TrashManager: React.FC<{
         const result = await purgeTrashItemAction({ id: item.id, reason });
         if (!result.ok) { showToast(result.message, 'error'); return; }
         setPermDeleteItem(null); setTrashDetailOpen(false); showToast(result.message, 'success'); await reloadCurrentPage();
-      } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể xóa vĩnh viễn mục đã chọn.', 'error'); }
+      } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa vĩnh viễn mục đã chọn.'), 'error'); }
     });
   };
 
@@ -128,8 +129,8 @@ export const TrashManager: React.FC<{
         onOpenItemDetail={openDetail}
         onQuickRestore={restoreItem}
         onOpenPermanentDelete={setPermDeleteItem}
-        onBulkRestore={(ids) => startMutation(async () => { try { const results = await bulkRestoreTrashItemsAction(ids); summarizeBulk(results, 'Phục hồi hàng loạt'); await reloadCurrentPage(); } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể phục hồi hàng loạt.', 'error'); } })}
-        onBulkDelete={(ids) => startMutation(async () => { try { const results = await bulkPurgeTrashItemsAction({ ids, reason: 'Xóa vĩnh viễn hàng loạt từ CMS' }); summarizeBulk(results, 'Xóa vĩnh viễn hàng loạt'); await reloadCurrentPage(); } catch (error) { showToast(error instanceof Error ? error.message : 'Không thể xóa vĩnh viễn hàng loạt.', 'error'); } })}
+        onBulkRestore={(ids) => startMutation(async () => { try { const results = await bulkRestoreTrashItemsAction(ids); summarizeBulk(results, 'Phục hồi hàng loạt'); await reloadCurrentPage(); } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể phục hồi hàng loạt.'), 'error'); } })}
+        onBulkDelete={(ids) => startMutation(async () => { try { const results = await bulkPurgeTrashItemsAction({ ids, reason: 'Xóa vĩnh viễn hàng loạt từ CMS' }); summarizeBulk(results, 'Xóa vĩnh viễn hàng loạt'); await reloadCurrentPage(); } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa vĩnh viễn hàng loạt.'), 'error'); } })}
       />
 
       <TrashItemDetailDrawer

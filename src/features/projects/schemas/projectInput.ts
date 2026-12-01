@@ -19,6 +19,20 @@ export const projectInputSchema = z.object({
   is_featured: z.boolean().default(false),
   published: z.boolean().default(false),
   ordering: z.number().int().min(0).default(0),
+  seo_title: z.string().max(255).nullable().optional(),
+  seo_keyword: z.string().max(500).nullable().optional(),
+  seo_description: z.string().nullable().optional(),
+  title_en: z.string().max(255).nullable().optional(),
+  alias_en: z.string().max(255).nullable().optional(),
+  tagline_en: z.string().nullable().optional(),
+  summary_en: z.string().nullable().optional(),
+  content_en: z.string().nullable().optional(),
+  sector_en: z.string().max(150).nullable().optional(),
+  solution_en: z.string().max(255).nullable().optional(),
+  location_en: z.string().max(255).nullable().optional(),
+  seo_title_en: z.string().max(255).nullable().optional(),
+  seo_keyword_en: z.string().max(500).nullable().optional(),
+  seo_description_en: z.string().nullable().optional(),
 }).refine((value) => value.end_year == null || value.start_year == null || value.end_year >= value.start_year, { path: ['end_year'], message: 'end_year must be greater than or equal to start_year' })
   .refine((value) => !value.is_ongoing || value.end_year == null, { path: ['end_year'], message: 'Ongoing projects cannot have an end_year' });
 

@@ -31,26 +31,30 @@ export async function submitContactAction(payload: unknown) {
     return { ok: true };
   }
   const { _hp, ...contactData } = input;
-  let client;
-  try {
-    client = createSupabaseAdminClient();
-  } catch {
-    client = await getDatabaseClient();
-  }
+  const referer = headersList.get('referer') || '';
+  const payloadLocale =
+    payload && typeof payload === 'object' && 'locale' in payload && (payload as Record<string, unknown>).locale === 'en'
+      ? 'en'
+      : referer.includes('/en')
+      ? 'en'
+      : 'vi';
   const now = new Date().toISOString();
-
-  const { data, error } = await client
-    .from('cic_contact')
-    .insert({
-      ...contactData,
-      edited_time: now,
-      created_time: now,
-      published: false,
-    })
-    .select('id,created_time')
-    .single();
-
-  if (error || !data) throw new Error('Unable to submit contact request.');
+  const sql = getPostgresClient();
+  let data: { id: number; created_time: string };
+  try {
+    const [row] = await sql`
+      INSERT INTO cic_contact (
+        email, fullname, telephone, subject, message, locale, edited_time, created_time, published
+      ) VALUES (
+        ${contactData.email}, ${contactData.fullname ?? null}, ${contactData.telephone ?? null}, ${contactData.subject ?? null}, ${contactData.message ?? null}, ${payloadLocale}, ${now}, ${now}, false
+      )
+      RETURNING id, created_time
+    `;
+    data = row as { id: number; created_time: string };
+  } catch (dbErr) {
+    console.error('[submitContactAction DB error]:', dbErr);
+    throw new Error('Unable to submit contact request.');
+  }
 
   // 1. Run AI Lead Triage
   let aiResult: AiTriageResult;
@@ -267,13 +271,15 @@ export async function submitCustomerInteractionAction(payload: unknown) {
       : null;
 
   const sql = getPostgresClient();
+  const interactionLocale =
+    input.source?.pageUrl?.startsWith('/en') || input.source?.pageUrl?.includes('/en/') ? 'en' : 'vi';
   let data: { id: number; created_time: string };
   try {
     const [row] = await sql`
       INSERT INTO cic_contact (
-        email, fullname, telephone, subject, message, parts_email, edited_time, created_time, published
+        email, fullname, telephone, subject, message, parts_email, locale, edited_time, created_time, published
       ) VALUES (
-        ${email}, ${fullname}, ${telephone}, ${subject}, ${message}, ${JSON.stringify({ formId: input.formId, source: input.source, values })}, ${now}, ${now}, false
+        ${email}, ${fullname}, ${telephone}, ${subject}, ${message}, ${JSON.stringify({ formId: input.formId, source: input.source, values })}, ${interactionLocale}, ${now}, ${now}, false
       )
       RETURNING id, created_time
     `;

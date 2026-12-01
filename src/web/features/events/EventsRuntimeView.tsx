@@ -6,6 +6,7 @@ import type { EventItem, Product } from '@/shared/types';
 import type { EventItemViewModel } from '@/features/events/types';
 import { EventsView } from '@/web/components/EventsView';
 import { setRuntimeEventsData } from './eventsData';
+import { useI18n } from '@/shared/i18n';
 
 function formatDisplayDate(dateStr: string): string {
   if (!dateStr) return '';
@@ -21,7 +22,8 @@ function formatDisplayDate(dateStr: string): string {
   }
 }
 
-export function mapViewModelToPublicEvent(e: EventItemViewModel): EventItem {
+export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string = 'vi'): EventItem {
+  const isEn = locale === 'en';
   return {
     id: e.id,
     title: e.title,
@@ -31,10 +33,11 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel): EventItem {
     date: formatDisplayDate(e.timeEvent),
     startDate: e.timeEvent,
     endDate: e.endTime || undefined,
-    location: e.place || 'Trực tuyến / Trụ sở CIC',
+    location: e.place || (isEn ? 'Online / CIC Office' : 'Trực tuyến / Trụ sở CIC'),
     address: e.place || '',
-    eventType: e.chuDe || 'Hội thảo',
+    eventType: e.chuDe || (isEn ? 'Webinar & Event' : 'Hội thảo'),
     isFeatured: e.isHot,
+    ordering: e.ordering ?? 0,
     status: e.status,
     isOpenRegistration: e.isOpenRegistration,
     targetAudience: e.tags,
@@ -58,10 +61,12 @@ export function EventsRuntimeView({
   initialEventId,
 }: EventsRuntimeViewProps) {
   const router = useRouter();
+  const { locale } = useI18n();
+  const prefix = locale === 'en' ? '/en' : '';
 
   const mappedEvents = useMemo(
-    () => events.map(mapViewModelToPublicEvent),
-    [events]
+    () => events.map((e) => mapViewModelToPublicEvent(e, locale)),
+    [events, locale]
   );
 
   // Synchronously seed the runtime data store before EventsView renders
@@ -76,10 +81,10 @@ export function EventsRuntimeView({
     <EventsView
       key={`events-runtime-${initialEventId ?? 'list'}-${mappedEvents.length}`}
       initialEventId={initialEventId ?? null}
-      onNavigateHome={() => router.push('/')}
-      onNavigateToProduct={(productId) => router.push(`/products/${productId}`)}
-      onNavigateToService={(serviceId) => router.push(`/services/${serviceId}`)}
-      onOpenConsultation={() => router.push('/contact')}
+      onNavigateHome={() => router.push(prefix || '/')}
+      onNavigateToProduct={(productId) => router.push(`${prefix}/products/${productId}`)}
+      onNavigateToService={(serviceId) => router.push(`${prefix}/services/${serviceId}`)}
+      onOpenConsultation={() => router.push(`${prefix}/contact`)}
     />
   );
 }

@@ -5,8 +5,10 @@ import { requirePermission } from '@/server/auth/guards';
 import { productIdSchema, productInputSchema, productLocaleSchema } from '../schemas/productInput';
 import { saveProduct, setProductsFeatured, setProductsPublished, trashProduct } from './repository';
 import { getCmsProductActivity, getCmsProductDetail } from './cms-queries';
+import { invalidateProductCache } from './queries';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getLlmProvider } from '@/features/ai-operator/server/llm-provider';
+import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 
 const refresh = () => { revalidatePath('/cms/products'); revalidatePath('/products'); revalidatePath('/products/[slug]', 'page'); };
 
@@ -89,54 +91,98 @@ CRITICAL RULES:
   const baseEnAlias = slugify(enName) || slugify(name);
   const sql = getPostgresClient();
 
-  let existingEnId: number | null = null;
+  let targetId: number | null = null;
   if (input.sourceProductId) {
     const existingById = await sql.unsafe(
-      `SELECT id FROM cic_products_en WHERE id = $1 LIMIT 1`,
+      `SELECT id FROM cic_products WHERE id = $1 LIMIT 1`,
       [Number(input.sourceProductId)]
     );
     if (existingById.length > 0) {
-      existingEnId = Number(existingById[0].id);
+      targetId = Number(existingById[0].id);
     }
   }
 
-  if (!existingEnId) {
+  if (!targetId) {
     const existingByAlias = await sql.unsafe(
-      `SELECT id FROM cic_products_en WHERE lower(btrim(alias)) = lower(btrim($1)) LIMIT 1`,
+      `SELECT id FROM cic_products WHERE lower(btrim(alias_en)) = lower(btrim($1)) OR lower(btrim(alias)) = lower(btrim($1)) LIMIT 1`,
       [baseEnAlias]
     );
     if (existingByAlias.length > 0) {
-      existingEnId = Number(existingByAlias[0].id);
+      targetId = Number(existingByAlias[0].id);
     }
   }
 
-  // Check alias collision with another product
   let finalEnAlias = baseEnAlias;
   const isTaken = await sql.unsafe(
-    `SELECT id FROM cic_products_en WHERE lower(btrim(alias)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2) LIMIT 1`,
-    [finalEnAlias, existingEnId]
+    `SELECT id FROM cic_products WHERE lower(btrim(alias_en)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2) LIMIT 1`,
+    [finalEnAlias, targetId]
   );
   if (isTaken.length > 0) {
     finalEnAlias = `${baseEnAlias}-${Date.now().toString().slice(-4)}`;
   }
 
-  // Ensure categoryIds is valid for EN
+  const enSummary = String(translated.summary || input.summary || '').trim();
+  const enDescription = sanitizeHtmlContent(String(translated.description || input.description || '').trim());
+  const enFeatureDetails = sanitizeHtmlContent(String(translated.feature_details || input.feature_details || '').trim());
+  const enSeoTitle = String(translated.seo_title || enName).trim();
+  const enSeoKeyword = String(translated.seo_keyword || '').trim();
+  const enSeoDescription = String(translated.seo_description || translated.summary || input.summary || '').trim();
+  const enUrl = `/en/products/${finalEnAlias}`;
+
+  if (targetId) {
+    await sql.unsafe(
+      `UPDATE cic_products
+       SET name_en = $1,
+           alias_en = $2,
+           summary_en = $3,
+           description_en = $4,
+           feature_details_en = $5,
+           seo_title_en = $6,
+           seo_keyword_en = $7,
+           seo_description_en = $8,
+           other_languages1 = $9,
+           edited_time = now()
+       WHERE id = $10`,
+      [enName, finalEnAlias, enSummary, enDescription, enFeatureDetails, enSeoTitle, enSeoKeyword, enSeoDescription, enUrl, targetId]
+    );
+    invalidateProductCache();
+    refresh();
+    return {
+      success: true,
+      enProductId: String(targetId),
+      enAlias: finalEnAlias,
+      enUrl,
+      enName,
+      enSummary,
+      enDescription,
+      enFeatureDetails,
+      enSeoTitle,
+      enSeoKeyword,
+      enSeoDescription,
+    };
+  }
+
   let validCategoryIds = (input.categoryIds ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0);
   if (validCategoryIds.length === 0) {
-    const defaultCats = await sql.unsafe(`SELECT id FROM cic_products_categories_en ORDER BY ordering, id LIMIT 1`);
+    const defaultCats = await sql.unsafe(`SELECT id FROM cic_products_categories ORDER BY ordering, id LIMIT 1`);
     if (defaultCats.length > 0) {
       validCategoryIds = [Number(defaultCats[0].id)];
     }
   }
 
   const enPayload = {
-    name: enName,
-    alias: finalEnAlias,
+    name: input.name.trim(),
+    alias: slugify(input.name) || finalEnAlias,
+    name_en: enName,
+    alias_en: finalEnAlias,
     code: input.code || '',
-    other_languages1: input.sourceProductId ? `/products/${slugify(name)}` : '',
-    summary: String(translated.summary || input.summary || '').trim(),
-    description: String(translated.description || input.description || '').trim(),
-    feature_details: String(translated.feature_details || input.feature_details || '').trim(),
+    other_languages1: enUrl,
+    summary: input.summary?.trim() || enSummary,
+    description: input.description?.trim() || enDescription,
+    feature_details: input.feature_details?.trim() || enFeatureDetails,
+    summary_en: enSummary,
+    description_en: enDescription,
+    feature_details_en: enFeatureDetails,
     video: input.video || '',
     tawk_to: '',
     image: input.image || '',
@@ -144,9 +190,12 @@ CRITICAL RULES:
     price: input.price || 'Liên hệ',
     tags: Array.isArray(input.tags) ? input.tags : [],
     landing_page: '',
-    seo_title: String(translated.seo_title || enName).trim(),
-    seo_keyword: String(translated.seo_keyword || '').trim(),
-    seo_description: String(translated.seo_description || translated.summary || input.summary || '').trim(),
+    seo_title: input.seo_title?.trim() || enSeoTitle,
+    seo_keyword: input.seo_keyword?.trim() || enSeoKeyword,
+    seo_description: input.seo_description?.trim() || enSeoDescription,
+    seo_title_en: enSeoTitle,
+    seo_keyword_en: enSeoKeyword,
+    seo_description_en: enSeoDescription,
     file_catalogue: '',
     file_price: '',
     link_catalogue: '',
@@ -170,15 +219,7 @@ CRITICAL RULES:
   };
 
   const parsedEnPayload = productInputSchema.parse(enPayload);
-  const result = await saveProduct('en', existingEnId, parsedEnPayload, actor);
-
-  // Link VI product's other_languages1 if source product exists
-  if (input.sourceProductId) {
-    await sql.unsafe(
-      `UPDATE cic_products SET other_languages1 = $1 WHERE id = $2`,
-      [`/en/products/${finalEnAlias}`, Number(input.sourceProductId)]
-    );
-  }
+  const result = await saveProduct('vi', null, parsedEnPayload, actor);
 
   refresh();
 
@@ -186,14 +227,75 @@ CRITICAL RULES:
     success: true,
     enProductId: result.id,
     enAlias: finalEnAlias,
-    enUrl: `/en/products/${finalEnAlias}`,
+    enUrl,
     enName,
+    enSummary,
+    enDescription,
+    enFeatureDetails,
+    enSeoTitle,
+    enSeoKeyword,
+    enSeoDescription,
   };
 }
 
-export async function saveProductAction(locale: unknown, id: unknown, payload: unknown) { const actor = await requirePermission('products', id ? 'edit' : 'create'); const result = await saveProduct(productLocaleSchema.parse(locale), id ? productIdSchema.parse(id) : null, productInputSchema.parse(payload), actor); refresh(); return result; }
-export async function setProductsPublishedAction(locale: unknown, ids: unknown, published: unknown) { const actor = await requirePermission('products', 'edit'); await setProductsPublished(productLocaleSchema.parse(locale), z.array(productIdSchema).min(1).max(100).parse(ids), z.boolean().parse(published), actor); refresh(); }
-export async function setProductsFeaturedAction(locale: unknown, ids: unknown, featured: unknown) { const actor = await requirePermission('products', 'edit'); await setProductsFeatured(productLocaleSchema.parse(locale), z.array(productIdSchema).min(1).max(100).parse(ids), z.boolean().parse(featured), actor); refresh(); }
-export async function trashProductAction(locale: unknown, id: unknown) { const actor = await requirePermission('products', 'delete'); await trashProduct(productLocaleSchema.parse(locale), productIdSchema.parse(id), actor); refresh(); }
+export async function saveProductAction(locale: unknown, id: unknown, payload: unknown) { const actor = await requirePermission('products', id ? 'edit' : 'create'); const result = await saveProduct(productLocaleSchema.parse(locale), id ? productIdSchema.parse(id) : null, productInputSchema.parse(payload), actor); invalidateProductCache(); refresh(); return result; }
+export async function setProductsPublishedAction(locale: unknown, ids: unknown, published: unknown) { const actor = await requirePermission('products', 'edit'); await setProductsPublished(productLocaleSchema.parse(locale), z.array(productIdSchema).min(1).max(100).parse(ids), z.boolean().parse(published), actor); invalidateProductCache(); refresh(); }
+export async function setProductsFeaturedAction(locale: unknown, ids: unknown, featured: unknown) { const actor = await requirePermission('products', 'edit'); await setProductsFeatured(productLocaleSchema.parse(locale), z.array(productIdSchema).min(1).max(100).parse(ids), z.boolean().parse(featured), actor); invalidateProductCache(); refresh(); }
+export async function trashProductAction(locale: unknown, id: unknown) { const actor = await requirePermission('products', 'delete'); await trashProduct(productLocaleSchema.parse(locale), productIdSchema.parse(id), actor); invalidateProductCache(); refresh(); }
 export async function getCmsProductDetailAction(locale: unknown, id: unknown) { await requirePermission('products', 'view'); return getCmsProductDetail(productLocaleSchema.parse(locale), productIdSchema.parse(id)); }
 export async function getCmsProductActivityAction(locale: unknown, id: unknown) { await requirePermission('products', 'view'); return getCmsProductActivity(productLocaleSchema.parse(locale), productIdSchema.parse(id)); }
+
+export async function saveProductsUnifiedOrderAction(payload: {
+  pinnedIds: string[];
+  nonFeaturedIds: string[];
+  nonFeaturedChanged?: boolean;
+}) {
+  await requirePermission('products', 'edit');
+  const sql = getPostgresClient();
+  const pinnedNums = (payload.pinnedIds ?? [])
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 6);
+  const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
+
+  await sql.unsafe(
+    `UPDATE cic_products
+     SET is_hot = false,
+         ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
+     WHERE (is_hot = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 6))
+       AND NOT (id = ANY($1::int[]))`,
+    [pinnedNums]
+  );
+
+  if (pinnedNums.length > 0) {
+    await sql.unsafe(
+      `UPDATE cic_products AS p
+       SET is_hot = true,
+           ordering = u.ord
+       FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+       WHERE p.id = u.id`,
+      [pinnedNums, pinnedOrders]
+    );
+  }
+
+  if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
+    const normalNums = payload.nonFeaturedIds
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
+    const normalOrders = normalNums.map((_, idx) => 100 + idx);
+    if (normalNums.length > 0) {
+      await sql.unsafe(
+        `UPDATE cic_products AS p
+         SET is_hot = false,
+             ordering = u.ord
+         FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+         WHERE p.id = u.id`,
+        [normalNums, normalOrders]
+      );
+    }
+  }
+
+  invalidateProductCache();
+  refresh();
+  return { ok: true };
+}

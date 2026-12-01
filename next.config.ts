@@ -18,9 +18,7 @@ const cspHeader = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
-  devIndicators: {
-    position: 'bottom-right',
-  },
+  devIndicators: false,
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
@@ -30,6 +28,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/cms/images/:path*',
+        destination: '/images/:path*',
+        permanent: false,
+      },
       // 1. Single-hop legacy Vietnamese prefix with .html -> modern English routes
       {
         source: '/san-pham/:path*.html',
@@ -106,6 +109,7 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     serverActions: { bodySizeLimit: '105mb' },
+    optimizePackageImports: ['lucide-react', 'recharts', 'motion'],
   },
 };
 

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { X, Monitor, Smartphone } from 'lucide-react';
 import { FormFormData } from '../../types';
 

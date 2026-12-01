@@ -110,12 +110,8 @@ export const SettingsEditorTab: React.FC<SettingsEditorTabProps> = ({
                   ))}
                 </select>
 
-                <span className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                  Trực tuyến
-                </span>
-
                 {changedKeys.length > 0 && (
-                  <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 animate-pulse">
+                  <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
                     {changedKeys.length} thay đổi chưa lưu
                   </span>
                 )}
@@ -257,26 +253,15 @@ export const SettingsEditorTab: React.FC<SettingsEditorTabProps> = ({
                   >
                     {/* FIELD HEADER BAR */}
                     <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <label className="text-xs font-bold text-slate-900 dark:text-white">
-                            {item.label}
-                          </label>
-                          {isModified && (
-                            <span className="rounded px-2 py-0.5 text-[10px] font-bold border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
-                              Chưa lưu
-                            </span>
-                          )}
-                          {item.publicReadable && (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center gap-1" title="Dữ liệu hiển thị trực tiếp trên website">
-                              <Eye className="w-3 h-3" /> Hiển thị công khai
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="text-[10px] text-slate-400 mt-0.5">
-                          Mã: <code className="font-mono">{item.key}</code>
-                        </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <label className="text-xs font-bold text-slate-900 dark:text-white">
+                          {item.label}
+                        </label>
+                        {isModified && (
+                          <span className="rounded px-2 py-0.5 text-[10px] font-bold border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
+                            Chưa lưu
+                          </span>
+                        )}
                       </div>
                     </div>
 

@@ -126,14 +126,14 @@ function resolveHomeContent(
     const slides = rawSlides
       .filter((s): s is Record<string, unknown> => isRecord(s))
       .map((s, idx) => {
-        const rawImg = s.img ?? s.image ?? s.imageUrl ?? s.backgroundImageId ?? s.background;
+        const rawImg = s.backgroundImageId ?? s.img ?? s.image ?? s.imageUrl ?? s.background;
         const defaultImg = fallbackSlides[idx % Math.max(1, fallbackSlides.length)]?.img || '/banner_hero/doi_tac_cong_nghe_chien_luoc.png';
         const img = typeof rawImg === 'string' && rawImg.trim() ? rawImg.trim() : defaultImg;
         return {
           img,
           badge: typeof s.badge === 'string' ? s.badge : undefined,
           title: typeof s.title === 'string' ? s.title : '',
-          sub: typeof s.sub === 'string' ? s.sub : (typeof s.subtitle === 'string' ? s.subtitle : ''),
+          sub: typeof s.subtitle === 'string' ? s.subtitle : (typeof s.sub === 'string' ? s.sub : ''),
         };
       });
     const rawMarquee = Array.isArray(heroSec.config.marqueeTexts) && heroSec.config.marqueeTexts.length > 0
@@ -178,7 +178,7 @@ function resolveHomeContent(
       .filter((item): item is Record<string, unknown> => isRecord(item))
       .map((item) => ({
         name: typeof item.name === 'string' ? item.name : '',
-        img: typeof item.img === 'string' && item.img ? item.img : (typeof item.imageId === 'string' ? item.imageId : ''),
+        img: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.img === 'string' ? item.img : ''),
       }));
     if (items.length > 0) {
       awards = {
@@ -205,8 +205,8 @@ function resolveHomeContent(
         tag: typeof item.tag === 'string' ? item.tag : (typeof item.badge === 'string' ? item.badge : ''),
         link: typeof item.link === 'string' ? item.link : '',
         badge: typeof item.badge === 'string' ? item.badge : (typeof item.tag === 'string' ? item.tag : 'Công nghệ'),
-        imageId: typeof item.imageId === 'string' ? item.imageId : (typeof item.image === 'string' ? item.image : ''),
-        image: typeof item.image === 'string' ? item.image : (typeof item.imageId === 'string' ? item.imageId : ''),
+        imageId: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.image === 'string' ? item.image : ''),
+        image: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.image === 'string' ? item.image : ''),
         view: item.view === 'services' ? ('services' as const) : ('products' as const),
         activeLink: item.activeLink === 'Dịch vụ' ? ('Dịch vụ' as const) : ('Sản phẩm' as const),
         serviceId: typeof item.serviceId === 'string' ? item.serviceId : null,
@@ -239,7 +239,7 @@ function resolveHomeContent(
       .map((item, idx) => ({
         id: typeof item.id === 'string' ? item.id : `partner-${idx + 1}`,
         name: typeof item.name === 'string' ? item.name : '',
-        logo: typeof item.logo === 'string' && item.logo ? item.logo : (typeof item.imageId === 'string' ? item.imageId : ''),
+        logo: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.logo === 'string' ? item.logo : ''),
         imageId: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.logo === 'string' ? item.logo : undefined),
         link: typeof item.link === 'string' ? item.link : undefined,
       }));

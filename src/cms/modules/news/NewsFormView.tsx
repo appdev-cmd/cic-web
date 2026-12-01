@@ -1,3 +1,4 @@
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
 import {
   ArrowLeft,
@@ -19,6 +20,9 @@ import {
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsConfirmModal } from '@/shared/ui/cms';
 import { ContentQualityPanel } from '../../components/ContentQualityPanel';
+import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
+import { CmsFormFeaturedPinCard } from '@/cms/components/ui/CmsFormFeaturedPinCard';
+import { CmsSeoFieldsCard } from '@/cms/components/ui/CmsSeoFieldsCard';
 import { SearchableMultiSelect, SearchableSelect } from '../../components/SearchableSelect';
 import { RichTextEditor } from '../static_pages/RichTextEditor';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
@@ -50,6 +54,7 @@ interface NewsFormViewProps {
   onSave: (data: Partial<NewsArticle>) => void | Promise<void>;
   onCancel: () => void;
   onMessage?: (message: string, type?: 'success' | 'error' | 'info') => void;
+  onOpenFeaturedModal?: () => void;
 }
 
 const slugify = (text: string) =>
@@ -78,6 +83,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
   onSave,
   onCancel,
   onMessage,
+  onOpenFeaturedModal,
 }) => {
   const [title, setTitle] = useState(articleToEdit?.title || '');
   const [alias, setAlias] = useState(articleToEdit?.alias || '');
@@ -103,6 +109,13 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
   const [seoTitle, setSeoTitle] = useState(articleToEdit?.seo_title || '');
   const [seoKeyword, setSeoKeyword] = useState(articleToEdit?.seo_keyword || '');
   const [seoDescription, setSeoDescription] = useState(articleToEdit?.seo_description || '');
+  const [titleEn, setTitleEn] = useState(articleToEdit?.title_en || '');
+  const [aliasEn, setAliasEn] = useState(articleToEdit?.alias_en || '');
+  const [summaryEn, setSummaryEn] = useState(articleToEdit?.summary_en || '');
+  const [contentEn, setContentEn] = useState(articleToEdit?.content_en || '');
+  const [seoTitleEn, setSeoTitleEn] = useState(articleToEdit?.seo_title_en || '');
+  const [seoKeywordEn, setSeoKeywordEn] = useState(articleToEdit?.seo_keyword_en || '');
+  const [seoDescriptionEn, setSeoDescriptionEn] = useState(articleToEdit?.seo_description_en || '');
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -110,7 +123,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
   const [formError, setFormError] = useState('');
   const selectedImage = mediaImages.find((asset) => asset.id === image || asset.url === image);
 
-  // AI Co-pilot State
+  // Tự động điền State
   const isAnchorsReady = Boolean(title.trim()) && Boolean(categoryId);
   const [isAutoFilling, setIsAutoFilling] = useState(false);
   const [hasAiAutoFilled, setHasAiAutoFilled] = useState(false);
@@ -234,9 +247,9 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
       }
 
       setHasAiAutoFilled(true);
-      onMessage?.('✦ Đã tự động điền Tóm tắt, Bộ 3 SEO, Tags, Gợi ý sản phẩm và Tin tức liên quan!', 'success');
+      onMessage?.('Đã tự động điền Tóm tắt, Bộ 3 SEO, Tags, Gợi ý sản phẩm và Tin tức liên quan!', 'success');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Lỗi khi chạy AI Co-pilot');
+      setFormError(sanitizeCmsErrorMessage(err, 'Lỗi khi chạy Tự động điền'));
     } finally {
       setIsAutoFilling(false);
     }
@@ -290,10 +303,17 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
       });
 
       setOtherLanguages1(res.enUrl);
+      if (res.title_en) setTitleEn(res.title_en);
+      if (res.alias_en) setAliasEn(res.alias_en);
+      if (res.summary_en) setSummaryEn(res.summary_en);
+      if (res.content_en) setContentEn(res.content_en);
+      if (res.seo_title_en) setSeoTitleEn(res.seo_title_en);
+      if (res.seo_keyword_en) setSeoKeywordEn(res.seo_keyword_en);
+      if (res.seo_description_en) setSeoDescriptionEn(res.seo_description_en);
       setEnCreatedInfo({ enName: res.enTitle, enUrl: res.enUrl });
-      onMessage?.('Đã dịch toàn bộ bài viết và tạo bản nháp Tiếng Anh thành công!', 'success');
+      onMessage?.('Đã dịch toàn bộ bài viết sang Tiếng Anh thành công!', 'success');
     } catch (err: unknown) {
-      onMessage?.(err instanceof Error ? err.message : 'Có lỗi khi dịch sang Tiếng Anh.', 'error');
+      onMessage?.(sanitizeCmsErrorMessage(err, 'Có lỗi khi dịch sang Tiếng Anh.'), 'error');
     } finally {
       setIsTranslatingEn(false);
     }
@@ -314,7 +334,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         onMessage?.('Đã tạo tóm tắt bài viết thành công!', 'success');
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể tạo tóm tắt AI');
+      setFormError(sanitizeCmsErrorMessage(err, 'Không thể tạo tóm tắt AI'));
     }
   };
 
@@ -331,7 +351,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
       setShowOutlineConfirm(false);
       onMessage?.('Đã tạo khung dàn ý bài viết chuẩn B2B!', 'success');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể tạo dàn ý AI');
+      setFormError(sanitizeCmsErrorMessage(err, 'Không thể tạo dàn ý AI'));
     }
   };
 
@@ -354,7 +374,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         onMessage?.('Đã bóc tách thẻ Tags kỹ thuật!', 'success');
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể tạo Tags AI');
+      setFormError(sanitizeCmsErrorMessage(err, 'Không thể tạo Tags AI'));
     }
   };
 
@@ -372,7 +392,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
       if (res.seo_keyword) setSeoKeyword(res.seo_keyword);
       onMessage?.('Đã tối ưu bộ 3 thẻ SEO Google!', 'success');
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể tối ưu SEO AI');
+      setFormError(sanitizeCmsErrorMessage(err, 'Không thể tối ưu SEO AI'));
     }
   };
 
@@ -392,7 +412,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         onMessage?.('Không tìm thấy sản phẩm phù hợp với chủ đề bài viết này.', 'info');
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể gợi ý sản phẩm AI');
+      setFormError(sanitizeCmsErrorMessage(err, 'Không thể gợi ý sản phẩm AI'));
     }
   };
 
@@ -418,7 +438,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         onMessage?.('Không tìm thấy bài viết tin tức phù hợp với chủ đề này.', 'info');
       }
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Không thể gợi ý tin liên quan AI');
+      setFormError(sanitizeCmsErrorMessage(err, 'Không thể gợi ý tin liên quan AI'));
     }
   };
 
@@ -426,14 +446,6 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
     setFormError('');
     if (!title.trim() || !categoryId) {
       setFormError('Vui lòng nhập tiêu đề và chọn danh mục.');
-      return;
-    }
-    if (isHot && placementCounts.featured >= NEWS_PLACEMENT_LIMITS.featured && !articleToEdit?.is_hot) {
-      setFormError(`Hot News chỉ được chọn tối đa ${NEWS_PLACEMENT_LIMITS.featured} tin.`);
-      return;
-    }
-    if (showInHomepage && placementCounts.homepage >= NEWS_PLACEMENT_LIMITS.homepage && !articleToEdit?.show_in_homepage) {
-      setFormError(`Trang chủ chỉ được chọn tối đa ${NEWS_PLACEMENT_LIMITS.homepage} tin.`);
       return;
     }
     try {
@@ -462,9 +474,16 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         seo_title: seoTitle,
         seo_keyword: seoKeyword,
         seo_description: seoDescription,
+        title_en: titleEn.trim(),
+        alias_en: aliasEn.trim() || (titleEn.trim() ? slugify(titleEn) : ''),
+        summary_en: summaryEn.trim(),
+        content_en: contentEn.trim(),
+        seo_title_en: seoTitleEn.trim(),
+        seo_keyword_en: seoKeywordEn.trim(),
+        seo_description_en: seoDescriptionEn.trim(),
       });
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'Không thể lưu bài viết. Vui lòng kiểm tra lại thông tin.');
+      setFormError(sanitizeCmsErrorMessage(error, 'Không thể lưu bài viết. Vui lòng kiểm tra lại thông tin.'));
     } finally {
       setIsSubmitting(false);
       setSubmittingType(null);
@@ -525,20 +544,6 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          {locale === 'vi' && (
-            <CmsButton
-              variant="secondary"
-              size="sm"
-              disabled={isSubmitting || isTranslatingEn}
-              loading={isTranslatingEn}
-              loadingText="Đang dịch & tạo bản EN..."
-              onClick={handleTranslateToEn}
-              leadingIcon={<Globe className="h-4 w-4 text-orange-600 dark:text-orange-400" />}
-              title="Dịch toàn bộ bài viết, nội dung & SEO và tạo bản nháp sang Tiếng Anh"
-            >
-              Dịch sang bản Tiếng Anh
-            </CmsButton>
-          )}
           <CmsButton
             variant="secondary"
             size="sm"
@@ -573,45 +578,6 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         </div>
       </header>
 
-      {/* English Draft Created Banner */}
-      {enCreatedInfo && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 p-3.5 flex flex-wrap items-center justify-between gap-3 shadow-xs animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500 text-white shrink-0">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Bản nháp Tiếng Anh đã sẵn sàng</p>
-              <h4 className="text-sm font-extrabold text-emerald-950 dark:text-emerald-50 truncate">{enCreatedInfo.enName}</h4>
-              <p className="text-xs text-emerald-700/80 dark:text-emerald-400/80 font-mono mt-0.5">{enCreatedInfo.enUrl}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                localStorage.setItem('cic_cms_workspace_locale', 'en');
-                localStorage.setItem('cms_workspace_locale', 'en');
-                document.cookie = 'cms_workspace_locale=en; path=/; max-age=31536000; SameSite=Lax';
-                window.location.reload();
-              }}
-              className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Chuyển sang xem bản Tiếng Anh
-            </button>
-            <button
-              type="button"
-              onClick={() => setEnCreatedInfo(null)}
-              className="p-1.5 rounded-lg text-emerald-600 hover:text-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 cursor-pointer"
-              title="Đóng thông báo"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Undo Notification Banner */}
       {hasAiAutoFilled && (
         <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs animate-in fade-in duration-150">
@@ -621,7 +587,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             </div>
             <div>
               <span className="font-bold text-slate-900 dark:text-white">
-                ✦ Trợ lý AI: Đã tự động điền Tóm tắt, Bộ 3 SEO, Thẻ Tags và Gợi ý sản phẩm liên quan.
+                Đã hoàn tất: Đã tự động điền Tóm tắt, Bộ 3 SEO, Thẻ Tags và Gợi ý sản phẩm liên quan.
               </span>
               <span className="text-slate-600 dark:text-slate-400 ml-2 hidden sm:inline">
                 (Hình ảnh đại diện và bài viết của bạn được bảo toàn 100%)
@@ -652,7 +618,71 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)]">
         {/* Main Column */}
-        <main className="space-y-5">
+        <main className="min-w-0 space-y-5">
+          <BilingualTranslationPanel
+            entityLabel="bài viết tin tức"
+            onToast={onMessage}
+            fields={[
+              {
+                key: 'title_en',
+                label: 'Tiêu đề bài viết (Tiếng Anh)',
+                value: titleEn,
+                onChange: setTitleEn,
+                sourceValue: title,
+              },
+              {
+                key: 'alias_en',
+                label: 'Đường dẫn bài viết (Tiếng Anh)',
+                value: aliasEn,
+                onChange: setAliasEn,
+                type: 'slug',
+                autoSlugFromKey: 'title_en',
+              },
+              {
+                key: 'summary_en',
+                label: 'Tóm tắt ngắn (Tiếng Anh)',
+                value: summaryEn,
+                onChange: setSummaryEn,
+                sourceValue: summary,
+                type: 'textarea',
+                rows: 3,
+              },
+              {
+                key: 'content_en',
+                label: 'Nội dung bài viết (Tiếng Anh)',
+                value: contentEn,
+                onChange: setContentEn,
+                sourceValue: content,
+                type: 'richtext',
+              },
+              {
+                key: 'seo_title_en',
+                label: 'Tiêu đề hiển thị trên Google (Tiếng Anh)',
+                value: seoTitleEn,
+                onChange: setSeoTitleEn,
+                sourceValue: seoTitle || title,
+                isSeo: true,
+              },
+              {
+                key: 'seo_keyword_en',
+                label: 'Từ khóa tìm kiếm (Tiếng Anh)',
+                value: seoKeywordEn,
+                onChange: setSeoKeywordEn,
+                sourceValue: seoKeyword,
+                isSeo: true,
+              },
+              {
+                key: 'seo_description_en',
+                label: 'Mô tả hiển thị trên Google (Tiếng Anh)',
+                value: seoDescriptionEn,
+                onChange: setSeoDescriptionEn,
+                sourceValue: seoDescription || summary,
+                type: 'textarea',
+                rows: 2,
+                isSeo: true,
+              },
+            ]}
+          >
           {/* Section 1: Thông tin bài viết & Smart Trigger Bar */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
@@ -695,10 +725,10 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="field-summary">
-                      Tóm tắt bài viết (Sapo)
+                      Tóm tắt ngắn
                     </label>
                     <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
-                      (Có thể nhập sapo để thêm thông tin cho AI sinh, hoặc để trống để AI tự tạo)
+                      (Có thể nhập trước để AI tham khảo, hoặc để trống để AI tự tạo)
                     </span>
                   </div>
                   <AiMagicWand
@@ -736,8 +766,8 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                     />
                     <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                       {isAnchorsReady
-                        ? 'Trợ lý AI Co-pilot: Sẵn sàng tự động điền SEO, Tags, Gợi ý sản phẩm & Tin tức liên quan!'
-                        : 'Trợ lý AI Co-pilot (Nhập Tiêu đề và Chọn danh mục ở trên để mở khóa)'}
+                        ? 'Tự động điền gợi ý: Sẵn sàng tự động điền SEO, Tags, Gợi ý sản phẩm & Tin tức liên quan!'
+                        : 'Tự động điền gợi ý (Nhập Tiêu đề và Chọn danh mục ở trên để mở khóa)'}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -762,9 +792,9 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             </div>
 
             {/* Các trường cấu hình đường dẫn & hiển thị */}
-            <div className="grid gap-4 md:grid-cols-2 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
               <div>
-                <label className={labelClass}>Alias (Đường dẫn tĩnh)</label>
+                <label className={labelClass}>Đường dẫn bài viết (Tự động tạo từ tiêu đề)</label>
                 <input
                   className={inputClass}
                   value={alias}
@@ -773,26 +803,6 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                     setManualAlias(true);
                     setAlias(e.target.value);
                   }}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>URL ngôn ngữ khác (Tiếng Anh)</label>
-                <input
-                  className={inputClass}
-                  value={otherLanguages1}
-                  placeholder="/en/news/article-slug"
-                  onChange={(e) => setOtherLanguages1(e.target.value)}
-                />
-              </div>
-
-              <div>
-                <label className={labelClass}>Thứ tự hiển thị</label>
-                <input
-                  type="number"
-                  className={inputClass}
-                  value={ordering}
-                  onChange={(e) => setOrdering(Number(e.target.value))}
                 />
               </div>
             </div>
@@ -857,6 +867,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
               </div>
             </div>
           </section>
+          </BilingualTranslationPanel>
         </main>
 
         {/* Sidebar Column */}
@@ -931,53 +942,13 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             </div>
           </section>
 
-          {/* Xuất bản */}
+          {/* Xuất bản & Ghim nổi bật */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center gap-2 font-black dark:text-white">
               <Star className="h-5 w-5 text-orange-600" />
-              Xuất bản
+              Xuất bản &amp; Ghim nổi bật
             </div>
-            <div className="space-y-3">
-              <label className="flex items-start justify-between gap-4 text-sm font-semibold dark:text-slate-200 cursor-pointer">
-                <span>
-                  <span className="block">
-                    Tin nổi bật{' '}
-                    <span className="text-xs font-normal text-slate-400">
-                      ({placementCounts.featured + Number(isHot)}/{NEWS_PLACEMENT_LIMITS.featured})
-                    </span>
-                  </span>
-                  <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
-                    Hiện trong khu Hot News của trang Tin tức.
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={isHot}
-                  disabled={!isHot && placementCounts.featured >= NEWS_PLACEMENT_LIMITS.featured}
-                  onChange={(e) => setIsHot(e.target.checked)}
-                />
-              </label>
-
-              <label className="flex items-start justify-between gap-4 text-sm font-semibold dark:text-slate-200 cursor-pointer">
-                <span>
-                  <span className="block">
-                    Hiện Trang chủ{' '}
-                    <span className="text-xs font-normal text-slate-400">
-                      ({placementCounts.homepage + Number(showInHomepage)}/{NEWS_PLACEMENT_LIMITS.homepage})
-                    </span>
-                  </span>
-                  <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
-                    Cho phép bài xuất hiện tại khu Tin tức trên Trang chủ.
-                  </span>
-                </span>
-                <input
-                  type="checkbox"
-                  checked={showInHomepage}
-                  disabled={!showInHomepage && placementCounts.homepage >= NEWS_PLACEMENT_LIMITS.homepage}
-                  onChange={(e) => setShowInHomepage(e.target.checked)}
-                />
-              </label>
-
+            <div className="space-y-4">
               <div>
                 <label className={labelClass}>Thời gian xuất bản</label>
                 <input
@@ -987,54 +958,42 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                   onChange={(e) => setCreatedTime(e.target.value)}
                 />
               </div>
+
+              <CmsFormFeaturedPinCard
+                itemNoun="bài viết"
+                isFeatured={isHot}
+                onToggleFeatured={(next) => {
+                  setIsHot(next);
+                  setShowInHomepage(next);
+                  setOrdering(next ? 1 : 50);
+                }}
+                otherFeaturedCount={placementCounts.featured}
+                maxSlots={5}
+                roleDescription={
+                  <>
+                    Thứ tự tự động: <strong>#1</strong> làm Tin Tâm điểm lớn đầu trang,{' '}
+                    <strong>#2–#4</strong> vào cột Đáng chú ý &amp; Trang chủ,{' '}
+                    <strong>Top 5</strong> chạy trên thanh chữ Hot News.
+                  </>
+                }
+                onOpenFeaturedModal={onOpenFeaturedModal}
+              />
             </div>
           </section>
 
           {/* SEO với Đũa thần AI */}
-          <section id="field-seo" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
-              <div className="flex items-center gap-2 font-black dark:text-white">
-                <Search className="h-5 w-5 text-orange-600" />
-                SEO Google
-              </div>
-              <AiMagicWand
-                label="Tối ưu SEO"
-                title="Tự động sinh bộ 3 thẻ Title, Description, Keyword chuẩn Google"
-                onTrigger={handleAiSeo}
-                disabled={!title.trim()}
-              />
-            </div>
-            <div className="space-y-4">
-              <div>
-                <label className={labelClass}>SEO Title</label>
-                <input
-                  className={inputClass}
-                  value={seoTitle}
-                  placeholder="Tiêu đề hiển thị trên kết quả tìm kiếm Google (tối đa 60 ký tự)"
-                  onChange={(e) => setSeoTitle(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>SEO Keyword</label>
-                <input
-                  className={inputClass}
-                  value={seoKeyword}
-                  placeholder="Từ khóa SEO kỹ thuật (phân cách bằng dấu phẩy)"
-                  onChange={(e) => setSeoKeyword(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className={labelClass}>SEO Description</label>
-                <textarea
-                  rows={4}
-                  className={inputClass}
-                  value={seoDescription}
-                  placeholder="Mô tả kết quả tìm kiếm (135 - 155 ký tự)"
-                  onChange={(e) => setSeoDescription(e.target.value)}
-                />
-              </div>
-            </div>
-          </section>
+          <CmsSeoFieldsCard
+            id="field-seo"
+            heading="SEO Google"
+            seoTitle={seoTitle}
+            seoKeyword={seoKeyword}
+            seoDescription={seoDescription}
+            onChangeSeoTitle={setSeoTitle}
+            onChangeSeoKeyword={setSeoKeyword}
+            onChangeSeoDescription={setSeoDescription}
+            onAiOptimize={handleAiSeo}
+            aiDisabled={!title.trim()}
+          />
         </aside>
       </div>
 

@@ -13,28 +13,19 @@ const snapshotSchema = z.object({
   record: z.record(z.string(), z.unknown()),
 });
 
-const table = (locale: ProductBrandLocale) =>
-  locale === 'en' ? 'cic_manufactories_en' : 'cic_manufactories';
+const table = (_locale?: ProductBrandLocale) => 'cic_manufactories';
 
-const productsTable = (locale: ProductBrandLocale) =>
-  locale === 'en' ? 'cic_products_en' : 'cic_products';
+const productsTable = (_locale?: ProductBrandLocale) => 'cic_products';
 
 const columns = [
   'id',
   'code',
-  'tablenames',
   'published',
   'ordering',
   'created_time',
   'image',
-  'first_toll',
   'show_in_homepage',
-  'prefix_name',
-  'old_id',
   'updated_time',
-  'color_code',
-  'is_retail',
-  'is_common',
   'name',
   'alias',
   'description',
@@ -42,6 +33,9 @@ const columns = [
   'seo_keyword',
   'seo_description',
   'content',
+  'name_en',
+  'alias_en',
+  'description_en',
 ] as const;
 
 export async function moveProductBrandToTrash(
@@ -76,7 +70,11 @@ export async function moveProductBrandToTrash(
   );
   const snapshot = snapshotSchema.parse({ version: 1, locale, record });
   const entityType = locale === 'en' ? 'product_brand_en' : 'product_brand';
-  const title = String(row.name ?? row.alias ?? id);
+  const title = String(
+    (locale === 'en' ? row.name_en || row.name : row.name) ??
+      (locale === 'en' ? row.alias_en || row.alias : row.alias) ??
+      id,
+  );
   const [trash] = await sql`
     INSERT INTO cic_trash_items (
       workspace, entity_type, entity_id, module, title_snapshot,
@@ -107,9 +105,11 @@ async function inspect(sql: Sql, value: unknown): Promise<TrashInspection> {
   const record = snapshot.data.record;
   const conflict = await sql.unsafe(
     `SELECT 1 FROM ${source}
-     WHERE id=$1 OR lower(btrim(alias))=lower(btrim($2))
+     WHERE id=$1
+        OR (nullif(btrim($2), '') IS NOT NULL AND lower(btrim(alias))=lower(btrim($2)))
+        OR (nullif(btrim($3), '') IS NOT NULL AND lower(btrim(alias_en))=lower(btrim($3)))
      LIMIT 1`,
-    [Number(record.id), String(record.alias ?? '')],
+    [Number(record.id), String(record.alias ?? ''), String(record.alias_en ?? '')],
   );
   if (conflict.length > 0) {
     return {
@@ -145,7 +145,11 @@ async function restore(sql: Sql, value: unknown, mode: TrashRestoreMode) {
   );
 
   return {
-    title: String(restored.name ?? restored.alias ?? restored.id),
+    title: String(
+      (snapshot.locale === 'en' ? restored.name_en || restored.name : restored.name) ??
+        (snapshot.locale === 'en' ? restored.alias_en || restored.alias : restored.alias) ??
+        restored.id,
+    ),
     restoredEntityId: String(restored.id),
     restoredState: 'inactive' as const,
   };
@@ -173,8 +177,8 @@ export const productBrandTrashAdapter: TrashEntityAdapter = {
     return {
       version: snapshot.version,
       locale: snapshot.locale,
-      name: snapshot.record.name,
-      alias: snapshot.record.alias,
+      name: snapshot.locale === 'en' ? snapshot.record.name_en ?? snapshot.record.name : snapshot.record.name,
+      alias: snapshot.locale === 'en' ? snapshot.record.alias_en ?? snapshot.record.alias : snapshot.record.alias,
     };
   },
 };

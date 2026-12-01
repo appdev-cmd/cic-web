@@ -9,6 +9,7 @@ import { Phone, Mail, ShieldCheck } from 'lucide-react';
 import { submitCustomerInteraction } from '../../services/customerInteractionSubmission';
 import { SYSTEM_FORM_IDS } from '../../../shared/customerInteractionContract';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { useI18n } from '@/shared/i18n';
 
 function formatContactHeadingHtml(rawTitle?: string): string {
   if (!rawTitle) {
@@ -38,9 +39,13 @@ interface HomeContactSectionProps {
 }
 
 export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactCta }) => {
+  const { locale } = useI18n();
+  const isEn = locale === 'en';
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
-  const [interestService, setInterestService] = useState('Phần mềm kỹ thuật bản quyền');
+  const [interestService, setInterestService] = useState(
+    isEn ? 'Licensed Engineering Software' : 'Phần mềm kỹ thuật bản quyền'
+  );
   const [message, setMessage] = useState('');
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,13 +59,13 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
     const trimmedPhone = phoneNumber.trim();
 
     if (!trimmedName) {
-      setErrorMessage('Vui lòng nhập họ và tên của bạn.');
+      setErrorMessage(isEn ? 'Please enter your full name.' : 'Vui lòng nhập họ và tên của bạn.');
       return;
     }
 
     const phoneRegex = /^[0-9+.\s-]{8,15}$/;
     if (!trimmedPhone || !phoneRegex.test(trimmedPhone)) {
-      setErrorMessage('Vui lòng nhập số điện thoại hợp lệ (8 - 15 chữ số).');
+      setErrorMessage(isEn ? 'Please enter a valid phone number (8 - 15 digits).' : 'Vui lòng nhập số điện thoại hợp lệ (8 - 15 chữ số).');
       return;
     }
 
@@ -104,7 +109,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
       }, 4000);
     } catch (err: any) {
       console.error('Error submitting consultation:', err);
-      setErrorMessage(err?.message || 'Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau.');
+      setErrorMessage(err?.message || (isEn ? 'An error occurred while sending your request. Please try again.' : 'Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -135,7 +140,9 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
               dangerouslySetInnerHTML={{
                 __html: sanitizeInlineTextHtml(
                   contactCta?.description ||
-                    'Đội ngũ chuyên gia của chúng tôi luôn sẵn sàng lắng nghe và cung cấp những giải pháp công nghệ tối ưu nhất cho doanh nghiệp của bạn.'
+                    (isEn
+                      ? 'Our team of engineering specialists is ready to listen and deliver tailored technology solutions for your enterprise.'
+                      : 'Đội ngũ chuyên gia của chúng tôi luôn sẵn sàng lắng nghe và cung cấp những giải pháp công nghệ tối ưu nhất cho doanh nghiệp của bạn.')
                 ),
               }}
             />
@@ -146,7 +153,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                   <Phone size={24} />
                 </div>
                 <div>
-                  <div className="text-slate-500 font-black uppercase text-[10px] tracking-widest mb-1">Hotline tư vấn</div>
+                  <div className="text-slate-500 font-black uppercase text-[10px] tracking-widest mb-1">{isEn ? 'Consultation Hotline' : 'Hotline tư vấn'}</div>
                   <div className="text-xl text-slate-950 font-black">{contactCta?.phone || '024 3976 1381'}</div>
                 </div>
               </div>
@@ -155,7 +162,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                   <Mail size={24} />
                 </div>
                 <div>
-                  <div className="text-slate-500 font-black uppercase text-[10px] tracking-widest mb-1">Email liên hệ</div>
+                  <div className="text-slate-500 font-black uppercase text-[10px] tracking-widest mb-1">{isEn ? 'Contact Email' : 'Email liên hệ'}</div>
                   <div className="text-xl text-slate-950 font-black">{contactCta?.email || 'info@cic.com.vn'}</div>
                 </div>
               </div>
@@ -169,7 +176,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
             transition={{ duration: 0.8, delay: 0.2 }}
             className="bg-slate-50 rounded-[10px] p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 relative"
           >
-            <h3 className="text-2xl font-black text-slate-950 mb-8">Gửi yêu cầu tư vấn</h3>
+            <h3 className="text-2xl font-black text-slate-950 mb-8">{isEn ? 'Request a Consultation' : 'Gửi yêu cầu tư vấn'}</h3>
             
             <AnimatePresence>
               {formSubmitted ? (
@@ -182,9 +189,11 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                   <div className="w-16 h-16 bg-orange-100 text-orange-600 flex items-center justify-center rounded-full mb-6">
                     <ShieldCheck size={32} />
                   </div>
-                  <h4 className="text-xl font-black text-slate-900 mb-2 uppercase">Gửi thông tin thành công!</h4>
+                  <h4 className="text-xl font-black text-slate-900 mb-2 uppercase">{isEn ? 'Submitted Successfully!' : 'Gửi thông tin thành công!'}</h4>
                   <p className="text-sm text-slate-500 max-w-sm leading-relaxed">
-                    Cảm ơn bạn đã gửi yêu cầu. Đội ngũ chuyên gia của CIC sẽ liên hệ lại với bạn trong vòng 24 giờ làm việc.
+                    {isEn
+                      ? 'Thank you for your inquiry. Our engineering experts will contact you within 24 business hours.'
+                      : 'Cảm ơn bạn đã gửi yêu cầu. Đội ngũ chuyên gia của CIC sẽ liên hệ lại với bạn trong vòng 24 giờ làm việc.'}
                   </p>
                 </motion.div>
               ) : null}
@@ -198,49 +207,49 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Họ tên</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{isEn ? 'Full Name' : 'Họ tên'}</label>
                   <input 
                     type="text" 
                     required
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-100 rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all font-bold" 
-                    placeholder="Nhập họ và tên" 
+                    placeholder={isEn ? 'Enter your full name' : 'Nhập họ và tên'} 
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Số điện thoại</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{isEn ? 'Phone Number' : 'Số điện thoại'}</label>
                   <input 
                     type="tel" 
                     required
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-100 rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all font-bold" 
-                    placeholder="Nhập số điện thoại" 
+                    placeholder={isEn ? 'Enter your phone number' : 'Nhập số điện thoại'} 
                   />
                 </div>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Dịch vụ quan tâm</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{isEn ? 'Service of Interest' : 'Dịch vụ quan tâm'}</label>
                 <select 
                   value={interestService}
                   onChange={(e) => setInterestService(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-100 rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all font-bold cursor-pointer"
                 >
-                  <option>Phần mềm kỹ thuật bản quyền</option>
-                  <option>Thiết bị & IoT</option>
+                  <option>{isEn ? 'Licensed Engineering Software' : 'Phần mềm kỹ thuật bản quyền'}</option>
+                  <option>{isEn ? 'Equipment & IoT' : 'Thiết bị & IoT'}</option>
                   <option>BIM/Digital Twins</option>
-                  <option>Chuyển đổi số & Net Zero</option>
+                  <option>{isEn ? 'Digital Transformation & Net Zero' : 'Chuyển đổi số & Net Zero'}</option>
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">Nội dung</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{isEn ? 'Message' : 'Nội dung'}</label>
                 <textarea 
                   rows={4} 
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-100 rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all font-bold resize-none" 
-                  placeholder="Mô tả nhu cầu của bạn..."
+                  placeholder={isEn ? 'Describe your requirements...' : 'Mô tả nhu cầu của bạn...'}
                 />
               </div>
               <button 
@@ -250,7 +259,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                   isSubmitting ? 'opacity-70 cursor-not-allowed' : ''
                 }`}
               >
-                {isSubmitting ? 'Đang gửi...' : contactCta?.submitLabel || 'Gửi thông tin ngay'}
+                {isSubmitting ? (isEn ? 'Submitting...' : 'Đang gửi...') : contactCta?.submitLabel || (isEn ? 'Submit Request' : 'Gửi thông tin ngay')}
               </button>
             </form>
           </motion.div>

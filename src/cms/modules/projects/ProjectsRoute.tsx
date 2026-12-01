@@ -13,14 +13,11 @@ export async function ProjectsRoute() {
     );
   }
 
-  const [vi, en] = await Promise.all([
-    getCmsProjects('vi'),
-    getCmsProjects('en'),
-  ]);
+  const vi = await getCmsProjects('vi');
 
   return (
     <ProjectsScreen
-      data={{ vi, en }}
+      data={{ vi, en: vi }}
       capabilities={{
         create: can(principal, 'projects', 'create') || can(principal, 'contents', 'create') || principal.isAdministrator,
         edit: can(principal, 'projects', 'edit') || can(principal, 'contents', 'edit') || principal.isAdministrator,

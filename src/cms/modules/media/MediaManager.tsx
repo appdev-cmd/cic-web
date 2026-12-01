@@ -368,13 +368,13 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
           albums={albums}
           assets={assets}
           onUpdateAlbum={(updatedAlb) => {
-            startTransition(async()=>{try{await saveMediaAlbumAction(updatedAlb.id,{workspace:workspaceLocale,title:updatedAlb.title,alias:updatedAlb.code_alias,description:updatedAlb.description||null,workflowStatus:updatedAlb.workflow_status,coverAssetId:updatedAlb.cover_asset_id||null,assetIds:updatedAlb.asset_ids});await reload();showToast(`Đã lưu Album "${updatedAlb.title}".`);}catch(error){showToast(error instanceof Error?error.message:'Không thể lưu Album.');}});
+            startTransition(async()=>{try{await saveMediaAlbumAction(updatedAlb.id,{workspace:workspaceLocale,title:updatedAlb.title,alias:updatedAlb.code_alias,description:updatedAlb.description||null,workflowStatus:updatedAlb.workflow_status,coverAssetId:updatedAlb.cover_asset_id||null,assetIds:updatedAlb.asset_ids});await reload();showToast(`Đã lưu Album "${updatedAlb.title}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu Album.'));}});
           }}
           onCreateAlbum={(album) => {
-            startTransition(async()=>{try{await saveMediaAlbumAction(null,{workspace:workspaceLocale,title:album.title,alias:album.code_alias,description:album.description||null,workflowStatus:album.workflow_status,coverAssetId:album.cover_asset_id||null,assetIds:album.asset_ids});await reload();showToast(`Đã tạo Album "${album.title}".`);}catch(error){showToast(error instanceof Error?error.message:'Không thể tạo Album.');}});
+            startTransition(async()=>{try{await saveMediaAlbumAction(null,{workspace:workspaceLocale,title:album.title,alias:album.code_alias,description:album.description||null,workflowStatus:album.workflow_status,coverAssetId:album.cover_asset_id||null,assetIds:album.asset_ids});await reload();showToast(`Đã tạo Album "${album.title}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo Album.'));}});
           }}
           onDeleteAlbum={(id) => {
-            startTransition(async()=>{try{await deleteMediaAlbumAction(id);await reload();showToast('Đã xóa Album.');}catch(error){showToast(error instanceof Error?error.message:'Không thể xóa Album.');}});
+            startTransition(async()=>{try{await deleteMediaAlbumAction(id);await reload();showToast('Đã xóa Album.');}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa Album.'));}});
           }}
           onOpenPreviewAsset={(ast) => {
             setPreviewAsset(ast);

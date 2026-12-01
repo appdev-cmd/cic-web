@@ -10,8 +10,7 @@ import { withTransaction } from '@/server/db/postgres';
 import type { ProductBrandInput } from '../schemas/brandInput';
 import type { ProductBrandLocale } from '../types';
 
-const table = (locale: ProductBrandLocale) =>
-  locale === 'en' ? 'cic_manufactories_en' : 'cic_manufactories';
+const TABLE = 'cic_manufactories';
 
 async function assertUniqueAlias(
   sql: Sql,
@@ -19,10 +18,10 @@ async function assertUniqueAlias(
   alias: string,
   id: number | null,
 ) {
-  const source = table(locale);
+  const aliasCol = locale === 'en' ? 'alias_en' : 'alias';
   const rows = await sql.unsafe(
-    `SELECT 1 FROM ${source}
-     WHERE lower(btrim(alias))=lower(btrim($1))
+    `SELECT 1 FROM ${TABLE}
+     WHERE lower(btrim(${aliasCol}))=lower(btrim($1))
        AND ($2::int IS NULL OR id<>$2)
      LIMIT 1`,
     [alias, id],
@@ -38,11 +37,10 @@ export async function saveProductBrand(
 ) {
   return withTransaction(async (sql) => {
     await assertUniqueAlias(sql, locale, input.alias, id);
-    const source = table(locale);
     const before = id
       ? (
           await sql.unsafe(
-            `SELECT id,name,alias,ordering,published FROM ${source} WHERE id=$1 FOR UPDATE`,
+            `SELECT id,name,alias,name_en,alias_en,ordering,published FROM ${TABLE} WHERE id=$1 FOR UPDATE`,
             [id],
           )
         )[0]
@@ -51,16 +49,24 @@ export async function saveProductBrand(
 
     const values = [input.name, input.alias, input.ordering, input.published, id];
     const rows = id
-      ? await sql.unsafe(
-          `UPDATE ${source}
-           SET name=$1,alias=$2,ordering=$3,published=$4,updated_time=now()
-           WHERE id=$5
-           RETURNING id,name`,
-          values,
-        )
+      ? locale === 'en'
+        ? await sql.unsafe(
+            `UPDATE ${TABLE}
+             SET name_en=$1,alias_en=$2,ordering=$3,published=$4,updated_time=now()
+             WHERE id=$5
+             RETURNING id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name`,
+            values,
+          )
+        : await sql.unsafe(
+            `UPDATE ${TABLE}
+             SET name=$1,alias=$2,ordering=$3,published=$4,updated_time=now()
+             WHERE id=$5
+             RETURNING id,name`,
+            values,
+          )
       : await sql.unsafe(
-          `INSERT INTO ${source}(name,alias,ordering,published,created_time,updated_time)
-           VALUES($1,$2,$3,$4,now(),now())
+          `INSERT INTO ${TABLE}(name,alias,name_en,alias_en,ordering,published,created_time,updated_time)
+           VALUES($1,$2,$1,$2,$3,$4,now(),now())
            RETURNING id,name`,
           values.slice(0, 4),
         );
@@ -92,9 +98,8 @@ export async function setProductBrandsPublished(
   actor: CmsPrincipal,
 ) {
   return withTransaction(async (sql) => {
-    const source = table(locale);
     const rows = await sql.unsafe(
-      `UPDATE ${source}
+      `UPDATE ${TABLE}
        SET published=$1,updated_time=now()
        WHERE id=ANY($2::int[])
        RETURNING id,name`,

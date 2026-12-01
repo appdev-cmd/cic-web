@@ -6,6 +6,7 @@ import { Search, ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
 import type { HomeProjectModel } from '@shared/page-content/models';
 import type { Project } from '@shared/types';
+import { useI18n } from '@/shared/i18n';
 
 export interface HomeProjectsSectionProps {
   title?: string;
@@ -30,6 +31,8 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
   setActiveProjectId,
   editMode,
 }) => {
+  const { locale } = useI18n();
+  const isEn = locale === 'en' || Boolean(title && /project|featured/i.test(title));
   const [activeProjectTab, setActiveProjectTab] = useState('all');
   const [projectSearchQuery, setProjectSearchQuery] = useState('');
   const [hoveredProjectIndex, setHoveredProjectIndex] = useState<number | null>(null);
@@ -204,14 +207,16 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                         ? 'shadow-xl border-orange-500/60 ring-2 ring-orange-500/20 -translate-y-1' 
                         : 'shadow-sm border-slate-200 group-hover:border-slate-300'
                     }`}>
-                      <img 
-                        src={proj.img} 
-                        alt={proj.name} 
-                        className={`w-full h-full object-cover transition-all duration-300 rounded-lg ${
-                          isHovered ? 'scale-105 brightness-100' : 'scale-100 brightness-95 group-hover:scale-105'
-                        }`}
-                        referrerPolicy="no-referrer"
-                      />
+                      {proj.img?.trim() ? (
+                        <img 
+                          src={proj.img.trim()} 
+                          alt={proj.name} 
+                          className={`w-full h-full object-cover transition-all duration-300 rounded-lg ${
+                            isHovered ? 'scale-105 brightness-100' : 'scale-100 brightness-95 group-hover:scale-105'
+                          }`}
+                          referrerPolicy="no-referrer"
+                        />
+                      ) : null}
 
                       {/* Top Right Number Badge */}
                       <div className="absolute top-3.5 right-3.5 z-20">
@@ -299,7 +304,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
             })()
           ) : (
             <div className="w-full flex flex-col items-center justify-center py-16 text-slate-500 font-medium bg-slate-50 rounded-[10px] border border-slate-200">
-              Không tìm thấy dự án nào phù hợp với từ khóa tìm kiếm.
+              {isEn ? 'No projects found matching your search.' : 'Không tìm thấy dự án nào phù hợp với từ khóa tìm kiếm.'}
             </div>
           )}
         </div>
@@ -319,7 +324,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
             }}
             className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-black uppercase tracking-widest text-xs transition-all group btn-modern-interaction shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
-            <span>{ctaLabel || 'Xem tất cả dự án'}</span> <ChevronRight className="inline-block group-hover:translate-x-1.5 transition-transform" />
+            <span>{ctaLabel || (isEn ? 'View All Projects' : 'Xem tất cả dự án')}</span> <ChevronRight className="inline-block group-hover:translate-x-1.5 transition-transform" />
           </button>
         </div>
       </div>
@@ -357,7 +362,9 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
               </button>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
                 <motion.div layoutId={`project-${selectedProject.id}`}>
-                   <img src={selectedProject.img} className="w-full rounded-[10px] shadow-2xl" alt={selectedProject.name} />
+                   {selectedProject.img?.trim() ? (
+                     <img src={selectedProject.img.trim()} className="w-full rounded-[10px] shadow-2xl" alt={selectedProject.name} />
+                   ) : null}
                 </motion.div>
                 <motion.div
                   initial={{ opacity: 0, x: 50 }}

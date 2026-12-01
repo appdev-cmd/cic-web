@@ -2,19 +2,26 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requirePermission } from '@/server/auth/guards';
-import { newsIdSchema,newsInputSchema,newsLocaleSchema } from '../schemas/newsInput';
-import { saveNews,setNewsPlacement,setNewsPublished,trashNews } from './repository';
+import { newsIdSchema, newsInputSchema, newsLocaleSchema } from '../schemas/newsInput';
+import { saveNews, setNewsPlacement, setNewsPublished, trashNews } from './repository';
 import { getCmsNewsContent, invalidateCmsNewsCache } from './cms-queries';
-
+import { invalidatePublicNewsCache } from './queries';
+import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getLlmProvider } from '@/features/ai-operator/server/llm-provider';
-import type { NewsInput } from '../schemas/newsInput';
+import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 
-const refresh=()=>{
+const refresh = () => {
   invalidateCmsNewsCache();
+  invalidatePublicNewsCache();
+  invalidateHomePageCache();
   revalidatePath('/cms/news');
   revalidatePath('/news');
-  revalidatePath('/news/[slug]','page');
+  revalidatePath('/news/[slug]', 'page');
+  revalidatePath('/en/news');
+  revalidatePath('/en/news/[slug]', 'page');
+  revalidatePath('/');
+  revalidatePath('/en');
 };
 
 const slugify = (text: string) =>
@@ -51,7 +58,7 @@ export interface TranslateAndCreateEnNewsInput {
 }
 
 export async function translateAndCreateEnNewsAction(input: TranslateAndCreateEnNewsInput) {
-  const actor = await requirePermission('news', 'create');
+  await requirePermission('news', input.sourceNewsId ? 'edit' : 'create');
   const title = input.title?.trim();
   if (!title) {
     throw new Error('Vui lòng nhập tiêu đề bài viết trước khi dịch sang tiếng Anh.');
@@ -86,155 +93,71 @@ CRITICAL RULES:
     temperature: 0.2,
   });
 
-  const translated = (raw && typeof raw === 'object' && 'translations' in raw && typeof (raw as any).translations === 'object' && (raw as any).translations !== null)
-    ? (raw as any).translations
-    : (raw && typeof raw === 'object' ? raw : {});
+  const translated =
+    raw &&
+    typeof raw === 'object' &&
+    'translations' in raw &&
+    typeof (raw as Record<string, unknown>).translations === 'object' &&
+    (raw as Record<string, unknown>).translations !== null
+      ? ((raw as Record<string, unknown>).translations as Record<string, string>)
+      : raw && typeof raw === 'object'
+      ? raw
+      : {};
 
   const enTitle = String(translated.title || title).trim();
   const baseEnAlias = slugify(enTitle) || slugify(title);
   const sql = getPostgresClient();
-
-  let existingEnId: number | null = null;
-  if (input.sourceNewsId) {
-    const existingById = await sql.unsafe<{ id: number }[]>(
-      `SELECT id FROM cic_news_en WHERE id = $1 LIMIT 1`,
-      [Number(input.sourceNewsId)]
-    );
-    if (existingById.length > 0) {
-      existingEnId = Number(existingById[0].id);
-    } else {
-      const existingByOtherLang = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_news_en WHERE other_languages1 = $1 LIMIT 1`,
-        [`/news/${slugify(title)}`]
-      );
-      if (existingByOtherLang.length > 0) {
-        existingEnId = Number(existingByOtherLang[0].id);
-      }
-    }
-  }
-
-  if (!existingEnId) {
-    const existingByAlias = await sql.unsafe<{ id: number }[]>(
-      `SELECT id FROM cic_news_en WHERE lower(btrim(alias)) = lower(btrim($1)) LIMIT 1`,
-      [baseEnAlias]
-    );
-    if (existingByAlias.length > 0) {
-      existingEnId = Number(existingByAlias[0].id);
-    }
-  }
+  const sourceId =
+    input.sourceNewsId && Number.isInteger(Number(input.sourceNewsId)) && Number(input.sourceNewsId) > 0
+      ? Number(input.sourceNewsId)
+      : null;
 
   let finalEnAlias = baseEnAlias;
   const isTaken = await sql.unsafe<{ id: number }[]>(
-    `SELECT id FROM cic_news_en WHERE lower(btrim(alias)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2) LIMIT 1`,
-    [finalEnAlias, existingEnId]
+    `SELECT id FROM cic_news WHERE lower(btrim(alias_en)) = lower(btrim($1)) AND ($2::int IS NULL OR id <> $2) LIMIT 1`,
+    [finalEnAlias, sourceId]
   );
   if (isTaken.length > 0) {
     finalEnAlias = `${baseEnAlias}-${Date.now().toString().slice(-4)}`;
   }
 
-  // Map category to cic_news_categories_en
-  let validEnCategoryId: number | null = null;
-  if (input.categoryId) {
-    const viCatRows = await sql.unsafe<{ id: number; name: string; alias: string }[]>(
-      `SELECT id, name, alias FROM cic_news_categories WHERE id = $1 LIMIT 1`,
-      [Number(input.categoryId)]
-    );
-    if (viCatRows.length > 0) {
-      const viCat = viCatRows[0];
-      const matchedEnCat = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_news_categories_en WHERE lower(btrim(alias)) = lower(btrim($1)) OR lower(btrim(name)) = lower(btrim($2)) LIMIT 1`,
-        [viCat.alias, viCat.name]
-      );
-      if (matchedEnCat.length > 0) {
-        validEnCategoryId = Number(matchedEnCat[0].id);
-      } else {
-        const sameIdEnCat = await sql.unsafe<{ id: number }[]>(
-          `SELECT id FROM cic_news_categories_en WHERE id = $1 LIMIT 1`,
-          [Number(viCat.id)]
-        );
-        if (sameIdEnCat.length > 0) {
-          validEnCategoryId = Number(sameIdEnCat[0].id);
-        }
-      }
-    }
-  }
+  const enSummary = String(translated.summary || input.summary || '').trim();
+  const enContent = sanitizeHtmlContent(String(translated.content || input.content || '').trim());
+  const enSeoTitle = String(translated.seo_title || enTitle).trim();
+  const enSeoKeyword = String(translated.seo_keyword || '').trim();
+  const enSeoDescription = String(translated.seo_description || enSummary || input.summary || '').trim();
+  const enUrl = `/en/news/${finalEnAlias}`;
 
-  if (!validEnCategoryId) {
-    const defaultEnCat = await sql.unsafe<{ id: number }[]>(
-      `SELECT id FROM cic_news_categories_en ORDER BY ordering, id LIMIT 1`
-    );
-    if (defaultEnCat.length > 0) {
-      validEnCategoryId = Number(defaultEnCat[0].id);
-    } else {
-      validEnCategoryId = Number(input.categoryId) || 1;
-    }
-  }
-
-  // Filter valid related items for EN
-  let validEnRelatedNewsIds: number[] = [];
-  if (input.newsRelated?.length) {
-    const candidateNewsIds = input.newsRelated.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (candidateNewsIds.length > 0) {
-      const existingNews = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_news_en WHERE id = ANY($1::int[])`,
-        [candidateNewsIds]
-      );
-      validEnRelatedNewsIds = existingNews.map((r) => Number(r.id));
-    }
-  }
-
-  let validEnRelatedProductIds: number[] = [];
-  if (input.productsRelated?.length) {
-    const candidateProdIds = input.productsRelated.map(Number).filter((n) => Number.isInteger(n) && n > 0);
-    if (candidateProdIds.length > 0) {
-      const existingProds = await sql.unsafe<{ id: number }[]>(
-        `SELECT id FROM cic_products_en WHERE id = ANY($1::int[])`,
-        [candidateProdIds]
-      );
-      validEnRelatedProductIds = existingProds.map((r) => Number(r.id));
-    }
-  }
-
-  const enPayload: NewsInput = {
-    title: enTitle,
-    alias: finalEnAlias,
-    other_languages1: input.sourceNewsId ? `/news/${slugify(title)}` : '',
-    categoryId: validEnCategoryId,
-    summary: String(translated.summary || input.summary || '').trim(),
-    content: String(translated.content || input.content || '').trim(),
-    image: input.image || '',
-    video: input.video || '',
-    fileUpload: input.fileUpload || '',
-    tags: Array.isArray(input.tags) ? input.tags : [],
-    relatedNewsIds: validEnRelatedNewsIds,
-    relatedProductIds: validEnRelatedProductIds,
-    startTime: input.startTime || new Date().toISOString(),
-    endTime: input.endTime || '',
-    published: false,
-    isHot: false,
-    showInHomepage: false,
-    ordering: Number(input.ordering) || 1,
-    seoTitle: String(translated.seo_title || enTitle).trim(),
-    seoKeyword: String(translated.seo_keyword || '').trim(),
-    seoDescription: String(translated.seo_description || translated.summary || input.summary || '').trim(),
-    tawkTo: '',
-  };
-
-  const parsedEnPayload = newsInputSchema.parse(enPayload);
-  const result = await saveNews('en', existingEnId, parsedEnPayload, actor);
-
-  if (input.sourceNewsId) {
+  if (sourceId) {
     await sql.unsafe(
-      `UPDATE cic_news SET other_languages1 = $1 WHERE id = $2`,
-      [`/en/news/${finalEnAlias}`, Number(input.sourceNewsId)]
+      `UPDATE cic_news
+       SET title_en = $1,
+           alias_en = $2,
+           summary_en = $3,
+           content_en = $4,
+           seo_title_en = $5,
+           seo_keyword_en = $6,
+           seo_description_en = $7,
+           other_languages1 = $8,
+           updated_time = now()
+       WHERE id = $9`,
+      [enTitle, finalEnAlias, enSummary, enContent, enSeoTitle, enSeoKeyword, enSeoDescription, enUrl, sourceId]
     );
+    refresh();
   }
 
-  refresh();
   return {
-    enId: result.id,
+    enId: sourceId ? String(sourceId) : '',
     enTitle,
-    enUrl: `/en/news/${finalEnAlias}`,
+    enAlias: finalEnAlias,
+    enUrl,
+    title_en: enTitle,
+    alias_en: finalEnAlias,
+    summary_en: enSummary,
+    content_en: enContent,
+    seo_title_en: enSeoTitle,
+    seo_keyword_en: enSeoKeyword,
+    seo_description_en: enSeoDescription,
   };
 }
 
@@ -245,7 +168,101 @@ export async function getNewsContentAction(locale: unknown, id: unknown): Promis
   return getCmsNewsContent(validLocale, String(validId));
 }
 
-export async function saveNewsAction(locale:unknown,id:unknown,payload:unknown){const actor=await requirePermission('news',id?'edit':'create');const result=await saveNews(newsLocaleSchema.parse(locale),id?newsIdSchema.parse(id):null,newsInputSchema.parse(payload),actor);refresh();return result;}
-export async function setNewsPublishedAction(locale:unknown,ids:unknown,published:unknown){const actor=await requirePermission('news','edit');await setNewsPublished(newsLocaleSchema.parse(locale),z.array(newsIdSchema).min(1).max(100).parse(ids),z.boolean().parse(published),actor);refresh();}
-export async function setNewsPlacementAction(locale:unknown,id:unknown,placement:unknown,enabled:unknown){const actor=await requirePermission('news','edit');await setNewsPlacement(newsLocaleSchema.parse(locale),newsIdSchema.parse(id),z.enum(['hot','home']).parse(placement),z.boolean().parse(enabled),actor);refresh();}
-export async function trashNewsAction(locale:unknown,id:unknown){const actor=await requirePermission('news','delete');await trashNews(newsLocaleSchema.parse(locale),newsIdSchema.parse(id),actor);refresh();}
+export async function saveNewsAction(locale: unknown, id: unknown, payload: unknown) {
+  const actor = await requirePermission('news', id ? 'edit' : 'create');
+  const result = await saveNews(
+    newsLocaleSchema.parse(locale),
+    id ? newsIdSchema.parse(id) : null,
+    newsInputSchema.parse(payload),
+    actor
+  );
+  refresh();
+  return result;
+}
+
+export async function setNewsPublishedAction(locale: unknown, ids: unknown, published: unknown) {
+  const actor = await requirePermission('news', 'edit');
+  await setNewsPublished(
+    newsLocaleSchema.parse(locale),
+    z.array(newsIdSchema).min(1).max(100).parse(ids),
+    z.boolean().parse(published),
+    actor
+  );
+  refresh();
+}
+
+export async function setNewsPlacementAction(locale: unknown, id: unknown, placement: unknown, enabled: unknown) {
+  const actor = await requirePermission('news', 'edit');
+  await setNewsPlacement(
+    newsLocaleSchema.parse(locale),
+    newsIdSchema.parse(id),
+    z.enum(['hot', 'home']).parse(placement),
+    z.boolean().parse(enabled),
+    actor
+  );
+  refresh();
+}
+
+export async function trashNewsAction(locale: unknown, id: unknown) {
+  const actor = await requirePermission('news', 'delete');
+  await trashNews(newsLocaleSchema.parse(locale), newsIdSchema.parse(id), actor);
+  refresh();
+}
+
+export async function saveNewsUnifiedOrderAction(payload: {
+  pinnedIds: string[];
+  nonFeaturedIds: string[];
+  nonFeaturedChanged?: boolean;
+}) {
+  await requirePermission('news', 'edit');
+  const sql = getPostgresClient();
+  const pinnedNums = (payload.pinnedIds ?? [])
+    .map(Number)
+    .filter((n) => Number.isInteger(n) && n > 0)
+    .slice(0, 5);
+  const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
+  const pinnedHomeFlags = pinnedNums.map((_, idx) => idx < 4);
+
+  await sql.unsafe(
+    `UPDATE cic_news
+     SET is_hot = false,
+         show_in_homepage = false,
+         ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
+     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 5))
+       AND NOT (id = ANY($1::int[]))`,
+    [pinnedNums]
+  );
+
+  if (pinnedNums.length > 0) {
+    await sql.unsafe(
+      `UPDATE cic_news AS n
+       SET is_hot = true,
+           show_in_homepage = u.home,
+           ordering = u.ord
+       FROM unnest($1::int[], $2::int[], $3::boolean[]) AS u(id, ord, home)
+       WHERE n.id = u.id`,
+      [pinnedNums, pinnedOrders, pinnedHomeFlags]
+    );
+  }
+
+  if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
+    const normalNums = payload.nonFeaturedIds
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
+    const normalOrders = normalNums.map((_, idx) => 100 + idx);
+    if (normalNums.length > 0) {
+      await sql.unsafe(
+        `UPDATE cic_news AS n
+         SET is_hot = false,
+             show_in_homepage = false,
+             ordering = u.ord
+         FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+         WHERE n.id = u.id`,
+        [normalNums, normalOrders]
+      );
+    }
+  }
+
+  refresh();
+  return { ok: true };
+}

@@ -34,10 +34,13 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
   const sql = getPostgresClient();
   const isEn = locale === 'en';
 
-  const pTable = isEn ? 'cic_products_en' : 'cic_products';
-  const nTable = isEn ? 'cic_news_en' : 'cic_news';
-  const eTable = isEn ? 'cic_event_en' : 'cic_event';
-  const cTable = isEn ? 'cic_contact_en' : 'cic_contact';
+  const pTable = 'cic_products';
+  const nTable = 'cic_news';
+  const eTable = 'cic_event';
+  const cTable = 'cic_contact';
+  const nTitleCol = isEn ? `COALESCE(NULLIF(btrim(title_en), ''), title)` : 'title';
+  const nAliasCol = isEn ? `COALESCE(NULLIF(btrim(alias_en), ''), alias)` : 'alias';
+  const pNameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name)` : 'name';
 
   const tStart = performance.now();
 
@@ -130,7 +133,7 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
       title: string | null;
       created_time: Date;
     }>>(`
-      SELECT id, title, created_time 
+      SELECT id, ${nTitleCol} as title, created_time 
       FROM ${nTable} 
       WHERE published = false 
       ORDER BY created_time DESC 
@@ -143,7 +146,7 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
       name: string | null;
       created_time: Date;
     }>>(`
-      SELECT id, name, created_time 
+      SELECT id, ${pNameCol} as name, created_time 
       FROM ${pTable} 
       WHERE published = false AND name NOT ILIKE '[Du lieu da bi xoa%'
       ORDER BY created_time DESC 
@@ -196,7 +199,7 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
       hits: number | null;
       alias: string;
     }>>(`
-      SELECT id, title, coalesce(hits, 0)::int as hits, alias
+      SELECT id, ${nTitleCol} as title, coalesce(hits, 0)::int as hits, ${nAliasCol} as alias
       FROM ${nTable}
       WHERE published = true
       ORDER BY hits DESC NULLS LAST
@@ -518,10 +521,13 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
   const locale = options.locale || 'vi';
   const isEn = locale === 'en';
 
-  const pTable = isEn ? 'cic_products_en' : 'cic_products';
-  const nTable = isEn ? 'cic_news_en' : 'cic_news';
-  const eTable = isEn ? 'cic_event_en' : 'cic_event';
-  const cTable = isEn ? 'cic_contact_en' : 'cic_contact';
+  const pTable = 'cic_products';
+  const nTable = 'cic_news';
+  const eTable = 'cic_event';
+  const cTable = 'cic_contact';
+  const nTitleCol = isEn ? `COALESCE(NULLIF(btrim(title_en), ''), title)` : 'title';
+  const nAliasCol = isEn ? `COALESCE(NULLIF(btrim(alias_en), ''), alias)` : 'alias';
+  const pNameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name)` : 'name';
 
   const now = new Date();
   let startTime: Date;
@@ -690,7 +696,7 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
       hits: number | null;
       alias: string;
     }>>(`
-      SELECT id, title, coalesce(hits, 0)::int as hits, alias
+      SELECT id, ${nTitleCol} as title, coalesce(hits, 0)::int as hits, ${nAliasCol} as alias
       FROM ${nTable}
       WHERE published = true
       ORDER BY hits DESC NULLS LAST
@@ -704,7 +710,7 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
       hits: number | null;
       alias: string;
     }>>(`
-      SELECT id, title, coalesce(hits, 0)::int as hits, alias
+      SELECT id, ${nTitleCol} as title, coalesce(hits, 0)::int as hits, ${nAliasCol} as alias
       FROM ${nTable}
       WHERE published = true AND created_time >= '${startIso}' AND created_time <= '${endIso}'
       ORDER BY hits DESC NULLS LAST

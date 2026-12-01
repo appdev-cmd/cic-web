@@ -43,13 +43,13 @@ export const MenuTableView: React.FC<MenuTableViewProps> = ({
     <div className="space-y-4">
       {/* Table Content */}
       <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs">
-        <table className="cms-data-table text-left text-slate-600 dark:text-slate-300">
+        <table className="cms-data-table w-full text-left text-slate-600 dark:text-slate-300">
           <thead className="bg-slate-50 dark:bg-slate-800/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
             <tr>
               <th className="p-3.5">Tên nhãn & Phân cấp</th>
-              <th className="p-3.5">Đường dẫn</th>
-              <th className="p-3.5">Cửa sổ</th>
-              <th className="p-3.5">Trạng thái</th>
+              <th className="p-3.5 hidden md:table-cell">Đường dẫn</th>
+              <th className="p-3.5 hidden md:table-cell">Cửa sổ</th>
+              <th className="p-3.5 hidden sm:table-cell">Trạng thái</th>
               <th className="p-3.5 text-right">Thao tác</th>
             </tr>
           </thead>
@@ -66,11 +66,11 @@ export const MenuTableView: React.FC<MenuTableViewProps> = ({
                       <span className="text-[10px] text-slate-400 font-mono">L{item.depth + 1}</span>
                     </div>
                   </td>
-                  <td className="p-3.5 font-mono text-slate-600 dark:text-slate-400">{item.url}</td>
-                  <td className="p-3.5">
+                  <td className="p-3.5 font-mono text-slate-600 dark:text-slate-400 hidden md:table-cell">{item.url}</td>
+                  <td className="p-3.5 hidden md:table-cell">
                     <span className="text-xs text-slate-600 dark:text-slate-300">{item.open_in_new_tab ? 'Cửa sổ mới' : 'Cửa sổ hiện tại'}</span>
                   </td>
-                  <td className="p-3.5">
+                  <td className="p-3.5 hidden sm:table-cell">
                     <button
                       onClick={() => onToggleVisibility(item.id)}
                       className={`p-1.5 rounded-lg transition ${
