@@ -53,7 +53,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
           'We deliver comprehensive solutions ranging from authentic engineering software licensing, BIM/GIS digital transformation advisory, specialized corporate training to bespoke software engineering.',
         ],
         videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-        profilePdfUrl: '/cic_profile.pdf',
+        profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
       },
       stats: {
         items: [
@@ -118,7 +118,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
         'Chúng tôi cung cấp giải pháp toàn diện từ phần mềm bản quyền chính hãng, tư vấn chuyển đổi số BIM/GIS, đào tạo chuyên sâu đến phát triển phần mềm may đo theo yêu cầu.',
       ],
       videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
-      profilePdfUrl: '/cic_profile.pdf',
+      profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
     },
     stats: {
       items: adaptLegacyHomeStats(homeStats),

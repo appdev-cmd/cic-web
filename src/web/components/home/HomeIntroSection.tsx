@@ -98,7 +98,11 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                 <span>{introData?.primaryCtaLabel || (isEn ? "Explore CIC Journey" : "Khám phá hành trình CIC")}</span> <ArrowRight size={15} />
               </button>
               <a 
-                href={introData?.profilePdfUrl || "https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf"}
+                href={
+                  introData?.profilePdfUrl && introData.profilePdfUrl.trim() && introData.profilePdfUrl.trim() !== '/cic_profile.pdf'
+                    ? introData.profilePdfUrl.trim()
+                    : "https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf"
+                }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-4 py-2 sm:px-5 sm:py-2.5 bg-white text-slate-900 rounded-lg font-bold uppercase tracking-wider text-xs transition-all active:scale-95 shadow-sm border border-slate-200 hover:bg-slate-100 hover:border-slate-300 btn-modern-interaction flex items-center gap-2 cursor-pointer"

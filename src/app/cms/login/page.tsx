@@ -37,7 +37,7 @@ export default async function CmsLoginPage({ searchParams }: Readonly<{ searchPa
     <AuthSurface title="Chào mừng trở lại" description="Đăng nhập bằng tài khoản được cấp để truy cập hệ thống quản trị." logoUrl={logoUrl} siteName={siteName}>
       <form action={loginAction} className="auth-form">
         {errorMessage ? <div role="alert" className="auth-alert"><AlertCircle aria-hidden="true" /><p>{errorMessage}</p></div> : null}
-        <input type="hidden" name="returnTo" value={params.returnTo ?? '/cms'} />
+        <input type="hidden" name="returnTo" value={params.returnTo && params.returnTo !== '/cms' ? params.returnTo : '/cms/dashboard'} />
         <label className="auth-field">
           <span>Email</span>
           <span className="auth-input-wrap"><Mail aria-hidden="true" /><input name="email" type="email" inputMode="email" autoComplete="username" placeholder="tenban@cic.com.vn" required autoFocus /></span>

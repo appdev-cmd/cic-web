@@ -7,7 +7,10 @@ import { invalidateAllAuthCaches } from '@/server/auth/guards';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 
 const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1), returnTo: z.string().optional() });
-const safeCmsReturnTo = (value: string | undefined) => value?.startsWith('/cms') && !value.startsWith('//') ? value : '/cms';
+const safeCmsReturnTo = (value: string | undefined) => {
+  if (!value || value === '/cms' || value === '/cms/') return '/cms/dashboard';
+  return value.startsWith('/cms/') && !value.startsWith('//') ? value : '/cms/dashboard';
+};
 export async function loginAction(formData: FormData) {
   const headersList = await headers();
   const ip = getClientIp(headersList);
