@@ -79,35 +79,33 @@ export function NewsDetailSidebar({
         </div>
       )}
 
-      {/* 2. SẢN PHẨM LIÊN QUAN (4 sản phẩm, sticky theo cuộn trang giống robot-web) */}
+      {/* 2. SẢN PHẨM LIÊN QUAN (4 sản phẩm, 1 khung gọn sạch không bọc lồng block, sticky theo cuộn trang) */}
       {displayedProducts.length > 0 && (
         <div
           data-testid="sticky-related-products-block"
-          className="lg:sticky lg:top-24 bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3.5"
+          className="lg:sticky lg:top-24 bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3"
         >
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-200 pb-2.5 flex items-center gap-2">
+          <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-100 pb-2.5 flex items-center gap-2">
             <span className="w-1 h-4 rounded-full bg-orange-600 shrink-0" />
             <span>{isEn ? 'Related Products' : 'Sản phẩm liên quan'}</span>
           </h3>
-          <div className="space-y-3">
+          <div className="divide-y divide-slate-100">
             {displayedProducts.map((prod) => (
               <div
                 key={prod.id}
                 onClick={() => onNavigateToProduct?.(prod.id)}
-                className="group cursor-pointer p-3 bg-slate-50/70 hover:bg-orange-50/40 border border-slate-200/80 hover:border-orange-300 transition-all flex items-start gap-3.5 rounded-[10px]"
+                className="group cursor-pointer py-3 first:pt-1 last:pb-1 px-2 -mx-2 hover:bg-slate-50 transition-colors flex items-center gap-3.5 rounded-[8px]"
               >
                 {(prod.img || (prod as any).image)?.trim() ? (
-                  <div className="w-16 h-16 bg-white border border-slate-200 shrink-0 rounded-[8px] p-1.5 flex items-center justify-center overflow-hidden">
-                    <img
-                      src={(prod.img || (prod as any).image).trim()}
-                      alt={prod.name}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
+                  <img
+                    src={(prod.img || (prod as any).image).trim()}
+                    alt={prod.name}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-16 h-16 object-contain bg-slate-50/70 p-1.5 shrink-0 rounded-[8px] group-hover:scale-105 transition-transform duration-300"
+                  />
                 ) : (
-                  <div className="w-16 h-16 bg-white border border-slate-200 shrink-0 rounded-[8px] flex items-center justify-center text-slate-400">
+                  <div className="w-16 h-16 bg-slate-50 shrink-0 rounded-[8px] flex items-center justify-center text-slate-400">
                     <Box size={20} />
                   </div>
                 )}

@@ -3,6 +3,52 @@ import { sanitizeHtmlContent } from './sanitize';
 /** Canonical origin for legacy CIC uploads and HTML content. */
 export const CIC_ORIGIN = 'https://www.cic.com.vn';
 
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  quot: '"',
+  apos: "'",
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  nbsp: ' ',
+  ldquo: '“',
+  rdquo: '”',
+  lsquo: '‘',
+  rsquo: '’',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  laquo: '«',
+  raquo: '»',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+};
+
+/** Decode legacy HTML entities (e.g. &quot;, &#39;, &amp;, &nbsp;) for plain-text rendering. */
+export function decodeHtmlEntities(value: string | null | undefined): string {
+  if (!value) return '';
+  let decoded = String(value);
+  // Run up to 2 passes to catch double-encoded entities like &amp;quot;
+  for (let pass = 0; pass < 2; pass++) {
+    const next = decoded.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (match, entity: string) => {
+      const lower = entity.toLowerCase();
+      if (lower in NAMED_HTML_ENTITIES) return NAMED_HTML_ENTITIES[lower];
+      if (lower.startsWith('#x')) {
+        const code = Number.parseInt(lower.slice(2), 16);
+        return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : match;
+      }
+      if (lower.startsWith('#')) {
+        const code = Number.parseInt(lower.slice(1), 10);
+        return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : match;
+      }
+      return match;
+    });
+    if (next === decoded) break;
+    decoded = next;
+  }
+  return decoded.replace(/\u00a0/g, ' ').trim();
+}
+
 export function normalizeMediaUrl(value: string | null | undefined): string {
   if (!value) return '';
   const raw = String(value).trim();

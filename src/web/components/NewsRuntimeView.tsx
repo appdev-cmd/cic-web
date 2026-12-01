@@ -6,6 +6,7 @@ import type { DetailedNewsItem, NewsRelatedProject, PublicNewsCategoryItem } fro
 import { NewsListView } from '../features/news/components/list/NewsListView';
 import { NewsDetailView } from '../features/news/components/detail/NewsDetailView';
 import { useI18n } from '@/shared/i18n';
+import { decodeHtmlEntities } from '@/shared/lib/content';
 
 export interface DatabaseNewsItem {
   id: string;
@@ -67,12 +68,12 @@ const mapItem = (item: DatabaseNewsItem, locale: string = 'vi'): DetailedNewsIte
   return {
     id: item.id,
     category: item.category || 'tin-cong-ty',
-    categoryName: item.categoryName || (locale === 'en' ? 'News' : 'Tin tức'),
+    categoryName: decodeHtmlEntities(item.categoryName) || (locale === 'en' ? 'News' : 'Tin tức'),
     categoryId: item.categoryId ?? undefined,
-    title: item.title,
+    title: decodeHtmlEntities(item.title),
     date: shortDate(item.date, locale),
     rawDate: item.date,
-    shortDesc: item.summary ?? '',
+    shortDesc: decodeHtmlEntities(item.summary),
     img: item.image ?? '',
     views: item.views,
     tags: item.tags,

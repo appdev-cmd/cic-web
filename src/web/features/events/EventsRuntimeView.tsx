@@ -7,6 +7,7 @@ import type { EventItemViewModel } from '@/features/events/types';
 import { EventsView } from '@/web/components/EventsView';
 import { setRuntimeEventsData } from './eventsData';
 import { useI18n } from '@/shared/i18n';
+import { decodeHtmlEntities } from '@/shared/lib/content';
 
 function formatDisplayDate(dateStr: string): string {
   if (!dateStr) return '';
@@ -27,16 +28,16 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string 
   return {
     id: e.id,
     slug: e.slug || e.id,
-    title: e.title,
-    shortDesc: e.summary,
+    title: decodeHtmlEntities(e.title),
+    shortDesc: decodeHtmlEntities(e.summary),
     longDesc: e.content,
     img: e.image,
     date: formatDisplayDate(e.timeEvent),
     startDate: e.timeEvent,
     endDate: e.endTime || undefined,
-    location: e.place || (isEn ? 'Online / CIC Office' : 'Trực tuyến / Trụ sở CIC'),
-    address: e.place || '',
-    eventType: e.chuDe || (isEn ? 'Webinar & Event' : 'Hội thảo'),
+    location: decodeHtmlEntities(e.place) || (isEn ? 'Online / CIC Office' : 'Trực tuyến / Trụ sở CIC'),
+    address: decodeHtmlEntities(e.place),
+    eventType: decodeHtmlEntities(e.chuDe) || (isEn ? 'Webinar & Event' : 'Hội thảo'),
     isFeatured: e.isHot,
     ordering: e.ordering ?? 0,
     status: e.status,
