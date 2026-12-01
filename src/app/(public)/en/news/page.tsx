@@ -15,10 +15,19 @@ export const metadata: Metadata = {
 
 export default async function EnNewsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const category = (await searchParams).category ?? null;
-  const [items, categories] = await Promise.all([
-    listAllPublishedNews('en'),
+  const [rawItems, categories] = await Promise.all([
+    listAllPublishedNews('en', 240),
     listPublishedNewsCategories('en'),
   ]);
+  const items = rawItems.map((item) => ({
+    ...item,
+    content: '',
+    seoTitle: null,
+    seoDescription: null,
+    seoKeyword: null,
+    productsRelated: [],
+    newsRelated: [],
+  }));
 
   return <NewsRuntimeView items={items} categories={categories} products={[]} initialCategory={category} />;
 }

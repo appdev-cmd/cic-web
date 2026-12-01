@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { unstable_cache, revalidateTag } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { APPROVED_SETTINGS_MANIFEST } from '../domain/settingsManifest';
 import type { CmsBranch, CmsSettingsData, PublicSystemSettings } from '../domain/model';
@@ -166,45 +167,56 @@ const FALLBACK_PUBLIC_SETTINGS: PublicSystemSettings = {
 export function invalidatePublicSystemSettingsCache() {
   delete settingsCache.vi;
   delete settingsCache.en;
+  try {
+    revalidateTag('public-system-settings', 'max');
+  } catch {
+    // Ignore outside request/action context
+  }
 }
 
+const fetchBothPublicSystemSettings = unstable_cache(
+  async (): Promise<{ vi: PublicSystemSettings; en: PublicSystemSettings }> => {
+    const sql = getPostgresClient();
+    const allKeys = Array.from(
+      new Set(
+        APPROVED_SETTINGS_MANIFEST.filter((item) => item.publicReadable).map((item) => item.key)
+      )
+    );
+    const [rows, branches] = await Promise.all([
+      sql`SELECT name, value, value_en FROM cic_config WHERE published IS TRUE AND lower(btrim(name)) IN ${sql(allKeys)} ORDER BY ordering NULLS LAST,id`,
+      sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches WHERE published IS TRUE ORDER BY ordering,id`,
+    ]);
+
+    const viValues: Record<string, string> = {};
+    const enValues: Record<string, string> = {};
+    for (const row of rows) {
+      const key = String(row.name).trim().toLowerCase();
+      const viVal = String(row.value ?? '');
+      const enVal = String(row.value_en ?? '').trim() || viVal;
+      viValues[key] = viVal;
+      enValues[key] = enVal;
+    }
+
+    return {
+      vi: {
+        values: viValues,
+        branches: branches.filter((b) => b.workspace === 'vi').map(mapBranch),
+      },
+      en: {
+        values: enValues,
+        branches: branches.filter((b) => b.workspace === 'en').map(mapBranch),
+      },
+    };
+  },
+  ['public-system-settings-v1'],
+  { revalidate: 120, tags: ['public-system-settings'] }
+);
+
 const loadBothPublicSystemSettings = async (): Promise<void> => {
-  const sql = getPostgresClient();
-  const allKeys = Array.from(
-    new Set(
-      APPROVED_SETTINGS_MANIFEST.filter((item) => item.publicReadable).map((item) => item.key)
-    )
-  );
-  const [rows, branches] = await Promise.all([
-    sql`SELECT name, value, value_en FROM cic_config WHERE published IS TRUE AND lower(btrim(name)) IN ${sql(allKeys)} ORDER BY ordering NULLS LAST,id`,
-    sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches WHERE published IS TRUE ORDER BY ordering,id`,
-  ]);
-
-  const viValues: Record<string, string> = {};
-  const enValues: Record<string, string> = {};
-  for (const row of rows) {
-    const key = String(row.name).trim().toLowerCase();
-    const viVal = String(row.value ?? '');
-    const enVal = String(row.value_en ?? '').trim() || viVal;
-    viValues[key] = viVal;
-    enValues[key] = enVal;
-  }
-
-  const exp = Date.now() + 180_000;
-  settingsCache.vi = {
-    data: {
-      values: viValues,
-      branches: branches.filter((b) => b.workspace === 'vi').map(mapBranch),
-    },
-    exp,
-  };
-  settingsCache.en = {
-    data: {
-      values: enValues,
-      branches: branches.filter((b) => b.workspace === 'en').map(mapBranch),
-    },
-    exp,
-  };
+  const result = await fetchBothPublicSystemSettings();
+  const exp = Date.now() + 60_000;
+  settingsCache.vi = { data: result.vi, exp };
+  settingsCache.en = { data: result.en, exp };
 };
 
 const queryPublicSystemSettings = async (locale: 'vi' | 'en'): Promise<PublicSystemSettings> => {

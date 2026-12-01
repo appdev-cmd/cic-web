@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { MenuGroupDto, MenuItemDto } from '../domain/types';
 import type { NavLink } from '@/shared/types';
@@ -158,16 +159,27 @@ function buildNavResultForWorkspace(
   };
 }
 
-async function loadBothNavigationData(): Promise<void> {
-  const sql = getPostgresClient();
-  const [groups, rawItems] = await Promise.all([
-    sql`SELECT id, group_name, group_name_en, published, ordering FROM cic_menus_groups ORDER BY ordering ASC, id ASC`,
-    sql`SELECT id, group_id, parent_id, name, name_en, link, link_en, target, ordering, level, icon FROM cic_menus_items WHERE published = true ORDER BY ordering ASC, id ASC`,
-  ]);
+const fetchBothNavigationData = unstable_cache(
+  async (): Promise<{ vi: NavigationDataResult; en: NavigationDataResult }> => {
+    const sql = getPostgresClient();
+    const [groups, rawItems] = await Promise.all([
+      sql`SELECT id, group_name, group_name_en, published, ordering FROM cic_menus_groups ORDER BY ordering ASC, id ASC`,
+      sql`SELECT id, group_id, parent_id, name, name_en, link, link_en, target, ordering, level, icon FROM cic_menus_items WHERE published = true ORDER BY ordering ASC, id ASC`,
+    ]);
+    return {
+      vi: buildNavResultForWorkspace(groups, rawItems, false),
+      en: buildNavResultForWorkspace(groups, rawItems, true),
+    };
+  },
+  ['public-navigation-v1'],
+  { revalidate: 120, tags: ['public-navigation'] }
+);
 
-  const exp = Date.now() + 180_000;
-  navCache.vi = { data: buildNavResultForWorkspace(groups, rawItems, false), exp };
-  navCache.en = { data: buildNavResultForWorkspace(groups, rawItems, true), exp };
+async function loadBothNavigationData(): Promise<void> {
+  const result = await fetchBothNavigationData();
+  const exp = Date.now() + 60_000;
+  navCache.vi = { data: result.vi, exp };
+  navCache.en = { data: result.en, exp };
 }
 
 export async function getNavigationDataFromDb(workspace: 'vi' | 'en' = 'vi'): Promise<NavigationDataResult> {

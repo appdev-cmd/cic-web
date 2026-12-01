@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache, revalidateTag } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getPublicPublishedPage } from './repository';
 import { getLegacyHomePageContent } from '@/shared/page-content/legacyPageContent';
@@ -49,11 +50,22 @@ const homePageCache: { vi?: { data: HomePageModel; exp: number }; en?: { data: H
 export function invalidateHomePageCache() {
   delete homePageCache.vi;
   delete homePageCache.en;
+  try {
+    revalidateTag('public-home-page', 'max');
+  } catch {
+    // Ignore outside request/action context
+  }
 }
 
+const getCachedPublishedHomePage = unstable_cache(
+  async (workspace: 'vi' | 'en'): Promise<HomePageModel> => resolvePublishedHomePageUncached(workspace),
+  ['public-home-page-v1'],
+  { revalidate: 60, tags: ['public-home-page'] }
+);
+
 /**
- * Loads published Home page content from PostgreSQL and aggregates
- * real entity records from unified cic_projects, cic_event, and cic_news.
+ * Loads published Home page content from PostgreSQL (backed by Vercel Data Cache + in-memory cache)
+ * and aggregates real entity records from unified cic_projects, cic_event, and cic_news.
  */
 export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promise<HomePageModel> {
   const now = Date.now();
@@ -61,6 +73,12 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
   if (cached && cached.exp > now) {
     return cached.data;
   }
+  const data = await getCachedPublishedHomePage(workspace);
+  homePageCache[workspace] = { data, exp: Date.now() + 30_000 };
+  return data;
+}
+
+async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): Promise<HomePageModel> {
 
   const publishedRev = await getPublicPublishedPage(workspace, 'home');
   const legacy = getLegacyHomePageContent(workspace);
@@ -603,6 +621,5 @@ export async function getPublishedHomePage(workspace: 'vi' | 'en' = 'vi'): Promi
     hiddenSectionKeys,
     sectionOrder,
   };
-  homePageCache[workspace] = { data: result, exp: now + 30_000 };
   return result;
 }

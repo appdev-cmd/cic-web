@@ -9,7 +9,7 @@ const cspHeader = [
   "img-src 'self' blob: data: https: http:",
   "font-src 'self' data: https://fonts.gstatic.com",
   "frame-src 'self' https://www.youtube.com https://youtube.com https://player.vimeo.com https://www.google.com https://maps.google.com",
-  `connect-src 'self' https://*.supabase.co https://*.googletagmanager.com https://*.google-analytics.com https://www.google-analytics.com${isProd ? '' : ' ws: wss:'}`,
+  `connect-src 'self' https://*.supabase.co https://*.googletagmanager.com https://*.google-analytics.com https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com${isProd ? '' : ' ws: wss:'}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
