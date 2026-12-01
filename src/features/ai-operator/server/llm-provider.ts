@@ -299,6 +299,7 @@ export class GeminiLlmProvider implements LlmProvider {
 export class SupabaseAiGatewayProvider implements LlmProvider {
   public readonly name = 'supabase-gemini-gateway';
 
+  private static gatewayNotFoundUntil = 0;
   private readonly supabaseUrl: string;
   private readonly anonKey: string;
   private readonly timeoutMs: number;
@@ -318,6 +319,10 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
   async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
     if (!this.supabaseUrl) {
       console.warn('[AI-Operator] NEXT_PUBLIC_SUPABASE_URL is not configured. Falling back to local provider...');
+      return this.fallback<T>(options);
+    }
+
+    if (Date.now() < SupabaseAiGatewayProvider.gatewayNotFoundUntil && process.env.GEMINI_API_KEY) {
       return this.fallback<T>(options);
     }
 
@@ -348,6 +353,10 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
       });
 
       if (!response.ok) {
+        if (response.status === 404) {
+          // Cache missing Edge Function for 10 minutes so env GEMINI_API_KEY is used immediately without extra latency
+          SupabaseAiGatewayProvider.gatewayNotFoundUntil = Date.now() + 10 * 60 * 1000;
+        }
         const errorText = await response.text().catch(() => '');
         throw new Error(`Supabase AI Gateway returned HTTP ${response.status}: ${errorText.substring(0, 300)}`);
       }

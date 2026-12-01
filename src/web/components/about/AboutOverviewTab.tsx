@@ -481,7 +481,7 @@ export function AboutOverviewTab({
                 createElementBinding({ sectionKey: 'about.awards', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
               )}
               data-page-builder-config-path={JSON.stringify(['description'])}
-              className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-justify"
+              className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
             >
               {textFrom(
                 awardsConfig,
@@ -531,7 +531,7 @@ export function AboutOverviewTab({
                 createElementBinding({ sectionKey: 'about.partners', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
               )}
               data-page-builder-config-path={JSON.stringify(['description'])}
-              className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-justify"
+              className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
             >
               {textFrom(
                 partnersConfig,

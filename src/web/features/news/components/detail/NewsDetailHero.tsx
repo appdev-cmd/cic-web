@@ -58,16 +58,8 @@ export function NewsDetailHero({
   const { t, locale } = useI18n();
 
   return (
-    <section className="relative w-full p-6 sm:p-10 bg-slate-100/90 border border-slate-200/80 shadow-sm overflow-hidden">
-      <div
-        className="absolute inset-0 opacity-[0.03] pointer-events-none"
-        style={{
-          backgroundImage: 'radial-gradient(#131b2e 1px, transparent 1px)',
-          backgroundSize: '24px 24px',
-        }}
-      />
-
-      <div className="relative z-10 space-y-5">
+    <section className="w-full space-y-5">
+      <div className="space-y-4">
         {/* Breadcrumb Navigation & Back Button */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 font-medium">
           <nav className="flex items-center gap-2 text-xs text-slate-500 font-sans flex-wrap">
@@ -116,7 +108,7 @@ export function NewsDetailHero({
           )}
         </div>
 
-        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-slate-950 uppercase leading-tight">
+        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-950 leading-tight">
           {article.title}
         </h1>
 
