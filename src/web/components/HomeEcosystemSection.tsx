@@ -146,11 +146,6 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                   <ChevronRight className="size-5" />
                 </button>
               </div>
-              <p className="border-l border-slate-200 pl-4 text-xs font-bold tabular-nums text-slate-400" aria-live="polite">
-                <span className="text-sm text-orange-600">{String(activeIndex + 1).padStart(2, '0')}</span>
-                <span className="mx-1.5">/</span>
-                {String(items.length).padStart(2, '0')}
-              </p>
             </div>
           </div>
 

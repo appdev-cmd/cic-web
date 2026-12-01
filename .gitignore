@@ -18,8 +18,8 @@ db_migrate/production_data_only.sql
 db_migrate/__pycache__/
 *.pyc
 
-# Local legacy media files
-images/
+# Local legacy media files (root folder only; keep public/images/ tracked)
+/images/
 
 # Google Service Account keys and credentials
 ggsheet-*.json
