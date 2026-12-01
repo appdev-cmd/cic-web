@@ -225,16 +225,16 @@ export async function saveNewsUnifiedOrderAction(payload: {
   const pinnedNums = (payload.pinnedIds ?? [])
     .map(Number)
     .filter((n) => Number.isInteger(n) && n > 0)
-    .slice(0, 5);
+    .slice(0, 6);
   const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
-  const pinnedHomeFlags = pinnedNums.map((_, idx) => idx < 4);
+  const pinnedHomeFlags = pinnedNums.map((_, idx) => idx < 6);
 
   await sql.unsafe(
     `UPDATE cic_news
      SET is_hot = false,
          show_in_homepage = false,
          ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
-     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 5))
+     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 6))
        AND NOT (id = ANY($1::int[]))`,
     [pinnedNums]
   );

@@ -114,14 +114,14 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
             FROM cic_news
             WHERE published = true AND is_hot = true AND NULLIF(btrim(title_en), '') IS NOT NULL
             ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
-            LIMIT 5
+            LIMIT 6
           `
         : await sql`
             SELECT title
             FROM cic_news
             WHERE published = true AND is_hot = true AND NULLIF(btrim(title), '') IS NOT NULL
             ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
-            LIMIT 5
+            LIMIT 6
           `;
       if (hotNewsRows.length === 0) {
         hotNewsRows = isEn
@@ -224,7 +224,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
           AND coalesce(category_name, '') NOT ILIKE '%điều lệ%'
           ${newsLocaleWhere}
         ORDER BY coalesce(start_time, created_time) DESC NULLS LAST, id DESC
-        LIMIT 4
+        LIMIT 6
       `;
     } catch (err) {
       console.error('Failed to load news for home page:', err);

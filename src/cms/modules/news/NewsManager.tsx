@@ -210,7 +210,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
           return {
             ...a,
             is_hot: true,
-            show_in_homepage: pRank <= 4,
+            show_in_homepage: pRank <= 6,
             ordering: pRank,
           };
         }
@@ -658,7 +658,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                                     setQuickPinArticleId(art.id);
                                     setIsFeaturedModalOpen(true);
                                   }}
-                                  title="Bấm để mở danh sách sắp xếp thứ tự bài viết Nổi bật (#1 → #5)"
+                                  title="Bấm để mở danh sách sắp xếp thứ tự bài viết Nổi bật (#1 → #6)"
                                   className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 transition-colors cursor-pointer"
                                 >
                                   ★ Nổi bật #{featuredRankById.get(art.id)}
@@ -666,7 +666,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                                     ? ' (Tin Tâm điểm)'
                                     : (featuredRankById.get(art.id) ?? 0) <= 4
                                     ? ' (Đáng chú ý)'
-                                    : ' (Hot News)'}
+                                    : ' (Trang chủ)'}
                                 </button>
                               )}
                             </div>
@@ -847,7 +847,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}
         title="Quản lý & Sắp xếp Tin tức Nổi bật"
-        description="Ghim 5 bài Tin tức Nổi bật (#1 → #5) phía trên (bài #1 làm Tin Tâm điểm, #2–#4 vào Đáng chú ý & Trang chủ, #5 vào thanh Hot News) và kéo thả sắp xếp nhóm Thường ngay bên dưới."
+        description="Ghim tối đa 6 bài Tin tức Nổi bật (#1 → #6) hiển thị trên Trang chủ (2 slide × 3 bài) và khu vực Tin Tâm điểm / Đáng chú ý / Hot News, cùng thứ tự nhóm Thường bên dưới."
         maxSlots={FEATURED_CONTENT_LIMITS.news}
         slotLabels={NEWS_SPOTLIGHT_SLOT_LABELS}
         items={

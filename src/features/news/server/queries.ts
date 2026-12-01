@@ -148,7 +148,7 @@ export async function listPublishedNewsPlacement(locale: NewsLocale, placement: 
     localeFilter = getLocaleTitleFilter(isEn),
     projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.${column}=true ORDER BY CASE WHEN coalesce(n.ordering, 0) > 0 THEN n.ordering ELSE 999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 5`
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.${column}=true ORDER BY CASE WHEN coalesce(n.ordering, 0) > 0 THEN n.ordering ELSE 999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 6`
   );
   return rows.map((row) => map(row as Row));
 }

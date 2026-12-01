@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Sql } from 'postgres';
 
-export const NEWS_PLACEMENT_LIMIT = 4;
+export const NEWS_PLACEMENT_LIMIT = 6;
 export type NewsLocale = 'vi' | 'en';
 export type NewsPlacement = 'hot' | 'home';
 

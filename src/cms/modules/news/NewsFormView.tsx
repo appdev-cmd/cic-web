@@ -1074,12 +1074,12 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                     setOrdering(next ? 1 : 50);
                   }}
                   otherFeaturedCount={placementCounts.featured}
-                  maxSlots={5}
+                  maxSlots={6}
                   roleDescription={
                     <>
                       Thứ tự tự động: <strong>#1</strong> làm Tin Tâm điểm lớn đầu trang,{' '}
-                      <strong>#2–#4</strong> vào cột Đáng chú ý &amp; Trang chủ,{' '}
-                      <strong>Top 5</strong> chạy trên thanh chữ Hot News.
+                      <strong>#2–#4</strong> vào cột Đáng chú ý trang Tin tức,{' '}
+                      <strong>Top 6</strong> hiển thị trên Trang chủ (2 slide × 3 bài) &amp; thanh chữ Hot News.
                     </>
                   }
                   onOpenFeaturedModal={onOpenFeaturedModal}
