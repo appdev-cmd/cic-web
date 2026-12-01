@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 
 import { getPostgresClient } from '@/server/db/postgres';
 import type { ProductTypeItem, ProductTypeLocale, ProductTypeModuleData, PublishedProductType } from '../types';
@@ -31,14 +32,22 @@ export async function getProductTypeModuleData(): Promise<ProductTypeModuleData>
   return { vi, en };
 }
 
+const getCachedPublishedProductTypes = unstable_cache(
+  async (locale: ProductTypeLocale): Promise<PublishedProductType[]> => {
+    const sql = getPostgresClient();
+    const isEn = locale === 'en';
+    const cols = isEn
+      ? `id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias`
+      : `id, name, alias`;
+    const rows = await sql.unsafe(`SELECT ${cols}, ordering FROM ${TABLE}
+      WHERE published=true AND nullif(btrim(alias),'') IS NOT NULL ORDER BY ordering,id`);
+    return rows.map((row) => ({ id: String(row.id), name: String(row.name ?? ''), alias: String(row.alias ?? ''),
+      ordering: Number(row.ordering ?? 0) }));
+  },
+  ['public-product-types-v1'],
+  { revalidate: 60, tags: ['public-products'] }
+);
+
 export async function listPublishedProductTypes(locale: ProductTypeLocale): Promise<readonly PublishedProductType[]> {
-  const sql = getPostgresClient();
-  const isEn = locale === 'en';
-  const cols = isEn
-    ? `id, COALESCE(NULLIF(btrim(name_en), ''), name) AS name, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias`
-    : `id, name, alias`;
-  const rows = await sql.unsafe(`SELECT ${cols}, ordering FROM ${TABLE}
-    WHERE published=true AND nullif(btrim(alias),'') IS NOT NULL ORDER BY ordering,id`);
-  return rows.map((row) => ({ id: String(row.id), name: String(row.name ?? ''), alias: String(row.alias ?? ''),
-    ordering: Number(row.ordering ?? 0) }));
+  return getCachedPublishedProductTypes(locale);
 }

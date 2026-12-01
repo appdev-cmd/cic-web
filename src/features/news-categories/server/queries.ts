@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { NewsCategoryItem, NewsCategoryLocale, NewsCategoryModuleData, PublicNewsCategory } from '../types';
@@ -45,25 +46,33 @@ export async function getNewsCategoryModuleData(): Promise<NewsCategoryModuleDat
   return { vi, en };
 }
 
+const getCachedPublishedNewsCategories = unstable_cache(
+  async (locale: NewsCategoryLocale): Promise<PublicNewsCategory[]> => {
+    const sql = getPostgresClient();
+    const isEn = locale === 'en';
+    const projection = isEn
+      ? `id,COALESCE(NULLIF(btrim(name_en),''),name) AS name,COALESCE(NULLIF(btrim(name_en),''),title) AS title,COALESCE(NULLIF(btrim(alias_en),''),alias) AS alias,parent_id,ordering,image,COALESCE(NULLIF(btrim(summary_en),''),summary) AS summary,COALESCE(NULLIF(btrim(seo_title_en),''),seo_title) AS seo_title,COALESCE(NULLIF(btrim(seo_description_en),''),seo_description) AS seo_description`
+      : `id,name,title,alias,parent_id,ordering,image,summary,seo_title,seo_description`;
+    const rows = await sql.unsafe(
+      `SELECT ${projection} FROM cic_news_categories WHERE published=true AND nullif(btrim(alias),'') IS NOT NULL ORDER BY ordering,id`
+    );
+    return rows.map((row) => ({
+      id: String(row.id),
+      name: String(row.name ?? ''),
+      title: row.title == null ? null : String(row.title),
+      alias: String(row.alias),
+      parentId: row.parent_id == null ? null : String(row.parent_id),
+      ordering: Number(row.ordering ?? 0),
+      image: media(row.image),
+      summary: row.summary == null ? null : String(row.summary),
+      seoTitle: row.seo_title == null ? null : String(row.seo_title),
+      seoDescription: row.seo_description == null ? null : String(row.seo_description),
+    }));
+  },
+  ['public-news-categories-v1'],
+  { revalidate: 60, tags: ['public-news'] }
+);
+
 export async function listPublishedNewsCategories(locale: NewsCategoryLocale = 'vi'): Promise<PublicNewsCategory[]> {
-  const sql = getPostgresClient();
-  const isEn = locale === 'en';
-  const projection = isEn
-    ? `id,COALESCE(NULLIF(btrim(name_en),''),name) AS name,COALESCE(NULLIF(btrim(name_en),''),title) AS title,COALESCE(NULLIF(btrim(alias_en),''),alias) AS alias,parent_id,ordering,image,COALESCE(NULLIF(btrim(summary_en),''),summary) AS summary,COALESCE(NULLIF(btrim(seo_title_en),''),seo_title) AS seo_title,COALESCE(NULLIF(btrim(seo_description_en),''),seo_description) AS seo_description`
-    : `id,name,title,alias,parent_id,ordering,image,summary,seo_title,seo_description`;
-  const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news_categories WHERE published=true AND nullif(btrim(alias),'') IS NOT NULL ORDER BY ordering,id`
-  );
-  return rows.map((row) => ({
-    id: String(row.id),
-    name: String(row.name ?? ''),
-    title: row.title == null ? null : String(row.title),
-    alias: String(row.alias),
-    parentId: row.parent_id == null ? null : String(row.parent_id),
-    ordering: Number(row.ordering ?? 0),
-    image: media(row.image),
-    summary: row.summary == null ? null : String(row.summary),
-    seoTitle: row.seo_title == null ? null : String(row.seo_title),
-    seoDescription: row.seo_description == null ? null : String(row.seo_description),
-  }));
+  return getCachedPublishedNewsCategories(locale);
 }

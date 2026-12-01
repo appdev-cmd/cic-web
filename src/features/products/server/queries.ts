@@ -1,4 +1,5 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { ProductViewModel } from '../types';
 import type { Product } from '@/shared/types';
@@ -166,9 +167,16 @@ const PRODUCT_CACHE_TTL_MS = 180_000;
 const productReferenceCache = new Map<'vi' | 'en', { data: ProductReference[]; expiresAt: number }>();
 const singleProductCache = new Map<string, { data: ProductReference | null; expiresAt: number }>();
 
+const PUBLIC_PRODUCTS_CACHE_TAG = 'public-products';
+
 export function invalidateProductCache() {
   productReferenceCache.clear();
   singleProductCache.clear();
+  try {
+    revalidateTag(PUBLIC_PRODUCTS_CACHE_TAG, 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
 }
 
 function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' = 'vi'): ProductReference {
@@ -212,12 +220,7 @@ function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' 
 }
 
 /** Public DTO shaped for the established React product presentation. Optimized for fast catalog listing with memory caching. */
-export async function listPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): Promise<ProductReference[]> {
-  const cached = productReferenceCache.get(locale);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data;
-  }
-
+async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): Promise<ProductReference[]> {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
 
@@ -292,6 +295,17 @@ export async function listPublishedProductsForReference(locale: 'vi' | 'en' = 'v
   const data = rows.map((r) => mapCatalogReferenceRow(r, locale));
   productReferenceCache.set(locale, { data, expiresAt: Date.now() + PRODUCT_CACHE_TTL_MS });
   return data;
+}
+
+const getCachedPublishedProductsForReference = unstable_cache(
+  async (locale: 'vi' | 'en') => fetchPublishedProductsForReference(locale),
+  ['public-products-reference-v1'],
+  { revalidate: 60, tags: [PUBLIC_PRODUCTS_CACHE_TAG] }
+);
+
+/** Public DTO shaped for the established React product presentation. Cached in Vercel Data Cache (60s + tag invalidation). */
+export async function listPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): Promise<ProductReference[]> {
+  return getCachedPublishedProductsForReference(locale);
 }
 
 /** Direct query single published product by alias/slug for instant performance with full HTML content */

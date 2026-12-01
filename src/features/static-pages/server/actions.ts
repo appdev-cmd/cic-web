@@ -11,6 +11,7 @@ import {
   getCmsPageRevision,
 } from './repository';
 import { invalidateHomePageCache } from './homeResolver';
+import { invalidateAboutPageCache } from './aboutResolver';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { PageBuilderEntityOption } from '@/cms/modules/static_pages/pageBuilderTypes';
 import type { CreateLegalPageInput, SaveDraftInput } from '../types';
@@ -74,6 +75,7 @@ export async function publishPageAction(
 
     // Revalidate CMS and public website paths
     invalidateHomePageCache();
+    invalidateAboutPageCache();
     revalidatePath('/cms/pages');
     revalidatePath('/cms/static-pages');
     revalidatePath('/privacy');

@@ -1,7 +1,18 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { EventLocale, EventItemViewModel, EventStatus } from '../types';
+
+const PUBLIC_EVENTS_CACHE_TAG = 'public-events';
+
+export function invalidatePublicEventsCache(): void {
+  try {
+    revalidateTag(PUBLIC_EVENTS_CACHE_TAG, 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
+}
 
 export function deriveEventStatus(
   startTime?: string | null,
@@ -95,26 +106,43 @@ const PUBLIC_PROJECTION = `
   products_related, news_related, event_related, created_time, updated_time
 `;
 
+const PUBLIC_LIST_PROJECTION = `
+  id, title, alias, chu_de, place, time_event, end_time, specific_time,
+  link_dangky, summary, image, tags, published, is_hot, show_in_homepage,
+  ordering, seo_title, seo_keyword, seo_description, tawk_to,
+  title_en, alias_en, chu_de_en, place_en, summary_en,
+  seo_title_en, seo_keyword_en, seo_description_en,
+  products_related, news_related, event_related, created_time, updated_time
+`;
+
+const getCachedPublishedEvents = unstable_cache(
+  async (locale: EventLocale): Promise<EventItemViewModel[]> => {
+    const sql = getPostgresClient();
+    const isEn = locale === 'en';
+    const localeWhere = isEn
+      ? `AND NULLIF(btrim(title_en), '') IS NOT NULL AND COALESCE(NULLIF(btrim(alias_en), ''), NULLIF(btrim(alias), '')) IS NOT NULL`
+      : `AND NULLIF(btrim(title), '') IS NOT NULL AND NULLIF(btrim(alias), '') IS NOT NULL`;
+
+    const rows = await sql.unsafe(
+      `SELECT ${PUBLIC_LIST_PROJECTION}
+       FROM cic_event
+       WHERE published = true
+         ${localeWhere}
+       ORDER BY CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+                CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC,
+                time_event DESC, id DESC`
+    );
+
+    return rows.map((r) => mapRowToViewModel(r as Record<string, unknown>, locale, false));
+  },
+  ['public-events-list-v1'],
+  { revalidate: 60, tags: [PUBLIC_EVENTS_CACHE_TAG] }
+);
+
 export async function listPublishedEvents(
   locale: EventLocale = 'vi'
 ): Promise<EventItemViewModel[]> {
-  const sql = getPostgresClient();
-  const isEn = locale === 'en';
-  const localeWhere = isEn
-    ? `AND NULLIF(btrim(title_en), '') IS NOT NULL AND COALESCE(NULLIF(btrim(alias_en), ''), NULLIF(btrim(alias), '')) IS NOT NULL`
-    : `AND NULLIF(btrim(title), '') IS NOT NULL AND NULLIF(btrim(alias), '') IS NOT NULL`;
-
-  const rows = await sql.unsafe(
-    `SELECT ${PUBLIC_PROJECTION}
-     FROM cic_event
-     WHERE published = true
-       ${localeWhere}
-     ORDER BY CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
-              CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC,
-              time_event DESC, id DESC`
-  );
-
-  return rows.map((r) => mapRowToViewModel(r as Record<string, unknown>, locale, false));
+  return getCachedPublishedEvents(locale);
 }
 
 export async function getPublishedEventBySlug(

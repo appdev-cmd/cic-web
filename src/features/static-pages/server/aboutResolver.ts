@@ -1,7 +1,18 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPublicPublishedPage } from './repository';
 import { getLegacyAboutCapacityContent, getLegacyAboutPageContent } from '@/shared/page-content/legacyPageContent';
 import type { AboutCapacityModel, AboutPageModel } from '@/shared/page-content/models';
+
+const PUBLIC_ABOUT_CACHE_TAG = 'public-about-page';
+
+export function invalidateAboutPageCache(): void {
+  try {
+    revalidateTag(PUBLIC_ABOUT_CACHE_TAG, 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
+}
 
 export interface ResolvedAboutSection {
   sectionKey: string;
@@ -29,7 +40,7 @@ export interface ResolvedAboutResult {
  * If the page has not been published yet or has empty sections, returns a fail-safe
  * structure populated with canonical legacy data so public rendering never breaks.
  */
-export async function getPublishedAboutPage(
+async function loadPublishedAboutPage(
   workspace: 'vi' | 'en' = 'vi',
   code: 'about' | 'organization' | 'capacity_experience' = 'about'
 ): Promise<ResolvedAboutResult> {
@@ -203,4 +214,20 @@ export async function getPublishedAboutPage(
     console.error(`[aboutResolver] Error loading ${workspace}/${code}:`, err);
     return defaultResult;
   }
+}
+
+const getCachedPublishedAboutPage = unstable_cache(
+  async (
+    workspace: 'vi' | 'en',
+    code: 'about' | 'organization' | 'capacity_experience'
+  ) => loadPublishedAboutPage(workspace, code),
+  ['public-about-page-v1'],
+  { revalidate: 60, tags: [PUBLIC_ABOUT_CACHE_TAG] }
+);
+
+export async function getPublishedAboutPage(
+  workspace: 'vi' | 'en' = 'vi',
+  code: 'about' | 'organization' | 'capacity_experience' = 'about'
+): Promise<ResolvedAboutResult> {
+  return getCachedPublishedAboutPage(workspace, code);
 }

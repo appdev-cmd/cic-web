@@ -19,6 +19,7 @@ import { normalizeEventSlug } from '../domain/slug';
 import type { EventInput } from '../schemas/eventInput';
 import { createCmsNotification } from '@/server/notifications/service';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
+import { invalidatePublicEventsCache } from './queries';
 
 const localeSchema = z.enum(['vi', 'en']);
 const idSchema = z.coerce.number().int().positive();
@@ -26,6 +27,7 @@ const idsSchema = z.array(idSchema).min(1);
 
 function revalidateEvents() {
   invalidateHomePageCache();
+  invalidatePublicEventsCache();
   revalidatePath('/events');
   revalidatePath('/events/[slug]', 'page');
   revalidatePath('/en/events');

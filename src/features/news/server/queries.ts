@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeHtmlContent, normalizeMediaUrl } from '@/shared/lib/content';
 import type { NewsLocale } from './placement';
@@ -110,30 +111,34 @@ export async function listPublishedNews(
   };
 }
 
-const ALL_NEWS_CACHE_TTL_MS = 180_000;
-const allNewsCache = new Map<NewsLocale, { data: ReturnType<typeof map>[]; expiresAt: number }>();
+const PUBLIC_NEWS_CACHE_TAG = 'public-news';
 
 export function invalidatePublicNewsCache(): void {
-  allNewsCache.clear();
+  try {
+    revalidateTag(PUBLIC_NEWS_CACHE_TAG, 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
 }
 
-export async function listAllPublishedNews(locale: NewsLocale = 'vi', limit = 500) {
-  const cached = allNewsCache.get(locale);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data;
-  }
+const getCachedAllPublishedNews = unstable_cache(
+  async (locale: NewsLocale, limit: number) => {
+    const sql = getPostgresClient();
+    const isEn = locale === 'en';
+    const localeFilter = getLocaleTitleFilter(isEn);
+    const projection = getListProjection(locale);
+    const rows = await sql.unsafe(
+      `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true${localeFilter} ORDER BY ${NEWS_UNIFIED_ORDER_BY} LIMIT $1`,
+      [limit]
+    );
+    return rows.map((row) => map(row as Row));
+  },
+  ['public-news-all-v1'],
+  { revalidate: 60, tags: [PUBLIC_NEWS_CACHE_TAG] }
+);
 
-  const sql = getPostgresClient();
-  const isEn = locale === 'en';
-  const localeFilter = getLocaleTitleFilter(isEn);
-  const projection = getListProjection(locale);
-  const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true${localeFilter} ORDER BY ${NEWS_UNIFIED_ORDER_BY} LIMIT $1`,
-    [limit]
-  );
-  const data = rows.map((row) => map(row as Row));
-  allNewsCache.set(locale, { data, expiresAt: Date.now() + ALL_NEWS_CACHE_TTL_MS });
-  return data;
+export async function listAllPublishedNews(locale: NewsLocale = 'vi', limit = 500) {
+  return getCachedAllPublishedNews(locale, limit);
 }
 
 export async function listPublishedNewsPlacement(locale: NewsLocale, placement: 'hot' | 'home') {

@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { PublicProductContactMap, PublicProductContacts, SalesOwnerAssignments, SalesOwnerItem, SalesOwnerLocale, SalesOwnerModuleData } from '../types';
 
@@ -63,21 +64,29 @@ export async function getPublicProductContacts(productId: number, locale: SalesO
   return { contact: contact('lienhe'), sales: contact('lienhe_kd'), technical: contact('lienhe_kt'), northSales: contact('lienhe_kdmb'), southSales: contact('lienhe_kdmn') };
 }
 
-export async function listPublicProductContacts(locale: SalesOwnerLocale = 'vi'): Promise<PublicProductContactMap> {
-  const sql = getPostgresClient();
-  const isEn = locale === 'en';
-  const nameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name) AS name` : `name`;
-  const rows = await sql.unsafe(`SELECT id,${nameCol},phone,lienhe,lienhe_kd,lienhe_kt,lienhe_kdmb,lienhe_kdmn FROM ${TABLE} WHERE published=1 ORDER BY ordering,id`);
-  const result: Record<string, { contact: { id: string; name: string; phone: string }[]; sales: { id: string; name: string; phone: string }[]; technical: { id: string; name: string; phone: string }[]; northSales: { id: string; name: string; phone: string }[]; southSales: { id: string; name: string; phone: string }[] }> = {};
-  const mapping = [['contact', 'lienhe'], ['sales', 'lienhe_kd'], ['technical', 'lienhe_kt'], ['northSales', 'lienhe_kdmb'], ['southSales', 'lienhe_kdmn']] as const;
-  for (const row of rows) {
-    const person = { id: String(row.id), name: String(row.name ?? ''), phone: String(row.phone ?? '') };
-    for (const [key, column] of mapping) {
-      for (const productId of parseLegacyIds(row[column])) {
-        result[productId] ??= { contact: [], sales: [], technical: [], northSales: [], southSales: [] };
-        result[productId][key].push(person);
+const getCachedPublicProductContacts = unstable_cache(
+  async (locale: SalesOwnerLocale): Promise<PublicProductContactMap> => {
+    const sql = getPostgresClient();
+    const isEn = locale === 'en';
+    const nameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name) AS name` : `name`;
+    const rows = await sql.unsafe(`SELECT id,${nameCol},phone,lienhe,lienhe_kd,lienhe_kt,lienhe_kdmb,lienhe_kdmn FROM ${TABLE} WHERE published=1 ORDER BY ordering,id`);
+    const result: Record<string, { contact: { id: string; name: string; phone: string }[]; sales: { id: string; name: string; phone: string }[]; technical: { id: string; name: string; phone: string }[]; northSales: { id: string; name: string; phone: string }[]; southSales: { id: string; name: string; phone: string }[] }> = {};
+    const mapping = [['contact', 'lienhe'], ['sales', 'lienhe_kd'], ['technical', 'lienhe_kt'], ['northSales', 'lienhe_kdmb'], ['southSales', 'lienhe_kdmn']] as const;
+    for (const row of rows) {
+      const person = { id: String(row.id), name: String(row.name ?? ''), phone: String(row.phone ?? '') };
+      for (const [key, column] of mapping) {
+        for (const productId of parseLegacyIds(row[column])) {
+          result[productId] ??= { contact: [], sales: [], technical: [], northSales: [], southSales: [] };
+          result[productId][key].push(person);
+        }
       }
     }
-  }
-  return result;
+    return result;
+  },
+  ['public-product-contacts-v1'],
+  { revalidate: 60, tags: ['public-products'] }
+);
+
+export async function listPublicProductContacts(locale: SalesOwnerLocale = 'vi'): Promise<PublicProductContactMap> {
+  return getCachedPublicProductContacts(locale);
 }
