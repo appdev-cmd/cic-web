@@ -83,9 +83,9 @@ export function NewsDetailView({
     return relatedProducts.slice(0, 4);
   }, [selectedItem.relatedProductIds, relatedProducts]);
 
-  // Linked projects & events
-  const effectiveLinkedProjects = relatedProjects.slice(0, 2);
-  const effectiveLinkedEvents = relatedEvents.slice(0, 2);
+  // Linked projects & events (3 items per row matching robot-web)
+  const effectiveLinkedProjects = relatedProjects.slice(0, 3);
+  const effectiveLinkedEvents = relatedEvents.slice(0, 3);
 
   // TOC extraction
   const tocItems = useMemo(() => {
