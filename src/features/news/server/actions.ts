@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { requirePermission } from '@/server/auth/guards';
 import { newsIdSchema, newsInputSchema, newsLocaleSchema } from '../schemas/newsInput';
 import { saveNews, setNewsPlacement, setNewsPublished, trashNews } from './repository';
-import { getCmsNewsContent, invalidateCmsNewsCache } from './cms-queries';
+import { getCmsNewsContent, getCmsNewsDetailFields, invalidateCmsNewsCache } from './cms-queries';
 import { invalidatePublicNewsCache } from './queries';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 import { getPostgresClient } from '@/server/db/postgres';
@@ -166,6 +166,12 @@ export async function getNewsContentAction(locale: unknown, id: unknown): Promis
   const validLocale = newsLocaleSchema.parse(locale);
   const validId = newsIdSchema.parse(id);
   return getCmsNewsContent(validLocale, String(validId));
+}
+
+export async function getNewsDetailFieldsAction(id: unknown) {
+  await requirePermission('news', 'view');
+  const validId = newsIdSchema.parse(id);
+  return getCmsNewsDetailFields(String(validId));
 }
 
 export async function saveNewsAction(locale: unknown, id: unknown, payload: unknown) {

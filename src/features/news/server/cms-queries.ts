@@ -1,5 +1,5 @@
 import 'server-only';
-import { revalidateTag } from 'next/cache';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { NewsModuleData } from '@/cms/data/EditorialContentDataSource';
@@ -11,12 +11,14 @@ const tags = (value: unknown) => String(value ?? '').split(',').map((item) => it
 const iso = (value: unknown) => value == null ? '' : new Date(String(value)).toISOString();
 const media = (value: unknown) => value == null ? '' : normalizeMediaUrl(String(value)) ?? '';
 
+const CMS_NEWS_CACHE_TAG = 'cms-news';
 const newsCache = new Map<string, { data: NewsModuleData; expiresAt: number }>();
 const NEWS_CACHE_TTL_MS = 30_000;
 
 export function invalidateCmsNewsCache(): void {
   newsCache.clear();
   try {
+    revalidateTag(CMS_NEWS_CACHE_TAG, 'max');
     revalidateTag('cms-dashboard', 'max');
   } catch {
     // Ignore when invoked outside a Next.js request/action context
@@ -35,15 +37,52 @@ export async function getCmsNewsContent(locale: NewsLocale, id: string): Promise
   return rows[0]?.content ?? '';
 }
 
+export async function getCmsNewsDetailFields(id: string): Promise<Partial<NewsArticle> | null> {
+  const sql = getPostgresClient();
+  const rows = await sql.unsafe<Array<Record<string, unknown>>>(
+    `SELECT other_languages1, summary, content, video, file_upload, tags, news_related, products_related,
+            seo_title, seo_keyword, seo_description, tawk_to,
+            title_en, alias_en, summary_en, content_en, seo_title_en, seo_keyword_en, seo_description_en
+     FROM cic_news
+     WHERE id = $1
+     LIMIT 1`,
+    [Number(id)]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    other_languages1: String(row.other_languages1 ?? ''),
+    summary: String(row.summary ?? ''),
+    content: String(row.content ?? ''),
+    video: String(row.video ?? ''),
+    file_upload: String(row.file_upload ?? ''),
+    tags: tags(row.tags),
+    news_related: ids(row.news_related),
+    products_related: ids(row.products_related),
+    seo_title: String(row.seo_title ?? ''),
+    seo_keyword: String(row.seo_keyword ?? ''),
+    seo_description: String(row.seo_description ?? ''),
+    tawk_to: String(row.tawk_to ?? ''),
+    title_en: String(row.title_en ?? ''),
+    alias_en: String(row.alias_en ?? ''),
+    summary_en: String(row.summary_en ?? ''),
+    content_en: String(row.content_en ?? ''),
+    seo_title_en: String(row.seo_title_en ?? ''),
+    seo_keyword_en: String(row.seo_keyword_en ?? ''),
+    seo_description_en: String(row.seo_description_en ?? ''),
+  };
+}
+
 async function loadCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
-  // Omit n.content, n.content_en, and activity after_data JSONB from list projection to keep payload light
+  // Lightweight list projection (~500KB for 1,600+ rows, well under Next.js 2MB Data Cache limit).
+  // Full summary/SEO/content/relations are loaded on demand via getCmsNewsDetailFields when editing or previewing.
   const [rows, categories, products, activity] = await Promise.all([
-    sql.unsafe(`SELECT n.id,n.title,n.alias,n.other_languages1,n.category_id,n.summary,n.image,n.video,n.file_upload,n.tags,n.news_related,n.products_related,n.start_time,n.end_time,n.published,n.is_hot,n.is_new,n.show_in_homepage,n.ordering,n.seo_title,n.seo_keyword,n.seo_description,n.tawk_to,n.title_en,n.alias_en,n.summary_en,left(n.content_en, 1) AS content_en,n.seo_title_en,n.seo_keyword_en,n.seo_description_en,n.created_time,n.updated_time,n.author,n.author_last,u.full_name author_name FROM cic_news n LEFT JOIN cic_users u ON u.id=coalesce(n.author_last_id,n.author_id) ORDER BY coalesce(n.start_time,n.created_time) DESC,n.id DESC`),
+    sql.unsafe(`SELECT n.id,n.title,n.alias,n.category_id,n.image,n.file_upload,n.tags,n.start_time,n.end_time,n.published,n.is_hot,n.is_new,n.show_in_homepage,n.ordering,n.title_en,n.alias_en,n.created_time,n.updated_time,n.author,n.author_last,u.full_name author_name FROM cic_news n LEFT JOIN cic_users u ON u.id=coalesce(n.author_last_id,n.author_id) ORDER BY coalesce(n.start_time,n.created_time) DESC,n.id DESC`),
     sql.unsafe(`SELECT id,name,title,alias,summary,name_en,alias_en,summary_en,seo_title_en,seo_keyword_en,seo_description_en,parent_id,ordering,image,published,show_in_homepage,seo_title,seo_keyword,seo_description,created_time,updated_time FROM cic_news_categories WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
     sql.unsafe(`SELECT id,name,name_en,image,code FROM cic_products WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY name,id`),
-    sql`SELECT id,entity_id,actor_label,action_code,occurred_at FROM cic_activity_logs WHERE entity_type='news' AND workspace=${locale} ORDER BY occurred_at DESC LIMIT 150`,
+    sql`SELECT id,entity_id,actor_label,action_code,occurred_at FROM cic_activity_logs WHERE entity_type='news' AND workspace=${locale} ORDER BY occurred_at DESC LIMIT 100`,
   ]);
 
   const activityByEntity = new Map<string, Array<{ id: string; timestamp: string; user: string; action: string; details: string }>>();
@@ -145,14 +184,18 @@ async function loadCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
   return result;
 }
 
-// Note: cic_news contains 1,600+ rows (>2MB serialized), exceeding Next.js unstable_cache's 2MB item limit.
-// Use fast direct DB query (co-located in syd1) + in-memory TTL cache instead.
+const getCachedCmsNews = unstable_cache(
+  async (locale: NewsLocale) => loadCmsNews(locale),
+  ['cms-news-list-v2'],
+  { revalidate: 30, tags: [CMS_NEWS_CACHE_TAG] }
+);
+
 export async function getCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
   const cached = newsCache.get(locale);
   if (cached && Date.now() < cached.expiresAt) {
     return cached.data;
   }
-  const data = await loadCmsNews(locale);
+  const data = await getCachedCmsNews(locale);
   newsCache.set(locale, { data, expiresAt: Date.now() + NEWS_CACHE_TTL_MS });
   return data;
 }

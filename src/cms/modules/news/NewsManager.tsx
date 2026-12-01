@@ -38,7 +38,7 @@ import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHel
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
 import {
-  getNewsContentAction,
+  getNewsDetailFieldsAction,
   saveNewsAction,
   saveNewsUnifiedOrderAction,
   setNewsPublishedAction,
@@ -354,16 +354,16 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
   };
 
   const [loadingContentId, setLoadingContentId] = useState<string | null>(null);
+  const loadedDetailIdsRef = React.useRef<Set<string>>(new Set());
 
   const ensureArticleContent = async (article: NewsArticle): Promise<NewsArticle> => {
-    if (article.content && article.content.trim().length > 0) return article;
+    if (loadedDetailIdsRef.current.has(article.id)) return article;
     try {
-      const [fullContent, fullContentEn] = await Promise.all([
-        getNewsContentAction('vi', article.id),
-        getNewsContentAction('en', article.id),
-      ]);
-      const updated = { ...article, content: fullContent, content_en: fullContentEn };
-      setArticles((prev) => prev.map((a) => a.id === article.id ? updated : a));
+      const detailFields = await getNewsDetailFieldsAction(article.id);
+      if (!detailFields) return article;
+      const updated: NewsArticle = { ...article, ...detailFields };
+      loadedDetailIdsRef.current.add(article.id);
+      setArticles((prev) => prev.map((a) => (a.id === article.id ? updated : a)));
       return updated;
     } catch {
       showToast('Không thể tải nội dung chi tiết bài viết.');
