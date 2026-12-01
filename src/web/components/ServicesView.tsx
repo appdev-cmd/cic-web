@@ -371,7 +371,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.05, duration: 0.4 }}
                             onClick={() => handleServiceSelect(service.id)}
-                            className="bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col justify-between h-full group cursor-pointer relative overflow-hidden"
+                            className="bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col justify-between h-full group cursor-pointer relative"
                           >
                             <div>
                               {/* Uniform Image Banner */}
@@ -396,9 +396,9 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             </div>
 
                             {/* Card Footer Action Button */}
-                            <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-orange-600 group-hover:text-orange-700 transition-colors">
+                            <div className="pt-3 pr-2 border-t border-slate-200 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-orange-600 group-hover:text-orange-700 transition-colors">
                               <span>{isEn ? 'View Service Details' : 'Xem Chi Tiết Dịch Vụ'}</span>
-                              <ArrowRight size={15} className="transition-transform group-hover:translate-x-1.5" />
+                              <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-1.5" />
                             </div>
                           </motion.div>
                         );
@@ -673,11 +673,6 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                   
                   {/* Header Title & Tagline */}
                   <div className="space-y-3 border-b border-slate-100 pb-5">
-                    {activeService?.category && (
-                      <span className="inline-block px-3 py-1 bg-orange-50 border border-orange-100 text-orange-600 font-bold text-[11px] uppercase tracking-wider rounded-md">
-                        {activeService.category}
-                      </span>
-                    )}
                     <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight leading-snug">
                       {activeService?.title}
                     </h1>
@@ -901,9 +896,9 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           </div>
 
                           {/* Card Footer Action Button */}
-                          <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-orange-600 group-hover:text-orange-700 transition-colors">
+                          <div className="pt-3 pr-1.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-orange-600 group-hover:text-orange-700 transition-colors">
                             <span>{isEn ? 'View Service Details' : 'Xem Chi Tiết Dịch Vụ'}</span>
-                            <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+                            <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-1" />
                           </div>
                         </div>
                       );
