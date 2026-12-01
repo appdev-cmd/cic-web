@@ -143,7 +143,15 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
     content: string;
   } | null>(null);
 
-  const getCategoryName = () => categories.find((c) => c.id === categoryId)?.name || '';
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const isShareholderSelected = Boolean(
+    selectedCategory &&
+      (selectedCategory.id === '11' ||
+        /co-dong|bao-cao|dieu-le/i.test(selectedCategory.alias || '') ||
+        /cổ đông|báo cáo|điều lệ/i.test(selectedCategory.name || ''))
+  );
+
+  const getCategoryName = () => selectedCategory?.name || '';
 
   // 1-Click Smart Auto-Fill
   const handleSmartAutoFill = async () => {
@@ -545,15 +553,17 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <CmsButton
-            variant="secondary"
-            size="sm"
-            leadingIcon={<Eye className="h-4 w-4" />}
-            disabled={isSubmitting}
-            onClick={() => setPreviewOpen(true)}
-          >
-            Xem trước
-          </CmsButton>
+          {!isShareholderSelected && (
+            <CmsButton
+              variant="secondary"
+              size="sm"
+              leadingIcon={<Eye className="h-4 w-4" />}
+              disabled={isSubmitting}
+              onClick={() => setPreviewOpen(true)}
+            >
+              Xem trước
+            </CmsButton>
+          )}
           <CmsButton
             variant="secondary"
             size="sm"
@@ -621,75 +631,96 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         {/* Main Column */}
         <main className="min-w-0 space-y-5">
           <BilingualTranslationPanel
-            entityLabel="bài viết tin tức"
+            entityLabel={isShareholderSelected ? 'tài liệu cổ đông' : 'bài viết tin tức'}
             onToast={onMessage}
-            fields={[
-              {
-                key: 'title_en',
-                label: 'Tiêu đề bài viết (Tiếng Anh)',
-                value: titleEn,
-                onChange: setTitleEn,
-                sourceValue: title,
-              },
-              {
-                key: 'alias_en',
-                label: 'Đường dẫn bài viết (Tiếng Anh)',
-                value: aliasEn,
-                onChange: setAliasEn,
-                type: 'slug',
-                autoSlugFromKey: 'title_en',
-              },
-              {
-                key: 'summary_en',
-                label: 'Tóm tắt ngắn (Tiếng Anh)',
-                value: summaryEn,
-                onChange: setSummaryEn,
-                sourceValue: summary,
-                type: 'textarea',
-                rows: 3,
-              },
-              {
-                key: 'content_en',
-                label: 'Nội dung bài viết (Tiếng Anh)',
-                value: contentEn,
-                onChange: setContentEn,
-                sourceValue: content,
-                type: 'richtext',
-              },
-              {
-                key: 'seo_title_en',
-                label: 'Tiêu đề hiển thị trên Google (Tiếng Anh)',
-                value: seoTitleEn,
-                onChange: setSeoTitleEn,
-                sourceValue: seoTitle || title,
-                isSeo: true,
-              },
-              {
-                key: 'seo_keyword_en',
-                label: 'Từ khóa tìm kiếm (Tiếng Anh)',
-                value: seoKeywordEn,
-                onChange: setSeoKeywordEn,
-                sourceValue: seoKeyword,
-                isSeo: true,
-              },
-              {
-                key: 'seo_description_en',
-                label: 'Mô tả hiển thị trên Google (Tiếng Anh)',
-                value: seoDescriptionEn,
-                onChange: setSeoDescriptionEn,
-                sourceValue: seoDescription || summary,
-                type: 'textarea',
-                rows: 2,
-                isSeo: true,
-              },
-            ]}
+            fields={
+              isShareholderSelected
+                ? [
+                    {
+                      key: 'title_en',
+                      label: 'Tiêu đề tài liệu (Tiếng Anh)',
+                      value: titleEn,
+                      onChange: setTitleEn,
+                      sourceValue: title,
+                    },
+                    {
+                      key: 'summary_en',
+                      label: 'Mô tả ngắn (Tiếng Anh)',
+                      value: summaryEn,
+                      onChange: setSummaryEn,
+                      sourceValue: summary,
+                      type: 'textarea',
+                      rows: 3,
+                    },
+                  ]
+                : [
+                    {
+                      key: 'title_en',
+                      label: 'Tiêu đề bài viết (Tiếng Anh)',
+                      value: titleEn,
+                      onChange: setTitleEn,
+                      sourceValue: title,
+                    },
+                    {
+                      key: 'alias_en',
+                      label: 'Đường dẫn bài viết (Tiếng Anh)',
+                      value: aliasEn,
+                      onChange: setAliasEn,
+                      type: 'slug',
+                      autoSlugFromKey: 'title_en',
+                    },
+                    {
+                      key: 'summary_en',
+                      label: 'Tóm tắt ngắn (Tiếng Anh)',
+                      value: summaryEn,
+                      onChange: setSummaryEn,
+                      sourceValue: summary,
+                      type: 'textarea',
+                      rows: 3,
+                    },
+                    {
+                      key: 'content_en',
+                      label: 'Nội dung bài viết (Tiếng Anh)',
+                      value: contentEn,
+                      onChange: setContentEn,
+                      sourceValue: content,
+                      type: 'richtext',
+                    },
+                    {
+                      key: 'seo_title_en',
+                      label: 'Tiêu đề hiển thị trên Google (Tiếng Anh)',
+                      value: seoTitleEn,
+                      onChange: setSeoTitleEn,
+                      sourceValue: seoTitle || title,
+                      isSeo: true,
+                    },
+                    {
+                      key: 'seo_keyword_en',
+                      label: 'Từ khóa tìm kiếm (Tiếng Anh)',
+                      value: seoKeywordEn,
+                      onChange: setSeoKeywordEn,
+                      sourceValue: seoKeyword,
+                      isSeo: true,
+                    },
+                    {
+                      key: 'seo_description_en',
+                      label: 'Mô tả hiển thị trên Google (Tiếng Anh)',
+                      value: seoDescriptionEn,
+                      onChange: setSeoDescriptionEn,
+                      sourceValue: seoDescription || summary,
+                      type: 'textarea',
+                      rows: 2,
+                      isSeo: true,
+                    },
+                  ]
+            }
           >
           {/* Section 1: Thông tin bài viết & Smart Trigger Bar */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2 font-black dark:text-white">
                 <FileText className="h-5 w-5 text-orange-600" />
-                Thông tin bài viết
+                {isShareholderSelected ? 'Thông tin tài liệu cổ đông' : 'Thông tin bài viết'}
               </div>
               <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
                 Thông tin bắt buộc (*)
@@ -726,18 +757,22 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="field-summary">
-                      Tóm tắt ngắn
+                      {isShareholderSelected ? 'Mô tả ngắn (không bắt buộc)' : 'Tóm tắt ngắn'}
                     </label>
-                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
-                      (Có thể nhập trước để AI tham khảo, hoặc để trống để AI tự tạo)
-                    </span>
+                    {!isShareholderSelected && (
+                      <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal">
+                        (Có thể nhập trước để AI tham khảo, hoặc để trống để AI tự tạo)
+                      </span>
+                    )}
                   </div>
-                  <AiMagicWand
-                    label="Tóm tắt từ bài viết"
-                    title="Tự động đọc nội dung bài viết và viết Sapo tóm tắt 1-2 câu"
-                    onTrigger={handleAiSummary}
-                    disabled={!title.trim() && !content.trim()}
-                  />
+                  {!isShareholderSelected && (
+                    <AiMagicWand
+                      label="Tóm tắt từ bài viết"
+                      title="Tự động đọc nội dung bài viết và viết Sapo tóm tắt 1-2 câu"
+                      onTrigger={handleAiSummary}
+                      disabled={!title.trim() && !content.trim()}
+                    />
+                  )}
                 </div>
                 <textarea
                   id="field-summary"
@@ -745,71 +780,91 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                   rows={3}
                   className={inputClass}
                   value={summary}
-                  placeholder="Đoạn văn tóm tắt ngắn gọn 1-2 câu dẫn nhập cho bài viết..."
+                  placeholder={
+                    isShareholderSelected
+                      ? 'Mô tả ngắn về nội dung tài liệu / báo cáo cổ đông...'
+                      : 'Đoạn văn tóm tắt ngắn gọn 1-2 câu dẫn nhập cho bài viết...'
+                  }
                   onChange={(e) => setSummary(e.target.value)}
                 />
               </div>
+
+              {isShareholderSelected && (
+                <div id="field-file" className="md:col-span-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                  <ProductFileInput
+                    label="File tài liệu tải xuống (PDF / Báo cáo / Thông cáo) *"
+                    value={fileUpload}
+                    onChange={setFileUpload}
+                    placeholder="Tải file PDF hoặc tài liệu cổ đông từ máy..."
+                  />
+                </div>
+              )}
             </div>
 
             {/* Smart Trigger Bar: Kích hoạt ngay khi có Tiêu đề & Danh mục */}
-            <div
-              className={`mt-4 mb-4 rounded-xl border p-3.5 transition-all ${
-                isAnchorsReady
-                  ? 'border-orange-300 bg-orange-50/70 dark:border-orange-900/60 dark:bg-orange-950/20 shadow-xs'
-                  : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 opacity-80'
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5 max-w-lg">
-                  <div className="flex items-center gap-2">
-                    <Sparkles
-                      className={`h-4 w-4 ${isAnchorsReady ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}
-                    />
-                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+            {!isShareholderSelected && (
+              <div
+                className={`mt-4 mb-4 rounded-xl border p-3.5 transition-all ${
+                  isAnchorsReady
+                    ? 'border-orange-300 bg-orange-50/70 dark:border-orange-900/60 dark:bg-orange-950/20 shadow-xs'
+                    : 'border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-800/40 opacity-80'
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-0.5 max-w-lg">
+                    <div className="flex items-center gap-2">
+                      <Sparkles
+                        className={`h-4 w-4 ${isAnchorsReady ? 'text-orange-600 dark:text-orange-400' : 'text-slate-400'}`}
+                      />
+                      <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                        {isAnchorsReady
+                          ? 'Tự động điền gợi ý: Sẵn sàng tự động điền SEO, Tags, Gợi ý sản phẩm & Tin tức liên quan!'
+                          : 'Tự động điền gợi ý (Nhập Tiêu đề và Chọn danh mục ở trên để mở khóa)'}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {isAnchorsReady
-                        ? 'Tự động điền gợi ý: Sẵn sàng tự động điền SEO, Tags, Gợi ý sản phẩm & Tin tức liên quan!'
-                        : 'Tự động điền gợi ý (Nhập Tiêu đề và Chọn danh mục ở trên để mở khóa)'}
-                    </span>
+                        ? 'AI sẽ tự động tối ưu SEO Google, gắn thẻ Tags, đề xuất Sản phẩm và Tin liên quan từ cơ sở dữ liệu.'
+                        : 'Hệ thống cần tối thiểu Tiêu đề và Danh mục để nhận diện ngữ cảnh và hỗ trợ điền tự động.'}
+                    </p>
                   </div>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {isAnchorsReady
-                      ? 'AI sẽ tự động tối ưu SEO Google, gắn thẻ Tags, đề xuất Sản phẩm và Tin liên quan từ cơ sở dữ liệu.'
-                      : 'Hệ thống cần tối thiểu Tiêu đề và Danh mục để nhận diện ngữ cảnh và hỗ trợ điền tự động.'}
-                  </p>
+                  <CmsButton
+                    type="button"
+                    variant={isAnchorsReady ? 'primary' : 'secondary'}
+                    size="sm"
+                    disabled={!isAnchorsReady || isAutoFilling}
+                    loading={isAutoFilling}
+                    loadingText="Đang phân tích & điền..."
+                    onClick={handleSmartAutoFill}
+                    leadingIcon={<Sparkles className="h-4 w-4" />}
+                  >
+                    Tự động điền phần còn lại với AI
+                  </CmsButton>
                 </div>
-                <CmsButton
-                  type="button"
-                  variant={isAnchorsReady ? 'primary' : 'secondary'}
-                  size="sm"
-                  disabled={!isAnchorsReady || isAutoFilling}
-                  loading={isAutoFilling}
-                  loadingText="Đang phân tích & điền..."
-                  onClick={handleSmartAutoFill}
-                  leadingIcon={<Sparkles className="h-4 w-4" />}
-                >
-                  Tự động điền phần còn lại với AI
-                </CmsButton>
               </div>
-            </div>
+            )}
 
             {/* Các trường cấu hình đường dẫn & hiển thị */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
-              <div>
-                <label className={labelClass}>Đường dẫn bài viết (Tự động tạo từ tiêu đề)</label>
-                <input
-                  className={inputClass}
-                  value={alias}
-                  placeholder="duong-dan-tin-tuc"
-                  onChange={(e) => {
-                    setManualAlias(true);
-                    setAlias(e.target.value);
-                  }}
-                />
+            {!isShareholderSelected && (
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                <div>
+                  <label className={labelClass}>Đường dẫn bài viết (Tự động tạo từ tiêu đề)</label>
+                  <input
+                    className={inputClass}
+                    value={alias}
+                    placeholder="duong-dan-tin-tuc"
+                    onChange={(e) => {
+                      setManualAlias(true);
+                      setAlias(e.target.value);
+                    }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
           </section>
 
           {/* Section 2: Nội dung chi tiết */}
+          {!isShareholderSelected && (
           <section id="field-content" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-3 flex items-center justify-between flex-wrap gap-2">
               <label className={labelClass}>Nội dung bài viết *</label>
@@ -858,8 +913,10 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
               );
             })()}
           </section>
+          )}
 
           {/* Section 3: Nội dung liên quan */}
+          {!isShareholderSelected && (
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center gap-2 font-black dark:text-white">
               <Link2 className="h-5 w-5 text-orange-600" />
@@ -904,6 +961,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
               </div>
             </div>
           </section>
+          )}
           </BilingualTranslationPanel>
         </main>
 
@@ -913,17 +971,26 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
           <ContentQualityPanel
             title="Trạng thái xuất bản"
             onFieldFocus={handleFieldFocus}
-            checks={[
-              { label: 'Tiêu đề tin tức', passed: Boolean(title.trim()), required: true, fieldKey: 'title', group: 'content' },
-              { label: 'Đã chọn danh mục', passed: Boolean(categoryId), required: true, fieldKey: 'category', group: 'classification' },
-              { label: 'Có tóm tắt (Sapo)', passed: Boolean(summary.trim()), required: true, fieldKey: 'summary', group: 'content' },
-              { label: 'Có nội dung bài viết', passed: content.replace(/<[^>]+>/g, '').trim().length > 30, required: true, fieldKey: 'content', group: 'content' },
-              { label: 'Hình ảnh đại diện', passed: Boolean(image), required: true, fieldKey: 'image', group: 'media' },
-              { label: 'Cấu hình SEO (Title & Description)', passed: Boolean(seoTitle.trim() && seoDescription.trim()), required: false, fieldKey: 'seo', group: 'seo' },
-            ]}
+            checks={
+              isShareholderSelected
+                ? [
+                    { label: 'Tiêu đề tài liệu', passed: Boolean(title.trim()), required: true, fieldKey: 'title', group: 'content' },
+                    { label: 'Đã chọn danh mục', passed: Boolean(categoryId), required: true, fieldKey: 'category', group: 'classification' },
+                    { label: 'File tài liệu tải xuống', passed: Boolean(fileUpload.trim()), required: true, fieldKey: 'file', group: 'media' },
+                  ]
+                : [
+                    { label: 'Tiêu đề tin tức', passed: Boolean(title.trim()), required: true, fieldKey: 'title', group: 'content' },
+                    { label: 'Đã chọn danh mục', passed: Boolean(categoryId), required: true, fieldKey: 'category', group: 'classification' },
+                    { label: 'Có tóm tắt (Sapo)', passed: Boolean(summary.trim()), required: true, fieldKey: 'summary', group: 'content' },
+                    { label: 'Có nội dung bài viết', passed: content.replace(/<[^>]+>/g, '').trim().length > 30, required: true, fieldKey: 'content', group: 'content' },
+                    { label: 'Hình ảnh đại diện', passed: Boolean(image), required: true, fieldKey: 'image', group: 'media' },
+                    { label: 'Cấu hình SEO (Title & Description)', passed: Boolean(seoTitle.trim() && seoDescription.trim()), required: false, fieldKey: 'seo', group: 'seo' },
+                  ]
+            }
           />
 
           {/* Media và tệp */}
+          {!isShareholderSelected && (
           <section id="field-image" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center gap-2 font-black dark:text-white">
               <ImageIcon className="h-5 w-5 text-orange-600" />
@@ -978,16 +1045,17 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
               </div>
             </div>
           </section>
+          )}
 
           {/* Xuất bản & Ghim nổi bật */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-4 flex items-center gap-2 font-black dark:text-white">
               <Star className="h-5 w-5 text-orange-600" />
-              Xuất bản &amp; Ghim nổi bật
+              {isShareholderSelected ? 'Thời gian phát hành' : 'Xuất bản & Ghim nổi bật'}
             </div>
             <div className="space-y-4">
               <div>
-                <label className={labelClass}>Thời gian xuất bản</label>
+                <label className={labelClass}>{isShareholderSelected ? 'Ngày phát hành tài liệu' : 'Thời gian xuất bản'}</label>
                 <input
                   type="datetime-local"
                   className={inputClass}
@@ -996,41 +1064,45 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                 />
               </div>
 
-              <CmsFormFeaturedPinCard
-                itemNoun="bài viết"
-                isFeatured={isHot}
-                onToggleFeatured={(next) => {
-                  setIsHot(next);
-                  setShowInHomepage(next);
-                  setOrdering(next ? 1 : 50);
-                }}
-                otherFeaturedCount={placementCounts.featured}
-                maxSlots={5}
-                roleDescription={
-                  <>
-                    Thứ tự tự động: <strong>#1</strong> làm Tin Tâm điểm lớn đầu trang,{' '}
-                    <strong>#2–#4</strong> vào cột Đáng chú ý &amp; Trang chủ,{' '}
-                    <strong>Top 5</strong> chạy trên thanh chữ Hot News.
-                  </>
-                }
-                onOpenFeaturedModal={onOpenFeaturedModal}
-              />
+              {!isShareholderSelected && (
+                <CmsFormFeaturedPinCard
+                  itemNoun="bài viết"
+                  isFeatured={isHot}
+                  onToggleFeatured={(next) => {
+                    setIsHot(next);
+                    setShowInHomepage(next);
+                    setOrdering(next ? 1 : 50);
+                  }}
+                  otherFeaturedCount={placementCounts.featured}
+                  maxSlots={5}
+                  roleDescription={
+                    <>
+                      Thứ tự tự động: <strong>#1</strong> làm Tin Tâm điểm lớn đầu trang,{' '}
+                      <strong>#2–#4</strong> vào cột Đáng chú ý &amp; Trang chủ,{' '}
+                      <strong>Top 5</strong> chạy trên thanh chữ Hot News.
+                    </>
+                  }
+                  onOpenFeaturedModal={onOpenFeaturedModal}
+                />
+              )}
             </div>
           </section>
 
           {/* SEO với Đũa thần AI */}
-          <CmsSeoFieldsCard
-            id="field-seo"
-            heading="SEO Google"
-            seoTitle={seoTitle}
-            seoKeyword={seoKeyword}
-            seoDescription={seoDescription}
-            onChangeSeoTitle={setSeoTitle}
-            onChangeSeoKeyword={setSeoKeyword}
-            onChangeSeoDescription={setSeoDescription}
-            onAiOptimize={handleAiSeo}
-            aiDisabled={!title.trim()}
-          />
+          {!isShareholderSelected && (
+            <CmsSeoFieldsCard
+              id="field-seo"
+              heading="SEO Google"
+              seoTitle={seoTitle}
+              seoKeyword={seoKeyword}
+              seoDescription={seoDescription}
+              onChangeSeoTitle={setSeoTitle}
+              onChangeSeoKeyword={setSeoKeyword}
+              onChangeSeoDescription={setSeoDescription}
+              onAiOptimize={handleAiSeo}
+              aiDisabled={!title.trim()}
+            />
+          )}
         </aside>
       </div>
 
