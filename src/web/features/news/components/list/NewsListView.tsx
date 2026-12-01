@@ -91,6 +91,17 @@ export function NewsListView({
 
   const handleDownloadAttachment = (e: React.MouseEvent, item: PublicNewsItem) => {
     e.stopPropagation();
+    if (!item.pdfUrl) return;
+
+    const link = document.createElement('a');
+    link.href = item.pdfUrl;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.download = '';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
     setPdfDownloadedId(item.id);
     setDownloadProgress(0);
 
@@ -186,7 +197,6 @@ export function NewsListView({
             {filters.isShareholderActive ? (
               <ShareholderDocumentList
                 items={filters.paginatedNews}
-                onSelectNews={onSelectNews}
                 onDownloadAttachment={handleDownloadAttachment}
                 pdfDownloadedId={pdfDownloadedId}
                 downloadProgress={downloadProgress}
