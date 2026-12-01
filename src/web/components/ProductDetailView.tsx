@@ -242,7 +242,7 @@ export function ProductDetailView({
   }, [product.id, product.field, product.relatedProductIds, products]);
 
   return (
-    <div className="bg-slate-50 min-h-screen pt-8 pb-24 relative overflow-hidden">
+    <div className="bg-slate-50 min-h-screen pt-8 pb-24 relative overflow-x-clip">
       {/* Visual background decoration */}
       <div className="absolute inset-0 pointer-events-none opacity-40">
         <div className="absolute top-1/4 left-10 w-[600px] h-[600px] bg-orange-600/5 blur-[120px] rounded-none"></div>
@@ -440,7 +440,7 @@ export function ProductDetailView({
         </div>
 
         {/* Tab content and Contact Sidebar Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start pt-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch pt-4">
           
           {/* Left Block: Switchable Tabs (col-span-9) */}
           <div className="lg:col-span-9 bg-white border border-slate-200 shadow-sm p-6 md:p-8 space-y-8 rounded-[10px]">
@@ -605,7 +605,7 @@ export function ProductDetailView({
           <div className="lg:col-span-3 space-y-6">
             
             {/* Contact Widget - Cohesive Light Slate Design */}
-            <div className="bg-white text-slate-900 border border-slate-200 p-5 space-y-5 relative overflow-hidden shadow-sm rounded-[10px]">
+            <div className="bg-white text-slate-900 border border-slate-200 p-5 space-y-5 relative overflow-hidden shadow-sm rounded-[10px] lg:sticky lg:top-24">
               {/* Subtle visual decoration to match the landing page theme */}
               <div className="absolute right-0 top-0 w-24 h-24 bg-orange-600/5 blur-xl pointer-events-none"></div>
               

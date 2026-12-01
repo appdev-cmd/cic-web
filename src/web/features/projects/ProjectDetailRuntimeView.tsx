@@ -107,17 +107,12 @@ export function ProjectDetailRuntimeView({
             </div>
           </div>
 
-          {/* Main Grid Layout: Left Article (8 cols) + Right Factsheet Sidebar (4 cols) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Main Grid Layout: Wide Article + Sticky Factsheet Sidebar */}
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
             {/* LEFT COLUMN: Main Article Body */}
-            <div className="lg:col-span-8 space-y-5 bg-white border border-slate-200/80 p-6 sm:p-10 rounded-[12px] shadow-xs">
+            <div className="space-y-5 bg-white border border-slate-200/80 p-6 sm:p-8 rounded-[12px] shadow-xs min-w-0">
               {/* Title & Tagline Header */}
               <div className="space-y-3 border-b border-slate-100 pb-4">
-                {project.sector && (
-                  <span className="inline-block px-3 py-1 bg-orange-50 border border-orange-100 text-orange-600 font-bold text-[11px] uppercase tracking-wider rounded-md">
-                    {project.sector}
-                  </span>
-                )}
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 uppercase tracking-tight leading-snug">
                   {project.title}
                 </h1>
@@ -161,8 +156,8 @@ export function ProjectDetailRuntimeView({
             </div>
 
             {/* RIGHT COLUMN: Project Factsheet & Metadata Sidebar */}
-            <aside className="lg:col-span-4 space-y-6">
-              <div className="bg-white border border-slate-200/80 p-6 rounded-[12px] shadow-xs space-y-6 sticky top-28">
+            <aside className="min-w-0">
+              <div className="bg-white border border-slate-200/80 p-5 sm:p-6 rounded-[12px] shadow-xs space-y-5 lg:sticky lg:top-24">
                 <div className="border-b border-slate-100 pb-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                     {isEn ? 'Project Information' : 'Thông tin dự án'}

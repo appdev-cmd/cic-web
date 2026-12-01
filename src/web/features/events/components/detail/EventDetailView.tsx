@@ -45,9 +45,9 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         <ArrowLeft size={16} /> {locale === 'en' ? 'Back to events list' : 'Quay lại danh sách sự kiện'}
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
         {/* MAIN CONTENT COLUMN - SINGLE UNIFIED CONTAINER (matching robot-web) */}
-        <div className="lg:col-span-8">
+        <div className="min-w-0">
           <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden">
             {/* Title + Time/Location/Status Strip + Countdown */}
             <div className="p-6 sm:p-8 space-y-6">
@@ -162,7 +162,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         </div>
 
         {/* FLOATING ACTION SIDEBAR */}
-        <div className="lg:col-span-4 space-y-8">
+        <div className="min-w-0 space-y-8">
           {/* QUICK CTA BOX */}
           <div className="bg-white border border-slate-950 p-6 shadow-sm space-y-6 lg:sticky lg:top-24 rounded-[10px]">
             <div className="text-center pb-4 border-b border-slate-100">
@@ -258,7 +258,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         </div>
 
         {/* RELATED EVENTS & PRODUCTS CONTAINER */}
-        <div className="lg:col-span-12 mt-2 pt-6 border-t border-slate-200 space-y-8">
+        <div className="lg:col-span-2 mt-2 pt-6 border-t border-slate-200 space-y-8">
           {/* SỰ KIỆN LIÊN QUAN */}
           <div className="space-y-4 sm:space-y-5">
             <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">

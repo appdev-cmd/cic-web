@@ -301,10 +301,10 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* MAIN LAYOUT WITH SIDEBAR (TƯƠNG TỰ FORMAT TRANG SẢN PHẨM) */}
-              <div className="lg:grid lg:grid-cols-12 lg:gap-12 items-start space-y-10 lg:space-y-0">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 items-stretch space-y-8 lg:space-y-0">
                 
                 {/* COLUMN LEFT: SERVICES LIST (CÁC BLOCK TRẮNG ĐỒNG NHẤT SIZE) */}
-                <div className="lg:col-span-8 space-y-8">
+                <div className="space-y-8 min-w-0">
                   
                   {/* Search Bar & Counter */}
                   <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-slate-100/60 p-4 rounded-[10px]">
@@ -447,11 +447,11 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                 </div>
 
                 {/* COLUMN RIGHT: STICKY SIDEBAR (FORM ĐĂNG KÝ TƯ VẤN & DEMO) */}
-                <aside className="lg:col-span-4 space-y-6">
-                  <div className="sticky top-28 space-y-6">
+                <aside className="min-w-0">
+                  <div className="lg:sticky lg:top-24 space-y-5">
                     
                     {/* White Form Container */}
-                    <div className="bg-white text-slate-900 p-7 sm:p-8 rounded-[16px] border border-slate-200/90 shadow-sm relative overflow-hidden">
+                    <div className="bg-white text-slate-900 p-6 rounded-[16px] border border-slate-200/90 shadow-sm relative overflow-hidden">
                       <div className="relative z-10 space-y-5">
                         <div className="space-y-2">
                           <span className="inline-block px-2.5 py-0.5 bg-orange-50 text-orange-600 border border-orange-100 text-[10px] font-bold uppercase tracking-wider rounded-md">
@@ -666,10 +666,10 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* Detail Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
                 
                 {/* Column Left: Main Content */}
-                <div className="lg:col-span-8 space-y-6 bg-white border border-slate-200/90 p-8 sm:p-10 rounded-[16px] shadow-xs">
+                <div className="space-y-6 bg-white border border-slate-200/90 p-6 sm:p-8 rounded-[16px] shadow-xs min-w-0">
                   
                   {/* Header Title & Tagline */}
                   <div className="space-y-3 border-b border-slate-100 pb-5">
@@ -699,10 +699,11 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                 </div>
 
                 {/* Column Right: Form & Related Products */}
-                <div className="lg:col-span-4 space-y-6">
+                <div className="min-w-0">
+                  <div className="lg:sticky lg:top-24 space-y-5">
                   
                   {/* White Consultation Form */}
-                  <div id="consultation-form" className="bg-white text-slate-900 p-7 sm:p-8 rounded-[16px] border border-slate-200/90 shadow-sm relative scroll-mt-32">
+                  <div id="consultation-form" className="bg-white text-slate-900 p-6 rounded-[16px] border border-slate-200/90 shadow-sm relative scroll-mt-32">
                     <div className="space-y-4">
                       <div className="space-y-1">
                         <span className="text-orange-600 font-bold text-[10px] uppercase tracking-wider block">
@@ -846,6 +847,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                     </div>
                   )}
 
+                  </div>
                 </div>
 
               </div>
