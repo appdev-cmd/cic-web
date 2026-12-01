@@ -76,14 +76,22 @@ export async function getCmsNewsDetailFields(id: string): Promise<Partial<NewsAr
 async function loadCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
-  // Lightweight list projection (~500KB for 1,600+ rows, well under Next.js 2MB Data Cache limit).
-  // Full summary/SEO/content/relations are loaded on demand via getCmsNewsDetailFields when editing or previewing.
-  const [rows, categories, products, activity] = await Promise.all([
-    sql.unsafe(`SELECT n.id,n.title,n.alias,n.category_id,n.image,n.file_upload,n.tags,n.start_time,n.end_time,n.published,n.is_hot,n.is_new,n.show_in_homepage,n.ordering,n.title_en,n.alias_en,n.created_time,n.updated_time,n.author,n.author_last,u.full_name author_name FROM cic_news n LEFT JOIN cic_users u ON u.id=coalesce(n.author_last_id,n.author_id) ORDER BY coalesce(n.start_time,n.created_time) DESC,n.id DESC`),
+  // Use PK-indexed ORDER BY id DESC without JOIN/filesort to avoid Supabase 8s statement timeout (57014) on 1,600+ rows.
+  // Author names and start_time sorting are resolved in JS (<1ms). Full summary/SEO/content load on demand via getCmsNewsDetailFields.
+  const [rows, users, categories, products, activity] = await Promise.all([
+    sql.unsafe(`SELECT id,title,alias,category_id,image,file_upload,tags,start_time,end_time,published,is_hot,is_new,show_in_homepage,ordering,title_en,alias_en,created_time,updated_time,author,author_last,author_id,author_last_id FROM cic_news ORDER BY id DESC`),
+    sql`SELECT id, full_name FROM cic_users`,
     sql.unsafe(`SELECT id,name,title,alias,summary,name_en,alias_en,summary_en,seo_title_en,seo_keyword_en,seo_description_en,parent_id,ordering,image,published,show_in_homepage,seo_title,seo_keyword,seo_description,created_time,updated_time FROM cic_news_categories WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY ordering,id`),
     sql.unsafe(`SELECT id,name,name_en,image,code FROM cic_products WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY name,id`),
     sql`SELECT id,entity_id,actor_label,action_code,occurred_at FROM cic_activity_logs WHERE entity_type='news' AND workspace=${locale} ORDER BY occurred_at DESC LIMIT 100`,
   ]);
+
+  const userNameById = new Map<string, string>();
+  for (const u of users) {
+    if (u.id != null && u.full_name) {
+      userNameById.set(String(u.id), String(u.full_name));
+    }
+  }
 
   const activityByEntity = new Map<string, Array<{ id: string; timestamp: string; user: string; action: string; details: string }>>();
   for (const event of activity) {
@@ -147,9 +155,23 @@ async function loadCmsNews(locale: NewsLocale): Promise<NewsModuleData> {
       tawk_to: String(row.tawk_to ?? ''),
       created_time: iso(row.created_time),
       updated_time: iso(row.updated_time),
-      author: { name: String(row.author_name ?? row.author_last ?? row.author ?? 'Hệ thống') },
+      author: {
+        name: String(
+          (row.author_last_id != null ? userNameById.get(String(row.author_last_id)) : undefined) ??
+            (row.author_id != null ? userNameById.get(String(row.author_id)) : undefined) ??
+            row.author_last ??
+            row.author ??
+            'Hệ thống'
+        ),
+      },
       activity_logs: activityByEntity.get(rowId) ?? [],
     };
+  });
+  articles.sort((a, b) => {
+    const tA = a.start_time || a.created_time || '';
+    const tB = b.start_time || b.created_time || '';
+    if (tA !== tB) return tB > tA ? 1 : -1;
+    return Number(b.id) - Number(a.id);
   });
   const mappedCategories: NewsCategory[] = categories.map((row: Record<string, unknown>) => ({
     id: String(row.id),
