@@ -10,7 +10,7 @@ export async function requireCmsPageAccess() {
   try {
     return await requireCmsAccess();
   } catch (error) {
-    if (error instanceof AppError && error.code === 'UNAUTHENTICATED') redirect('/cms/unauthorized');
+    if (error instanceof AppError && error.code === 'UNAUTHENTICATED') redirect('/cms/login');
     if (error instanceof AppError && error.code === 'FORBIDDEN') redirect('/cms/forbidden');
     throw error;
   }
