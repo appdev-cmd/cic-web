@@ -258,7 +258,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         </div>
 
         {/* RELATED EVENTS & PRODUCTS CONTAINER */}
-        <div className="lg:col-span-12 mt-8 pt-8 sm:mt-12 sm:pt-10 border-t border-slate-200 space-y-10 sm:space-y-12">
+        <div className="lg:col-span-12 mt-2 pt-6 border-t border-slate-200 space-y-8">
           {/* SỰ KIỆN LIÊN QUAN */}
           <div className="space-y-4 sm:space-y-5">
             <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">

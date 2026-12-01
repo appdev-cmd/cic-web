@@ -219,7 +219,7 @@ export function NewsDetailView({
           />
 
           {/* 2-COLUMN EXPANDED LAYOUT (Main: 8-cols, Sidebar: 4-cols stretched for sticky block) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             {/* CENTER COLUMN (col-span-8) */}
             <div className="lg:col-span-8 space-y-8">
               {/* BLOCK 1: MAIN ARTICLE CONTENT */}
