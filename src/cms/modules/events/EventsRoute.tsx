@@ -19,7 +19,6 @@ export async function EventsRoute() {
     <EventsScreen
       data={{
         vi: viData,
-        en: viData,
       }}
       capabilities={{
         create: can(principal, 'events', 'create'),

@@ -7,11 +7,11 @@ import { ProductsManager } from './ProductsManager';
 type ProductData = Awaited<ReturnType<typeof getCmsProducts>>;
 
 export function ProductsScreen({ data, capabilities }: Readonly<{
-  data: Record<'vi' | 'en', ProductData>;
+  data: Partial<Record<'vi' | 'en', ProductData>>;
   capabilities: { create: boolean; edit: boolean; delete: boolean };
 }>) {
   const locale = useCmsWorkspaceLocale();
-  const current = data[locale];
+  const current = data[locale] ?? data.vi ?? data.en!;
   const version = current.products.map((item) => `${item.id}:${item.updated_time}`).join('|');
   return <ProductsManager key={`${locale}:${version}`} workspaceLocale={locale} data={current} capabilities={capabilities} />;
 }

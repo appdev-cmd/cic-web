@@ -1,9 +1,21 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { ProductLocale } from '../types';
 import { normalizeProductMediaUrl } from '../mappers';
 import type { ProductsModuleData } from '@/cms/data/CatalogDataSource';
 import type { CmsProductListItem, ProductItem } from '@/cms/modules/products/types';
+
+const CMS_PRODUCTS_CACHE_TAG = 'cms-products';
+
+export function invalidateCmsProductsCache(): void {
+  try {
+    revalidateTag(CMS_PRODUCTS_CACHE_TAG, 'max');
+    revalidateTag('cms-dashboard', 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
+}
 
 const TABLES = {
   p: 'cic_products',
@@ -89,7 +101,7 @@ export async function getCmsProductActivity(locale: ProductLocale, productId: nu
   return activity.map((row: Record<string, unknown>) => ({ id: String(row.id), product_id: String(row.entity_id), product_title: String(row.entity_title ?? ''), user_name: String(row.actor_label ?? 'Hệ thống'), user_role: '', action: String(row.action_code).endsWith('.created') ? 'create' as const : String(row.action_code).endsWith('.status_changed') ? 'publish' as const : 'update' as const, details: String(row.action_code), timestamp: date(row.occurred_at) }));
 }
 
-export async function getCmsProducts(locale: ProductLocale): Promise<ProductsModuleData> {
+async function loadCmsProducts(locale: ProductLocale): Promise<ProductsModuleData> {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
   const pCols = isEn
@@ -116,4 +128,14 @@ export async function getCmsProducts(locale: ProductLocale): Promise<ProductsMod
     owners: [],
     activityLogs: [],
   };
+}
+
+const getCachedCmsProducts = unstable_cache(
+  async (locale: ProductLocale) => loadCmsProducts(locale),
+  ['cms-products-list-v1'],
+  { revalidate: 30, tags: [CMS_PRODUCTS_CACHE_TAG] }
+);
+
+export async function getCmsProducts(locale: ProductLocale): Promise<ProductsModuleData> {
+  return getCachedCmsProducts(locale);
 }

@@ -15,7 +15,7 @@ export async function ProductsRoute() {
   const activeLocale: ProductLocale = rawLocale === 'en' ? 'en' : 'vi';
 
   const activeData = await getCmsProducts(activeLocale);
-  return <ProductsScreen data={{ vi: activeData, en: activeData }} capabilities={{
+  return <ProductsScreen data={{ [activeLocale]: activeData }} capabilities={{
     create: can(principal, 'products', 'create'),
     edit: can(principal, 'products', 'edit'),
     delete: can(principal, 'products', 'delete'),

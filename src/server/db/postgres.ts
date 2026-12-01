@@ -33,11 +33,11 @@ export function getPostgresClient(): Sql {
         : rawUrl;
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
   const client = postgres(url, {
-    max: useTransactionPooler ? 5 : 4,
+    max: useTransactionPooler ? 10 : 4,
     prepare: !useTransactionPooler,
     ssl: 'require',
-    connect_timeout: 15,
-    idle_timeout: isVercel ? 5 : 20,
+    connect_timeout: 10,
+    idle_timeout: 20,
     max_lifetime: isVercel ? 60 * 2 : 60 * 5,
     connection: {
       search_path: `${dbSchema},public`,

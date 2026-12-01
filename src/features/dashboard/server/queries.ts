@@ -1,4 +1,5 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { CmsDashboardData, CmsLocale } from '@/cms/data/CmsDataSource';
 import type {
@@ -18,18 +19,20 @@ import type {
   DashboardMetricDelta,
 } from '@/cms/types';
 
+const CMS_DASHBOARD_CACHE_TAG = 'cms-dashboard';
 const dashboardCache = new Map<string, { data: CmsDashboardData; expiresAt: number }>();
 const DASHBOARD_CACHE_TTL_MS = 20_000;
 
 export function invalidateCmsDashboardCache(): void {
   dashboardCache.clear();
+  try {
+    revalidateTag(CMS_DASHBOARD_CACHE_TAG, 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
 }
 
-export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashboardData> {
-  const cached = dashboardCache.get(locale);
-  if (cached && Date.now() < cached.expiresAt) {
-    return cached.data;
-  }
+async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashboardData> {
 
   const sql = getPostgresClient();
   const isEn = locale === 'en';
@@ -55,6 +58,7 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
     weeklyStats,
     topNewsRows,
     dailyOpsRows,
+    operationsMetrics,
   ] = await Promise.all([
     // 1. All KPIs combined into a single query to eliminate connection pool starvation
     sql.unsafe<[{
@@ -224,6 +228,10 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
       ) d
       ORDER BY d.day ASC
     `),
+    getDashboardOperationsMetrics({
+      filterType: '7d',
+      locale,
+    }),
   ]);
 
   const dbLatencyMs = Math.max(1, Math.round(performance.now() - tStart));
@@ -451,12 +459,6 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
     return result;
   };
 
-  const operationsMetrics = await getDashboardOperationsMetrics({
-    filterType: '7d',
-    locale,
-    dbLatencyMs,
-  });
-
   const result: CmsDashboardData = {
     kpi,
     contacts,
@@ -474,11 +476,25 @@ export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<Cms
     operationsMetrics,
   };
 
+  return result;
+}
+
+const getCachedCmsDashboardData = unstable_cache(
+  async (locale: CmsLocale) => loadCmsDashboardData(locale),
+  ['cms-dashboard-v1'],
+  { revalidate: 30, tags: [CMS_DASHBOARD_CACHE_TAG] }
+);
+
+export async function getCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashboardData> {
+  const cached = dashboardCache.get(locale);
+  if (cached && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
+  const result = await getCachedCmsDashboardData(locale);
   dashboardCache.set(locale, {
     data: result,
     expiresAt: Date.now() + DASHBOARD_CACHE_TTL_MS,
   });
-
   return result;
 }
 

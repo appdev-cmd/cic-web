@@ -15,7 +15,6 @@ export async function NewsRoute() {
 
   const data = {
     vi: viNews,
-    en: viNews,
   };
 
   return <NewsScreen data={data} capabilities={{

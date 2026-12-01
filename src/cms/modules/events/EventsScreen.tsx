@@ -9,11 +9,11 @@ export function EventsScreen({
   data,
   capabilities,
 }: {
-  data: Record<'vi' | 'en', Data>;
+  data: Partial<Record<'vi' | 'en', Data>>;
   capabilities: { create: boolean; edit: boolean; delete: boolean };
 }) {
   const locale = useCmsWorkspaceLocale();
-  const current = data[locale];
+  const current = data[locale] ?? data.vi ?? data.en!;
   const version = current.events.map((item) => `${item.id}:${item.updated_time ?? item.created_time}`).join('|');
 
   return (

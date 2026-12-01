@@ -1,8 +1,20 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { EventLocale } from '../types';
 import type { EventItem } from '@/cms/modules/events/types';
+
+const CMS_EVENTS_CACHE_TAG = 'cms-events';
+
+export function invalidateCmsEventsCache(): void {
+  try {
+    revalidateTag(CMS_EVENTS_CACHE_TAG, 'max');
+    revalidateTag('cms-dashboard', 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
+}
 
 const parseCsv = (val: unknown): string[] =>
   String(val ?? '')
@@ -10,7 +22,7 @@ const parseCsv = (val: unknown): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export async function getCmsEvents(locale: EventLocale) {
+async function loadCmsEvents(locale: EventLocale) {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
 
@@ -141,4 +153,14 @@ export async function getCmsEvents(locale: EventLocale) {
       timestamp: r.occurred_at ? new Date(String(r.occurred_at)).toISOString() : '',
     })),
   };
+}
+
+const getCachedCmsEvents = unstable_cache(
+  async (locale: EventLocale) => loadCmsEvents(locale),
+  ['cms-events-list-v1'],
+  { revalidate: 30, tags: [CMS_EVENTS_CACHE_TAG] }
+);
+
+export async function getCmsEvents(locale: EventLocale) {
+  return getCachedCmsEvents(locale);
 }

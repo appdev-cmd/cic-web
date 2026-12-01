@@ -174,6 +174,8 @@ export function invalidateProductCache() {
   singleProductCache.clear();
   try {
     revalidateTag(PUBLIC_PRODUCTS_CACHE_TAG, 'max');
+    revalidateTag('cms-products', 'max');
+    revalidateTag('cms-dashboard', 'max');
   } catch {
     // Ignore when invoked outside a Next.js request/action context
   }
