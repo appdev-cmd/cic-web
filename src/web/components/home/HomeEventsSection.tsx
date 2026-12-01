@@ -108,12 +108,9 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
               ) : null}
             </div>
             <div className="p-6 md:p-8">
-              <h3 className="text-xl md:text-2xl font-black text-white mb-3 group-hover:text-orange-600 transition-colors">
+              <h3 className="text-xl md:text-2xl font-black text-white mb-4 group-hover:text-orange-600 transition-colors leading-snug line-clamp-3">
                 {mainEvent.title}
               </h3>
-              <p className="text-slate-400 mb-5 leading-relaxed text-sm md:text-base">
-                {mainEvent.desc || DEFAULT_MAIN_EVENT.desc}
-              </p>
               <div className="flex flex-wrap gap-4 text-slate-300 mb-6">
                 <div className="flex items-center gap-2.5 font-bold text-sm md:text-base">
                   <Calendar size={18} className="text-orange-600" />
