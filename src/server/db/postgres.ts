@@ -16,19 +16,30 @@ export function getPostgresClient(): Sql {
   if (globalThis.__cicPostgresClientV2) return globalThis.__cicPostgresClientV2;
   const rawUrl = getServerEnv().DATABASE_URL;
   if (!rawUrl) throw new Error('DATABASE_URL is required for PostgreSQL transactions.');
-  const useTransactionPooler = process.env.DB_POOL_MODE?.trim().toLowerCase() === 'transaction';
-  // Default to Session Mode (:5432, prepare: true) so postgres.js type/array serialization works reliably on Node/VPS;
-  // set DB_POOL_MODE=transaction for serverless environments using Supabase Transaction Pooler (:6543, prepare: false).
-  const url = useTransactionPooler ? rawUrl : rawUrl.replace(':6543/', ':5432/');
+  const isVercel = Boolean(process.env.VERCEL);
+  const explicitMode = process.env.DB_POOL_MODE?.trim().toLowerCase();
+  const isSupabasePooler = /\.pooler\.supabase\.com/i.test(rawUrl);
+  const useTransactionPooler =
+    explicitMode === 'transaction' ||
+    (explicitMode !== 'session' && (isVercel || rawUrl.includes(':6543/')));
+
+  // On Vercel serverless, automatically route Supabase pooler URLs through Transaction Mode (:6543, prepare: false)
+  // so concurrent lambdas never exhaust the 15-client Session Mode limit (EMAXCONNSESSION).
+  const url =
+    useTransactionPooler && isSupabasePooler
+      ? rawUrl.replace(':5432/', ':6543/')
+      : !useTransactionPooler
+        ? rawUrl.replace(':6543/', ':5432/')
+        : rawUrl;
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
   const client = postgres(url, {
-    max: useTransactionPooler ? 3 : 5,
+    max: useTransactionPooler ? 3 : 4,
     prepare: !useTransactionPooler,
     ssl: 'require',
     connect_timeout: 15,
-    idle_timeout: 20,
-    max_lifetime: 60 * 5,
-    keep_alive: 10,
+    idle_timeout: isVercel ? 5 : 20,
+    max_lifetime: isVercel ? 60 * 2 : 60 * 5,
+    keep_alive: isVercel ? 0 : 10,
     connection: {
       search_path: `${dbSchema},public`,
     },
