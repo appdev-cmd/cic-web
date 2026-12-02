@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Calendar, Clock, MapPin } from 'lucide-react';
+import { Calendar, MapPin } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { getDaysRemaining } from '../eventUtils';
 import { useI18n } from '@/shared/i18n';
@@ -81,29 +81,20 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
         </div>
 
         {/* Content */}
-        <div className="pt-3 pb-1 space-y-2.5">
-          <div className="flex items-center justify-between text-[11px] text-[#6B7280] font-semibold">
-            <span className="flex items-center gap-1.5">
-              <Clock size={12} className="text-[#FC5115] shrink-0" />
-              {event.date}
-            </span>
-            <span className="flex items-center gap-1 truncate max-w-[120px]">
-              <MapPin size={12} className="text-slate-400 shrink-0" />
-              {event.location}
-            </span>
-          </div>
-
-          <h3 className="text-sm font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-2 min-h-[2.5rem]">
+        <div className="pt-3 pb-1 flex flex-col">
+          <h3 className="text-sm font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-3 min-h-[3.75rem] mb-2">
             {event.title}
           </h3>
 
-          <p className="text-sm text-[#6B7280] line-clamp-2 leading-relaxed pt-0.5">
-            {event.shortDesc}
-          </p>
-
-          <div className="pt-2 flex items-center text-[11px] font-bold text-[#FC5115] group-hover:translate-x-1 transition-transform">
-            <span>{locale === 'en' ? 'View details' : 'Xem chi tiết'}</span>
-            <span className="ml-1">→</span>
+          <div className="divide-y divide-slate-200/80 border-t border-slate-200/80 text-xs text-[#6B7280] font-medium">
+            <div className="flex items-center gap-2 py-2.5">
+              <Calendar size={15} className="text-slate-500 shrink-0" />
+              <span>{event.date}</span>
+            </div>
+            <div className="flex items-start gap-2 py-2.5">
+              <MapPin size={15} className="text-slate-500 shrink-0 mt-0.5" />
+              <span className="line-clamp-2 leading-snug">{event.location}</span>
+            </div>
           </div>
         </div>
       </div>
