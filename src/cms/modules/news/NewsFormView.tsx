@@ -462,7 +462,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
       setSubmittingType(nextPublished ? 'publish' : 'draft');
       await onSave({
         title,
-        alias: alias || slugify(title),
+        alias: (alias.trim() || slugify(title) || `tin-tuc-${Date.now()}`).replace(/\s+/g, '-'),
         other_languages1: otherLanguages1,
         category_id: categoryId,
         ordering: Number(ordering) || 1,
@@ -477,7 +477,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         published: nextPublished,
         is_hot: isHot,
         show_in_homepage: showInHomepage,
-        start_time: createdTime,
+        start_time: createdTime || new Date().toISOString().slice(0, 16),
         end_time: endTime,
         summary,
         seo_title: seoTitle,

@@ -174,27 +174,73 @@ export async function getNewsDetailFieldsAction(id: unknown) {
   return getCmsNewsDetailFields(String(validId));
 }
 
-export async function saveNewsAction(locale: unknown, id: unknown, payload: unknown) {
-  const actor = await requirePermission('news', id ? 'edit' : 'create');
-  const result = await saveNews(
-    newsLocaleSchema.parse(locale),
-    id ? newsIdSchema.parse(id) : null,
-    newsInputSchema.parse(payload),
-    actor
-  );
-  refresh();
-  return result;
+function formatNewsActionError(err: unknown, fallback: string): string {
+  if (err instanceof z.ZodError) {
+    const first = err.issues[0];
+    if (first?.message && first.message !== 'Invalid input') {
+      return `${first.path.length ? `[${first.path.join('.')}] ` : ''}${first.message}`;
+    }
+    return `${fallback} (${first?.path.join('.') || 'dữ liệu không hợp lệ'})`;
+  }
+  if (err instanceof Error && err.message) {
+    const msg = err.message;
+    if (/supports at most \d+ (Hot|Home) News/i.test(msg)) {
+      return 'Tin nổi bật / Trang chủ chỉ được chọn tối đa 6 bài. Vui lòng gỡ bớt bài cũ trước khi ghim thêm.';
+    }
+    if (/duplicate key|unique constraint/i.test(msg)) {
+      return 'Đường dẫn (alias) đã tồn tại, vui lòng đổi tiêu đề hoặc alias khác.';
+    }
+    return msg;
+  }
+  return fallback;
 }
 
-export async function setNewsPublishedAction(locale: unknown, ids: unknown, published: unknown) {
-  const actor = await requirePermission('news', 'edit');
-  await setNewsPublished(
-    newsLocaleSchema.parse(locale),
-    z.array(newsIdSchema).min(1).max(100).parse(ids),
-    z.boolean().parse(published),
-    actor
-  );
-  refresh();
+export async function saveNewsAction(
+  locale: unknown,
+  id: unknown,
+  payload: unknown
+): Promise<{ ok: true; id: string; error?: string } | { ok: false; error: string; id?: string }> {
+  try {
+    const actor = await requirePermission('news', id ? 'edit' : 'create');
+    const result = await saveNews(
+      newsLocaleSchema.parse(locale),
+      id ? newsIdSchema.parse(id) : null,
+      newsInputSchema.parse(payload),
+      actor
+    );
+    refresh();
+    return { ok: true, id: result.id };
+  } catch (err) {
+    console.error('[saveNewsAction Error]:', err);
+    return {
+      ok: false,
+      error: formatNewsActionError(err, 'Không thể lưu hoặc xuất bản bài viết. Vui lòng kiểm tra lại thông tin.'),
+    };
+  }
+}
+
+export async function setNewsPublishedAction(
+  locale: unknown,
+  ids: unknown,
+  published: unknown
+): Promise<{ ok: true; error?: string } | { ok: false; error: string }> {
+  try {
+    const actor = await requirePermission('news', 'edit');
+    await setNewsPublished(
+      newsLocaleSchema.parse(locale),
+      z.array(newsIdSchema).min(1).max(100).parse(ids),
+      z.boolean().parse(published),
+      actor
+    );
+    refresh();
+    return { ok: true };
+  } catch (err) {
+    console.error('[setNewsPublishedAction Error]:', err);
+    return {
+      ok: false,
+      error: formatNewsActionError(err, 'Không thể cập nhật trạng thái xuất bản bài viết.'),
+    };
+  }
 }
 
 export async function setNewsPlacementAction(locale: unknown, id: unknown, placement: unknown, enabled: unknown) {
@@ -219,56 +265,64 @@ export async function saveNewsUnifiedOrderAction(payload: {
   pinnedIds: string[];
   nonFeaturedIds: string[];
   nonFeaturedChanged?: boolean;
-}) {
-  await requirePermission('news', 'edit');
-  const sql = getPostgresClient();
-  const pinnedNums = (payload.pinnedIds ?? [])
-    .map(Number)
-    .filter((n) => Number.isInteger(n) && n > 0)
-    .slice(0, 6);
-  const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
-  const pinnedHomeFlags = pinnedNums.map((_, idx) => idx < 6);
-
-  await sql.unsafe(
-    `UPDATE cic_news
-     SET is_hot = false,
-         show_in_homepage = false,
-         ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
-     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 6))
-       AND NOT (id = ANY($1::int[]))`,
-    [pinnedNums]
-  );
-
-  if (pinnedNums.length > 0) {
-    await sql.unsafe(
-      `UPDATE cic_news AS n
-       SET is_hot = true,
-           show_in_homepage = u.home,
-           ordering = u.ord
-       FROM unnest($1::int[], $2::int[], $3::boolean[]) AS u(id, ord, home)
-       WHERE n.id = u.id`,
-      [pinnedNums, pinnedOrders, pinnedHomeFlags]
-    );
-  }
-
-  if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
-    const normalNums = payload.nonFeaturedIds
+}): Promise<{ ok: true; error?: string } | { ok: false; error: string }> {
+  try {
+    await requirePermission('news', 'edit');
+    const sql = getPostgresClient();
+    const pinnedNums = (payload.pinnedIds ?? [])
       .map(Number)
-      .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
-    const normalOrders = normalNums.map((_, idx) => 100 + idx);
-    if (normalNums.length > 0) {
+      .filter((n) => Number.isInteger(n) && n > 0)
+      .slice(0, 6);
+    const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
+    const pinnedHomeFlags = pinnedNums.map((_, idx) => idx < 6);
+
+    await sql.unsafe(
+      `UPDATE cic_news
+       SET is_hot = false,
+           show_in_homepage = false,
+           ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
+       WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 6))
+         AND NOT (id = ANY($1::int[]))`,
+      [pinnedNums]
+    );
+
+    if (pinnedNums.length > 0) {
       await sql.unsafe(
         `UPDATE cic_news AS n
-         SET is_hot = false,
-             show_in_homepage = false,
+         SET is_hot = true,
+             show_in_homepage = u.home,
              ordering = u.ord
-         FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+         FROM unnest($1::int[], $2::int[], $3::boolean[]) AS u(id, ord, home)
          WHERE n.id = u.id`,
-        [normalNums, normalOrders]
+        [pinnedNums, pinnedOrders, pinnedHomeFlags]
       );
     }
-  }
 
-  refresh();
-  return { ok: true };
+    if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
+      const normalNums = payload.nonFeaturedIds
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
+      const normalOrders = normalNums.map((_, idx) => 100 + idx);
+      if (normalNums.length > 0) {
+        await sql.unsafe(
+          `UPDATE cic_news AS n
+           SET is_hot = false,
+               show_in_homepage = false,
+               ordering = u.ord
+           FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+           WHERE n.id = u.id`,
+          [normalNums, normalOrders]
+        );
+      }
+    }
+
+    refresh();
+    return { ok: true };
+  } catch (err) {
+    console.error('[saveNewsUnifiedOrderAction Error]:', err);
+    return {
+      ok: false,
+      error: formatNewsActionError(err, 'Không thể lưu thứ tự bài viết nổi bật.'),
+    };
+  }
 }

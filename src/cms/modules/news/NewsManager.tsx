@@ -244,11 +244,14 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     if (!capabilities.edit) return showToast('Bạn không có quyền cập nhật bài viết.');
     setIsSavingFeatured(true);
     try {
-      await saveNewsUnifiedOrderAction({
+      const res = await saveNewsUnifiedOrderAction({
         pinnedIds,
         nonFeaturedIds,
         nonFeaturedChanged,
       });
+      if (!res.ok) {
+        throw new Error(res.error);
+      }
       applyLocalNewsOrder(pinnedIds, nonFeaturedIds, nonFeaturedChanged);
       setIsFeaturedModalOpen(false);
       setQuickPinArticleId(null);
@@ -277,11 +280,14 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       maxSlots: FEATURED_CONTENT_LIMITS.news,
     });
     try {
-      await saveNewsUnifiedOrderAction({
+      const res = await saveNewsUnifiedOrderAction({
         pinnedIds: next.pinnedIds,
         nonFeaturedIds: [],
         nonFeaturedChanged: false,
       });
+      if (!res.ok) {
+        throw new Error(res.error);
+      }
       applyLocalNewsOrder(next.pinnedIds, next.nonFeaturedIds, false);
       showToast(
         next.wasPinned
@@ -344,7 +350,10 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     if (selectedIds.length === 0) return;
     if(!capabilities.edit) return showToast('Bạn không có quyền cập nhật bài viết.');
     try {
-      await setNewsPublishedAction(workspaceLocale,selectedIds,published);
+      const res = await setNewsPublishedAction(workspaceLocale, selectedIds, published);
+      if (!res.ok) {
+        throw new Error(res.error);
+      }
       showToast(`Đã chuyển ${selectedIds.length} bài viết sang ${published?'Đã xuất bản':'Bản nháp'}!`);
       setSelectedIds([]);
       startTransition(() => { router.refresh(); });
@@ -400,7 +409,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
 
   const handleSaveArticleFromForm = async (formData: Partial<NewsArticle>) => {
     try {
-      await saveNewsAction(workspaceLocale, editingArticle?.id ?? null, {
+      const res = await saveNewsAction(workspaceLocale, editingArticle?.id ?? null, {
         title: formData.title ?? '',
         alias: formData.alias ?? '',
         other_languages1: formData.other_languages1 ?? '',
@@ -410,10 +419,10 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         image: formData.image ?? '',
         video: formData.video ?? '',
         fileUpload: formData.file_upload ?? '',
-        tags: formData.tags ?? [],
-        relatedNewsIds: (formData.news_related ?? []).map(Number),
-        relatedProductIds: (formData.products_related ?? []).map(Number),
-        startTime: formData.start_time ?? new Date().toISOString(),
+        tags: (formData.tags ?? []).map((t) => t.trim()).filter(Boolean),
+        relatedNewsIds: (formData.news_related ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0),
+        relatedProductIds: (formData.products_related ?? []).map(Number).filter((n) => Number.isInteger(n) && n > 0),
+        startTime: formData.start_time?.trim() || new Date().toISOString(),
         endTime: formData.end_time ?? '',
         published: formData.published ?? false,
         isHot: formData.is_hot ?? false,
@@ -431,6 +440,9 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         seo_keyword_en: formData.seo_keyword_en ?? '',
         seo_description_en: formData.seo_description_en ?? '',
       });
+      if (!res.ok) {
+        throw new Error(res.error);
+      }
       showToast(editingArticle ? 'Đã cập nhật bài viết thành công!' : 'Đã thêm bài viết mới thành công!');
       setViewMode('list');
       setEditingArticle(null);

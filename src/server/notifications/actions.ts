@@ -18,8 +18,13 @@ import type {
 export async function getCmsNotificationsAction(
   options: GetNotificationsOptions = {}
 ): Promise<GetNotificationsResult> {
-  const principal = await getCurrentCmsPrincipal();
-  return getCmsNotifications(principal, options);
+  try {
+    const principal = await getCurrentCmsPrincipal();
+    return await getCmsNotifications(principal, options);
+  } catch (error) {
+    console.error('[getCmsNotificationsAction Error]:', error);
+    return { notifications: [], total: 0, unreadCount: 0 };
+  }
 }
 
 /**

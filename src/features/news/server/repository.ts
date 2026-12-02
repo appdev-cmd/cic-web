@@ -56,22 +56,25 @@ async function validate(sql: Sql, locale: NewsLocale, id: number | null, value: 
   if (!(await sql.unsafe(`SELECT 1 FROM cic_news_categories WHERE id=$1`, [value.categoryId])).length) {
     throw new Error('Danh mục tin tức không hợp lệ.');
   }
-  if (value.relatedNewsIds.includes(id ?? -1)) {
-    throw new Error('Bài viết không thể liên quan chính nó.');
+  // Filter out self-reference or stale deleted related IDs gracefully instead of blocking save/publish on legacy articles.
+  const filteredRelatedNews = value.relatedNewsIds.filter((relId) => relId !== (id ?? -1));
+  if (filteredRelatedNews.length) {
+    const validNewsRows = await sql.unsafe<Array<{ id: number }>>(
+      `SELECT id FROM cic_news WHERE id=ANY($1::int[])`,
+      [filteredRelatedNews]
+    );
+    const validNewsSet = new Set(validNewsRows.map((r) => Number(r.id)));
+    value.relatedNewsIds = filteredRelatedNews.filter((relId) => validNewsSet.has(relId));
+  } else {
+    value.relatedNewsIds = [];
   }
-  if (
-    value.relatedNewsIds.length &&
-    (await sql.unsafe(`SELECT id FROM cic_news WHERE id=ANY($1::int[])`, [value.relatedNewsIds])).length !==
-      new Set(value.relatedNewsIds).size
-  ) {
-    throw new Error('Tin liên quan không hợp lệ.');
-  }
-  if (
-    value.relatedProductIds.length &&
-    (await sql.unsafe(`SELECT id FROM cic_products WHERE id=ANY($1::int[])`, [value.relatedProductIds])).length !==
-      new Set(value.relatedProductIds).size
-  ) {
-    throw new Error('Sản phẩm liên quan không hợp lệ.');
+  if (value.relatedProductIds.length) {
+    const validProdRows = await sql.unsafe<Array<{ id: number }>>(
+      `SELECT id FROM cic_products WHERE id=ANY($1::int[])`,
+      [value.relatedProductIds]
+    );
+    const validProdSet = new Set(validProdRows.map((r) => Number(r.id)));
+    value.relatedProductIds = value.relatedProductIds.filter((relId) => validProdSet.has(relId));
   }
 }
 
