@@ -162,3 +162,12 @@ Các quy tắc dưới đây là bắt buộc cho mọi AI/dev trong migration N
 - Không tạo abstraction/dependency mới nếu implementation hiện có đáp ứng.
 - Không đánh dấu hoàn thành dựa trên typecheck đơn lẻ khi chưa có functional/visual parity.
 
+
+
+## 14. Quy chuẩn CMS UI, SRP & Vận hành (Bổ sung 2026-12-02)
+
+1. **Nguyên tắc SRP (Single Responsibility):** Tách logic thuần (validation CTA/Form, làm sạch HTML dịch vụ, xử lý múi giờ hẹn giờ tin tức, tính toán tọa độ cắt ảnh, hook auto-scroll kéo thả, lọc bot/path analytics) ra file nhỏ riêng; không nhồi thêm logic vào mega-component.
+2. **Cấm màu đen ở Light Mode CMS:** Không dùng `bg-black`, `bg-slate-950`, `bg-slate-900`, `bg-slate-800`, `bg-gray-900` cho nút bấm, active filter pill, badge, tooltip, hoặc toast ở chế độ sáng. Dùng nút chính cam thương hiệu (`bg-orange-600`) và nút phụ nền trắng viền xám nhạt.
+3. **1 hệ thống Toast duy nhất:** Bắt buộc dùng `useCmsToast()` từ `src/cms/context/CmsToastContext.tsx`; không tạo state `toastMessage` cục bộ trong Manager/Modal và không bắn trùng toast ở cả Form lẫn Manager.
+4. **Stay-in-form trên CMS Screen:** Wrapper `*Screen.tsx` chỉ đặt `key={locale}` (không gắn `version`/`updated_time` vào `key`) để tránh unmount form khi `router.refresh()` chạy sau Lưu/Xuất bản.
+5. **First-Party Analytics boundary:** Chỉ gắn `<PageViewTracker />` trong `(public)/layout.tsx`; mọi path phải đi qua `normalizeTrackablePath()` và mọi request qua `isLikelyAutomatedTraffic()` + rate-limit phía server; giữ nguyên GA4/GTM cho Marketing/SEO.

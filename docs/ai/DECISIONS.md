@@ -129,3 +129,40 @@ Tài liệu này ghi quyết định kiến trúc cấp project. Quyết định
 **Reason:** Live database ngày 2026-09-01 có 0 Auth users, role/assignment rỗng và thiếu `cic_role_permissions`; numeric semantics của direct legacy permissions chưa đủ bằng chứng để code foundation tự diễn giải an toàn.
 
 **Consequence:** Guest bị chặn, active profile không tự động có module permission, handler trả đúng 401/403. Việc provision/link Auth identity và apply/approve RBAC schema/parity là dependency riêng; không seed user/role hoặc đổi schema trong auth foundation.
+
+
+## D-022 — First-Party Analytics nội bộ cho Dashboard CMS, tách biệt vai trò với GA4 (2026-12-02)
+
+**Decision:** Dashboard CMS sử dụng bộ đếm First-Party nội bộ trên 2 bảng bật RLS (`cic_page_views_hourly` và `cic_daily_visitors`) qua `POST /api/analytics/pageview` và `<PageViewTracker />`; GA4 / GTM / Meta Pixel giữ nguyên vai trò phân tích Marketing/SEO bên ngoài.  
+**Reason:** Logic cũ đọc `cic_activity_logs` của admin làm biểu đồ traffic và không lọc được lượt xem theo kỳ; đồng thời First-Party tránh mù dữ liệu từ trình chặn quảng cáo. Việc tách riêng 2 bảng (hourly views theo path + daily unique visitor hash toàn site) và lọc bot/prefetch/404/rate-limit xử lý trọn vẹn 4 rủi ro số liệu ảo.  
+**Consequence:** Biểu đồ `Hôm nay` hiển thị theo khung giờ VN, `7d/30d/month` theo ngày VN; không lưu PII/IP thô; retention hash khách 90 ngày. Xem chi tiết tại `docs/first-party-analytics-architecture.md`.
+
+## D-023 — Hẹn giờ xuất bản Tin tức bằng `start_time <= NOW()` không cần cron job (2026-12-02)
+
+**Decision:** Nâng cấp `cic_news.start_time` (`timestamptz`) thành cơ chế hẹn giờ xuất bản thật bằng điều kiện SQL `(n.start_time IS NULL OR n.start_time <= NOW())` trên mọi truy vấn public và sitemap, kết hợp helper múi giờ Việt Nam (`UTC+7`) tại `src/features/news/scheduleUtils.ts`.  
+**Reason:** Tận dụng cột `start_time` có sẵn và cache `revalidate: 60`, tránh dựng thêm cron worker hoặc queue phức tạp.  
+**Consequence:** Bài có `published = true` và `start_time > NOW()` ẩn hoàn toàn ngoài web/sitemap, hiện badge `Hẹn giờ` trong CMS và tự động lên trang đúng giờ hẹn.
+
+## D-024 — Giữ nguyên Form biên tập sau Lưu/Xuất bản (`key={locale}`) (2026-12-02)
+
+**Decision:** Toàn bộ wrapper `*Screen.tsx` của CMS chỉ truyền `key={locale}` (không đưa danh sách `updated_time` vào `key`), đồng thời từng `*Manager.tsx` đồng bộ danh sách dữ liệu bằng `useEffect` khi `router.refresh()` trả dữ liệu mới.  
+**Reason:** Đưa `version` theo `updated_time` vào `key` khiến React unmount toàn bộ Manager sau mỗi lần lưu, làm mất ngữ cảnh form và đẩy biên tập viên về danh sách.  
+**Consequence:** Biên tập viên luôn ở nguyên trong form sau khi Lưu nháp / Xuất bản, chỉ quay về danh sách khi tự bấm nút Quay lại / Hủy.
+
+## D-025 — RichText CTA & Form Runtime nằm trong `src/shared/components/rich-text/` (2026-12-02)
+
+**Decision:** Toàn bộ thành phần render nhúng RichText (`RichTextContent`, `RuntimeCtaButton`, `RuntimeEmbeddedForm`, `RuntimeCtaFormModal`, `parseRichTextEmbeds`) đặt thống nhất trong `src/shared/components/rich-text/` và được dùng chung bởi mọi trang chi tiết public lẫn modal Xem trước CMS.  
+**Reason:** Giữ chặt ranh giới kiến trúc (`shared` không import `features`, kiểm bởi `npm run check:boundaries`) và đảm bảo parity 1:1 giữa Xem trước trong CMS với Website công khai.  
+**Consequence:** Mọi CTA/Form chèn từ CKEditor đều render thành nút/biểu mẫu tương tác thật thay vì text tĩnh.
+
+## D-026 — Quét nơi dùng Media xuyên hệ thống & giao diện Media tối giản (2026-12-02)
+
+**Decision:** Tách `src/features/media/server/mediaUsageTracker.ts` để quét tham chiếu Media trên toàn bộ 10 nguồn thực thể; bỏ tính năng Tâm điểm (Focal Point), nâng cấp cắt ảnh 8 điểm kéo (`AssetCropEditor`), và loại bỏ nhãn thương hiệu `AI`/`Gemini AI` trên UI gợi ý thông tin ảnh.  
+**Reason:** Tránh báo sai "Chưa dùng" cho ảnh đang hiển thị ở trang tĩnh/tin tức và giúp giao diện quản trị gọn gàng, thực dụng cho biên tập viên.  
+**Consequence:** Tab `3. Nơi sử dụng` hiển thị đúng số vị trí và liên kết trực tiếp tới trang/bài viết đang nhúng ảnh.
+
+## D-027 — Chuẩn Light Mode CMS (Cấm màu đen) & 1 hệ thống Toast duy nhất (2026-12-02)
+
+**Decision:** Cấm dùng nền đen/xám đậm (`bg-black`, `bg-slate-900`, `bg-slate-800`, ...) cho nút bấm, badge, filter pill, tooltip và toast ở Light Mode; bắt buộc dùng duy nhất `useCmsToast()` gắn toàn cục tại `src/app/cms/layout.tsx`.  
+**Reason:** Khắc phục tình trạng 2 toast đè nhau khi lưu/xuất bản và đồng nhất nhận diện thương hiệu cam CIC trên toàn CMS.  
+**Consequence:** Mọi thông báo thao tác hiển thị thống nhất 1 kiểu, không chồng chéo.

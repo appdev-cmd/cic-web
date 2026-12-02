@@ -416,3 +416,18 @@ Trạng thái duy nhất: `[ ]` Not started, `[A]` Audited, `[C]` Core complete,
 - Không chuyển route/component/module và không xóa legacy/mock.
 - Không refactor/redesign UI.
 
+
+
+---
+
+## Cập nhật kiến trúc thực chạy — 2026-12-02
+
+- **First-Party Analytics (`src/features/analytics/`, `src/app/api/analytics/pageview/route.ts`, `src/web/components/PageViewTracker.tsx`):**
+  - Tách riêng 2 bảng PostgreSQL bật RLS `cic_page_views_hourly` (theo mốc giờ + path chuẩn hóa) và `cic_daily_visitors` (hash ẩn danh toàn site theo ngày VN).
+  - Áp dụng đủ 4 lớp phòng vệ: tách unique visitors khỏi `path`, hỗ trợ cả biểu đồ theo giờ & theo ngày, lọc bot/AI crawler/prefetch/visibility `600ms`/rate-limit IP + F5 cooldown `30s`, chuẩn hóa path & bỏ qua trang 404 (`[data-cic-not-found="true"]`) và `/cms/*`.
+  - Giữ nguyên GA4 / GTM / Meta Pixel ở `(public)/layout.tsx` cho Marketing & SEO.
+- **RichText Embeds Runtime (`src/shared/components/rich-text/`):**
+  - `RichTextContent`, `RuntimeCtaButton`, `RuntimeEmbeddedForm`, `RuntimeCtaFormModal`, `parseRichTextEmbeds` đặt hoàn toàn ở tầng `shared` (không phụ thuộc ngược `features/`), dùng chung cho mọi trang chi tiết public và modal Preview CMS.
+- **News Scheduled Auto-Publish (`src/features/news/scheduleUtils.ts`) & Media Usage Tracker (`src/features/media/server/mediaUsageTracker.ts`):**
+  - Hẹn giờ xuất bản tin tức dùng trực tiếp `start_time <= NOW()` theo giờ Việt Nam `UTC+7` không cần cron job.
+  - Theo dõi nơi dùng Media xuyên 10 nguồn thực thể CMS.

@@ -1361,3 +1361,30 @@ Các tài liệu audit chi tiết tương ứng đã có từ `09-projects-schem
    - PRIMARY KEY: `(notification_id, user_id)`
    - Chỉ mục: `(user_id)`
 
+
+
+---
+
+## First-Party Analytics nội bộ (CMS Dashboard — 2026-12-02)
+
+### Bảng mới đã tạo trong schema `cic_web` (bật RLS 100%, không cấp quyền `anon`):
+
+1. `cic_web.cic_page_views_hourly`:
+   - `view_hour`: `TIMESTAMPTZ NOT NULL` (tròn đầu giờ UTC)
+   - `path`: `TEXT NOT NULL` (đường dẫn công khai chuẩn hóa, không query/hash/trailing slash, allowlist route root)
+   - `locale`: `VARCHAR(5) NOT NULL DEFAULT 'vi'`
+   - `views`: `INTEGER NOT NULL DEFAULT 1`
+   - `PRIMARY KEY (view_hour, path, locale)`
+   - Index: `idx_cic_page_views_hourly_hour (view_hour DESC)`
+
+2. `cic_web.cic_daily_visitors`:
+   - `view_date`: `DATE NOT NULL` (theo ngày Việt Nam `UTC+7`)
+   - `visitor_hash`: `VARCHAR(32) NOT NULL` (`SHA-256` ẩn danh theo ngày, không lưu IP thô, retention 90 ngày)
+   - `locale`: `VARCHAR(5) NOT NULL DEFAULT 'vi'`
+   - `first_seen`: `TIMESTAMPTZ NOT NULL DEFAULT NOW()`
+   - `PRIMARY KEY (view_date, visitor_hash)`
+   - Index: `idx_cic_daily_visitors_date (view_date DESC)`
+
+### Thay đổi truy vấn không đổi schema:
+- **Tin tức hẹn giờ xuất bản (`cic_news.start_time`):** Sử dụng lại cột `start_time TIMESTAMPTZ` hiện có với điều kiện `(n.start_time IS NULL OR n.start_time <= NOW())` trong toàn bộ truy vấn public và sitemap.
+- **Chuyển hướng dịch vụ cũ (`cic_redirects`):** Bổ sung 2 rule 301 động (`/services/danh-gia-san-luong-dien-gio`, `/services/web-360-tuong-tac-thong-minh`) quản lý qua `/cms/function-seo`, gỡ bỏ alias hardcode trong mã nguồn.

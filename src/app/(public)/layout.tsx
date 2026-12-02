@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { WebsiteShell } from './WebsiteShell';
+import { PageViewTracker } from '@/web/components/PageViewTracker';
 import { getPublicSystemSettings } from '@/features/system-settings/server/queries';
 import { getNavigationDataFromDb } from '@/features/menu/server/queries';
 import { CANONICAL_SITE_URL, cleanSeoTitle } from '@/lib/seo/siteUrl';
@@ -118,6 +119,7 @@ export default async function PublicLayout({ children }: Readonly<{ children: Re
       >
         {children}
       </WebsiteShell>
+      <PageViewTracker />
     </>
   );
 }

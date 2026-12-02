@@ -622,6 +622,9 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
       prev_events: number;
       cur_activities: number;
       prev_activities: number;
+      cur_page_views: number;
+      prev_page_views: number;
+      cur_unique_visitors: number;
       cumulative_hits: string | null;
       cur_unproc_quotes: number;
       prev_unproc_quotes: number;
@@ -648,6 +651,9 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
 
         (SELECT count(*)::int FROM cic_activity_logs WHERE occurred_at >= '${startIso}' AND occurred_at <= '${endIso}') AS cur_activities,
         (SELECT count(*)::int FROM cic_activity_logs WHERE occurred_at >= '${prevStartIso}' AND occurred_at <= '${prevEndIso}') AS prev_activities,
+        COALESCE((SELECT sum(views)::int FROM cic_page_views_hourly WHERE view_hour >= '${startIso}'::timestamptz AND view_hour <= '${endIso}'::timestamptz), 0) AS cur_page_views,
+        COALESCE((SELECT sum(views)::int FROM cic_page_views_hourly WHERE view_hour >= '${prevStartIso}'::timestamptz AND view_hour <= '${prevEndIso}'::timestamptz), 0) AS prev_page_views,
+        COALESCE((SELECT count(DISTINCT visitor_hash)::int FROM cic_daily_visitors WHERE view_date >= ('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND view_date <= ('${endIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date), 0) AS cur_unique_visitors,
         (SELECT sum(hits)::bigint FROM ${nTable} WHERE published = true) AS cumulative_hits,
 
         (SELECT count(*)::int FROM cic_product_contact WHERE published = false AND created_time >= '${startIso}' AND created_time <= '${endIso}') AS cur_unproc_quotes,
@@ -671,13 +677,13 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
           traffic_count: number;
         }>>(`
           SELECT 
-            to_char(s.slot, 'HH24:MI') as date_label,
+            to_char(s.slot AT TIME ZONE 'Asia/Ho_Chi_Minh', 'HH24:MI') as date_label,
             ((SELECT count(*)::int FROM cic_product_contact pc WHERE pc.created_time >= s.slot AND pc.created_time < s.slot + interval '4 hours') +
              (SELECT count(*)::int FROM ${cTable} c WHERE c.created_time >= s.slot AND c.created_time < s.slot + interval '4 hours')) as requests_count,
             ((SELECT count(*)::int FROM ${nTable} n WHERE n.created_time >= s.slot AND n.created_time < s.slot + interval '4 hours') +
              (SELECT count(*)::int FROM ${pTable} p WHERE p.created_time >= s.slot AND p.created_time < s.slot + interval '4 hours') +
              (SELECT count(*)::int FROM ${eTable} e WHERE e.created_time >= s.slot AND e.created_time < s.slot + interval '4 hours')) as content_updates_count,
-            (SELECT count(*)::int FROM cic_activity_logs a WHERE a.occurred_at >= s.slot AND a.occurred_at < s.slot + interval '4 hours') as traffic_count
+            COALESCE((SELECT sum(pv.views)::int FROM cic_page_views_hourly pv WHERE pv.view_hour >= s.slot AND pv.view_hour < s.slot + interval '4 hours'), 0) as traffic_count
           FROM (
             SELECT '${startIso}'::timestamptz + (i * interval '4 hours') as slot
             FROM generate_series(0, 5) as i
@@ -692,14 +698,14 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
         }>>(`
           SELECT 
             to_char(d.day, 'DD/MM') as date_label,
-            ((SELECT count(*)::int FROM cic_product_contact pc WHERE pc.created_time::date = d.day) +
-             (SELECT count(*)::int FROM ${cTable} c WHERE c.created_time::date = d.day)) as requests_count,
-            ((SELECT count(*)::int FROM ${nTable} n WHERE n.created_time::date = d.day) +
-             (SELECT count(*)::int FROM ${pTable} p WHERE p.created_time::date = d.day) +
-             (SELECT count(*)::int FROM ${eTable} e WHERE e.created_time::date = d.day)) as content_updates_count,
-            (SELECT count(*)::int FROM cic_activity_logs a WHERE a.occurred_at::date = d.day) as traffic_count
+            ((SELECT count(*)::int FROM cic_product_contact pc WHERE (pc.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day) +
+             (SELECT count(*)::int FROM ${cTable} c WHERE (c.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day)) as requests_count,
+            ((SELECT count(*)::int FROM ${nTable} n WHERE (n.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day) +
+             (SELECT count(*)::int FROM ${pTable} p WHERE (p.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day) +
+             (SELECT count(*)::int FROM ${eTable} e WHERE (e.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day)) as content_updates_count,
+            COALESCE((SELECT sum(pv.views)::int FROM cic_page_views_hourly pv WHERE (pv.view_hour AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day), 0) as traffic_count
           FROM (
-            SELECT ('${startIso}'::timestamptz + (i * interval '1 day'))::date as day
+            SELECT (('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + i) as day
             FROM generate_series(0, ${totalDays}) as i
           ) d
           ORDER BY d.day ASC
@@ -741,7 +747,9 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
   const curContent = (m.cur_news ?? 0) + (m.cur_prods ?? 0) + (m.cur_events ?? 0);
   const prevContent = (m.prev_news ?? 0) + (m.prev_prods ?? 0) + (m.prev_events ?? 0);
   const curActivities = m.cur_activities ?? 0;
-  const prevActivities = m.prev_activities ?? 0;
+  const curPageViews = m.cur_page_views ?? 0;
+  const prevPageViews = m.prev_page_views ?? 0;
+  const curUniqueVisitors = m.cur_unique_visitors ?? 0;
   const cumulativeHits = Number(m.cumulative_hits ?? 0);
 
   const totalBacklog = (m.total_unproc_quotes ?? 0) + (m.total_unproc_contacts ?? 0);
@@ -750,7 +758,7 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
 
   const customerRequestsDelta = computeMetricDelta(curRequests, prevRequests);
   const publishedContentDelta = computeMetricDelta(curContent, prevContent);
-  const trafficDelta = computeMetricDelta(curActivities, prevActivities);
+  const trafficDelta = computeMetricDelta(curPageViews, prevPageViews);
   const unprocessedDelta = computeMetricDelta(curPeriodUnproc, prevPeriodUnproc);
 
   // Deterministic Operational Insight generation from real DB metrics
@@ -811,11 +819,12 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
     },
     traffic: {
       ...trafficDelta,
+      uniqueVisitors: curUniqueVisitors,
       cumulativeHits,
       activityInteractions: curActivities,
       note: isEn
-        ? 'Cumulative article views in DB. Connect GA4 for per-day visitor sessions.'
-        : 'Lượt đọc bài viết tích lũy trong DB. Cần kết nối GA4 để đồng bộ phiên theo ngày.',
+        ? 'First-party public page views (bots, 404s, CMS & previews excluded).'
+        : 'Lượt xem trang công khai nội bộ (đã lọc bot, 404, CMS và xem trước).',
     },
     customerRequests: {
       ...customerRequestsDelta,

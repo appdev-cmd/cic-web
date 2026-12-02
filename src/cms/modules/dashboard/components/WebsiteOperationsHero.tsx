@@ -97,23 +97,33 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
     <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-2xs space-y-5">
       {/* 1. TOP SECTION: 4 STANDARDIZED BUSINESS KPIs (No Technical Metrics) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800 pb-2">
-        {/* KPI 1: Lượt truy cập / Views */}
+        {/* KPI 1: Lượt xem trang (First-Party Analytics) */}
         <div
           onClick={() => onNavigate('/cms/news', isEn ? 'News Management' : 'Quản lý Tin tức')}
           className="p-3 cursor-pointer group hover:bg-slate-50/60 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between"
+          title={metrics.traffic.note}
         >
           <div>
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                {isEn ? 'Traffic & Reads' : 'Lượt truy cập'}
+                {isEn ? 'Page Views' : 'Lượt xem trang'}
               </span>
+              {renderDeltaBadge(metrics.traffic)}
             </div>
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white tabular-nums mt-1.5">
-              {formatNumber(metrics.traffic.cumulativeHits)}
+              {formatNumber(metrics.traffic.current)}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 leading-tight">
-            <span>{isEn ? 'Total article reads' : 'Tổng lượt đọc bài viết'}</span>
+          <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-tight space-y-0.5">
+            <div>
+              {isEn ? 'Unique visitors' : 'Khách duy nhất'}:{' '}
+              <strong className="text-slate-700 dark:text-slate-200">
+                {formatNumber(metrics.traffic.uniqueVisitors ?? 0)}
+              </strong>
+            </div>
+            <div className="text-[10px] text-slate-400">
+              {isEn ? 'All-time article reads' : 'Tích lũy đọc tin'}: {formatNumber(metrics.traffic.cumulativeHits)}
+            </div>
           </div>
         </div>
 
@@ -220,7 +230,7 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               }`}
             >
               <span className="w-2 h-2 rounded-xs bg-emerald-500 inline-block"></span>
-              <span>{isEn ? 'Traffic & Reads' : 'Lượt truy cập & đọc'}</span>
+              <span>{isEn ? 'Page Views' : 'Lượt xem trang'}</span>
             </button>
 
             <button
@@ -298,8 +308,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                 content={({ active, payload, label }) => {
                   if (active && payload && payload.length) {
                     return (
-                      <div className="bg-slate-900/95 backdrop-blur-xs text-white p-3 rounded-lg text-xs shadow-xl border border-slate-700/80 min-w-48">
-                        <p className="font-semibold text-slate-300 mb-2 border-b border-slate-700/60 pb-1 font-mono">
+                      <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs text-slate-800 dark:text-white p-3 rounded-lg text-xs shadow-xl border border-slate-200 dark:border-slate-700/80 min-w-48">
+                        <p className="font-semibold text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-700/60 pb-1 font-mono">
                           {label}
                         </p>
                         <div className="space-y-1.5 font-mono text-[11px]">
@@ -310,9 +320,9 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                                   className="w-2 h-2 rounded-full inline-block"
                                   style={{ backgroundColor: entry.color }}
                                 />
-                                <span className="font-sans text-slate-300">{entry.name}:</span>
+                                <span className="font-sans text-slate-600 dark:text-slate-300">{entry.name}:</span>
                               </div>
-                              <span className="font-bold">{entry.value}</span>
+                              <span className="font-bold text-slate-900 dark:text-white">{entry.value}</span>
                             </div>
                           ))}
                         </div>
@@ -331,7 +341,7 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                   strokeWidth={1.8}
                   fillOpacity={1}
                   fill="url(#heroTrafficGrad)"
-                  name={isEn ? 'Traffic & Reads' : 'Lượt truy cập/đọc'}
+                  name={isEn ? 'Page Views' : 'Lượt xem trang'}
                 />
               )}
               {visibleSeries.requests && (

@@ -180,3 +180,12 @@ Các lỗi FK/schema được ghi tại tài liệu dùng chung `postgresql-sche
 - VI/EN không bị trộn dữ liệu.
 - Dữ liệu legacy không dùng vẫn được bảo toàn.
 - Báo cáo migrate và các FK đã được xác minh trước production.
+
+
+---
+
+## Cập nhật 2026-12-02 — Hẹn giờ xuất bản thật (`start_time <= NOW()`)
+
+- Cột `cic_news.start_time` (`timestamptz`) chính thức vận hành như mốc **Hẹn giờ xuất bản (Giờ Việt Nam `UTC+7`)** thông qua helper [`src/features/news/scheduleUtils.ts`](../src/features/news/scheduleUtils.ts).
+- Toàn bộ 6 truy vấn public trong [`src/features/news/server/queries.ts`](../src/features/news/server/queries.ts) và truy vấn tạo sitemap trong [`src/features/function-seo/server/queries.ts`](../src/features/function-seo/server/queries.ts) đều áp dụng điều kiện `(n.start_time IS NULL OR n.start_time <= NOW())` để tự động ẩn bài có ngày tương lai cho đến đúng giờ hẹn mà không cần cron job ngoài.
+- Trong CMS `/cms/news`, bổ sung trạng thái `Hẹn giờ xuất bản` trên bộ lọc, badge `Hẹn giờ • HH:mm DD/MM`, và nút chính tự chuyển sang `Hẹn giờ xuất bản` kèm thao tác `Đặt về hiện tại`.

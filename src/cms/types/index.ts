@@ -163,6 +163,7 @@ export interface DashboardOperationsMetrics {
     prevToDate: string;
   };
   traffic: DashboardMetricDelta & {
+    uniqueVisitors?: number;
     cumulativeHits: number;
     activityInteractions: number;
     note: string;

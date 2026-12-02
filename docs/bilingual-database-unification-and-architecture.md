@@ -1,16 +1,16 @@
 # Kiến trúc Hợp nhất Cơ sở dữ liệu Song ngữ (VI/EN) & Quy chuẩn Kỹ thuật
 
-> **Phiên bản Schema**: PostgreSQL Đợt 10 — **65 bảng thực chạy (`0` bảng `*_en`)**  
+> **Phiên bản Schema**: PostgreSQL Đợt 11 — **67 bảng thực chạy (`0` bảng `*_en`)**  
 > **Tài liệu tra cứu trực quan**: [`db_migrate/database.html`](../db_migrate/database.html)  
 > **Schema DDL chuẩn**: [`db_migrate/cic14005_cic_fs_schema_moi_postgresql_PATCHED.sql`](../db_migrate/cic14005_cic_fs_schema_moi_postgresql_PATCHED.sql)
 
 ---
 
-## 1. Tổng quan Kiến trúc Hợp nhất VI/EN (88 bảng → 65 bảng)
+## 1. Tổng quan Kiến trúc Hợp nhất VI/EN (88 bảng → 67 bảng)
 
 Hệ thống đã chuyển đổi hoàn toàn từ mô hình nhân đôi bảng theo ngôn ngữ (`cic_X` + `cic_X_en` của CMS PHP cũ) sang **kiến trúc thực thể hợp nhất (Single-Table Entity + Selective `*_en` Translation Columns)**:
 
-- **Tổng số bảng PostgreSQL thực chạy**: **65 bảng** (100% bật Row-Level Security `RLS`, `0` quyền `anon`).
+- **Tổng số bảng PostgreSQL thực chạy**: **67 bảng** (100% bật Row-Level Security `RLS`, `0` quyền `anon`) — bao gồm 65 bảng lõi và 2 bảng First-Party Analytics (`cic_page_views_hourly`, `cic_daily_visitors`).
 - **Số bảng `*_en` còn lại**: **`0` bảng** (đã gộp toàn bộ 23 cặp bảng VI/EN = 46 bảng về 23 bảng gốc duy nhất).
 - **Nguyên tắc cốt lõi**:
   1. **Một thực thể = Một dòng duy nhất (`1 row = 1 entity`)**: Các trường cấu hình, khóa ngoại, ảnh, tệp đính kèm, trạng thái xuất bản (`published`), thứ tự (`ordering`), thời gian (`created_time`, `updated_time`) được dùng chung duy nhất 1 lần.
@@ -119,3 +119,24 @@ Thay vào đó, toàn bộ việc biên tập nội dung song ngữ được chi
 4. **Quy chuẩn Bảng Danh sách CMS: Không Ảnh & Cấm Cuộn Ngang (Zero Horizontal Scroll Policy - Chuẩn `robot-web`)**:
    - **Bỏ hoàn toàn ảnh Thumbnail / Avatar trên bảng list**: Các bảng quản trị (`ProductsManager`, `NewsManager`, `EventsManager`, `ServicesManager`, `ProjectsManager`, `CicUsersManager`, `ContactListView`, `RequestList`) chỉ hiển thị văn bản nghiệp vụ sắc nét.
    - **Kỹ thuật xếp tầng 2 dòng (Stacked Metadata)**: Gộp `Tiêu đề + Mã/Slug/Nổi bật` vào Cột 1; `Phân loại/Danh mục + Hãng/Giá/Thời gian` vào Cột 2; `Trạng thái xuất bản + Trạng thái dịch EN (Đã dịch / Chưa dịch)` vào Cột 3; và cụm nút `Thao tác` tinh gọn (`★`, `Sửa`, `Xem`, `Xóa`) vào Cột 4 để bảng luôn vừa khít 100% khung nhìn mà không bao giờ bị cuộn ngang.
+
+
+---
+
+## 6. Nâng cấp Vận hành CMS & Public (Cập nhật 2026-12-02)
+
+1. **First-Party Analytics nội bộ cho Dashboard CMS** (chi tiết tại [`docs/first-party-analytics-architecture.md`](./first-party-analytics-architecture.md)):
+   - Thêm 2 bảng bật RLS `cic_page_views_hourly` và `cic_daily_visitors`; ghi nhận qua `POST /api/analytics/pageview` + `<PageViewTracker />` với đủ 4 lớp chống số ảo (tách unique visitors toàn site, gộp theo giờ/ngày, lọc bot/prefetch/visibility 600ms/rate-limit, chuẩn hóa path & bỏ qua trang 404/CMS/preview).
+   - GA4 / GTM / Meta Pixel tiếp tục giữ nguyên ở `(public)/layout.tsx` cho Marketing & SEO.
+2. **RichText CTA & Biểu mẫu Runtime thống nhất**:
+   - Toàn bộ module hiển thị chi tiết công khai và modal Xem trước CMS dùng chung `<RichTextContent />` tại `src/shared/components/rich-text/` (chứa `RuntimeCtaButton`, `RuntimeEmbeddedForm`, `RuntimeCtaFormModal`, `parseRichTextEmbeds`), không vi phạm ranh giới `shared → features`.
+   - Làm sạch HTML dịch vụ cũ qua bộ đếm độ sâu `<div>` tại `src/web/features/services/cleanServiceHtml.ts` để bảo toàn CTA/Form lồng trong wrapper `.title_head`.
+3. **Thư viện Media, Cắt ảnh 8 điểm & Quét nơi sử dụng toàn hệ thống**:
+   - `src/features/media/server/mediaUsageTracker.ts` quét tham chiếu ảnh xuyên toàn bộ Trang nội dung, Tin tức, Sản phẩm (+ gallery), Dịch vụ, Sự kiện, Dự án, Cấu hình, Album, CTA, Biểu mẫu.
+   - Tách `AssetCropEditor` theo SRP (`cropMath.ts`, `CropInteractiveCanvas.tsx`, `CropLivePreview.tsx`, `CropVariantList.tsx`), bỏ Tâm điểm (Focal Point) và đơn giản hóa UI gợi ý thông tin ảnh (không gắn nhãn AI/Gemini).
+4. **Hẹn giờ xuất bản Tin tức thật (`start_time <= NOW()`, giờ VN `UTC+7`)**:
+   - Module thuần `src/features/news/scheduleUtils.ts` xử lý múi giờ Việt Nam; toàn bộ truy vấn công khai (`news/server/queries.ts`) và sitemap (`function-seo/server/queries.ts`) tự động ẩn bài có `start_time > NOW()` cho đến đúng giờ hẹn mà không cần cron job.
+5. **Trải nghiệm biên tập CMS**:
+   - **Giữ nguyên form sau Lưu/Xuất bản:** 9 wrapper `*Screen.tsx` dùng `key={locale}` (không remount khi `router.refresh()` đổi `updated_time`), kết hợp `useEffect` đồng bộ danh sách.
+   - **Sắp xếp danh sách dài:** Hook `useDragAutoScroll` tự cuộn mượt khi kéo sát mép trên/dưới + `OrderPositionBadge` bấm số `#N` để nhảy nhanh vị trí.
+   - **Quy chuẩn Light Mode & Toast:** Cấm nút/pill/toast màu đen ở Light Mode và thống nhất 1 `useCmsToast()` toàn CMS.

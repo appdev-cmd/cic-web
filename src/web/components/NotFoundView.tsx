@@ -41,6 +41,7 @@ export function NotFoundView({ content, onNavigateHome, onGoBack, embedded = fal
 
   return (
     <section
+      data-cic-not-found={embedded ? undefined : 'true'}
       className={`relative isolate overflow-hidden bg-white ${
         embedded ? 'min-h-[430px]' : 'min-h-screen'
       }`}
