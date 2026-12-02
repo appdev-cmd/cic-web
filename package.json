@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 3000",
-    "build": "next build",
+    "build": "node scripts/run-next-build.mjs",
     "start": "next start --hostname 0.0.0.0 --port 3000",
     "db:export-seed": "node --env-file=.env.local scripts/export-production-seed.mjs",
     "db:seed-production": "node --env-file=.env.local scripts/apply-production-seed.mjs",
