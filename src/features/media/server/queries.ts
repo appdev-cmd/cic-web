@@ -3,6 +3,7 @@ import { requirePermission } from '@/server/auth/guards';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { MediaLocale } from '../constants';
 import type { CmsMediaPickerItem, MediaAlbum, MediaAsset, MediaFolder, MediaIssue, MediaModuleData } from '../types';
+import { ensureDefaultMediaFolders } from './defaultFolders';
 import { createMediaSignedUrls } from './storage';
 
 type Row = Record<string, unknown>;
@@ -12,6 +13,7 @@ const num = (value: unknown) => value == null ? undefined : Number(value);
 const rows = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 
 async function queryMediaRows(locale: MediaLocale) {
+  await ensureDefaultMediaFolders(locale);
   const sql = getPostgresClient();
   return Promise.all([
     sql`SELECT a.id,a.filename,a.media_type,a.mime_type,a.storage_path,a.thumbnail_path,a.file_size_bytes,a.width,a.height,a.duration_seconds,a.credit_author,a.license_type,a.license_expiry,a.tags,a.workflow_status,a.created_at,a.updated_at,a.deleted_at,t.title,t.description,t.alt_text,t.caption,u.full_name owner_name,u.image owner_avatar,
@@ -70,6 +72,28 @@ export async function getCmsMediaData(locale: MediaLocale): Promise<MediaModuleD
 
 export async function getCmsMediaPickerItems(locale: MediaLocale): Promise<CmsMediaPickerItem[]> {
   const data=await getCmsMediaData(locale); return data.assets.filter((a)=>a.type==='image'&&a.workflow_status==='ready').map(({id,filename,title,url,thumbnail_url})=>({id,filename,title,url,thumbnail_url}));
+}
+
+export interface CmsMediaPickerWorkspace {
+  assets: MediaAsset[];
+  folders: MediaFolder[];
+}
+
+export async function getCmsMediaPickerWorkspace(locale: MediaLocale): Promise<CmsMediaPickerWorkspace> {
+  const data = await getCmsMediaData(locale);
+  const imageAssets = data.assets.filter((a) => a.type === 'image' && a.workflow_status === 'ready');
+  const folderCounts = new Map<string, number>();
+  for (const asset of imageAssets) {
+    if (asset.folder_id) {
+      folderCounts.set(asset.folder_id, (folderCounts.get(asset.folder_id) ?? 0) + 1);
+    }
+  }
+  const folders = data.folders.map((folder) =>
+    folder.id === 'f_all'
+      ? { ...folder, count: imageAssets.length }
+      : { ...folder, count: folderCounts.get(folder.id) ?? 0 }
+  );
+  return { assets: imageAssets, folders };
 }
 
 export async function getPublicMediaAsset(assetId:string,locale:MediaLocale) {

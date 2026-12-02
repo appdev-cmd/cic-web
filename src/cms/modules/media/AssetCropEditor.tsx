@@ -7,9 +7,7 @@ import {
   RotateCcw,
   ZoomIn,
   ZoomOut,
-  Crosshair,
   Sparkles,
-  Check,
   Trash2,
   Copy,
   ExternalLink,
@@ -20,7 +18,7 @@ import {
   Info,
 } from 'lucide-react';
 import type { MediaAsset, AssetVariant } from './types';
-import { createCropVariantAction, saveMediaFocalPointAction, deleteMediaVariantAction } from '@/features/media/server/actions';
+import { createCropVariantAction, deleteMediaVariantAction } from '@/features/media/server/actions';
 import { CmsDeleteConfirmModal } from '@/shared/ui/cms';
 
 interface AssetCropEditorProps {
@@ -53,14 +51,6 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
 
-  // Focal point state (0 to 100%)
-  const [focalPoint, setFocalPoint] = useState<{ x: number; y: number }>(() => {
-    if (asset.focal_point) return asset.focal_point;
-    if (asset.variants?.length && asset.variants[0].focal_point) return asset.variants[0].focal_point;
-    return { x: 50, y: 50 };
-  });
-  const [isSavingFocal, setIsSavingFocal] = useState(false);
-
   // Crop box state in percentages (0 to 100%)
   const [cropBox, setCropBox] = useState<{ x: number; y: number; width: number; height: number }>({
     x: 5,
@@ -77,15 +67,6 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const dragStartRef = useRef({ mouseX: 0, mouseY: 0, boxX: 0, boxY: 0 });
-
-  // Update focal point if asset changes
-  useEffect(() => {
-    if (asset.focal_point) {
-      setFocalPoint(asset.focal_point);
-    } else if (asset.variants?.length && asset.variants[0].focal_point) {
-      setFocalPoint(asset.variants[0].focal_point);
-    }
-  }, [asset.id, asset.focal_point, asset.variants]);
 
   // Adjust crop box when aspect ratio preset changes
   useEffect(() => {
@@ -127,14 +108,6 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
     onShowToast?.('Đã đặt lại trạng thái crop.');
   };
 
-  const handleContainerClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    const x = Math.max(0, Math.min(100, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
-    const y = Math.max(0, Math.min(100, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
-    setFocalPoint({ x, y });
-  };
-
   const handleMouseDown = (e: React.MouseEvent) => {
     e.stopPropagation();
     isDraggingRef.current = true;
@@ -174,29 +147,6 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
     };
   }, [handleMouseMove, handleMouseUp]);
 
-  // Save Focal Point
-  const handleSaveFocalPoint = () => {
-    if (!canEdit) return;
-    setIsSavingFocal(true);
-    startTransition(async () => {
-      try {
-        await saveMediaFocalPointAction({
-          assetId: Number(asset.id),
-          locale,
-          focalX: focalPoint.x,
-          focalY: focalPoint.y,
-        });
-        onShowToast?.(`Đã lưu điểm hội tụ (X: ${focalPoint.x}%, Y: ${focalPoint.y}%)`);
-        onRefreshAsset();
-      } catch (err: unknown) {
-        const msg = sanitizeCmsErrorMessage(err, 'Không thể lưu tiêu điểm.');
-        onShowToast?.(`Lỗi: ${msg}`);
-      } finally {
-        setIsSavingFocal(false);
-      }
-    });
-  };
-
   // Perform Crop & Create Variant with Sharp
   const handleCreateCropVariant = () => {
     if (!canEdit) return;
@@ -220,8 +170,6 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
             height: actualH,
           },
           rotate: rotation,
-          focalX: focalPoint.x,
-          focalY: focalPoint.y,
         });
 
         onShowToast?.(`Đã tạo thành công biến thể ${selectedPreset} (${result.width}x${result.height} px)!`);
@@ -407,15 +355,14 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
         <div className="lg:col-span-8 space-y-3">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
-              <Crosshair className="w-4 h-4 text-orange-500" /> Vùng cắt & Tiêu điểm
+              <Crop className="w-4 h-4 text-orange-500" /> Vùng cắt ảnh
             </span>
-            <span>Kéo khung cam để định vị vùng cắt, bấm ảnh để đặt Focal Point</span>
+            <span>Kéo khung màu cam để định vị vùng cắt</span>
           </div>
 
           <div
             ref={containerRef}
-            onClick={handleContainerClick}
-            className="relative aspect-16/10 bg-slate-950 rounded-2xl overflow-hidden cursor-crosshair shadow-inner select-none flex items-center justify-center border border-slate-700"
+            className="relative aspect-16/10 bg-slate-950 rounded-2xl overflow-hidden shadow-inner select-none flex items-center justify-center border border-slate-700"
           >
             {/* The Image */}
             <img
@@ -467,42 +414,6 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
                 {selectedPreset} ({estimatedWidth}x{estimatedHeight})
               </div>
             </div>
-
-            {/* Focal Point Indicator (Crosshair) */}
-            <div
-              style={{ left: `${focalPoint.x}%`, top: `${focalPoint.y}%` }}
-              className="absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-amber-400 bg-amber-400/20 pointer-events-none flex items-center justify-center shadow-lg transition-all"
-            >
-              <div className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
-              <div className="absolute -bottom-5 whitespace-nowrap bg-slate-900/90 text-amber-300 text-[9px] font-mono px-1.5 py-0.5 rounded shadow-sm">
-                Focal: {focalPoint.x}%, {focalPoint.y}%
-              </div>
-            </div>
-          </div>
-
-          {/* Focal Point Bar & Save Button */}
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl text-xs">
-            <div className="flex items-center gap-2">
-              <Crosshair className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-              <div>
-                <span className="font-bold text-amber-900 dark:text-amber-200">
-                  Điểm hội tụ (Focal Point): X={focalPoint.x}%, Y={focalPoint.y}%
-                </span>
-                <p className="text-[11px] text-amber-700/80 dark:text-amber-400/80">
-                  Vị trí này được lưu vào DB để hệ thống tự căn chỉnh thẻ ảnh không bao giờ mất góc chính.
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSaveFocalPoint}
-              disabled={!canEdit || isSavingFocal || isPending}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg text-xs transition-colors disabled:opacity-50"
-            >
-              {isSavingFocal ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-              Lưu tiêu điểm
-            </button>
           </div>
         </div>
 

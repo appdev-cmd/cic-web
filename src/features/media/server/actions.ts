@@ -27,7 +27,7 @@ import {
   updateMediaMetadata,
 } from './repository';
 import { getPostgresClient } from '@/server/db/postgres';
-import { getCmsMediaData, getCmsMediaPickerItems } from './queries';
+import { getCmsMediaData, getCmsMediaPickerItems, getCmsMediaPickerWorkspace } from './queries';
 import { MEDIA_ALLOWED_MIME_SET, validateUploadedFileSecurity } from '@/shared/lib/file-security';
 
 const mediaType = (mime: string): MediaType =>
@@ -72,6 +72,10 @@ export async function refreshMediaAction(locale: MediaLocale) {
 
 export async function getMediaPickerItemsAction(locale: MediaLocale) {
   return getCmsMediaPickerItems(locale);
+}
+
+export async function getMediaPickerWorkspaceAction(locale: MediaLocale) {
+  return getCmsMediaPickerWorkspace(locale);
 }
 
 export async function uploadMediaAction(formData: FormData) {

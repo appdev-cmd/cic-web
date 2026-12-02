@@ -9,18 +9,20 @@ const signedUrlCache = new Map<string, { url: string; mimeType: string | null; e
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
     const decodedId = decodeURIComponent(id || '').trim();
+    const variantParam = req.nextUrl.searchParams.get('variant')?.trim() || '';
 
     if (!decodedId) {
       return NextResponse.json({ error: 'Asset ID or path is required' }, { status: 400 });
     }
 
-    const cached = signedUrlCache.get(decodedId);
+    const cacheKey = variantParam ? `${decodedId}:v:${variantParam}` : decodedId;
+    const cached = signedUrlCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
       const isSvg = cached.mimeType === 'image/svg+xml' || decodedId.toLowerCase().endsWith('.svg');
       const response = NextResponse.redirect(cached.url, 307);
@@ -38,18 +40,37 @@ export async function GET(
     let storagePath: string | null = null;
     let mimeType: string | null = null;
 
-    // Strict lookup against cic_media_assets, always requiring deleted_at IS NULL.
-    // Prohibits direct path bypassing to avoid exposing soft-deleted or uncatalogued assets.
+    // Strict lookup against cic_media_assets (and optional cic_media_variants),
+    // always requiring parent deleted_at IS NULL.
     const sql = getPostgresClient();
-    const rows = await sql<{ storage_path: string; mime_type: string | null }[]>`
-      SELECT storage_path, mime_type
-      FROM cic_media_assets
-      WHERE (id::text = ${decodedId} OR storage_path = ${decodedId}) AND deleted_at IS NULL
-      LIMIT 1
-    `;
-    if (rows.length > 0) {
-      storagePath = rows[0].storage_path;
-      mimeType = rows[0].mime_type;
+    if (variantParam && /^\d+$/.test(variantParam)) {
+      const variantRows = await sql<{ storage_path: string; format: string | null }[]>`
+        SELECT v.storage_path, v.format
+        FROM cic_media_variants v
+        JOIN cic_media_assets a ON a.id = v.asset_id
+        WHERE v.id = ${Number(variantParam)}
+          AND (a.id::text = ${decodedId} OR a.storage_path = ${decodedId})
+          AND a.deleted_at IS NULL
+        LIMIT 1
+      `;
+      if (variantRows.length > 0) {
+        storagePath = variantRows[0].storage_path;
+        const fmt = (variantRows[0].format || 'webp').toLowerCase();
+        mimeType = fmt === 'jpg' ? 'image/jpeg' : `image/${fmt}`;
+      }
+    }
+
+    if (!storagePath) {
+      const rows = await sql<{ storage_path: string; mime_type: string | null }[]>`
+        SELECT storage_path, mime_type
+        FROM cic_media_assets
+        WHERE (id::text = ${decodedId} OR storage_path = ${decodedId}) AND deleted_at IS NULL
+        LIMIT 1
+      `;
+      if (rows.length > 0) {
+        storagePath = rows[0].storage_path;
+        mimeType = rows[0].mime_type;
+      }
     }
 
     if (!storagePath) {
@@ -65,7 +86,7 @@ export async function GET(
       return NextResponse.json({ error: 'Unable to sign media URL' }, { status: 500 });
     }
 
-    signedUrlCache.set(decodedId, { url: data.signedUrl, mimeType, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
+    signedUrlCache.set(cacheKey, { url: data.signedUrl, mimeType, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
 
     const response = NextResponse.redirect(data.signedUrl, 307);
     response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');

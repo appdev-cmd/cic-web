@@ -19,7 +19,7 @@ function Summary({ label, children, valueClassName }: { label: string; children:
 }
 
 export function AssetDetailNavigation({ activeTab, asset, onChange }: { activeTab: AssetDetailTab; asset: MediaAsset; onChange: (tab: AssetDetailTab) => void }) {
-  const tabs = [{ id: 'details', label: '1. Metadata & SEO Alt', icon: Info }, { id: 'variants', label: '2. Điểm hội tụ & Crop Mobile', icon: Crop }, { id: 'used_by', label: `3. Nơi sử dụng (${asset.used_by_count})`, icon: Layers }, { id: 'versions', label: `4. Lịch sử phiên bản (${asset.versions.length})`, icon: History }] as const;
+  const tabs = [{ id: 'details', label: '1. Metadata & SEO Alt', icon: Info }, { id: 'variants', label: '2. Cắt ảnh & Biến thể', icon: Crop }, { id: 'used_by', label: `3. Nơi sử dụng (${asset.used_by_count})`, icon: Layers }, { id: 'versions', label: `4. Lịch sử phiên bản (${asset.versions.length})`, icon: History }] as const;
   return <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-800 pb-2">{tabs.map((tab) => { const Icon = tab.icon; return <button key={tab.id} onClick={() => onChange(tab.id)} className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${activeTab === tab.id ? 'bg-orange-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><Icon className="w-4 h-4" /><span>{tab.label}</span></button>; })}</div>;
 }
 
