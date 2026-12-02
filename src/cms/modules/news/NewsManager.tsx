@@ -803,6 +803,9 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       <ArticlePreviewModal
         isOpen={Boolean(previewArticle)}
         article={previewArticle}
+        categoryName={previewArticle ? getCategoryName(previewArticle.category_id) : undefined}
+        relatedArticles={articles}
+        relatedProducts={data?.relatedProducts ?? []}
         onClose={() => setPreviewArticle(null)}
       />
 

@@ -31,7 +31,8 @@ import { ProductFileInput } from '../products/ProductFileInput';
 import type { NewsArticle, NewsCategory, RelatedProductItem } from './types';
 import { NEWS_PLACEMENT_LIMITS } from './newsPlacementPolicy';
 import type { CmsLocale } from '../../data/CmsDataSource';
-import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { normalizeMediaUrl } from '@/shared/lib/content';
+import { ArticlePreviewModal } from './components/ArticlePreviewModal';
 import { extractTocItems } from '@/web/features/news/utils/tocHelper';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import {
@@ -998,12 +999,25 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             </div>
             <div className="space-y-4">
               <div>
-                <label className={labelClass}>Hình ảnh đại diện</label>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    Hình ảnh đại diện
+                  </label>
+                  {image && (
+                    <button
+                      type="button"
+                      onClick={() => setImage('')}
+                      className="text-[11px] font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                    >
+                      Xóa ảnh
+                    </button>
+                  )}
+                </div>
                 {image && (
                   <img
-                    src={selectedImage?.thumbnail_url ?? selectedImage?.url ?? image}
-                    alt=""
-                    className="mb-2 aspect-video w-full rounded-xl object-cover"
+                    src={normalizeMediaUrl(selectedImage?.thumbnail_url ?? selectedImage?.url ?? image)}
+                    alt={title || 'Ảnh đại diện'}
+                    className="mb-2 aspect-video w-full rounded-xl object-cover border border-slate-200 dark:border-slate-700 bg-slate-100"
                   />
                 )}
                 <button
@@ -1011,7 +1025,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                   onClick={() => setMediaPickerOpen(true)}
                   className="min-h-11 w-full rounded-xl border border-dashed border-orange-300 px-3 py-2.5 text-xs font-bold text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-950/20 cursor-pointer transition-colors"
                 >
-                  Chọn hoặc tải ảnh
+                  {image ? 'Đổi ảnh đại diện' : 'Chọn hoặc tải ảnh'}
                 </button>
               </div>
 
@@ -1130,37 +1144,43 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         onConfirm={() => executeAiOutline(true)}
       />
 
-      {/* Preview Modal */}
-      {previewOpen && (
-        <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/65 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Xem trước tin tức"
-        >
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="font-black dark:text-white">Xem trước bài viết</h2>
-              <button
-                type="button"
-                onClick={() => setPreviewOpen(false)}
-                aria-label="Đóng"
-                className="cursor-pointer"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <article className="p-6">
-              <h1 className="text-3xl font-black dark:text-white">{title || 'Chưa có tiêu đề'}</h1>
-              <p className="mt-3 text-slate-500">{summary}</p>
-              <div
-                className="ck-content mt-6"
-                dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(content) }}
-              />
-            </article>
-          </div>
-        </div>
-      )}
+      {/* Preview Modal — full fidelity with public NewsDetailView */}
+      <ArticlePreviewModal
+        isOpen={previewOpen}
+        categoryName={getCategoryName()}
+        relatedArticles={relatedArticles}
+        relatedProducts={relatedProducts}
+        article={{
+          id: articleToEdit?.id ?? 'preview',
+          title,
+          alias: alias || slugify(title),
+          other_languages1: otherLanguages1,
+          category_id: categoryId,
+          summary,
+          content,
+          image,
+          video,
+          file_upload: fileUpload,
+          tags: tagsText.split(',').map((item) => item.trim()).filter(Boolean),
+          news_related: newsRelated,
+          products_related: productsRelated,
+          start_time: createdTime,
+          end_time: endTime,
+          published: articleToEdit?.published ?? false,
+          is_hot: isHot,
+          is_new: articleToEdit?.is_new ?? true,
+          show_in_homepage: showInHomepage,
+          ordering: Number(ordering) || 1,
+          seo_title: seoTitle,
+          seo_keyword: seoKeyword,
+          seo_description: seoDescription,
+          tawk_to: tawkTo,
+          created_time: articleToEdit?.created_time ?? createdTime,
+          updated_time: articleToEdit?.updated_time ?? createdTime,
+          author: articleToEdit?.author ?? { name: 'Ban biên tập CIC' },
+        }}
+        onClose={() => setPreviewOpen(false)}
+      />
     </div>
   );
 };

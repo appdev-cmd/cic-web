@@ -53,8 +53,29 @@ export function normalizeMediaUrl(value: string | null | undefined): string {
   if (!value) return '';
   const raw = String(value).trim();
   if (!raw) return '';
+  // Recover local Next.js media/static routes if previously prefixed with legacy CIC origin
+  const mangledLocal = raw.match(
+    /^https?:\/\/(?:www\.)?cic\.com\.vn(\/(?:api\/media|uploads|banner_hero|logo|assets)\/.*)$/i
+  );
+  if (mangledLocal?.[1]) return mangledLocal[1];
+  // Preserve local Next.js API media routes and local public assets as root-relative URLs
+  if (/^\/?(?:api\/media|uploads|banner_hero|logo|assets)\//i.test(raw)) {
+    return `/${raw.replace(/^\/+/, '')}`;
+  }
   if (/^(https?:|data:|blob:|\/\/)/i.test(raw)) return raw.startsWith('//') ? `https:${raw}` : raw;
   return `${CIC_ORIGIN}/${raw.replace(/^\/+/, '')}`;
+}
+
+/**
+ * Normalize relative legacy CIC media `src` URLs inside HTML (e.g. `images/...`, `/images/...`, `upload_images/...`)
+ * while preserving CKEditor markup, widgets, and local `/api/media/...` URLs.
+ */
+export function normalizeHtmlMediaSrc(html: string | null | undefined): string {
+  if (!html) return '';
+  return html.replace(
+    /(<(?:img|source|video|audio)\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])/gi,
+    (_m, prefix, url, suffix) => `${prefix}${normalizeMediaUrl(url)}${suffix}`
+  );
 }
 
 /** Resolve legacy relative image URLs and sanitize dynamic HTML content. */

@@ -64,6 +64,7 @@ import {
   resolveAllowedVideoEmbedSrc,
   upgradeBareVideoIframesToMediaFigures,
 } from '@/shared/lib/rich-text-embeds';
+import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
 import { CIC_CKEDITOR_HTML_SUPPORT } from './richTextGhs';
 import {
   createUploadAdapterPlugin,
@@ -240,10 +241,11 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   localeRef.current = effectiveLocale;
 
   // Preserve initial HTML reference so <CKEditor> never resets cursor while user is typing
-  const initialHtmlRef = useRef<string>(value || '');
-  const lastEmittedHtmlRef = useRef<string>(value || '');
+  const initialNormalizedHtml = normalizeHtmlMediaSrc(value || '');
+  const initialHtmlRef = useRef<string>(initialNormalizedHtml);
+  const lastEmittedHtmlRef = useRef<string>(initialNormalizedHtml);
   const [externalSyncState, setExternalSyncState] = useState<{ html: string; version: number }>(() => ({
-    html: value || '',
+    html: initialNormalizedHtml,
     version: 0,
   }));
   const lastAppliedSyncVersionRef = useRef<number>(0);
@@ -332,7 +334,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   // Only push external `value` updates into CKEditor when `value` changes from outside (record switch, reset, AI translation)
   useEffect(() => {
-    const normalized = value || '';
+    const normalized = normalizeHtmlMediaSrc(value || '');
     if (normalized !== lastEmittedHtmlRef.current) {
       lastEmittedHtmlRef.current = normalized;
       setExternalSyncState((prev) => ({
