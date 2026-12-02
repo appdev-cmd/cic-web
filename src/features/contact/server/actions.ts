@@ -131,7 +131,7 @@ export async function submitContactAction(payload: unknown) {
   // 3. Trigger CMS Notification (Skip notification for irrelevant/spam to avoid noise)
   if (aiResult.category !== 'irrelevant') {
     const isEnterprise = aiResult.category === 'enterprise';
-    void createCmsNotification({
+    await createCmsNotification({
       title: `${isEnterprise ? '[⭐ VIP] ' : ''}Liên hệ mới: ${input.fullname || 'Khách hàng'}`,
       description: `${aiResult.summary} (SĐT: ${input.telephone || 'Chưa cung cấp'})`,
       type: 'contact',
@@ -371,7 +371,7 @@ export async function submitCustomerInteractionAction(payload: unknown) {
       Boolean(subject?.toLowerCase().includes('báo giá'));
     const isEnterprise = aiResult.category === 'enterprise';
 
-    void createCmsNotification({
+    await createCmsNotification({
       title: `${isEnterprise ? '[⭐ VIP] ' : ''}${isQuoteRequest ? 'Yêu cầu báo giá mới' : 'Yêu cầu tư vấn mới'}: ${fullname || 'Khách hàng'}`,
       description: `${aiResult.summary} (SĐT: ${telephone || 'Chưa cung cấp'})`,
       type: isQuoteRequest ? 'quote' : 'contact',

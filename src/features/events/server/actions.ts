@@ -383,7 +383,7 @@ export async function registerEventAction(payload: unknown) {
   }
 
   // Trigger CMS Notification
-  void createCmsNotification({
+  await createCmsNotification({
     title: `Đăng ký sự kiện: ${input.fullName || 'Khách hàng'}`,
     description: `${input.eventTitle} (${input.attendeesCount} người) - SĐT: ${input.phone || ''} - Email: ${input.email}`,
     type: 'registration',

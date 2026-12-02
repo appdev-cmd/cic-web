@@ -6,7 +6,12 @@ import type { CicUser, UserAccountStatus } from '@/cms/modules/cic_users/types';
 
 const str = (value: unknown) => typeof value === 'string' ? value : '';
 const list = (value: unknown) => str(value).split(',').map((item) => item.trim()).filter(Boolean);
-const date = (value: unknown) => value ? String(value) : undefined;
+const date = (value: unknown): string | undefined => {
+  if (!value) return undefined;
+  const parsed = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() <= 1971) return undefined;
+  return parsed.toISOString();
+};
 
 export async function getCmsUsersData(): Promise<UsersGovernanceData> {
   await requirePermission('users','view');

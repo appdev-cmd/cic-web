@@ -2,6 +2,7 @@ import 'server-only';
 import { withTransaction, getPostgresClient } from '@/server/db/postgres';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
+import { createCmsNotification } from '@/server/notifications/service';
 import type { CmsPrincipal } from '@/server/auth/guards';
 import type { CreateFormInput, UpdateFormInput, FormStatus, FormEntity, FormDestinationInput, EmailDestinationConfig } from '../types';
 import { getFormById } from './queries';
@@ -617,7 +618,37 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
     }
   );
 
-  // 6. Asynchronously dispatch to all destinations via DestinationDispatcher
+  // 6. Trigger CMS Notification reliably before returning (never throws)
+  const lowerFormTitle = String(form.title || '').toLowerCase();
+  const notificationType = lowerFormTitle.includes('báo giá') || lowerFormTitle.includes('quote')
+    ? 'quote'
+    : lowerFormTitle.includes('đăng ký') || lowerFormTitle.includes('sự kiện') || lowerFormTitle.includes('register')
+      ? 'registration'
+      : 'contact';
+
+  const contactBits = [customerPhone, customerEmail].filter(Boolean).join(' · ');
+  await createCmsNotification({
+    title: `${form.title || 'Biểu mẫu mới'}: ${customerName}`,
+    description: contactBits
+      ? `Khách hàng vừa gửi biểu mẫu (${contactBits})`
+      : 'Khách hàng vừa gửi thông tin qua biểu mẫu website.',
+    type: notificationType,
+    targetModule: 'customer_requests',
+    targetAction: 'view',
+    linkUrl: '/cms/customer-requests?tab=new',
+    metadata: {
+      submissionId,
+      formId: formIdNum,
+      formCode: form.code,
+      formTitle: form.title,
+      name: customerName,
+      email: customerEmail,
+      phone: customerPhone,
+      sourcePath: payload.sourcePath,
+    },
+  });
+
+  // 7. Asynchronously dispatch to all destinations via DestinationDispatcher
   try {
     await destinationDispatcher.dispatchAll({
       submissionId,

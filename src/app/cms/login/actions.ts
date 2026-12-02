@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { invalidateAllAuthCaches } from '@/server/auth/guards';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
+import { recordCmsUserLogin, recordCmsUserLogout } from '@/server/auth/login-tracker';
 
 const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1), returnTo: z.string().optional() });
 const safeCmsReturnTo = (value: string | undefined) => {
@@ -25,14 +26,21 @@ export async function loginAction(formData: FormData) {
   if (!parsed.success) redirect('/cms/login?error=validation');
   const client = await createSupabaseServerClient();
   const { email, password, returnTo } = parsed.data;
-  const { error } = await client.auth.signInWithPassword({ email, password });
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) redirect(`/cms/login?error=${error.code === 'invalid_credentials' ? 'invalid' : 'unavailable'}`);
+  if (data.user?.id) {
+    await recordCmsUserLogin(data.user.id, email);
+  }
   redirect(safeCmsReturnTo(returnTo));
 }
 
 export async function logoutAction() {
   invalidateAllAuthCaches();
   const client = await createSupabaseServerClient();
+  const { data: userData } = await client.auth.getUser();
+  if (userData.user?.id) {
+    await recordCmsUserLogout(userData.user.id);
+  }
   const { error } = await client.auth.signOut();
   if (error) redirect('/cms/login?error=logout');
   redirect('/cms/login');

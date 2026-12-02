@@ -277,6 +277,23 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     finally { setIsMutating(false); }
   };
 
+  const formatUserTimestamp = (value?: string, emptyLabel = 'Chưa đăng nhập'): string => {
+    if (!value) return emptyLabel;
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() <= 1971) {
+      return emptyLabel;
+    }
+    return new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(parsed);
+  };
+
   // Helper badge renderers
   const renderStatusBadge = (st: UserAccountStatus) => {
     switch (st) {
@@ -458,8 +475,8 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
                         <div className="flex items-center gap-1.5">
                           {renderStatusBadge(user.status)}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-400">
-                          {(user.last_visit_time || 'Chưa truy cập').slice(0, 16)}
+                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                          {formatUserTimestamp(user.last_visit_time, 'Chưa đăng nhập')}
                         </div>
                       </div>
                     </td>
@@ -640,9 +657,9 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
               <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="font-bold text-slate-800 dark:text-slate-200">Thông tin tổng quan</div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
-                  <div>Lần truy cập cuối: <strong className="font-mono">{auditUser.last_visit_time || 'Chưa có'}</strong></div>
+                  <div>Lần truy cập cuối: <strong className="font-mono">{formatUserTimestamp(auditUser.last_visit_time, 'Chưa đăng nhập')}</strong></div>
                   <div>Lượt ghé thăm: <strong className="font-mono">{auditUser.nums_visit || 0} lần</strong></div>
-                  <div>Đổi pass cuối: <strong className="font-mono">{auditUser.passwordChangedAt || 'N/A'}</strong></div>
+                  <div>Đổi pass cuối: <strong className="font-mono">{formatUserTimestamp(auditUser.passwordChangedAt, 'Chưa có')}</strong></div>
                 </div>
               </div>
 
