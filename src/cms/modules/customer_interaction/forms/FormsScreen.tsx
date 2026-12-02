@@ -32,8 +32,6 @@ export function FormsScreen({ initialForms, emailTemplates, capabilities }: Prop
     });
   };
 
-  const version = formsForLocale.map((f) => `${f.id}:${f.updatedAt}:${f.status}`).join('|') || 'empty';
-
   return (
     <div className="space-y-4">
       {isPending && (
@@ -44,7 +42,7 @@ export function FormsScreen({ initialForms, emailTemplates, capabilities }: Prop
       )}
 
       <FormManager
-        key={`${locale}:${version}`}
+        key={locale}
         workspaceLocale={locale}
         data={{
           forms: formsForLocale,

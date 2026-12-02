@@ -23,6 +23,12 @@ import { ContentQualityPanel } from '../../components/ContentQualityPanel';
 import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
 import { CmsFormFeaturedPinCard } from '@/cms/components/ui/CmsFormFeaturedPinCard';
 import { CmsSeoFieldsCard } from '@/cms/components/ui/CmsSeoFieldsCard';
+import {
+  formatVietnamScheduleLabel,
+  isLocalDateTimeInFuture,
+  toVietnamDateTimeLocalValue,
+  toVietnamIsoTimestamp,
+} from '@/features/news/scheduleUtils';
 import { SearchableMultiSelect, SearchableSelect } from '../../components/SearchableSelect';
 import { RichTextEditor } from '../static_pages/RichTextEditor';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
@@ -105,8 +111,8 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
   const [productsRelated, setProductsRelated] = useState<string[]>(articleToEdit?.products_related || []);
   const [isHot, setIsHot] = useState(articleToEdit?.is_hot ?? false);
   const [showInHomepage, setShowInHomepage] = useState(articleToEdit?.show_in_homepage ?? false);
-  const [createdTime, setCreatedTime] = useState((articleToEdit?.start_time || new Date().toISOString()).slice(0, 16));
-  const [endTime, setEndTime] = useState((articleToEdit?.end_time || '').slice(0, 16));
+  const [createdTime, setCreatedTime] = useState(() => toVietnamDateTimeLocalValue(articleToEdit?.start_time));
+  const [endTime, setEndTime] = useState(() => (articleToEdit?.end_time ? toVietnamDateTimeLocalValue(articleToEdit.end_time) : ''));
   const [summary, setSummary] = useState(articleToEdit?.summary || '');
   const [seoTitle, setSeoTitle] = useState(articleToEdit?.seo_title || '');
   const [seoKeyword, setSeoKeyword] = useState(articleToEdit?.seo_keyword || '');
@@ -478,8 +484,8 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         published: nextPublished,
         is_hot: isHot,
         show_in_homepage: showInHomepage,
-        start_time: createdTime || new Date().toISOString().slice(0, 16),
-        end_time: endTime,
+        start_time: toVietnamIsoTimestamp(createdTime),
+        end_time: endTime ? toVietnamIsoTimestamp(endTime) : '',
         summary,
         seo_title: seoTitle,
         seo_keyword: seoKeyword,
@@ -581,11 +587,11 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             size="sm"
             leadingIcon={<Send className="h-4 w-4" />}
             loading={isSubmitting && submittingType === 'publish'}
-            loadingText="Đang xuất bản..."
+            loadingText={isLocalDateTimeInFuture(createdTime) ? 'Đang hẹn giờ...' : 'Đang xuất bản...'}
             disabled={isSubmitting}
             onClick={() => void save(true)}
           >
-            Xuất bản
+            {isLocalDateTimeInFuture(createdTime) ? 'Hẹn giờ xuất bản' : 'Xuất bản'}
           </CmsButton>
         </div>
       </header>
@@ -1069,13 +1075,36 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             </div>
             <div className="space-y-4">
               <div>
-                <label className={labelClass}>{isShareholderSelected ? 'Ngày phát hành tài liệu' : 'Thời gian xuất bản'}</label>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                    {isShareholderSelected ? 'Ngày phát hành tài liệu' : 'Thời gian xuất bản (Giờ VN)'}
+                  </label>
+                  {isLocalDateTimeInFuture(createdTime) && (
+                    <button
+                      type="button"
+                      onClick={() => setCreatedTime(toVietnamDateTimeLocalValue())}
+                      className="text-[11px] font-semibold text-orange-600 hover:underline cursor-pointer"
+                    >
+                      Đặt về hiện tại
+                    </button>
+                  )}
+                </div>
                 <input
                   type="datetime-local"
                   className={inputClass}
                   value={createdTime}
                   onChange={(e) => setCreatedTime(e.target.value)}
                 />
+                {isLocalDateTimeInFuture(createdTime) ? (
+                  <p className="mt-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-[11px] font-medium text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300">
+                    Chế độ hẹn giờ: Bài viết sẽ tự động hiển thị ngoài website lúc{' '}
+                    <strong>{formatVietnamScheduleLabel(createdTime)}</strong>.
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Chọn mốc thời gian trong tương lai nếu muốn hẹn giờ tự động đăng bài.
+                  </p>
+                )}
               </div>
 
               {!isShareholderSelected && (

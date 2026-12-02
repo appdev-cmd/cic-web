@@ -46,6 +46,7 @@ import {
 } from '@/features/news/server/actions';
 import { CmsTrashConfirmDialog } from '@/shared/ui/cms/CmsTrashConfirmDialog';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { formatVietnamScheduleLabel, isNewsScheduled } from '@/features/news/scheduleUtils';
 
 interface NewsManagerProps {
   data?: NewsModuleData;
@@ -63,6 +64,14 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
   // Articles State
   const [articles, setArticles] = useState<NewsArticle[]>(data?.articles ?? []);
   const [categories, setCategories] = useState<NewsCategory[]>(data?.categories ?? []);
+
+  useEffect(() => {
+    if (data?.articles) setArticles(data.articles);
+  }, [data?.articles]);
+
+  useEffect(() => {
+    if (data?.categories) setCategories(data.categories);
+  }, [data?.categories]);
 
   // View Mode: 'list' or 'form'
   const [viewMode, setViewMode] = useState<'list' | 'form' | 'categories'>(() =>
@@ -154,7 +163,14 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
           item.tags?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase().trim()));
 
         const matchCat = selectedCategory === 'ALL' || item.category_id === selectedCategory;
-        const matchStatus = statusFilter === 'ALL' || (statusFilter === 'published' ? item.published : !item.published);
+        const isScheduled = isNewsScheduled(item.published, item.start_time);
+      const matchStatus =
+        statusFilter === 'ALL' ||
+        (statusFilter === 'scheduled'
+          ? isScheduled
+          : statusFilter === 'published'
+          ? item.published && !isScheduled
+          : !item.published);
 
         return matchSearch && matchCat && matchStatus;
       })
@@ -487,8 +503,11 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
           ? prev.map((a) => (a.id === savedId ? { ...a, ...updatedArticle } : a))
           : [updatedArticle, ...prev];
       });
+      const scheduledForFuture = isNewsScheduled(updatedArticle.published, updatedArticle.start_time);
       showToast(
-        formData.published
+        scheduledForFuture
+          ? `Đã hẹn giờ xuất bản bài viết vào lúc ${formatVietnamScheduleLabel(updatedArticle.start_time)}!`
+          : formData.published
           ? editingArticle
             ? 'Đã lưu và xuất bản bài viết thành công!'
             : 'Đã tạo và xuất bản bài viết mới thành công!'
@@ -620,6 +639,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                 >
                   <option value="ALL">-- Tất cả trạng thái --</option>
                   <option value="draft">{dict.modules.news.draftStatus}</option>
+                  <option value="scheduled">Hẹn giờ xuất bản</option>
                   <option value="published">{dict.modules.news.publishedStatus}</option>
                 </select>
               </div>
@@ -755,15 +775,30 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                         <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
                           <div className="space-y-1">
                             <div>
-                              <span
-                                className={`inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${
-                                  art.published
-                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
-                                    : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20'
-                                }`}
-                              >
-                                {art.published ? 'Đã xuất bản' : 'Bản nháp'}
-                              </span>
+                              {(() => {
+                                const scheduled = isNewsScheduled(art.published, art.start_time);
+                                if (scheduled) {
+                                  return (
+                                    <span
+                                      title={`Sẽ tự động xuất bản lúc ${formatVietnamScheduleLabel(art.start_time)}`}
+                                      className="inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full border bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900"
+                                    >
+                                      Hẹn giờ • {formatVietnamScheduleLabel(art.start_time).slice(0, 11)}
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <span
+                                    className={`inline-block px-2.5 py-0.5 text-[11px] font-bold rounded-full border ${
+                                      art.published
+                                        ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+                                        : 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20'
+                                    }`}
+                                  >
+                                    {art.published ? 'Đã xuất bản' : 'Bản nháp'}
+                                  </span>
+                                );
+                              })()}
                             </div>
                             <div className="flex items-center gap-1 text-[11px] pl-1">
                               <span className="text-slate-400">EN:</span>

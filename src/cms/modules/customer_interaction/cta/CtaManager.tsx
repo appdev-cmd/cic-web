@@ -48,6 +48,9 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
   const dict = getCmsDictionary(workspaceLocale);
   const [ctas, setCtas] = useState<CtaItem[]>(data?.ctas ?? []);
+  React.useEffect(() => {
+    if (data?.ctas) setCtas(data.ctas);
+  }, [data?.ctas]);
   const [selectedCtaIds, setSelectedCtaIds] = useState<string[]>([]);
   const [filter, setFilter] = useState<CtaFilterState>({
     searchQuery: '',

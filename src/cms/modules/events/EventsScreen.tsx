@@ -14,11 +14,10 @@ export function EventsScreen({
 }) {
   const locale = useCmsWorkspaceLocale();
   const current = data[locale] ?? data.vi ?? data.en!;
-  const version = current.events.map((item) => `${item.id}:${item.updated_time ?? item.created_time}`).join('|');
 
   return (
     <EventsManager
-      key={`${locale}:${version}`}
+      key={locale}
       workspaceLocale={locale}
       data={current}
       capabilities={capabilities}

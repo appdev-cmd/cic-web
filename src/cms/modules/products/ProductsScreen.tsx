@@ -12,6 +12,5 @@ export function ProductsScreen({ data, capabilities }: Readonly<{
 }>) {
   const locale = useCmsWorkspaceLocale();
   const current = data[locale] ?? data.vi ?? data.en!;
-  const version = current.products.map((item) => `${item.id}:${item.updated_time}`).join('|');
-  return <ProductsManager key={`${locale}:${version}`} workspaceLocale={locale} data={current} capabilities={capabilities} />;
+  return <ProductsManager key={locale} workspaceLocale={locale} data={current} capabilities={capabilities} />;
 }

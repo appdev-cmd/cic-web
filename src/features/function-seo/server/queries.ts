@@ -427,7 +427,10 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
     SELECT n.alias, n.alias_en, n.title_en, n.updated_time, n.created_time
     FROM cic_news n
     JOIN cic_news_categories c ON c.id = n.category_id AND c.published = true
-    WHERE n.published = true AND n.alias IS NOT NULL AND btrim(n.alias) != ''
+    WHERE n.published = true
+      AND (n.start_time IS NULL OR n.start_time <= NOW())
+      AND n.alias IS NOT NULL
+      AND btrim(n.alias) != ''
   `;
 
   for (const n of newsRows) {

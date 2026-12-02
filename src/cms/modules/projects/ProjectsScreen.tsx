@@ -14,11 +14,10 @@ export function ProjectsScreen({
 }) {
   const locale = useCmsWorkspaceLocale();
   const current = data[locale];
-  const version = (current?.projects ?? []).map((item) => `${item.id}:${item.updated_time ?? item.created_time}`).join('|');
 
   return (
     <ProjectsManager
-      key={`${locale}:${version}`}
+      key={locale}
       workspaceLocale={locale}
       data={current}
       capabilities={capabilities}

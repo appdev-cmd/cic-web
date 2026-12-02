@@ -44,8 +44,6 @@ export function CtaScreen({
     });
   };
 
-  const version = ctasForLocale.map((c) => `${c.id}:${c.updatedAt}:${c.status}`).join('|') || 'empty';
-
   return (
     <div className="space-y-4">
       {isPending && (
@@ -56,7 +54,7 @@ export function CtaScreen({
       )}
 
       <CtaManager
-        key={`${locale}:${version}`}
+        key={locale}
         workspaceLocale={locale}
         data={{
           ctas: ctasForLocale,

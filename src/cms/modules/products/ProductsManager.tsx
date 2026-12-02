@@ -76,6 +76,11 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
   const [products, setProducts] = useState<CmsProductListItem[]>(() =>
     normalizeInitialProductsList(data?.products)
   );
+  React.useEffect(() => {
+    if (data?.products) {
+      setProducts(normalizeInitialProductsList(data.products));
+    }
+  }, [data?.products]);
   const [categories] = useState<ProductCategory[]>(data?.categories ?? []);
   const [brands] = useState<ProductBrand[]>(data?.brands ?? []);
   const [applications] = useState<MasterApplicationItem[]>(data?.applications ?? []);

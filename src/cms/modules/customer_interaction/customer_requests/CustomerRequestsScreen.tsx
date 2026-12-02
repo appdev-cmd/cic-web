@@ -21,7 +21,6 @@ export function CustomerRequestsScreen({ initialData, capabilities }: Props) {
   const [isPending, startTransition] = useTransition();
 
   const currentData = initialData[locale];
-  const version = currentData?.requests.map((r) => `${r.id}:${r.updatedAt}`).join('|') || 'empty';
 
   const handleRefresh = () => {
     startTransition(() => {
@@ -39,7 +38,7 @@ export function CustomerRequestsScreen({ initialData, capabilities }: Props) {
       )}
 
       <CustomerRequestManager
-        key={`${locale}:${version}`}
+        key={locale}
         workspaceLocale={locale}
         serverData={currentData}
         onRefresh={handleRefresh}

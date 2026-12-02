@@ -22,7 +22,6 @@ export function EmailTemplatesScreen({ initialData, capabilities }: Props) {
   const [isPending, startTransition] = useTransition();
 
   const currentTemplates = initialData[locale] || [];
-  const version = currentTemplates.map((t) => `${t.id}:${t.updatedAt}`).join('|');
 
   const handleRefresh = () => {
     startTransition(() => {
@@ -40,7 +39,7 @@ export function EmailTemplatesScreen({ initialData, capabilities }: Props) {
       )}
 
       <EmailTemplatesManager
-        key={`${locale}:${version}`}
+        key={locale}
         workspaceLocale={locale}
         initialTemplates={currentTemplates}
         onRefresh={handleRefresh}

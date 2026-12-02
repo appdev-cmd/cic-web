@@ -66,6 +66,7 @@ const getLocaleTitleFilter = (isEn: boolean) =>
   isEn ? ` AND NULLIF(btrim(n.title_en), '') IS NOT NULL` : ` AND NULLIF(btrim(n.title), '') IS NOT NULL`;
 
 const NEWS_UNIFIED_ORDER_BY = `CASE WHEN n.is_hot = true THEN 0 ELSE 1 END ASC, CASE WHEN n.is_hot = true AND coalesce(n.ordering, 0) > 0 THEN n.ordering WHEN coalesce(n.ordering, 0) >= 100 THEN n.ordering ELSE 999999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC`;
+const NEWS_PUBLIC_LIVE_CONDITION = `(n.start_time IS NULL OR n.start_time <= NOW())`;
 
 export async function listPublishedNews(
   options: {
@@ -91,7 +92,7 @@ export async function listPublishedNews(
   const searchCondition = isEn
     ? `($2::text IS NULL OR n.title_en ILIKE '%'||$2||'%' OR coalesce(n.summary_en,'') ILIKE '%'||$2||'%')`
     : `($2::text IS NULL OR n.title ILIKE '%'||$2||'%' OR coalesce(n.summary,'') ILIKE '%'||$2||'%')`;
-  const where = `n.published=true AND c.published=true${localeFilter} AND ${catCondition} AND ${searchCondition}`;
+  const where = `n.published=true AND ${NEWS_PUBLIC_LIVE_CONDITION} AND c.published=true${localeFilter} AND ${catCondition} AND ${searchCondition}`;
   const projection = getListProjection(locale);
   const [rows, count] = await Promise.all([
     sql.unsafe(
@@ -128,7 +129,7 @@ const getCachedAllPublishedNews = unstable_cache(
     const localeFilter = getLocaleTitleFilter(isEn);
     const projection = getListProjection(locale);
     const rows = await sql.unsafe(
-      `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true${localeFilter} ORDER BY ${NEWS_UNIFIED_ORDER_BY} LIMIT $1`,
+      `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND ${NEWS_PUBLIC_LIVE_CONDITION}${localeFilter} ORDER BY ${NEWS_UNIFIED_ORDER_BY} LIMIT $1`,
       [limit]
     );
     return rows.map((row) => map(row as Row));
@@ -148,7 +149,7 @@ export async function listPublishedNewsPlacement(locale: NewsLocale, placement: 
     localeFilter = getLocaleTitleFilter(isEn),
     projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.${column}=true ORDER BY CASE WHEN coalesce(n.ordering, 0) > 0 THEN n.ordering ELSE 999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 6`
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND ${NEWS_PUBLIC_LIVE_CONDITION} AND c.published=true${localeFilter} AND n.${column}=true ORDER BY CASE WHEN coalesce(n.ordering, 0) > 0 THEN n.ordering ELSE 999 END ASC, coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 6`
   );
   return rows.map((row) => map(row as Row));
 }
@@ -160,7 +161,7 @@ export const getPublishedNewsBySlug = cache(async function (slug: string, locale
     localeFilter = getLocaleTitleFilter(isEn),
     projection = getDetailProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true${localeFilter} AND (c.id IS NULL OR c.published=true) AND (lower(btrim(n.alias_en))=lower(btrim($1)) OR lower(btrim(n.alias))=lower(btrim($1)) OR n.id::text=$1) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 1`,
+    `SELECT ${projection} FROM cic_news n LEFT JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND ${NEWS_PUBLIC_LIVE_CONDITION}${localeFilter} AND (c.id IS NULL OR c.published=true) AND (lower(btrim(n.alias_en))=lower(btrim($1)) OR lower(btrim(n.alias))=lower(btrim($1)) OR n.id::text=$1) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT 1`,
     [normalized]
   );
   return rows[0] ? map(rows[0] as Row) : null;
@@ -172,7 +173,7 @@ export async function listLatestPublishedNews(locale: NewsLocale, excludeId: str
     localeFilter = getLocaleTitleFilter(isEn),
     projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.id<>$1 ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT $2`,
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND ${NEWS_PUBLIC_LIVE_CONDITION} AND c.published=true${localeFilter} AND n.id<>$1 ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC LIMIT $2`,
     [Number(excludeId), limit]
   );
   return rows.map((row) => map(row as Row));
@@ -186,7 +187,7 @@ export async function listPublishedNewsByIds(locale: NewsLocale, ids: string[]) 
     localeFilter = getLocaleTitleFilter(isEn),
     projection = getListProjection(locale);
   const rows = await sql.unsafe(
-    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND c.published=true${localeFilter} AND n.id=ANY($1::bigint[]) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC`,
+    `SELECT ${projection} FROM cic_news n JOIN cic_news_categories c ON c.id=n.category_id WHERE n.published=true AND ${NEWS_PUBLIC_LIVE_CONDITION} AND c.published=true${localeFilter} AND n.id=ANY($1::bigint[]) ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC`,
     [normalized]
   );
   return rows.map((row) => map(row as Row));

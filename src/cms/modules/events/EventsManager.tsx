@@ -125,6 +125,20 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
       })),
     })),
   );
+  useEffect(() => {
+    if (!data?.events) return;
+    setEvents(
+      data.events.map((item) => ({
+        ...item,
+        editorial_status: item.editorial_status === 'published' ? 'published' : 'draft',
+        activity_logs: item.activity_logs?.map((log) => ({
+          ...log,
+          previous_editorial_status: log.previous_editorial_status === 'published' ? 'published' : 'draft',
+          new_editorial_status: log.new_editorial_status === 'published' ? 'published' : 'draft',
+        })),
+      }))
+    );
+  }, [data?.events]);
 
   // Form View & Modal Mode States
   const [isFormOpen, setIsFormOpen] = useState(false);

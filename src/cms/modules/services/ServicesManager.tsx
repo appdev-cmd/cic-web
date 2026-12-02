@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Layers,
@@ -91,6 +91,15 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       editorial_status: item.editorial_status === 'published' ? 'published' : 'draft',
     }))
   );
+  useEffect(() => {
+    if (!data?.services) return;
+    setServices(
+      data.services.map((item) => ({
+        ...item,
+        editorial_status: item.editorial_status === 'published' ? 'published' : 'draft',
+      }))
+    );
+  }, [data?.services]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   // Search & Filter state
