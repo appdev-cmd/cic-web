@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Plus,
   Trash2,
@@ -167,13 +168,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
   const [trashTargets, setTrashTargets] = useState<EventItem[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Toast Notification State
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  const { showToast } = useCmsToast();
 
   const persist = async (operation: Promise<unknown>, fallbackMsg = 'Thao tác không thành công.'): Promise<boolean> => {
     try {
@@ -533,7 +528,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
   const renderEventStatusBadge = (status?: EventProgressStatus) => {
     switch (status) {
       case 'ongoing':
-        return <span className="px-2 py-0.5 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-[10px] rounded-lg">Đang diễn ra</span>;
+        return <span className="px-2 py-0.5 bg-emerald-600 text-white font-bold text-[10px] rounded-lg">Đang diễn ra</span>;
       case 'ended':
         return <span className="px-2 py-0.5 bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 font-bold text-[10px] rounded-lg">Kết thúc</span>;
       default:
@@ -543,14 +538,6 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* TOAST NOTIFICATION */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[100] bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-bold animate-in fade-in slide-in-from-bottom-5">
-          <Sparkles className="w-4 h-4 text-orange-400 dark:text-orange-600" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {isFormOpen ? (
         <>
           <EventsFormView

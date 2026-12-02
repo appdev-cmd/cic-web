@@ -22,7 +22,7 @@ import type { FunctionSeoRecord } from '../modules/function_seo/types';
 import type { MasterDataType } from '../modules/product_settings/types';
 import { CmsWorkspaceLocaleProvider } from '../context/CmsWorkspaceLocaleContext';
 import { getCmsDictionary } from '../i18n/cmsDictionary';
-import { CmsToastProvider } from '../context/CmsToastContext';
+import { CmsToastProvider, useCmsToast } from '../context/CmsToastContext';
 import { CmsRouteProgressBar, startCmsProgressBar, stopCmsProgressBar } from './ui/CmsRouteProgressBar';
 import { ApplicationLoadingState } from '@/shared/ui/application';
 import { updateDashboardItemStatusAction } from '@/features/dashboard/server/actions';
@@ -285,7 +285,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
   const [isMyAccountOpen, setIsMyAccountOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [trafficRange, setTrafficRange] = useState<'7' | '30'>('7');
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast: setToastMessage } = useCmsToast();
 
   // Lists state
   const dashboardData = initialDashboardData;
@@ -342,7 +342,6 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
       setPendingItems((prev) => prev.filter((item) => item.id !== id));
     }
     setToastMessage(`Đã cập nhật trạng thái dữ liệu sang "${newStatus}"!`);
-    setTimeout(() => setToastMessage(null), 3500);
   };
 
   return (
@@ -372,7 +371,6 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
           if (target) {
             navigateToCmsPath(target.path, target.title);
             setToastMessage(`Đã chuyển tới phân hệ tạo mới ${target.label}`);
-            setTimeout(() => setToastMessage(null), 3000);
           }
         }}
         onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
@@ -419,21 +417,6 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
         }`}
       >
         <div className="max-w-7xl mx-auto space-y-6">
-          {/* Toast Notification with Undo */}
-          {toastMessage && (
-            <div className="fixed bottom-6 right-6 z-50 px-4 py-3 bg-slate-900 dark:bg-slate-800 text-white rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 text-xs font-semibold">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>{toastMessage}</span>
-              <button
-                onClick={() => setToastMessage(null)}
-                className="ml-2 text-orange-400 hover:underline flex items-center gap-1 font-bold"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Ẩn</span>
-              </button>
-            </div>
-          )}
-
           {/* Breadcrumb & Page Title */}
           <CmsBreadcrumb
             items={activeModule === 'dashboard' ? [{ label: cmsDict.menu.items.menu_dashboard || 'Tổng quan' }] : [{ label: cmsDict.menu.items.menu_dashboard || 'Tổng quan' }, { label: currentPageTitle }]}
@@ -545,7 +528,6 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
         onSelectAction={(path, label) => {
           navigateToCmsPath(path, label);
           setToastMessage(`Đã chuyển sang: ${label}`);
-          setTimeout(() => setToastMessage(null), 3000);
         }}
         onViewAllResults={(query, module) => {
           const targetUrl = `/cms/search?q=${encodeURIComponent(query)}${module && module !== 'all' ? `&module=${module}` : ''}`;
@@ -568,7 +550,6 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
         onSave={(updatedUser) => {
           setCurrentUser(updatedUser);
           setToastMessage('Đã cập nhật thông tin tài khoản cá nhân thành công!');
-          setTimeout(() => setToastMessage(null), 3500);
         }}
       />
 
@@ -578,7 +559,6 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
         onClose={() => setIsChangePasswordOpen(false)}
         onSuccess={() => {
           setToastMessage('Đổi mật khẩu thành công! Mật khẩu mới đã được cập nhật an toàn.');
-          setTimeout(() => setToastMessage(null), 4000);
         }}
       />
       </div>

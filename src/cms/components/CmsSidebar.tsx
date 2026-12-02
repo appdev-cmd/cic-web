@@ -624,12 +624,12 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
           <div
             id={`collapsed-menu-tooltip-${collapsedMenuTooltip.id}`}
             role="tooltip"
-            className="pointer-events-none fixed z-[70] -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-lg dark:bg-slate-700"
+            className="pointer-events-none fixed z-[70] -translate-y-1/2 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 shadow-lg dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
             style={{ top: collapsedMenuTooltip.top, left: collapsedMenuTooltip.left }}
           >
             {collapsedMenuTooltip.title}
             {collapsedMenuTooltip.badgeCount !== undefined && (
-              <span className="ml-2 text-orange-300">{collapsedMenuTooltip.badgeCount}</span>
+              <span className="ml-2 text-orange-600 dark:text-orange-300">{collapsedMenuTooltip.badgeCount}</span>
             )}
           </div>,
           document.body

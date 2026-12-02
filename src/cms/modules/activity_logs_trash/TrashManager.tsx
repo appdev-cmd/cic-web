@@ -19,8 +19,7 @@ import { PermanentDeleteModal } from './PermanentDeleteModal';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { useCmsWorkspaceLocale } from '@/cms/context/CmsWorkspaceLocaleContext';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
-
-type Toast = { text: string; tone: 'success' | 'error' };
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 
 export const TrashManager: React.FC<{
   data: TrashListPage;
@@ -34,15 +33,10 @@ export const TrashManager: React.FC<{
   const [trashDetailOpen, setTrashDetailOpen] = useState(false);
   const [conflictItem, setConflictItem] = useState<TrashItemViewModel | null>(null);
   const [permDeleteItem, setPermDeleteItem] = useState<TrashItemViewModel | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const { showToast } = useCmsToast();
   const [isLoading, startLoading] = useTransition();
   const [isMutating, startMutation] = useTransition();
   const requestSequence = useRef(0);
-
-  const showToast = useCallback((text: string, tone: Toast['tone']) => {
-    setToast({ text, tone });
-    window.setTimeout(() => setToast(null), 5000);
-  }, []);
 
   const loadPage = useCallback((nextQuery: TrashListQuery) => {
     setQuery(nextQuery);
@@ -103,16 +97,6 @@ export const TrashManager: React.FC<{
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
-      {toast && (
-        <div className="fixed inset-x-3 bottom-4 z-[70] flex justify-end sm:inset-x-auto sm:right-6 sm:bottom-6" role="status" aria-live="polite">
-          <div className="flex max-w-lg items-start gap-3 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-2xl">
-            {toast.tone === 'success' ? <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" /> : <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />}
-            <span className="min-w-0 break-words">{toast.text}</span>
-            <button type="button" onClick={() => setToast(null)} className="ml-auto min-h-8 shrink-0 rounded-lg px-2 text-slate-300 hover:bg-slate-800 hover:text-white">Ẩn</button>
-          </div>
-        </div>
-      )}
-
       <CmsPageHeader
         icon={<Trash2 />}
         title="Thùng rác"

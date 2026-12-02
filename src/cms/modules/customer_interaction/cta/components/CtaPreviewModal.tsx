@@ -39,7 +39,7 @@ export const CtaPreviewModal: React.FC<CtaPreviewModalProps> = ({
 
   const actionInfo = ACTION_TYPES.find((a) => a.value === cta.actionConfig.type);
   const variantClass = cta.styleVariant === 'secondary'
-    ? 'bg-slate-800 hover:bg-slate-700 text-white shadow-slate-900/20'
+    ? 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs'
     : cta.styleVariant === 'outline'
       ? 'border border-orange-600 bg-transparent text-orange-600 hover:bg-orange-50 shadow-none'
       : cta.styleVariant === 'gradient'

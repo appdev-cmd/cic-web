@@ -18,6 +18,7 @@ import type {
 import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CategoryDeleteDialog } from './CategoryDeleteDialog';
 import { CategoryFormDrawer, type CategoryFormValues } from './CategoryFormDrawer';
 import { CategoryTable } from './CategoryTable';
@@ -45,7 +46,7 @@ export function ProductCategoriesManager({
   const [isPending, startTransition] = useTransition();
   const [editingCategory, setEditingCategory] = useState<ProductCategoryItem | null | undefined>();
   const [deletingCategory, setDeletingCategory] = useState<ProductCategoryItem | null>(null);
-  const [message, setMessage] = useState('');
+  const { showToast } = useCmsToast();
   const dict = getCmsDictionary(locale);
   const categories = data[locale];
   const list = useCategoryListState(categories);
@@ -54,13 +55,13 @@ export function ProductCategoriesManager({
     startTransition(async () => {
       try {
         await mutation();
-        setMessage(successMessage);
+        showToast(successMessage, 'success');
         list.clearSelection();
         setEditingCategory(undefined);
         setDeletingCategory(null);
         router.refresh();
       } catch (error) {
-        setMessage(sanitizeCmsErrorMessage(error, 'Không thể hoàn tất thao tác.'));
+        showToast(sanitizeCmsErrorMessage(error, 'Không thể hoàn tất thao tác.'), 'error');
       }
     });
   };
@@ -87,14 +88,6 @@ export function ProductCategoriesManager({
 
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-200">
-      {message && (
-        <div
-          role="status"
-          className="fixed bottom-6 right-6 z-40 max-w-[calc(100vw-3rem)] rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-2xl"
-        >
-          {message}
-        </div>
-      )}
       <CmsPageHeader
         icon={<FolderTree />}
         title="Danh mục sản phẩm"

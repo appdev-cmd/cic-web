@@ -826,7 +826,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                 setReferenceAlignment('full');
                 setReferencePicker('form');
               }}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-slate-900 dark:bg-slate-600 dark:hover:bg-slate-500 cursor-pointer"
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3 py-1.5 text-xs font-bold text-orange-700 transition hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-950/70 cursor-pointer"
             >
               <FileInput className="h-3.5 w-3.5" />
               Chèn Biểu mẫu
@@ -1000,7 +1000,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                           previewCta.styleVariant === 'outline'
                             ? 'border border-orange-600 text-orange-600'
                             : previewCta.styleVariant === 'secondary'
-                              ? 'bg-slate-800 text-white'
+                              ? 'border border-slate-300 bg-white text-slate-800'
                               : 'bg-orange-600 text-white'
                         }`}
                       >

@@ -80,7 +80,7 @@ export const CtaLivePreviewCard: React.FC<CtaLivePreviewCardProps> = ({
             buttonVariant === 'primary'
               ? 'bg-orange-600 hover:bg-orange-500 text-white shadow-orange-600/20'
               : buttonVariant === 'secondary'
-              ? 'bg-slate-900 hover:bg-slate-800 text-white shadow-slate-900/20'
+              ? 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs'
               : buttonVariant === 'outline'
               ? 'bg-transparent border-2 border-orange-500 text-orange-600 hover:bg-orange-50'
               : 'bg-gradient-to-r from-orange-600 to-amber-500 text-white hover:brightness-105'

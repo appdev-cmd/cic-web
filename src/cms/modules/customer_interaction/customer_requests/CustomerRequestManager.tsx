@@ -933,7 +933,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
               }}
               className={`ml-auto px-3 py-1.5 rounded-xl font-semibold transition-all flex items-center gap-1.5 shrink-0 cursor-pointer text-xs ${
                 filter.searchQuery === 'ai:enterprise'
-                  ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-xs'
+                  ? 'bg-orange-600 text-white shadow-xs'
                   : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
               title="Lọc các yêu cầu quy mô Doanh nghiệp lớn"

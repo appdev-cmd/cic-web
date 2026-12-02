@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useTransition } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   UploadCloud,
   Trash2,
@@ -62,7 +63,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
   const [selectedFolderId, setSelectedFolderId] = useState<string>('f_all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAssetIds, setSelectedAssetIds] = useState<string[]>([]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useCmsToast();
 
   const [trashTargets, setTrashTargets] = useState<MediaAsset[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -99,11 +100,6 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
       const updated = next.assets.find((a) => a.id === detailAsset.id);
       if (updated) setDetailAsset(updated);
     }
-  };
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
   };
 
   // The data prop is the VI server snapshot; other workspaces intentionally reload on demand.
@@ -313,17 +309,6 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
   return (
     <div className="space-y-6">
       <input ref={uploadInputRef} type="file" multiple className="sr-only" onChange={(event)=>void handleFiles(event.target.files)} accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico,video/mp4,video/webm,application/pdf,.doc,.docx,.xls,.xlsx" />
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div role="status" className="fixed inset-x-4 top-20 z-[100] bg-slate-900 text-white border border-slate-700 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in slide-in-from-top-2 duration-200 sm:left-auto sm:right-6 sm:max-w-md">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-          <span className="text-sm font-medium">{toastMessage}</span>
-          <button onClick={() => setToastMessage(null)} className="text-slate-400 hover:text-white">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
-
       {/* Module Header Bar */}
       <CmsPageHeader
         icon={<ImageIcon />}

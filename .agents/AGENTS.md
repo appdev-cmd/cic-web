@@ -46,3 +46,20 @@ Khi thực hiện viết code hay chỉnh sửa source code, bạn (AI Agent) ho
 
 **Tóm tắt nhanh:**
 `pull → code → commit → pull → push`
+
+# Quy tắc Giao diện CMS — Cấm màu đen & Đồng bộ Thông báo (Toast)
+
+1. **Cấm màu đen / xám đen cho nút bấm, badge, filter pill và thông báo (ở chế độ sáng Light Mode):**
+   - **TUYỆT ĐỐI KHÔNG** dùng các lớp nền đen/xám đậm như `bg-black`, `bg-slate-950`, `bg-slate-900`, `bg-slate-800`, `bg-gray-900`, `bg-zinc-900`, `bg-neutral-900` làm màu nền của **nút bấm (`<button>` / CTA)**, **thông báo (toast / alert)**, **thẻ lọc đang chọn (active filter pill)**, **badge trạng thái**, hay **tooltip** trong giao diện sáng.
+   - Quy chuẩn thay thế:
+     - **Nút chính (Primary):** Cam thương hiệu CIC (`bg-orange-600 hover:bg-orange-700 text-white` hoặc `CmsButton variant="primary"`).
+     - **Nút phụ (Secondary / Lưu nháp / Đóng):** Nền trắng viền xám nhạt (`border border-slate-200 bg-white text-slate-700 hover:bg-slate-50` hoặc `CmsButton variant="secondary"`).
+     - **Nút nguy hiểm (Danger / Xóa):** Đỏ (`bg-red-600 text-white` hoặc `CmsButton variant="danger"`).
+     - **Badge / Filter pill đang chọn:** Cam (`bg-orange-600 text-white` hoặc `bg-orange-50 text-orange-700 border-orange-200`) hoặc màu ngữ nghĩa (`emerald` / `amber` / `rose` / `blue`).
+   - Lưu ý: Tiền tố `dark:bg-slate-800` / `dark:bg-slate-900` chỉ được dùng cho **chế độ tối (Dark Mode)**, không được đặt làm màu mặc định ở Light Mode.
+
+2. **Đồng bộ 1 hệ thống Thông báo (Toast) duy nhất toàn CMS:**
+   - **BẮT BUỘC** dùng `useCmsToast()` từ `src/cms/context/CmsToastContext.tsx` (đã mount toàn cục tại `src/app/cms/layout.tsx`) cho mọi thông báo kết quả thao tác trong CMS.
+   - **CẤM** tự tạo state `toastMessage` và thẻ `<div className="fixed bottom-6 right-6 ...">` cục bộ trong từng Manager hoặc Form (tránh lệch giao diện giữa các trang và tránh hiện tượng 2 thông báo đè lên nhau khi lưu/xuất bản).
+   - Khi Form gọi callback `onSave` từ Manager: **chỉ 1 nơi (Manager hoặc Form) được bắn toast**, không bắn trùng ở cả 2 lớp.
+

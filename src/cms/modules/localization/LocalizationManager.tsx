@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { AlertCircle, CheckCircle2, Clock3, Code2, Globe2, History, Languages, Search, X } from 'lucide-react';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
@@ -37,7 +38,7 @@ export const LocalizationManager: React.FC<{ data: DictionaryEntry[] }> = ({ dat
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [locale, setLocale] = useState<DictionaryLocale>('en');
   const [draft, setDraft] = useState('');
-  const [toast, setToast] = useState('');
+  const { showToast } = useCmsToast();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const selected = items.find((item) => item.id === selectedId) ?? null;
@@ -70,12 +71,10 @@ export const LocalizationManager: React.FC<{ data: DictionaryEntry[] }> = ({ dat
       updatedBy: 'Nguyễn Văn Quản Trị',
       history: [{ id: `history_${Date.now()}`, locale, oldValue: item.values[locale], newValue: draft, changedBy: 'Nguyễn Văn Quản Trị', changedAt: now, source: 'cms' as const }, ...item.history],
     }));
-    setToast('Đã cập nhật bản dịch giao diện.');
-    window.setTimeout(() => setToast(''), 3000);
+    showToast('Đã cập nhật bản dịch giao diện.');
   };
 
   return <div className="space-y-5">
-    {toast && <div className="fixed bottom-6 right-6 z-[80] flex items-center gap-2 rounded-xl bg-slate-900 dark:bg-slate-800 px-4 py-3 text-xs font-semibold text-white shadow-2xl border border-slate-700"><CheckCircle2 className="h-4 w-4 text-emerald-400" />{toast}</div>}
     <CmsPageHeader icon={<Languages />} title="Ngôn ngữ giao diện" description="Quản lý bản dịch cho các chuỗi giao diện dùng chung. Key và cấu trúc kỹ thuật được đồng bộ từ code." meta={<span className="rounded-md bg-orange-50 dark:bg-orange-950/40 px-2 py-1 text-xs font-semibold text-orange-700 dark:text-orange-300">{items.length} key · VI / EN</span>} />
 
     <div className="grid gap-3 sm:grid-cols-3">

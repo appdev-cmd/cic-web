@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Inbox,
   UserCheck,
@@ -84,8 +85,7 @@ export const ContactsManager: React.FC<ContactsManagerProps> = ({ data, staffMem
   const [isAuditPiiOpen, setIsAuditPiiOpen] = useState(false);
   const [auditContact, setAuditContact] = useState<ContactRequest | null>(null);
 
-  // Toast & Undo Notification
-  const [toast, setToast] = useState<{ message: string; type?: 'info' | 'success' | 'warning' } | null>(null);
+  const { showToast } = useCmsToast();
 
   // Keyboard shortcut listener (/ for search, C for claim)
   useEffect(() => {
@@ -194,11 +194,6 @@ export const ContactsManager: React.FC<ContactsManagerProps> = ({ data, staffMem
         showToast('Đã lập lại bộ lọc về mặc định');
         break;
     }
-  };
-
-  const showToast = (message: string, type: 'info' | 'success' | 'warning' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3500);
   };
 
   // Handlers for Request Actions
@@ -471,17 +466,6 @@ export const ContactsManager: React.FC<ContactsManagerProps> = ({ data, staffMem
 
   return (
     <div className="space-y-6">
-      {/* Toast Alert with Dismiss */}
-      {toast && (
-        <div className="fixed bottom-6 right-6 z-[100] px-4 py-3 bg-slate-900 text-white rounded-xl shadow-2xl border border-slate-700 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4 text-xs font-semibold">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toast.message}</span>
-          <button onClick={() => setToast(null)} className="ml-2 text-slate-400 hover:text-white">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
       <CmsTabs
         ariaLabel="Nhóm yêu cầu khách hàng"
         value={activeTab}

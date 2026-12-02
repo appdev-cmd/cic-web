@@ -18,7 +18,7 @@ export function MediaFilterToolbar({ searchQuery, savedFilter, onSearchChange, o
       </div>
       <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-1">
         {SAVED_FILTERS.map((filter) => (
-          <button key={filter.id} onClick={() => onSavedFilterChange(filter.id)} className={`min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap sm:min-h-0 sm:py-1 sm:text-[11px] ${savedFilter === filter.id ? 'bg-slate-800 text-white dark:bg-slate-700 font-bold' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:border-slate-300'}`}>{filter.label}</button>
+          <button key={filter.id} onClick={() => onSavedFilterChange(filter.id)} className={`min-h-11 px-3 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap sm:min-h-0 sm:py-1 sm:text-[11px] cursor-pointer ${savedFilter === filter.id ? 'bg-orange-600 text-white font-bold shadow-xs' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:border-slate-300'}`}>{filter.label}</button>
         ))}
       </div>
     </div>

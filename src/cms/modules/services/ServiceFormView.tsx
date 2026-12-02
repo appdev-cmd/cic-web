@@ -1,5 +1,6 @@
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useEffect } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   ArrowLeft,
   Save,
@@ -80,7 +81,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   const [formData, setFormData] = useState<ServiceItem>({ ...service });
   const [lastAutosaved, setLastAutosaved] = useState<string>('vừa xong');
   const [isDirty, setIsDirty] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useCmsToast();
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -101,11 +102,6 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   const handleChange = (field: keyof ServiceItem, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
     setIsDirty(true);
-  };
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
   };
 
   const isAnchorsReady = Boolean(formData.title.trim().length >= 5);
@@ -364,8 +360,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       setIsSubmitting(true);
       await onSave(updated);
       setIsDirty(false);
-      setLastAutosaved(new Date().toLocaleTimeString('vi-VN'));
-      showToast('Đã lưu bản nháp dịch vụ thành công!');
+      setLastAutosaved(new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }));
     } catch (error) {
       setFormError(sanitizeCmsErrorMessage(error, 'Không thể lưu dịch vụ. Vui lòng thử lại.'));
     } finally {
@@ -388,7 +383,6 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       setIsSubmitting(true);
       await onSave(updated);
       setIsDirty(false);
-      showToast('Đã xuất bản dịch vụ trên website!');
     } catch (error) {
       setFormError(sanitizeCmsErrorMessage(error, 'Không thể xuất bản dịch vụ. Vui lòng thử lại.'));
     } finally {
@@ -398,14 +392,6 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
 
   return (
     <div className="space-y-6 pb-20">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-5">
-          <Sparkles className="w-4 h-4 text-orange-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {/* Sticky Header Actions */}
       <div className="cms-sticky-action bg-white/95 dark:bg-slate-900/95 backdrop-blur border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
@@ -453,7 +439,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             type="button"
             disabled={!canEdit || isSubmitting}
             onClick={handleSaveDraft}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none dark:bg-slate-700 cursor-pointer"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             title={canEdit ? 'Lưu bản nháp dịch vụ' : 'Bạn không có quyền chỉnh sửa dịch vụ'}
           >
             <Save className="w-3.5 h-3.5" /> {isSubmitting ? 'Đang lưu...' : 'Lưu nháp'}

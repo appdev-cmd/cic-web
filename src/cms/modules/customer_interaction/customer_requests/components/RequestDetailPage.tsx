@@ -450,7 +450,7 @@ export const RequestDetailPage: React.FC<RequestDetailPageProps> = ({
                   </span>
 
                   {isEnterprise && (
-                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800">
                       Doanh nghiệp quy mô lớn / Ưu tiên cao
                     </span>
                   )}

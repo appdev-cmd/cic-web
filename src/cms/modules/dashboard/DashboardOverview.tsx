@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useTransition } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Calendar,
   CheckCircle2,
@@ -227,7 +228,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const [isHealthDrawerOpen, setIsHealthDrawerOpen] = useState(false);
 
   // Toast feedback
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useCmsToast();
 
   // Customizer Drawer & Reset Modal
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
@@ -237,13 +238,6 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const contacts: ContactMessage[] = data?.contacts ?? [];
   const registrations: ProductRegistration[] = data?.productRegistrations ?? [];
   const activityLogs: ActivityLog[] = data?.activityLogs ?? [];
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage(null);
-    }, 3500);
-  };
 
   const handleSavePreference = (newPref: DashboardPreference) => {
     setPreference(newPref);
@@ -295,22 +289,6 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* TOAST NOTIFICATION */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 px-4 py-3 bg-slate-900 dark:bg-slate-800 text-white rounded-xl shadow-xl border border-slate-700/80 flex items-center gap-3 animate-in fade-in slide-in-from-bottom-3 text-xs font-semibold">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            className="ml-2 text-orange-400 hover:underline flex items-center gap-1 font-bold cursor-pointer"
-          >
-            <RotateCcw className="w-3 h-3" />
-            <span>{isEn ? 'Dismiss' : 'Ẩn'}</span>
-          </button>
-        </div>
-      )}
-
       {/* 1. TOP HEADER: TITLE + LEAN OPERATIONAL HEALTH STATUS + CUSTOMIZE ACTION */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-1 border-b border-slate-200/80 dark:border-slate-800">
         <div>

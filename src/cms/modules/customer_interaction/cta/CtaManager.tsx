@@ -1,5 +1,6 @@
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Plus,
   Search,
@@ -59,12 +60,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
   const [trashTargets, setTrashTargets] = useState<CtaItem[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  const { showToast } = useCmsToast();
 
   // Filter & sort ctas based on current filters
   const filteredCtas = ctas
@@ -433,14 +429,6 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[100] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-5">
-          <Sparkles className="w-4 h-4 text-orange-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {viewMode === 'form' ? (
         <CtaFormView
           cta={editingCta}

@@ -56,8 +56,20 @@ const cleanCmsHtml = (htmlString: string): string => {
   if (!htmlString) return '';
   let cleaned = htmlString;
 
-  // 1. Remove duplicate title_head block if present
-  cleaned = cleaned.replace(/<div\s+class=["']title_head[^"']*["']>[\s\S]*?<\/div>/gi, '');
+  // 1. Remove a legacy title_head div ONLY when it is a standalone short heading,
+  //    NEVER when it wraps the main article body (e.g. tu-van-bim, tu-van-xay-dung).
+  cleaned = cleaned.replace(
+    /<div\s+class=["']title_head[^"']*["']>([\s\S]*?)<\/div>/gi,
+    (match, inner: string) => {
+      const hasBodyBlocks = /<(?:ul|ol|table|img|iframe|figure)\b/i.test(inner);
+      const paragraphCount = (inner.match(/<p\b/gi) || []).length;
+      const plainText = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!hasBodyBlocks && paragraphCount <= 1 && plainText.length < 120) {
+        return '';
+      }
+      return inner;
+    }
+  );
 
   // 2. Convert heading tags (h1, h2, h3, h4) that wrap long sentences (> 90 chars) into normal <p> tags
   cleaned = cleaned.replace(/<h[1234][^>]*>([\s\S]*?)<\/h[1234]>/gi, (match, inner) => {
@@ -76,8 +88,8 @@ const cleanCmsHtml = (htmlString: string): string => {
     .replace(/background-color\s*:\s*[^;"]+;?/gi, '')
     .replace(/background\s*:\s*[^;"]+;?/gi, '')
     .replace(/color\s*:\s*[^;"]+;?/gi, '')
-    // 4. Normalize image paths & ensure referrerpolicy
-    .replace(/src="\/upload_images\//g, 'src="https://www.cic.com.vn/upload_images/')
+    // 4. Normalize legacy CIC relative image paths & ensure referrerpolicy
+    .replace(/src="\/(upload_images|images)\//g, 'src="https://www.cic.com.vn/$1/')
     .replace(/<img\b(?![^>]*\breferrerpolicy=)/gi, '<img referrerpolicy="no-referrer"');
 
   return sanitizeHtmlContent(cleaned);

@@ -19,6 +19,7 @@ import { SettingsEditorTab } from './SettingsEditorTab';
 import { SettingsTableView } from './SettingsTableView';
 import type { CmsSettingsData, CmsSettingsScopeId } from '@/features/system-settings/domain/model';
 import { saveCmsSystemSettingsAction } from '@/features/system-settings/server/actions';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
 type Props = { websiteData: CmsSettingsData; capabilities: { edit: boolean } };
@@ -55,6 +56,7 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
   );
 
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const { showToast } = useCmsToast();
 
   const workspace = websiteData.workspaces.find((item) => item.scope.id === scopeId) ?? websiteData.workspaces[0];
   const values = valuesByScope[scopeId] ?? EMPTY_VALUES;
@@ -91,19 +93,23 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
           changes: changedKeys.map((key) => ({ scopeId, key, value: values[key] ?? '' })),
           branches: branchesChanged ? { workspace: workspace.scope.locale, items: branches } : undefined,
         });
+        const successMsg = `Đã lưu thành công ${totalModifications} thay đổi cài đặt.`;
         setMessage({
           type: 'success',
-          text: `Đã lưu thành công ${totalModifications} thay đổi cài đặt.`,
+          text: successMsg,
         });
+        showToast(successMsg, 'success');
         router.refresh();
       } catch (error) {
+        const errorMsg = sanitizeCmsErrorMessage(
+          error,
+          'Không thể lưu cài đặt. Vui lòng kiểm tra dữ liệu và thử lại.'
+        );
         setMessage({
           type: 'error',
-          text: sanitizeCmsErrorMessage(
-            error,
-            'Không thể lưu cài đặt. Vui lòng kiểm tra dữ liệu và thử lại.'
-          ),
+          text: errorMsg,
         });
+        showToast(errorMsg, 'error');
       }
     });
   };

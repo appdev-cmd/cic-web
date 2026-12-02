@@ -1,5 +1,6 @@
 "use client";
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Archive,
@@ -73,7 +74,7 @@ export function SalesOwnersManager({
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<SalesOwnerItem | null | undefined>();
   const [deleting, setDeleting] = useState<SalesOwnerItem | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const { showToast } = useCmsToast();
   const filtered = useMemo(() => {
     const q = query
       .trim()
@@ -103,17 +104,16 @@ export function SalesOwnersManager({
     startTransition(async () => {
       try {
         await job();
-        setToast({ tone: "success", message });
+        showToast(message, "success");
         setSelected([]);
         setEditing(undefined);
         setDeleting(null);
         router.refresh();
       } catch (error) {
-        setToast({
-          tone: "error",
-          message:
-            sanitizeCmsErrorMessage(error, "Không thể hoàn tất thao tác."),
-        });
+        showToast(
+          sanitizeCmsErrorMessage(error, "Không thể hoàn tất thao tác."),
+          "error",
+        );
       }
     });
   if (editing !== undefined)
@@ -136,14 +136,6 @@ export function SalesOwnersManager({
     );
   return (
     <div className="space-y-6 pb-20">
-      {toast && (
-        <div
-          role={toast.tone === "error" ? "alert" : "status"}
-          className={`fixed bottom-4 left-4 right-4 z-[80] rounded-xl px-4 py-3 text-sm font-bold text-white shadow-2xl sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md ${toast.tone === "error" ? "bg-red-700" : "bg-slate-900"}`}
-        >
-          {toast.message}
-        </div>
-      )}
       <CmsPageHeader
         icon={<FolderTree />}
         title={dict.modules.productTaxonomies.salesStaff.title}

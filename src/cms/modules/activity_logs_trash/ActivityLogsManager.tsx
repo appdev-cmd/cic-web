@@ -23,6 +23,7 @@ import { ExportJobsDrawer } from './ExportJobsDrawer';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { useCmsWorkspaceLocale } from '@/cms/context/CmsWorkspaceLocaleContext';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { createAuditExportAction, getAuditExportDownloadUrlAction, getAuditLogsPageAction } from '@/features/activity-logs/server/actions';
 
 export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabilities: { export: boolean } }> = ({ data, capabilities }) => {
@@ -40,15 +41,7 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
   const [eventDetailOpen, setEventDetailOpen] = useState(false);
   const [exportDrawerOpen, setExportDrawerOpen] = useState(false);
 
-  // Toast notification state
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'warning' } | null>(null);
-
-  const showToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
-    setToast({ message, type });
-    setTimeout(() => {
-      setToast(null);
-    }, 4500);
-  };
+  const { showToast } = useCmsToast();
 
   const handleCreateNewExport = async (range: string) => {
     try {
@@ -144,30 +137,6 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
           }
         }}
       />
-
-      {/* TOAST NOTIFICATION (Placed after drawers with z-[100] to ensure zero overlap) */}
-      {toast && (
-        <div className="fixed bottom-6 inset-x-4 sm:inset-x-auto sm:right-8 sm:bottom-8 z-[100] animate-in slide-in-from-bottom-5 duration-300 pointer-events-auto">
-          <div
-            className={`px-4 py-3 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-3 border ${
-              toast.type === 'error'
-                ? 'bg-rose-950 text-rose-100 border-rose-800 shadow-rose-950/50'
-                : toast.type === 'warning'
-                ? 'bg-amber-950 text-amber-100 border-amber-800 shadow-amber-950/50'
-                : 'bg-slate-900 text-white border-slate-700 shadow-slate-950/50'
-            }`}
-          >
-            {toast.type === 'error' ? (
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-            ) : toast.type === 'warning' ? (
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-            )}
-            <span>{toast.message}</span>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

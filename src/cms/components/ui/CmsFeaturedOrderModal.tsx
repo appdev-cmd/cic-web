@@ -349,7 +349,7 @@ function CmsFeaturedOrderModalContent({
                           className={`px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${
                             idx === 0
                               ? 'bg-orange-600 text-white'
-                              : 'bg-slate-800 dark:bg-slate-700 text-white'
+                              : 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300'
                           }`}
                         >
                           #{idx + 1}

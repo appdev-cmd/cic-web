@@ -1,4 +1,5 @@
 'use client';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 /* eslint-disable @next/next/no-img-element -- legacy avatar URLs are rendered as-is */
 import React, { useEffect, useState, useMemo } from 'react';
@@ -84,7 +85,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
   const [auditUser, setAuditUser] = useState<CicUser | null>(null);
 
   // Toast notification
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useCmsToast();
   const [isMutating, setIsMutating] = useState(false);
   const [deleteTargets, setDeleteTargets] = useState<CicUser[]>([]);
   const [visibleColumns, setVisibleColumns] = useState<Set<UserColumnId>>(() => new Set(userColumns.filter((column) => column.defaultVisible).map((column) => column.id)));
@@ -105,11 +106,6 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     document.addEventListener('keydown',onKeyDown);
     return()=>{document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',onKeyDown);};
   },[statusPromptUser,auditUser,isMutating]);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
 
   // KPI Calculations
   const stats = useMemo(() => {
@@ -317,14 +313,6 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200" aria-busy={isMutating}>
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div role="status" className="fixed top-20 inset-x-3 sm:left-auto sm:right-6 z-50 max-w-md px-4 py-2.5 bg-slate-900 text-white text-xs font-semibold rounded-xl shadow-2xl flex items-start gap-2 border border-slate-700 animate-in slide-in-from-top-2 motion-reduce:animate-none">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       <CmsPageHeader
         icon={<Shield />}
         title="Người dùng CMS"
@@ -712,7 +700,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
             <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
               <button
                 onClick={() => setAuditUser(null)}
-                className="w-full min-h-11 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs cursor-pointer"
+                className="w-full min-h-11 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 font-bold rounded-xl text-xs cursor-pointer"
               >
                 Đóng
               </button>

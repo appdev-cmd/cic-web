@@ -26,23 +26,73 @@ interface CmsToastContextValue {
 
 const CmsToastContext = createContext<CmsToastContextValue | null>(null);
 
-const iconMap: Record<ToastType, React.ReactNode> = {
-  success: <CheckCircle2 className="size-4 text-emerald-400 shrink-0" />,
-  error: <AlertCircle className="size-4 text-rose-400 shrink-0" />,
-  warning: <AlertTriangle className="size-4 text-amber-400 shrink-0" />,
-  info: <Info className="size-4 text-sky-400 shrink-0" />,
+const TOAST_STYLES: Record<
+  ToastType,
+  { container: string; iconWrap: string; icon: React.ReactNode }
+> = {
+  success: {
+    container:
+      'border-emerald-200 bg-white text-slate-800 shadow-[0_12px_32px_-8px_rgba(16,185,129,0.22)] dark:border-emerald-800/70 dark:bg-slate-800 dark:text-slate-100',
+    iconWrap: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+    icon: <CheckCircle2 className="size-4 shrink-0" />,
+  },
+  error: {
+    container:
+      'border-rose-200 bg-white text-slate-800 shadow-[0_12px_32px_-8px_rgba(244,63,94,0.22)] dark:border-rose-800/70 dark:bg-slate-800 dark:text-slate-100',
+    iconWrap: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400',
+    icon: <AlertCircle className="size-4 shrink-0" />,
+  },
+  warning: {
+    container:
+      'border-amber-200 bg-white text-slate-800 shadow-[0_12px_32px_-8px_rgba(245,158,11,0.22)] dark:border-amber-800/70 dark:bg-slate-800 dark:text-slate-100',
+    iconWrap: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+    icon: <AlertTriangle className="size-4 shrink-0" />,
+  },
+  info: {
+    container:
+      'border-orange-200 bg-white text-slate-800 shadow-[0_12px_32px_-8px_rgba(249,115,22,0.18)] dark:border-orange-800/70 dark:bg-slate-800 dark:text-slate-100',
+    iconWrap: 'bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400',
+    icon: <Info className="size-4 shrink-0" />,
+  },
 };
 
-const borderMap: Record<ToastType, string> = {
-  success: 'border-emerald-500/30 dark:border-emerald-500/20',
-  error: 'border-rose-500/30 dark:border-rose-500/20',
-  warning: 'border-amber-500/30 dark:border-amber-500/20',
-  info: 'border-sky-500/30 dark:border-sky-500/20',
-};
+function inferToastType(message: string): ToastType {
+  const lower = message.trim().toLowerCase();
+  if (
+    lower.startsWith('lỗi') ||
+    lower.startsWith('không thể') ||
+    lower.startsWith('bạn không có quyền') ||
+    lower.includes('thất bại') ||
+    lower.includes('có lỗi xảy ra')
+  ) {
+    return 'error';
+  }
+  if (
+    lower.startsWith('vui lòng') ||
+    lower.startsWith('chỉ ') ||
+    lower.startsWith('cần ') ||
+    lower.includes('không hợp lệ') ||
+    lower.includes('đã tồn tại')
+  ) {
+    return 'warning';
+  }
+  return 'success';
+}
 
 export function CmsToastProvider({ children }: { children: React.ReactNode }) {
+  // Prevent nested providers from ever rendering duplicate viewports
+  const existingParent = useContext(CmsToastContext);
+  if (existingParent) {
+    return <>{children}</>;
+  }
+
+  return <CmsToastRoot>{children}</CmsToastRoot>;
+}
+
+function CmsToastRoot({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
-  const timersRef = useRef<Map<string, NodeJS.Timeout>>(new Map());
+  const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const recentRef = useRef<{ message: string; at: number } | null>(null);
 
   const dismissToast = useCallback((id: string) => {
     const existingTimer = timersRef.current.get(id);
@@ -53,63 +103,91 @@ export function CmsToastProvider({ children }: { children: React.ReactNode }) {
     setToasts((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
-  const showToast = useCallback((message: string, type: ToastType = 'success', duration = 3500) => {
-    const id = `toast_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-    const newItem: ToastItem = { id, type, message, duration };
+  const showToast = useCallback(
+    (message: string, type?: ToastType, duration = 3800) => {
+      const normalized = message.trim();
+      if (!normalized) return;
 
-    setToasts((prev) => [...prev.slice(-4), newItem]);
+      const now = Date.now();
+      if (recentRef.current && recentRef.current.message === normalized && now - recentRef.current.at < 1200) {
+        return;
+      }
+      recentRef.current = { message: normalized, at: now };
 
-    if (duration > 0) {
-      const timer = setTimeout(() => {
-        dismissToast(id);
-      }, duration);
-      timersRef.current.set(id, timer);
-    }
-  }, [dismissToast]);
+      const resolvedType = type ?? inferToastType(normalized);
+      const id = `toast_${now}_${Math.random().toString(36).slice(2, 7)}`;
+      const newItem: ToastItem = { id, type: resolvedType, message: normalized, duration };
 
-  const toast = useMemo(() => ({
-    show: (msg: string, dur?: number) => showToast(msg, 'success', dur),
-    success: (msg: string, dur?: number) => showToast(msg, 'success', dur),
-    error: (msg: string, dur?: number) => showToast(msg, 'error', dur),
-    info: (msg: string, dur?: number) => showToast(msg, 'info', dur),
-    warning: (msg: string, dur?: number) => showToast(msg, 'warning', dur),
-  }), [showToast]);
+      setToasts((prev) => {
+        // Deduplicate any visible toast with the exact same message
+        const filtered = prev.filter((item) => item.message !== normalized);
+        return [...filtered.slice(-2), newItem];
+      });
 
-  const contextValue = useMemo(() => ({
-    toast,
-    showToast,
-    dismissToast,
-  }), [toast, showToast, dismissToast]);
+      if (duration > 0) {
+        const timer = setTimeout(() => {
+          dismissToast(id);
+        }, duration);
+        timersRef.current.set(id, timer);
+      }
+    },
+    [dismissToast]
+  );
+
+  const toast = useMemo(
+    () => ({
+      show: (msg: string, dur?: number) => showToast(msg, undefined, dur),
+      success: (msg: string, dur?: number) => showToast(msg, 'success', dur),
+      error: (msg: string, dur?: number) => showToast(msg, 'error', dur),
+      info: (msg: string, dur?: number) => showToast(msg, 'info', dur),
+      warning: (msg: string, dur?: number) => showToast(msg, 'warning', dur),
+    }),
+    [showToast]
+  );
+
+  const contextValue = useMemo(
+    () => ({
+      toast,
+      showToast,
+      dismissToast,
+    }),
+    [toast, showToast, dismissToast]
+  );
 
   return (
     <CmsToastContext.Provider value={contextValue}>
       {children}
-      {/* Toast Viewport Container */}
+      {/* Unified CMS Toast Viewport — single source of truth, light surface, zero black */}
       <aside
         aria-label="Thông báo hệ thống"
         aria-live="polite"
-        className="pointer-events-none fixed bottom-6 right-6 z-[9999] flex flex-col gap-2.5 max-w-md w-full px-4 sm:px-0"
+        className="pointer-events-none fixed bottom-5 right-5 z-[9999] flex w-[calc(100vw-2.5rem)] max-w-sm flex-col gap-2.5 sm:w-full"
       >
-        {toasts.map((item) => (
-          <div
-            key={item.id}
-            role="status"
-            className={`pointer-events-auto flex items-center justify-between gap-3 rounded-xl border bg-slate-900/95 dark:bg-slate-900/95 text-white px-4 py-3 shadow-2xl backdrop-blur-md text-xs font-semibold animate-in fade-in slide-in-from-bottom-3 duration-200 ${borderMap[item.type]}`}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              {iconMap[item.type]}
-              <span className="leading-snug break-words">{item.message}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => dismissToast(item.id)}
-              aria-label="Đóng thông báo"
-              className="p-1 text-slate-400 hover:text-white rounded-md transition-colors cursor-pointer shrink-0"
+        {toasts.map((item) => {
+          const style = TOAST_STYLES[item.type];
+          return (
+            <div
+              key={item.id}
+              role="status"
+              className={`pointer-events-auto flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-3 text-xs font-semibold backdrop-blur-md animate-in fade-in slide-in-from-bottom-3 duration-200 ${style.container}`}
             >
-              <X className="size-3.5" />
-            </button>
-          </div>
-        ))}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className={`flex size-7 shrink-0 items-center justify-center rounded-xl ${style.iconWrap}`}>
+                  {style.icon}
+                </span>
+                <span className="break-words leading-snug">{item.message}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismissToast(item.id)}
+                aria-label="Đóng thông báo"
+                className="shrink-0 rounded-lg p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+          );
+        })}
       </aside>
     </CmsToastContext.Provider>
   );

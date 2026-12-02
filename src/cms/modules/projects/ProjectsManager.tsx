@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { BriefcaseBusiness, CheckCircle2, Edit3, Eye, ListOrdered, Plus, RotateCcw, Search, Star, Trash2, X } from 'lucide-react';
 import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
@@ -89,7 +90,7 @@ export const ProjectsManager: React.FC<Props> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const dict = getCmsDictionary(workspaceLocale);
   const [pageSize, setPageSize] = useState(10);
-  const [toast, setToast] = useState('');
+  const { showToast } = useCmsToast();
 
   const [isFeaturedModalOpen, setIsFeaturedModalOpen] = useState(false);
   const [quickPinProjectId, setQuickPinProjectId] = useState<string | null>(null);
@@ -176,8 +177,7 @@ export const ProjectsManager: React.FC<Props> = ({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const notify = (message: string) => {
-    setToast(message);
-    window.setTimeout(() => setToast(''), 3000);
+    showToast(message);
   };
 
   const save = async (saved: CmsProject) => {
@@ -338,13 +338,6 @@ export const ProjectsManager: React.FC<Props> = ({
 
   return (
     <div className="relative space-y-6 pb-16">
-      {toast && (
-        <div className="fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-2xl">
-          <CheckCircle2 className="size-4 text-emerald-400" />
-          {toast}
-        </div>
-      )}
-
       {editing !== undefined ? (
         <>
           <ProjectFormView

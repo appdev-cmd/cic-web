@@ -353,7 +353,7 @@ export const projectsData: DetailedProject[] = [
       url: '#'
     },
     relatedLinks: [
-      { label: 'Dịch vụ Đánh giá điện gió đạt chuẩn', view: 'services', id: 'danh-gia-san-luong-dien-gio' }
+      { label: 'Dịch vụ Đánh giá điện gió đạt chuẩn', view: 'services', id: 'danh-gia-san-luong-nang-luong-dien-gio-dat-chuan-bankable' }
     ]
   },
   {
@@ -546,7 +546,7 @@ export const projectsData: DetailedProject[] = [
       'https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&q=80'
     ],
     relatedLinks: [
-      { label: 'Dịch vụ Web 360 tương tác thông minh', view: 'services', id: 'web-360-tuong-tac-thong-minh' }
+      { label: 'Dịch vụ Web 360 tương tác thông minh', view: 'services', id: 'dung-showroom-ao-web-360' }
     ]
   },
   {

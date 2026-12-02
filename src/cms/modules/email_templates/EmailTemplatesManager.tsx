@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { AlertCircle, Check, Copy, Edit, Eye, FileText, Link2, MailCheck, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
 import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
@@ -58,7 +59,7 @@ export const EmailTemplatesManager: React.FC<Props> = ({
   const [audience, setAudience] = useState<'all' | EmailAudience>('all');
   const [status, setStatus] = useState<'all' | EmailTemplateStatus>('all');
   const [selected, setSelected] = useState<string[]>([]);
-  const [toast, setToast] = useState<{ message: string; tone: 'success' | 'error' } | null>(null);
+  const { showToast } = useCmsToast();
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [actionLoading, setActionLoading] = useState(false);
@@ -72,8 +73,7 @@ export const EmailTemplatesManager: React.FC<Props> = ({
   }, [initialTemplates]);
 
   const notify = (message: string, tone: 'success' | 'error' = 'success') => {
-    setToast({ message, tone });
-    window.setTimeout(() => setToast(null), 3500);
+    showToast(message, tone);
   };
 
   const sanitizeErrorMessage = (error: unknown, fallback: string): string => {
@@ -264,23 +264,6 @@ export const EmailTemplatesManager: React.FC<Props> = ({
 
   return (
     <div className="space-y-5">
-      {/* Global Toast with high z-index, never obscured by form or dialogs */}
-      {toast && (
-        <div
-          role="status"
-          className={`fixed bottom-6 right-6 z-[100] flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-white shadow-2xl animate-in fade-in slide-in-from-bottom-3 ${
-            toast.tone === 'error' ? 'bg-red-600 dark:bg-red-700' : 'bg-slate-900 dark:bg-slate-100 dark:text-slate-900'
-          }`}
-        >
-          {toast.tone === 'error' ? (
-            <AlertCircle className="size-4 text-white shrink-0" />
-          ) : (
-            <Check className="size-4 text-emerald-400 shrink-0" />
-          )}
-          <span>{toast.message}</span>
-        </div>
-      )}
-
       {view === 'form' ? (
         <EmailTemplatesFormView
           templateToEdit={editing}

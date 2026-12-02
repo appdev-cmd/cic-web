@@ -812,7 +812,7 @@ export const EventDetailDrawer: React.FC<EventDetailDrawerProps> = ({
 
           <button
             onClick={onClose}
-            className="px-6 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-xs rounded-xl cursor-pointer transition-all shadow-sm"
+            className="px-6 py-2 border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl cursor-pointer transition-all shadow-xs"
           >
             Đóng Giao diện
           </button>

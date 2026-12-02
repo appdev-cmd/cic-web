@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   ArrowLeft,
   BriefcaseBusiness,
@@ -126,7 +127,7 @@ export const ProjectFormView: React.FC<Props> = ({
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mediaPickerOpen, setMediaPickerOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const { showToast } = useCmsToast();
 
   // Tự động điền State
   const [isAutoFilling, setIsAutoFilling] = useState(false);
@@ -137,11 +138,6 @@ export const ProjectFormView: React.FC<Props> = ({
 
   const set = <K extends keyof CmsProject>(key: K, value: CmsProject[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
 
   const isAnchorsReady = Boolean(
     form.title.trim().length >= 4 && form.customer_name.trim() && form.sector.trim()
@@ -478,14 +474,6 @@ export const ProjectFormView: React.FC<Props> = ({
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-5">
-          <Sparkles className="w-4 h-4 text-orange-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {/* Sticky Header Actions */}
       <header className="cms-sticky-action flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-md backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex items-center gap-3">

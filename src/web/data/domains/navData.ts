@@ -20,12 +20,12 @@ export const navLinks: NavLink[] = [
     href: '/services',
     dropdown: [
       { name: 'Tư vấn lập đơn giá, chỉ số giá', href: 'tu-van-lap-don-gia-chi-so-gia' },
-      { name: 'Đánh giá sản lượng điện gió đạt chuẩn bankable', href: 'danh-gia-san-luong-dien-gio' },
+      { name: 'Đánh giá sản lượng điện gió đạt chuẩn bankable', href: 'danh-gia-san-luong-nang-luong-dien-gio-dat-chuan-bankable' },
       { name: 'Tư vấn BIM', href: 'tu-van-bim' },
       { name: 'Tư vấn xây dựng', href: 'tu-van-xay-dung' },
       { name: 'Tư vấn dự án', href: 'tu-van-du-an' },
       { name: 'Tư vấn giải pháp ngành thép', href: 'tu-van-giai-phap-nganh-thep' },
-      { name: 'Web 360 tương tác thông minh', href: 'web-360-tuong-tac-thong-minh' },
+      { name: 'Web 360 tương tác thông minh', href: 'dung-showroom-ao-web-360' },
       { name: 'Tư vấn Kiểm kê Khí nhà kính', href: 'tu-van-kiem-ke-khi-nha-kinh' }
     ]
   },

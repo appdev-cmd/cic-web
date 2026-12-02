@@ -1,5 +1,6 @@
 'use client';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
@@ -76,7 +77,7 @@ export function ProductApplicationsManager({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [editingItem, setEditingItem] = useState<ProductApplicationItem | null | undefined>();
   const [deletingItem, setDeletingItem] = useState<ProductApplicationItem | null>(null);
-  const [toast, setToast] = useState<Toast | null>(null);
+  const { showToast } = useCmsToast();
 
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase(locale === 'en' ? 'en-US' : 'vi-VN');
@@ -107,16 +108,16 @@ export function ProductApplicationsManager({
     startTransition(async () => {
       try {
         await job();
-        setToast({ tone: 'success', message: successMessage });
+        showToast(successMessage, 'success');
         setSelectedIds([]);
         setEditingItem(undefined);
         setDeletingItem(null);
         router.refresh();
       } catch (error) {
-        setToast({
-          tone: 'error',
-          message: sanitizeCmsErrorMessage(error, 'Không thể hoàn tất thao tác.'),
-        });
+        showToast(
+          sanitizeCmsErrorMessage(error, 'Không thể hoàn tất thao tác.'),
+          'error',
+        );
       }
     });
   };
@@ -131,17 +132,6 @@ export function ProductApplicationsManager({
 
   return (
     <div className="space-y-6 pb-20">
-      {toast && (
-        <div
-          role={toast.tone === 'error' ? 'alert' : 'status'}
-          className={`fixed bottom-4 left-4 right-4 z-[80] rounded-xl px-4 py-3 text-xs font-bold text-white shadow-2xl sm:bottom-6 sm:left-auto sm:right-6 sm:max-w-md ${
-            toast.tone === 'error' ? 'bg-red-700' : 'bg-slate-900'
-          }`}
-        >
-          {toast.message}
-        </div>
-      )}
-
       <CmsPageHeader
         icon={<FolderTree />}
         title="Lĩnh vực ứng dụng"

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CheckCircle2, Edit, Eye, FileText, Globe2, Plus, RefreshCw, RotateCcw, Search, X } from 'lucide-react';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { CmsButton } from '../../components/ui/CmsButton';
@@ -23,13 +24,11 @@ export const StaticPagesManager: React.FC<StaticPagesManagerProps> = ({ workspac
   const [previewPage, setPreviewPage] = useState<PageBuilderPage | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'has_draft' | 'published'>('all');
-  const [toast, setToast] = useState<string | null>(null);
+  const { showToast } = useCmsToast();
   const [createOpen, setCreateOpen] = useState(false);
   const [newPageName, setNewPageName] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-
-  const showToast = (message: string) => { setToast(message); window.setTimeout(() => setToast(null), 3000); };
   const filteredPages = useMemo(() => pages.filter((page) => {
     const normalized = query.trim().toLowerCase();
     const matchesQuery = !normalized || page.name.toLowerCase().includes(normalized) || page.slug.toLowerCase().includes(normalized) || page.code.includes(normalized);
@@ -61,7 +60,6 @@ export const StaticPagesManager: React.FC<StaticPagesManagerProps> = ({ workspac
   };
 
   if (editingPage) return <>
-    {toast && <Toast message={toast} />}
     <PageBuilderEditor key={`${editingPage.id}-${editingPage.draft.version}-${editingPage.published.version}`} workspaceLocale={workspaceLocale} page={editingPage} entityOptions={data.entityOptions} mediaImages={data.mediaImages} onBack={() => setEditingId(null)} onSaveDraft={(nextPage) => {
       const saved = { ...nextPage, draft: { ...nextPage.draft, version: nextPage.draft.version + 1, status: 'draft' as const, updatedAt: new Date().toISOString() } };
       setPages((current) => current.map((page) => page.id === saved.id ? saved : page)); showToast('Đã lưu bản nháp. Website chưa thay đổi.');
@@ -76,7 +74,6 @@ export const StaticPagesManager: React.FC<StaticPagesManagerProps> = ({ workspac
   </>;
 
   return <div className="space-y-5">
-    {toast && <Toast message={toast} />}
     <CmsPageHeader icon={<FileText />} title="Trang nội dung" description="Quản lý các trang thiết kế riêng và tạo trang mới theo mẫu nội dung chuẩn." meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700">{pages.length} Page · {workspaceLocale.toUpperCase()}</span>} actions={<div className="flex flex-wrap gap-2"><CmsButton variant="secondary" leadingIcon={<RefreshCw />} onClick={() => showToast('Đã tải lại danh sách Page.')}>Làm mới</CmsButton><CmsButton leadingIcon={<Plus />} disabled={!data.canCreateLegalPage} onClick={() => setCreateOpen(true)}>Tạo trang nội dung</CmsButton></div>} />
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
       <div className="grid grid-cols-1 items-center gap-3 md:grid-cols-12">
@@ -102,7 +99,6 @@ export const StaticPagesManager: React.FC<StaticPagesManagerProps> = ({ workspac
   </div>;
 };
 
-function Toast({ message }: { message: string }) { return <div className="fixed bottom-6 right-6 z-[80] flex max-w-[calc(100vw-3rem)] items-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-xs font-semibold text-white shadow-2xl"><CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />{message}</div>; }
 function typeLabel(page: PageBuilderPage) { return page.templateKey === 'legal_standard' ? 'Mẫu nội dung chuẩn' : 'Thiết kế riêng'; }
 
 function PageRow({ page, onPreview, onEdit }: { page: PageBuilderPage; onPreview: (page: PageBuilderPage) => void; onEdit: (id: string) => void }) {

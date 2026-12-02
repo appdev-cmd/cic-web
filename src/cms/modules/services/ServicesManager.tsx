@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Layers,
   Plus,
@@ -112,12 +113,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
 
   const [trashTargets, setTrashTargets] = useState<ServiceItem[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3500);
-  };
+  const { showToast } = useCmsToast();
 
   const persist = async (operation: Promise<unknown>, fallbackMsg = 'Thao tác không thành công.'): Promise<boolean> => {
     try {
@@ -432,14 +428,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
 
   return (
     <div className="space-y-6 pb-12">
-      {/* Toast Alert */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-[100] bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-bottom-5">
-          <Sparkles className="w-4 h-4 text-orange-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       {editingService ? (
         <>
           <ServiceFormView
@@ -449,9 +437,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
             canPublish={capabilities.edit}
             featuredCount={orderedFeaturedIds.filter((id) => id !== editingService.id).length}
             onBack={() => setEditingService(null)}
-            onSave={(updated) => {
-              void handleSaveServiceFromForm(updated);
-            }}
+            onSave={handleSaveServiceFromForm}
             productOptions={data?.productOptions ?? []}
             onOpenPreview={(item) => setPreviewService(item)}
             onOpenFeaturedModal={() => {
