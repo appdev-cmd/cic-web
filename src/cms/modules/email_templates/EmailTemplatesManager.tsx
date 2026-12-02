@@ -146,6 +146,10 @@ export const EmailTemplatesManager: React.FC<Props> = ({
           const err = await res.json().catch(() => ({}));
           throw new Error(sanitizeErrorMessage(err.error, 'Lỗi lưu mẫu email'));
         }
+        const json = await res.json().catch(() => ({}));
+        if (json?.template) {
+          setEditing(json.template);
+        }
         notify(isPublished ? 'Đã lưu và xuất bản mẫu email thành công.' : 'Đã lưu bản nháp mẫu email.');
       } else {
         const res = await fetch('/api/cms/email-templates', {
@@ -157,10 +161,12 @@ export const EmailTemplatesManager: React.FC<Props> = ({
           const err = await res.json().catch(() => ({}));
           throw new Error(sanitizeErrorMessage(err.error, 'Lỗi tạo mẫu email'));
         }
+        const json = await res.json().catch(() => ({}));
+        if (json?.template) {
+          setEditing(json.template);
+        }
         notify(isPublished ? 'Đã tạo và xuất bản mẫu email thành công.' : 'Đã tạo bản nháp mẫu email.');
       }
-      setEditing(null);
-      setView('list');
       onRefresh?.();
     } catch (err: any) {
       const friendlyMessage = sanitizeErrorMessage(err?.message, 'Không thể lưu mẫu email. Vui lòng thử lại.');

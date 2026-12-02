@@ -450,8 +450,9 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
       showToast('Bạn không có quyền lưu sự kiện.');
       throw new Error('Bạn không có quyền lưu sự kiện.');
     }
-    await persist(
-      saveEventAction(workspaceLocale, isEdit ? Number(eventToEdit?.id) : null, {
+    let savedResult: { id: string } | undefined;
+    try {
+      savedResult = await saveEventAction(workspaceLocale, isEdit ? Number(eventToEdit?.id) : null, {
         title: formData.title || '',
         alias: formData.alias || '',
         chuDe: formData.chu_de || '',
@@ -484,12 +485,30 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
         seo_title_en: formData.seo_title_en || '',
         seo_keyword_en: formData.seo_keyword_en || '',
         seo_description_en: formData.seo_description_en || '',
-      }),
-      'Không thể lưu sự kiện.'
+      });
+    } catch (error) {
+      const sanitized = sanitizeCmsErrorMessage(error, 'Không thể lưu sự kiện.');
+      showToast(sanitized);
+      throw new Error(sanitized);
+    }
+    const savedId = String(savedResult?.id ?? eventToEdit?.id ?? '');
+    if (savedId) {
+      setEventToEdit((prev) => ({
+        ...(prev ?? ({} as EventItem)),
+        ...formData,
+        id: savedId,
+        editorial_status: formData.published ? 'published' : 'draft',
+      }));
+    }
+    showToast(
+      formData.published
+        ? isEdit
+          ? `Đã lưu và xuất bản sự kiện "${formData.title}"!`
+          : `Đã tạo và xuất bản sự kiện "${formData.title}"!`
+        : isEdit
+        ? `Đã lưu bản nháp sự kiện "${formData.title}"!`
+        : `Đã tạo bản nháp sự kiện "${formData.title}"!`
     );
-    showToast(isEdit ? `Đã cập nhật sự kiện "${formData.title}"!` : 'Đã tạo sự kiện mới thành công!');
-    setIsFormOpen(false);
-    setEventToEdit(null);
     router.refresh();
   };
 

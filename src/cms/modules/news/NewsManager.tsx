@@ -443,9 +443,59 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       if (!res.ok) {
         throw new Error(res.error);
       }
-      showToast(editingArticle ? 'Đã cập nhật bài viết thành công!' : 'Đã thêm bài viết mới thành công!');
-      setViewMode('list');
-      setEditingArticle(null);
+      const savedId = res.id;
+      const nowIso = new Date().toISOString();
+      const updatedArticle: NewsArticle = {
+        ...(editingArticle ?? {
+          id: savedId,
+          title: '',
+          alias: '',
+          other_languages1: '',
+          category_id: '',
+          summary: '',
+          content: '',
+          image: '',
+          video: '',
+          file_upload: '',
+          tags: [],
+          news_related: [],
+          products_related: [],
+          start_time: nowIso,
+          end_time: '',
+          published: false,
+          is_hot: false,
+          is_new: true,
+          show_in_homepage: false,
+          ordering: 1,
+          seo_title: '',
+          seo_keyword: '',
+          seo_description: '',
+          tawk_to: '',
+          created_time: nowIso,
+          updated_time: nowIso,
+          author: { name: 'Quản trị viên' },
+        }),
+        ...formData,
+        id: savedId,
+        published: formData.published ?? false,
+        updated_time: nowIso,
+      };
+      setEditingArticle(updatedArticle);
+      setArticles((prev) => {
+        const exists = prev.some((a) => a.id === savedId);
+        return exists
+          ? prev.map((a) => (a.id === savedId ? { ...a, ...updatedArticle } : a))
+          : [updatedArticle, ...prev];
+      });
+      showToast(
+        formData.published
+          ? editingArticle
+            ? 'Đã lưu và xuất bản bài viết thành công!'
+            : 'Đã tạo và xuất bản bài viết mới thành công!'
+          : editingArticle
+          ? 'Đã lưu bản nháp bài viết thành công!'
+          : 'Đã tạo bản nháp bài viết mới thành công!'
+      );
       startTransition(() => { router.refresh(); });
     } catch(error) {
       const sanitized = sanitizeCmsErrorMessage(error, 'Không thể lưu bài viết. Vui lòng kiểm tra lại thông tin.');

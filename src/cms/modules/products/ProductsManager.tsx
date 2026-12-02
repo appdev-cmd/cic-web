@@ -384,16 +384,17 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
     }
     const now = new Date().toISOString().replace('T', ' ').substring(0, 19);
     const editorialStatus: EditorialStatus = actionType === 'publish' ? 'published' : 'draft';
-    if (
-      !(await persist(
-        saveProductAction(
-          workspaceLocale,
-          selectedProductForForm?.id || null,
-          toProductInput(productData, editorialStatus === 'published')
-        )
-      ))
-    ) {
-      return;
+    let savedResult: { id: string } | undefined;
+    try {
+      savedResult = await saveProductAction(
+        workspaceLocale,
+        selectedProductForForm?.id || null,
+        toProductInput(productData, editorialStatus === 'published')
+      );
+    } catch (error) {
+      const sanitized = sanitizeCmsErrorMessage(error, 'Không thể cập nhật dữ liệu sản phẩm.');
+      showToast(sanitized);
+      throw new Error(sanitized);
     }
     const prodName = productData.name || productData.title || 'Sản phẩm mới';
 
@@ -405,14 +406,37 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
             : p
         )
       );
-      showToast(`Đã cập nhật sản phẩm "${prodName}"!`);
+      setSelectedProductForForm({
+        ...selectedProductForForm,
+        ...productData,
+        editorial_status: editorialStatus,
+        published: editorialStatus === 'published',
+        updated_time: now,
+      });
+      showToast(
+        actionType === 'publish'
+          ? `Đã lưu và xuất bản sản phẩm "${prodName}"!`
+          : `Đã lưu bản nháp sản phẩm "${prodName}"!`
+      );
     } else {
-      const newProd = buildCreatedProductItem(productData, brands, editorialStatus, now);
+      const newProd = {
+        ...buildCreatedProductItem(productData, brands, editorialStatus, now),
+        ...(savedResult?.id ? { id: String(savedResult.id) } : {}),
+      };
       setProducts((prev) => [newProd, ...prev]);
-      showToast(`Đã tạo mới sản phẩm "${prodName}"!`);
+      setSelectedProductForForm({
+        ...(newProd as unknown as ProductItem),
+        ...productData,
+        id: newProd.id,
+        editorial_status: editorialStatus,
+        published: editorialStatus === 'published',
+      });
+      showToast(
+        actionType === 'publish'
+          ? `Đã tạo và xuất bản sản phẩm "${prodName}"!`
+          : `Đã tạo bản nháp sản phẩm "${prodName}"!`
+      );
     }
-    setViewMode('list');
-    setSelectedProductForForm(null);
     router.refresh();
   };
 
@@ -450,7 +474,6 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
           }
         >
           <ProductsFormView
-            key={selectedProductForForm?.id || 'new'}
             locale={workspaceLocale}
             product={selectedProductForForm}
             aiDraftResult={aiDraftResult}

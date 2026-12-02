@@ -363,21 +363,23 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
         const json = await res.json();
         const updatedCta = json.cta;
 
+        const nextCta = {
+          ...editingCta,
+          ...updatedCta,
+          governance: editingCta.governance,
+          analytics: editingCta.analytics,
+          usedByCount: editingCta.usedByCount,
+          usedByPages: editingCta.usedByPages,
+        };
         setCtas((prev) =>
-          prev.map((c) =>
-            c.id === editingCta.id
-              ? {
-                  ...c,
-                  ...updatedCta,
-                  governance: c.governance,
-                  analytics: c.analytics,
-                  usedByCount: c.usedByCount,
-                  usedByPages: c.usedByPages,
-                }
-              : c
-          )
+          prev.map((c) => (c.id === editingCta.id ? nextCta : c))
         );
-        showToast(`Đã lưu CTA "${ctaData.adminName}" thành công!`);
+        setEditingCta(nextCta);
+        showToast(
+          action === 'publish'
+            ? `Đã lưu và xuất bản CTA "${ctaData.adminName}" thành công!`
+            : `Đã lưu bản nháp CTA "${ctaData.adminName}" thành công!`
+        );
       } else {
         const res = await fetch('/api/cms/cta', {
           method: 'POST',
@@ -406,23 +408,23 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
         }
 
         const json = await res.json();
-        const createdCta = json.cta;
+        const createdCta = {
+          ...json.cta,
+          governance: { origin: 'custom' as const, allowedPlacements: ['rich_text'] },
+          analytics: { impressions: 0, clicks: 0, ctr: 0 },
+          usedByCount: 0,
+          usedByPages: [],
+        };
 
-        setCtas((prev) => [
-          {
-            ...createdCta,
-            governance: { origin: 'custom', allowedPlacements: ['rich_text'] },
-            analytics: { impressions: 0, clicks: 0, ctr: 0 },
-            usedByCount: 0,
-            usedByPages: [],
-          },
-          ...prev,
-        ]);
-        showToast(`Đã tạo CTA mới "${ctaData.adminName}" thành công!`);
+        setCtas((prev) => [createdCta, ...prev]);
+        setEditingCta(createdCta);
+        showToast(
+          action === 'publish'
+            ? `Đã tạo và xuất bản CTA "${ctaData.adminName}" thành công!`
+            : `Đã tạo bản nháp CTA "${ctaData.adminName}" thành công!`
+        );
       }
 
-      setViewMode('list');
-      setEditingCta(null);
       onRefresh?.();
     } catch (e: any) {
       showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));

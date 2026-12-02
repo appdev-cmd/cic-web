@@ -357,8 +357,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       setForms((prev) =>
         prev.map((f) => (f.id === editingForm.id ? optimisticUpdatedForm : f))
       );
-      setPageMode('list');
-      setEditingForm(null);
+      setEditingForm(optimisticUpdatedForm);
       showToast(
         action === 'publish'
           ? `Đã xuất bản "${formData.adminName}" (v${nextVersion}) thành công!`
@@ -435,19 +434,14 @@ export const FormManager: React.FC<FormManagerProps> = ({
         }
 
         const json = await res.json();
-        const createdForm = json.form;
+        const createdForm = {
+          ...json.form,
+          governance: { origin: 'custom' as const, allowedPlacements: ['rich_text', 'cta_action'] },
+          analytics: { impressions: 0, clicks: 0, ctr: 0 },
+        };
 
-        setForms((prev) => [
-          {
-            ...createdForm,
-            governance: { origin: 'custom', allowedPlacements: ['rich_text', 'cta_action'] },
-            analytics: { impressions: 0, clicks: 0, ctr: 0 },
-          },
-          ...prev,
-        ]);
-
-        setPageMode('list');
-        setEditingForm(null);
+        setForms((prev) => [createdForm, ...prev]);
+        setEditingForm(createdForm);
         showToast(
           action === 'publish'
             ? `Đã xuất bản biểu mẫu "${formData.adminName}" thành công!`

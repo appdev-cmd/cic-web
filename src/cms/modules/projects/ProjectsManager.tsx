@@ -181,7 +181,13 @@ export const ProjectsManager: React.FC<Props> = ({
   };
 
   const save = async (saved: CmsProject) => {
-    const isNew = saved.id.startsWith('project_');
+    const existingId =
+      editing?.id && !editing.id.startsWith('project_')
+        ? editing.id
+        : !saved.id.startsWith('project_')
+        ? saved.id
+        : null;
+    const isNew = !existingId;
     const payload = {
       ...saved,
       products_related: saved.products_related.map(Number).filter((n) => !isNaN(n) && n > 0),
@@ -189,14 +195,24 @@ export const ProjectsManager: React.FC<Props> = ({
     };
 
     try {
+      let savedId = existingId;
       if (isNew) {
-        await createProjectAction(payload);
+        const created = await createProjectAction(payload);
+        savedId = String(created?.id ?? saved.id);
       } else {
-        await updateProjectAction(saved.id, payload);
+        await updateProjectAction(existingId, payload);
       }
-      await fetchProjects();
-      setEditing(undefined);
-      notify(isNew ? 'Đã thêm dự án mới.' : 'Đã cập nhật dự án.');
+      setEditing({ ...saved, id: savedId || saved.id });
+      void fetchProjects();
+      notify(
+        saved.published
+          ? isNew
+            ? 'Đã tạo và xuất bản dự án mới.'
+            : 'Đã lưu và xuất bản dự án.'
+          : isNew
+          ? 'Đã tạo bản nháp dự án mới.'
+          : 'Đã lưu bản nháp dự án.'
+      );
     } catch (error) {
       const sanitized = sanitizeCmsErrorMessage(error, 'Không thể lưu dự án. Vui lòng kiểm tra lại thông tin.');
       notify(sanitized);

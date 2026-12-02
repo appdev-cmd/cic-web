@@ -379,12 +379,14 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   };
 
   const handleSaveServiceFromForm = async (updated: ServiceItem) => {
-    if (updated.id ? !capabilities.edit : !capabilities.create) {
+    const existingId = editingService?.id || updated.id || null;
+    if (existingId ? !capabilities.edit : !capabilities.create) {
       showToast('Bạn không có quyền lưu dịch vụ.');
       return;
     }
-    const ok = await persist(
-      saveServiceAction(workspaceLocale, updated.id || null, {
+    let savedResult: { id: string } | undefined;
+    try {
+      savedResult = await saveServiceAction(workspaceLocale, existingId, {
         title: updated.title,
         alias: updated.slug,
         summary: updated.summary,
@@ -404,12 +406,27 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         seo_title_en: updated.seo_title_en ?? '',
         seo_keyword_en: updated.seo_keyword_en ?? '',
         seo_description_en: updated.seo_description_en ?? '',
-      })
-    );
-    if (!ok) return;
+      });
+    } catch (error) {
+      const sanitized = sanitizeCmsErrorMessage(error, 'Thao tác không thành công.');
+      showToast(sanitized);
+      throw new Error(sanitized);
+    }
 
-    showToast(updated.editorial_status === 'published' ? 'Đã xuất bản dịch vụ.' : 'Đã lưu bản nháp.');
-    setEditingService(null);
+    const savedId = String(savedResult?.id ?? existingId ?? '');
+    const savedService: ServiceItem = {
+      ...updated,
+      id: savedId || updated.id,
+      updated_at: new Date().toISOString().replace('T', ' ').substring(0, 19),
+    };
+    setEditingService(savedService);
+    setServices((prev) => {
+      const exists = prev.some((s) => s.id === savedService.id);
+      return exists
+        ? prev.map((s) => (s.id === savedService.id ? savedService : s))
+        : [savedService, ...prev];
+    });
+    showToast(updated.editorial_status === 'published' ? 'Đã lưu và xuất bản dịch vụ.' : 'Đã lưu bản nháp dịch vụ.');
     router.refresh();
   };
 
