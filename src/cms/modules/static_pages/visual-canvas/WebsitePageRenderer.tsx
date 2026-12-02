@@ -113,7 +113,7 @@ export function LegalPage({
     : 'THÔNG TIN CHUẨN';
 
   const lastUpdated = publishedAt 
-    ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long' }).format(new Date(publishedAt))
+    ? new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'long' }).format(new Date(publishedAt))
     : 'Chưa cập nhật';
 
   const firstContent = content[0];

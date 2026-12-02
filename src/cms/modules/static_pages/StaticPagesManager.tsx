@@ -13,7 +13,7 @@ import type { PageBuilderPage } from './pageBuilderTypes';
 interface StaticPagesManagerProps { workspaceLocale: CmsLocale; data: StaticPagesModuleData }
 
 const clonePages = (pages: PageBuilderPage[]) => JSON.parse(JSON.stringify(pages)) as PageBuilderPage[];
-const formatTime = (value: string) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
+const formatTime = (value: string) => new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', dateStyle: 'short', timeStyle: 'short' }).format(new Date(value));
 const slugify = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const shortSlug = (value: string) => slugify(value).split('-').slice(0, 6).join('-').slice(0, 42).replace(/-$/, '');
 

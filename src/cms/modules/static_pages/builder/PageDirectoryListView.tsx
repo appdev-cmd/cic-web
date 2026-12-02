@@ -81,12 +81,16 @@ const PAGE_METADATA_BY_CODE: Record<
   },
 };
 
+const shortTimeFormatter = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  dateStyle: 'short',
+  timeStyle: 'short',
+});
+
 const formatShortTime = (value: string | null) => {
   if (!value) return 'Chưa cập nhật';
   try {
-    return new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(
-      new Date(value)
-    );
+    return shortTimeFormatter.format(new Date(value));
   } catch {
     return value;
   }

@@ -991,11 +991,13 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
                         <p className="mt-0.5 text-[11px] text-slate-500">
                           {version.publishedAt
                             ? new Intl.DateTimeFormat('vi-VN', {
+                                timeZone: 'Asia/Ho_Chi_Minh',
                                 dateStyle: 'short',
                                 timeStyle: 'short',
                               }).format(new Date(version.publishedAt))
                             : version.updatedAt
                               ? new Intl.DateTimeFormat('vi-VN', {
+                                  timeZone: 'Asia/Ho_Chi_Minh',
                                   dateStyle: 'short',
                                   timeStyle: 'short',
                                 }).format(new Date(version.updatedAt))
