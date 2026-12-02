@@ -28,6 +28,7 @@ export interface HomeNewsSectionProps {
 }
 
 const MAX_HOME_NEWS = 6;
+const AUTOPLAY_INTERVAL_MS = 4500;
 
 export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
   title,
@@ -44,6 +45,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
   const isEn = locale === 'en';
   const [itemsPerView, setItemsPerView] = useState(3);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 768px)');
@@ -56,6 +58,20 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
   const visibleNews = newsItems.filter((n) => n.category !== 'investor').slice(0, MAX_HOME_NEWS);
   const maxIndex = Math.max(0, visibleNews.length - itemsPerView);
   const safeIndex = Math.min(activeIndex, maxIndex);
+
+  useEffect(() => {
+    if (maxIndex <= 0 || isPaused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const timer = window.setTimeout(() => {
+      setActiveIndex((prev) => {
+        const current = Math.min(prev, maxIndex);
+        return current >= maxIndex ? 0 : current + 1;
+      });
+    }, AUTOPLAY_INTERVAL_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [maxIndex, isPaused, safeIndex]);
 
   const handlePrev = () => {
     setActiveIndex((prev) => {
@@ -92,7 +108,17 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
           />
         </div>
 
-        <div className="flex items-start gap-3 sm:gap-4">
+        <div
+          className="flex items-start gap-3 sm:gap-4"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onFocus={() => setIsPaused(true)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setIsPaused(false);
+            }
+          }}
+        >
           {/* Left Arrow — completely outside the cards */}
           {maxIndex > 0 && (
             <button
