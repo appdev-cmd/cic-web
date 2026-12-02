@@ -1,5 +1,6 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect, redirect, RedirectType } from 'next/navigation';
 import { getPublishedServiceBySlug, getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { BreadcrumbJsonLd, ServiceJsonLd } from '@/features/seo/components';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
 
@@ -44,12 +45,20 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     const cleanSlug = slug.replace(/-s\d+$/i, '');
     service = await getPublishedServiceBySlug(cleanSlug, 'vi');
     if (service) {
-      const { redirect, RedirectType } = await import('next/navigation');
       redirect(`/services/${service.slug || cleanSlug}`, RedirectType.replace);
     }
   }
 
-  if (!service) notFound();
+  if (!service) {
+    const rule = await resolveRedirect(`/services/${slug}`);
+    if (rule && rule.targetPath.startsWith('/') && !rule.targetPath.startsWith('//')) {
+      if (rule.statusCode === 301 || rule.statusCode === 308) {
+        permanentRedirect(rule.targetPath);
+      }
+      redirect(rule.targetPath);
+    }
+    notFound();
+  }
   const all = await listPublishedServices('vi');
   const products = await getPublishedServiceProducts('vi', service.relatedProductIds);
 

@@ -40,27 +40,15 @@ export async function listPublishedServices(locale: ServiceLocale = 'vi') {
   return rows.map(mapService);
 }
 
-const SERVICE_LEGACY_SLUG_ALIASES: Record<string, string> = {
-  'danh-gia-san-luong-dien-gio': 'danh-gia-san-luong-nang-luong-dien-gio-dat-chuan-bankable',
-  'web-360-tuong-tac-thong-minh': 'dung-showroom-ao-web-360',
-  'bim-consultancy': 'tu-van-bim',
-  'construction-consultancy': 'tu-van-xay-dung',
-  'project-consultancy': 'tu-van-du-an',
-  'steel-industry-solutions': 'tu-van-giai-phap-nganh-thep',
-  'unit-price-and-price-index-consulting': 'tu-van-lap-don-gia-chi-so-gia',
-};
-
 export async function getPublishedServiceBySlug(slug: string, locale: ServiceLocale = 'vi') {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
-  const normalizedSlug = slug.trim().toLowerCase();
-  const mappedSlug = SERVICE_LEGACY_SLUG_ALIASES[normalizedSlug] ?? normalizedSlug;
   const localeFilter = isEn
     ? `AND NULLIF(btrim(s.title_en), '') IS NOT NULL`
     : `AND NULLIF(btrim(s.title), '') IS NOT NULL`;
   const rows = await sql.unsafe(
-    `SELECT ${projection(locale)} FROM cic_services s WHERE s.published=1 ${localeFilter} AND (lower(btrim(s.alias_en))=lower(btrim($1)) OR lower(btrim(s.alias))=lower(btrim($1)) OR lower(btrim(s.alias_en))=lower(btrim($2)) OR lower(btrim(s.alias))=lower(btrim($2))) LIMIT 1`,
-    [normalizedSlug, mappedSlug]
+    `SELECT ${projection(locale)} FROM cic_services s WHERE s.published=1 ${localeFilter} AND (lower(btrim(s.alias_en))=lower(btrim($1)) OR lower(btrim(s.alias))=lower(btrim($1))) LIMIT 1`,
+    [slug]
   );
   return rows[0] ? mapService(rows[0]) : null;
 }
