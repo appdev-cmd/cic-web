@@ -16,6 +16,7 @@ import {
 import type { ProjectDetailViewModel } from '@/features/projects/types';
 import { ConsultationModal } from '@/web/components/ConsultationModal';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { useI18n } from '@/shared/i18n';
 
 interface ProjectDetailRuntimeViewProps {
@@ -137,9 +138,10 @@ export function ProjectDetailRuntimeView({
 
               {/* Main Article Content */}
               {project.content ? (
-                <div
+                <RichTextContent
                   className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-950 prose-p:text-slate-700 prose-p:leading-relaxed prose-li:text-slate-700 prose-img:rounded-[10px] prose-img:border prose-img:border-slate-200"
-                  dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(project.content) }}
+                  html={sanitizeHtmlContent(project.content)}
+                  workspace={isEn ? 'en' : 'vi'}
                 />
               ) : (
                 project.summary && (

@@ -5,6 +5,7 @@ import type { EventItem, Product } from '@shared/types';
 import { cleanEventHtml, getStatusLabel } from '../eventUtils';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 
 interface EventDetailViewProps {
   event: EventItem;
@@ -143,9 +144,10 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                 </div>
               ) : null}
               {/<[a-z][\s\S]*>/i.test(event.longDesc) ? (
-                <div
+                <RichTextContent
                   className="event-rich-content text-slate-800 leading-relaxed font-normal select-text"
-                  dangerouslySetInnerHTML={{ __html: cleanEventHtml(event.longDesc) }}
+                  html={cleanEventHtml(event.longDesc)}
+                  workspace={locale === 'en' ? 'en' : 'vi'}
                 />
               ) : (
                 <>

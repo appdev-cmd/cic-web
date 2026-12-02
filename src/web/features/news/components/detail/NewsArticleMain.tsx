@@ -15,6 +15,7 @@ import type {
   ShareholderNewsItem,
 } from '../../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { injectHeadingIds, type TocItem } from '../../utils/tocHelper';
 import { useI18n } from '@/shared/i18n';
 
@@ -244,11 +245,10 @@ export function NewsArticleMain({
       {/* RICH DETAILED ARTICLE TEXT WITH CKEDITOR HTML & MARKDOWN SUPPORT */}
       <div className="max-w-none text-slate-700 text-base leading-relaxed space-y-5">
         {/<[a-z][\s\S]*>/i.test(article.contentMarkdown) ? (
-          <div
+          <RichTextContent
             className="ck-content article-rich-content"
-            dangerouslySetInnerHTML={{
-              __html: sanitizeHtmlContent(injectHeadingIds(article.contentMarkdown)),
-            }}
+            html={sanitizeHtmlContent(injectHeadingIds(article.contentMarkdown))}
+            workspace={locale === 'en' ? 'en' : 'vi'}
           />
         ) : (() => {
           type ContentBlock = {

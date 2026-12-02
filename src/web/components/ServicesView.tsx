@@ -51,6 +51,7 @@ interface ServicesViewProps {
 }
 
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 
 const cleanCmsHtml = (htmlString: string): string => {
   if (!htmlString) return '';
@@ -698,9 +699,10 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
                   {/* Cleaned CMS HTML Content */}
                   {activeService?.htmlContent && (
-                    <div 
+                    <RichTextContent
                       className="service-cms-content pt-2"
-                      dangerouslySetInnerHTML={{ __html: cleanCmsHtml(activeService.htmlContent) }}
+                      html={cleanCmsHtml(activeService.htmlContent)}
+                      workspace={isEn ? 'en' : 'vi'}
                     />
                   )}
 

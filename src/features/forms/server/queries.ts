@@ -419,3 +419,77 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
   });
 }
 
+export interface PublicFormDefinition {
+  id: string;
+  code: string;
+  workspace: FormWorkspace;
+  title: string;
+  description: string;
+  submitButtonText: string;
+  successMessage: string;
+  redirectUrl: string;
+  fields: FormFieldDefinition[];
+}
+
+export async function getPublicFormByCodeOrId(
+  codeOrId: string,
+  workspace: FormWorkspace = 'vi'
+): Promise<PublicFormDefinition | null> {
+  const sql = getPostgresClient();
+  const normalized = codeOrId.trim();
+  if (!normalized) return null;
+
+  const isNumericId = /^\d+$/.test(normalized);
+  const [row] = await sql<RawFormRow[]>`
+    SELECT *
+    FROM cic_forms f
+    WHERE f.deleted_at IS NULL
+      AND f.status = 'active'
+      AND (
+        LOWER(TRIM(f.code)) = LOWER(${normalized})
+        ${isNumericId ? sql`OR f.id = ${Number(normalized)}` : sql``}
+      )
+    ORDER BY
+      CASE WHEN f.workspace = ${workspace} THEN 0 ELSE 1 END ASC,
+      f.id ASC
+    LIMIT 1
+  `;
+
+  if (!row) return null;
+
+  const fieldRows = await sql<RawFieldRow[]>`
+    SELECT *
+    FROM cic_form_fields
+    WHERE form_id = ${Number(row.id)}
+    ORDER BY position ASC
+  `;
+
+  return {
+    id: String(row.id),
+    code: row.code,
+    workspace: row.workspace as FormWorkspace,
+    title: row.title,
+    description: row.description || '',
+    submitButtonText: row.submit_button_text || (workspace === 'en' ? 'Submit' : 'Gửi thông tin'),
+    successMessage:
+      row.success_message ||
+      (workspace === 'en' ? 'Thank you! Your request has been submitted.' : 'Cảm ơn bạn đã gửi thông tin!'),
+    redirectUrl: row.redirect_url || '',
+    fields: fieldRows.map((f) => ({
+      id: String(f.id),
+      fieldKey: f.field_key,
+      label: f.label,
+      fieldType: f.field_type as any,
+      roleType: (f.role_type as any) || undefined,
+      placeholder: f.placeholder || '',
+      helpText: f.help_text || '',
+      validation: f.validation_config || {},
+      options: Array.isArray(f.options_config) ? f.options_config : [],
+      position: f.position,
+      isRequired: f.is_required,
+      isLocked: f.is_locked,
+    })),
+  };
+}
+
+

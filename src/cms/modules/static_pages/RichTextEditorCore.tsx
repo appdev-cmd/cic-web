@@ -200,12 +200,17 @@ class CmsReferencePlugin extends Plugin {
       view: (modelElement, { writer }) => {
         const referenceType = modelElement.getAttribute('referenceType') as CmsReferenceType;
         const referenceId = String(modelElement.getAttribute('referenceId') || '');
-        const label = String(modelElement.getAttribute('label') || '');
-        const description = String(modelElement.getAttribute('description') || '');
+        const label = String(modelElement.getAttribute('label') || '').trim();
+        const description = String(modelElement.getAttribute('description') || '').trim();
         const alignment = String(
           modelElement.getAttribute('alignment') || (referenceType === 'cta' ? 'center' : 'full'),
         );
-        const visibleText = description ? `${label} · ${description}` : label;
+        const showDescription =
+          Boolean(description) && description.toLowerCase() !== label.toLowerCase();
+        const badge = referenceType === 'cta' ? 'CTA' : 'BIỂU MẪU';
+        const visibleText = showDescription
+          ? `[${badge}] ${label} — ${description}`
+          : `[${badge}] ${label || referenceId}`;
         const container = writer.createContainerElement('div', {
           class: `cms-rich-reference cms-rich-${referenceType} cms-rich-align-${alignment}`,
           'data-cms-reference': referenceType,
@@ -215,7 +220,7 @@ class CmsReferencePlugin extends Plugin {
         writer.insert(writer.createPositionAt(container, 0), writer.createText(visibleText));
 
         return toWidget(container, writer, {
-          label: `${referenceType === 'cta' ? 'CTA' : 'Biểu mẫu'}: ${label}`,
+          label: `${referenceType === 'cta' ? 'CTA' : 'Biểu mẫu'}: ${label || referenceId}`,
         });
       },
     });
@@ -948,7 +953,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                     <option value="">Chọn CTA đang hoạt động</option>
                     {activeCtas.map((cta) => (
                       <option key={cta.id} value={String(cta.id)}>
-                        {cta.adminName} · {cta.displayText}
+                        {cta.adminName.trim().toLowerCase() === cta.displayText.trim().toLowerCase()
+                          ? cta.displayText
+                          : `${cta.adminName} · ${cta.displayText}`}
                       </option>
                     ))}
                   </select>
@@ -962,7 +969,9 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                     <option value="">Chọn biểu mẫu đang hoạt động</option>
                     {activeForms.map((form) => (
                       <option key={form.id} value={String(form.id)}>
-                        {form.adminName} · {form.title}
+                        {form.adminName.trim().toLowerCase() === form.title.trim().toLowerCase()
+                          ? form.title
+                          : `${form.adminName} · ${form.title}`}
                       </option>
                     ))}
                   </select>

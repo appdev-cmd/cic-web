@@ -5,6 +5,7 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   ChevronLeft, 
@@ -477,9 +478,10 @@ export function ProductDetailView({
                 >
                   <CollapsibleContent key={`${product.id}-overview`} maxHeight={450}>
                     {product.overviewHtml ? (
-                      <div 
+                      <RichTextContent
                         className="prose prose-slate max-w-none text-slate-700 text-sm leading-relaxed [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mb-3 [&_h2]:mt-6 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-slate-800 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_li]:mb-1 [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-lg [&_img]:my-3"
-                        dangerouslySetInnerHTML={{ __html: cleanProductHtml(product.overviewHtml) }}
+                        html={cleanProductHtml(product.overviewHtml)}
+                        workspace={isEn ? 'en' : 'vi'}
                       />
                     ) : product.description ? (
                       <p className="text-slate-700 text-justify text-base leading-relaxed">
@@ -505,9 +507,10 @@ export function ProductDetailView({
                 >
                   <CollapsibleContent key={`${product.id}-features`} maxHeight={450}>
                     {product.featuresHtml ? (
-                      <div 
+                      <RichTextContent
                         className="prose prose-slate max-w-none text-slate-700 text-sm leading-relaxed [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-slate-900 [&_h2]:mb-3 [&_h2]:mt-6 [&_h3]:text-base [&_h3]:font-bold [&_h3]:text-slate-800 [&_p]:mb-4 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-4 [&_li]:mb-1 [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_td]:border [&_td]:border-slate-300 [&_td]:p-2 [&_th]:border [&_th]:border-slate-300 [&_th]:p-2 [&_th]:bg-slate-100 [&_img]:max-w-full [&_img]:h-auto [&_img]:rounded-lg [&_img]:my-3"
-                        dangerouslySetInnerHTML={{ __html: cleanProductHtml(product.featuresHtml) }}
+                        html={cleanProductHtml(product.featuresHtml)}
+                        workspace={isEn ? 'en' : 'vi'}
                       />
                     ) : (
                       <div className="p-8 text-center bg-slate-50 border border-dashed border-slate-200 rounded-[8px]">

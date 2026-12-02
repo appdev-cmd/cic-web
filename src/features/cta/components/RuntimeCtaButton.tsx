@@ -8,14 +8,18 @@ interface RuntimeCtaButtonProps {
   cta?: CtaEntity;
   code?: string;
   workspace?: 'vi' | 'en';
+  fallbackLabel?: string;
   className?: string;
+  onOpenForm?: (formId: string, title: string) => void;
 }
 
 export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
   cta: initialCta,
   code,
   workspace = 'vi',
+  fallbackLabel,
   className = '',
+  onOpenForm,
 }) => {
   const [cta, setCta] = useState<CtaEntity | null>(initialCta || null);
   const [loading, setLoading] = useState(false);
@@ -34,28 +38,38 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
   }, [code, workspace, cta]);
 
   if (loading) {
-    return <span className="inline-block animate-pulse h-10 w-32 bg-slate-200 rounded-lg" />;
+    return (
+      <span className="inline-flex h-11 min-w-36 items-center justify-center rounded-xl bg-orange-100/80 px-6 text-xs font-bold text-orange-700 animate-pulse">
+        {fallbackLabel || '...'}
+      </span>
+    );
   }
 
   if (!cta) return null;
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
-    const config = cta.actionConfig || {};
+    const config: Record<string, any> = (cta.actionConfig as Record<string, any>) || {};
 
     switch (cta.actionType) {
-      case 'open_form':
-        window.dispatchEvent(
-          new CustomEvent('open-cta-form', {
-            detail: { formId: config.formId || cta.formId, title: cta.displayText },
-          })
-        );
+      case 'open_form': {
+        const targetFormId = String(config.formId || cta.formId || '').trim();
+        if (targetFormId && onOpenForm) {
+          onOpenForm(targetFormId, cta.displayText);
+        } else if (targetFormId) {
+          window.dispatchEvent(
+            new CustomEvent('open-cta-form', {
+              detail: { formId: targetFormId, title: cta.displayText },
+            })
+          );
+        }
         break;
+      }
 
       case 'redirect_internal': {
         const path = config.url || '/';
         if (config.openInNewTab) {
-          window.open(path, '_blank');
+          window.open(path, '_blank', 'noopener,noreferrer');
         } else {
           window.location.href = path;
         }
@@ -64,7 +78,11 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
 
       case 'redirect_external': {
         const url = config.url || '#';
-        window.open(url, config.openInNewTab ? '_blank' : '_self');
+        if (config.openInNewTab !== false) {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        } else {
+          window.location.href = url;
+        }
         break;
       }
 
@@ -105,11 +123,11 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
   // Resolve Icon
   const IconComponent = cta.icon && (Icons as any)[cta.icon] ? (Icons as any)[cta.icon] : null;
 
-  // Variants
+  // Variants (no harsh black buttons in light mode)
   const variantStyles = {
     primary: 'bg-orange-600 hover:bg-orange-700 text-white shadow-sm hover:shadow',
-    secondary: 'bg-slate-900 hover:bg-slate-800 text-white shadow-sm hover:shadow',
-    outline: 'border-2 border-orange-600 text-orange-600 hover:bg-orange-50',
+    secondary: 'border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 shadow-xs',
+    outline: 'border-2 border-orange-600 bg-white text-orange-600 hover:bg-orange-50',
     gradient: 'bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-700 hover:to-amber-700 text-white shadow-md',
   }[cta.styleVariant] || 'bg-orange-600 text-white';
 
@@ -117,7 +135,7 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
     <button
       type="button"
       onClick={handleClick}
-      className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${variantStyles} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer ${variantStyles} ${className}`}
     >
       {IconComponent && <IconComponent size={16} />}
       <span>{cta.displayText}</span>

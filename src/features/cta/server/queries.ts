@@ -120,20 +120,30 @@ export async function getCtaById(id: string | number): Promise<CtaEntity | null>
   return mapRowToCtaEntity(row);
 }
 
-export async function getCtaByCode(workspace: CtaWorkspace, code: string): Promise<CtaEntity | null> {
+export async function getCtaByCode(workspace: CtaWorkspace, codeOrId: string): Promise<CtaEntity | null> {
   const sql = getPostgresClient();
-  const [row] = await sql<RawCtaRow[]>`
-    SELECT 
+  const normalized = codeOrId.trim();
+  if (!normalized) return null;
+
+  const isNumericId = /^\d+$/.test(normalized);
+  const rows = await sql<RawCtaRow[]>`
+    SELECT
       c.*,
       COALESCE(u.full_name, u.username) AS creator_name
     FROM cic_ctas c
     LEFT JOIN cic_users u ON u.id = c.created_by
-    WHERE c.workspace = ${workspace}
-      AND c.code = ${code}
-      AND c.deleted_at IS NULL
+    WHERE c.deleted_at IS NULL
+      AND (
+        LOWER(TRIM(c.code)) = LOWER(${normalized})
+        ${isNumericId ? sql`OR c.id = ${Number(normalized)}` : sql``}
+      )
+    ORDER BY
+      CASE WHEN c.workspace = ${workspace} THEN 0 ELSE 1 END ASC,
+      CASE WHEN c.status = 'active' THEN 0 ELSE 1 END ASC,
+      c.id ASC
     LIMIT 1
   `;
 
-  if (!row) return null;
-  return mapRowToCtaEntity(row);
+  if (!rows[0]) return null;
+  return mapRowToCtaEntity(rows[0]);
 }

@@ -588,13 +588,32 @@ body::-webkit-scrollbar-corner,
 .legal-article-content .cms-rich-reference,
 .ck-content .cms-rich-reference {
   margin: 1.25rem auto;
-  padding: 0.875rem 1.5rem;
+  padding: 0.75rem 1.5rem;
   border-radius: 0.75rem;
-  border: 1px solid #fed7aa;
-  background: #fff7ed;
-  color: #c2410c;
   font-weight: 700;
+  font-size: 0.875rem;
   text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.legal-article-content .cms-rich-cta,
+.ck-content .cms-rich-cta {
+  border: 1px solid #ea580c;
+  background: #ea580c;
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(234, 88, 12, 0.28);
+}
+
+.legal-article-content .cms-rich-form,
+.ck-content .cms-rich-form {
+  display: flex;
+  border: 2px dashed #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  padding: 1rem 1.5rem;
 }
 
 .legal-article-content .cms-rich-align-left,
