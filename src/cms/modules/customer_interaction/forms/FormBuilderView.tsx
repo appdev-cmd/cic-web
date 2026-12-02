@@ -13,6 +13,7 @@ import {
 import { FormItem, FormFormData, FormField } from './types';
 import { FieldType } from '../shared/constants/fieldTypes';
 import { generateCode } from '../shared/utils/validationHelpers';
+import { validateFormBuilder } from './formValidation';
 import { CmsButton } from '../../../components/ui/CmsButton';
 import { type EmailTemplate } from '../../email_templates/types';
 import type { CmsLocale } from '../../../data/CmsDataSource';
@@ -198,35 +199,14 @@ export const FormBuilderView: React.FC<FormBuilderViewProps> = ({
 
   const handleSave = async (action: 'draft' | 'publish') => {
     if (isSaving) return;
-    if (action === 'publish') {
-      if (!formData.adminName.trim() || !formData.title.trim() || !formData.code.trim()) {
-        setSaveError('Tên quản trị, tiêu đề và mã biểu mẫu là bắt buộc trước khi xuất bản.');
-        return;
+    const { error: validationError, focusTab } = validateFormBuilder(formData, action, emailTemplates);
+    if (validationError) {
+      setSaveError(validationError);
+      if (focusTab && focusTab !== activeTab) {
+        setActiveTab(focusTab);
       }
-      if (formData.fields.length === 0 || formData.fields.some((field) => !field.fieldKey.trim() || !field.label.trim())) {
-        setSaveError('Biểu mẫu phải có ít nhất một trường và mỗi trường phải có mã cùng nhãn hiển thị.');
-        return;
-      }
-      const keys = formData.fields.map((field) => field.fieldKey.trim().toLowerCase());
-      const positions = formData.fields.map((field) => field.position);
-      if (new Set(keys).size !== keys.length || new Set(positions).size !== positions.length) {
-        setSaveError('Mã trường và thứ tự hiển thị không được trùng nhau.');
-        return;
-      }
-      if (!formData.submitConfig.saveToDatabase || !formData.submitConfig.submitButtonText?.trim() || !formData.submitConfig.successMessage.trim()) {
-        setSaveError('Cần lưu submission, có tên nút gửi và thông báo thành công trước khi xuất bản.');
-        return;
-      }
-      const adminTemplate = emailTemplates.find((item) => item.id === formData.submitConfig.adminEmailTemplate);
-      const customerTemplate = emailTemplates.find((item) => item.id === formData.submitConfig.confirmationEmailTemplate);
-      if (formData.submitConfig.sendAdminEmail && (!formData.submitConfig.adminEmails.length || !adminTemplate || adminTemplate.status !== 'active')) {
-        setSaveError('Email quản trị cần người nhận và một mẫu nội bộ đang sử dụng.');
-        return;
-      }
-      if (formData.submitConfig.sendConfirmationEmail && (!customerTemplate || customerTemplate.status !== 'active')) {
-        setSaveError('Email xác nhận cần một mẫu khách hàng đang sử dụng.');
-        return;
-      }
+      toast.error(validationError);
+      return;
     }
     setSaveError('');
     setIsSaving(action);

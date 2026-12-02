@@ -21,6 +21,7 @@ import {
 import { PublicSitePreviewFooter, PublicSitePreviewHeader } from '../../../components/PublicSitePreviewChrome';
 import { ResponsiveWebsitePreviewFrame } from '../../../components/ResponsiveWebsitePreviewFrame';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { normalizeHtmlContent, normalizeMediaUrl } from '@/shared/lib/content';
 import { extractTocItems, injectHeadingIds } from '@/web/features/news/utils/tocHelper';
 import type { NewsArticle, RelatedProductItem } from '../types';
@@ -256,9 +257,9 @@ export const ArticlePreviewModal: React.FC<Props> = ({
                   {/* Rich HTML Body (exact same classes & normalized legacy image URLs as production) */}
                   {normalizedContent ? (
                     <div className="max-w-none text-slate-700 text-base leading-relaxed space-y-5">
-                      <div
+                      <RichTextContent
+                        html={normalizedContent}
                         className="ck-content article-rich-content"
-                        dangerouslySetInnerHTML={{ __html: normalizedContent }}
                       />
                     </div>
                   ) : (

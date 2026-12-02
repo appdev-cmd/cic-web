@@ -6,7 +6,7 @@ import type { ServiceLocale, ServiceViewModel } from '../types';
 
 const projection = (locale: ServiceLocale) =>
   locale === 'en'
-    ? `s.id,s.title_en AS title,COALESCE(NULLIF(btrim(s.alias_en),''),s.alias) AS alias,NULLIF(btrim(s.summary_en),'') AS summary,COALESCE(NULLIF(btrim(s.content_en),''),'') AS content,s.tags,s.image,s.published,s.ordering,COALESCE(NULLIF(btrim(s.seo_title_en),''),s.title_en) AS seo_title,NULLIF(btrim(s.seo_keyword_en),'') AS seo_keyword,NULLIF(btrim(s.seo_description_en),'') AS seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`
+    ? `s.id,s.title_en AS title,COALESCE(NULLIF(btrim(s.alias_en),''),s.alias) AS alias,COALESCE(NULLIF(btrim(s.summary_en),''),NULLIF(btrim(s.summary),''),'') AS summary,COALESCE(NULLIF(btrim(s.content_en),''),NULLIF(btrim(s.content),''),'') AS content,s.tags,s.image,s.published,s.ordering,COALESCE(NULLIF(btrim(s.seo_title_en),''),s.title_en) AS seo_title,NULLIF(btrim(s.seo_keyword_en),'') AS seo_keyword,NULLIF(btrim(s.seo_description_en),'') AS seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`
     : `s.id,s.title,s.alias,s.summary,s.content,s.tags,s.image,s.published,s.ordering,s.seo_title,s.seo_keyword,s.seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`;
 
 const mapService = (row: Record<string, unknown>): ServiceViewModel => ({

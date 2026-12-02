@@ -50,51 +50,8 @@ interface ServicesViewProps {
   onNavigateToList?: () => void;
 }
 
-import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
-
-const cleanCmsHtml = (htmlString: string): string => {
-  if (!htmlString) return '';
-  let cleaned = htmlString;
-
-  // 1. Remove a legacy title_head div ONLY when it is a standalone short heading,
-  //    NEVER when it wraps the main article body (e.g. tu-van-bim, tu-van-xay-dung).
-  cleaned = cleaned.replace(
-    /<div\s+class=["']title_head[^"']*["']>([\s\S]*?)<\/div>/gi,
-    (match, inner: string) => {
-      const hasBodyBlocks = /<(?:ul|ol|table|img|iframe|figure)\b/i.test(inner);
-      const paragraphCount = (inner.match(/<p\b/gi) || []).length;
-      const plainText = inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!hasBodyBlocks && paragraphCount <= 1 && plainText.length < 120) {
-        return '';
-      }
-      return inner;
-    }
-  );
-
-  // 2. Convert heading tags (h1, h2, h3, h4) that wrap long sentences (> 90 chars) into normal <p> tags
-  cleaned = cleaned.replace(/<h[1234][^>]*>([\s\S]*?)<\/h[1234]>/gi, (match, inner) => {
-    const text = inner.replace(/<[^>]+>/g, '').trim();
-    if (text.length > 90) {
-      return `<p>${inner}</p>`;
-    }
-    return match;
-  });
-
-  // 3. Strip problematic inline style declarations
-  cleaned = cleaned
-    .replace(/font-family\s*:\s*[^;"]+;?/gi, '')
-    .replace(/font-size\s*:\s*[^;"]+;?/gi, '')
-    .replace(/line-height\s*:\s*[^;"]+;?/gi, '')
-    .replace(/background-color\s*:\s*[^;"]+;?/gi, '')
-    .replace(/background\s*:\s*[^;"]+;?/gi, '')
-    .replace(/color\s*:\s*[^;"]+;?/gi, '')
-    // 4. Normalize legacy CIC relative image paths & ensure referrerpolicy
-    .replace(/src="\/(upload_images|images)\//g, 'src="https://www.cic.com.vn/$1/')
-    .replace(/<img\b(?![^>]*\breferrerpolicy=)/gi, '<img referrerpolicy="no-referrer"');
-
-  return sanitizeHtmlContent(cleaned);
-};
+import { cleanServiceHtml as cleanCmsHtml } from '../features/services/cleanServiceHtml';
 
 const getServiceExcerpt = (service: ServiceDetail): string => {
   if (service.shortDesc && service.shortDesc.trim().length > 15) {

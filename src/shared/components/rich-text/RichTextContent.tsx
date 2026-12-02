@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { RuntimeCtaButton } from '@/features/cta/components/RuntimeCtaButton';
+import { RuntimeCtaButton } from './RuntimeCtaButton';
 import { hasRichTextEmbeds, parseRichTextEmbeds, type RichTextEmbedAlignment } from './parseRichTextEmbeds';
 import { RuntimeEmbeddedForm } from './RuntimeEmbeddedForm';
 import { RuntimeCtaFormModal } from './RuntimeCtaFormModal';

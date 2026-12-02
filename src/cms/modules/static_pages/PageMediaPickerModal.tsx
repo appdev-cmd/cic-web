@@ -6,6 +6,7 @@ import type { CmsLocale } from '../../data/CmsDataSource';
 import type { MediaAsset, MediaFolder } from '@/features/media/types';
 import { getMediaPickerWorkspaceAction, uploadMediaAction } from '@/features/media/server/actions';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { useDialogA11y } from '../activity_logs_trash/useDialogA11y';
 import { AssetCropEditor } from '../media/AssetCropEditor';
 import {
@@ -59,7 +60,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
   const [selectedId, setSelectedId] = useState(initialSelection.assetId);
   const [selectedVariantId, setSelectedVariantId] = useState(initialSelection.variantId);
   const [croppingAssetId, setCroppingAssetId] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState('');
+  const { showToast } = useCmsToast();
 
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -67,6 +68,13 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
     isCustomExternalUrl(currentId) ? currentId.trim() : ''
   );
   const [urlError, setUrlError] = useState('');
+
+  const liveUrlValidation = useMemo(
+    () => (externalUrl.trim() ? validateMediaLink(externalUrl) : null),
+    [externalUrl]
+  );
+  const effectiveUrlError = urlError || (liveUrlValidation && !liveUrlValidation.ok ? liveUrlValidation.error : '');
+  const canConfirmUrl = Boolean(liveUrlValidation?.ok);
 
   const dialogRef = useDialogA11y(true, onClose);
 
@@ -95,10 +103,12 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
     };
   }, [loadWorkspace]);
 
-  const showToast = useCallback((msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage((prev) => (prev === msg ? '' : prev)), 2500);
-  }, []);
+  const notifyToast = useCallback(
+    (msg: string) => {
+      showToast(msg, 'success');
+    },
+    [showToast]
+  );
 
   const unassignedCount = useMemo(
     () => assets.filter((asset) => !asset.folder_id).length,
@@ -153,7 +163,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
       setSelectedId(created.id);
       setSelectedVariantId('original');
       setActiveTab('library');
-      showToast(
+      notifyToast(
         activeRealFolder
           ? `Đã tải ảnh vào thư mục "${activeRealFolder.name}".`
           : 'Đã tải ảnh lên Thư viện Media.'
@@ -183,7 +193,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
   const handleFolderCreated = async (newFolderId: string) => {
     await loadWorkspace();
     setSelectedFolderId(newFolderId);
-    showToast('Đã tạo thư mục Media mới.');
+    notifyToast('Đã tạo thư mục Media mới.');
   };
 
   return (
@@ -223,11 +233,6 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
-            {toastMessage && (
-              <span className="hidden rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200 sm:inline-block">
-                {toastMessage}
-              </span>
-            )}
             <button
               type="button"
               onClick={onClose}
@@ -247,7 +252,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
               locale={locale}
               canEdit={true}
               onRefreshAsset={() => void loadWorkspace()}
-              onShowToast={showToast}
+              onShowToast={notifyToast}
             />
           </div>
         ) : (
@@ -264,7 +269,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
                 }`}
               >
                 <ImageIcon className="h-4 w-4" />
-                <span>Thư viện Media ({assets.length})</span>
+                <span>{isLoading ? 'Thư viện Media...' : `Thư viện Media (${assets.length})`}</span>
               </button>
               <button
                 type="button"
@@ -321,7 +326,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
             ) : (
               <MediaPickerUrlPanel
                 externalUrl={externalUrl}
-                urlError={urlError}
+                urlError={effectiveUrlError}
                 onChangeUrl={(val) => {
                   setExternalUrl(val);
                   setUrlError('');
@@ -375,7 +380,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
                   <CmsButton
                     variant="primary"
                     size="sm"
-                    disabled={!externalUrl.trim()}
+                    disabled={!canConfirmUrl}
                     onClick={handleConfirmUrl}
                   >
                     Dùng đường dẫn này

@@ -425,7 +425,6 @@ export const FormManager: React.FC<FormManagerProps> = ({
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          showToast(`Lỗi tạo biểu mẫu: ${err.error || 'Lỗi hệ thống'}`);
           throw new Error(err.error || 'Lỗi tạo biểu mẫu');
         }
 
@@ -441,11 +440,12 @@ export const FormManager: React.FC<FormManagerProps> = ({
         showToast(
           action === 'publish'
             ? `Đã xuất bản biểu mẫu "${formData.adminName}" thành công!`
-            : `Đã lưu bản nháp "${formData.adminName}" thành công!`
+            : `Đã lưu bản nháp "${formData.adminName}" thành công!`,
+          'success'
         );
         onRefresh?.();
       } catch (e: any) {
-        showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+        showToast(sanitizeCmsErrorMessage(e, 'Không thể tạo biểu mẫu. Vui lòng thử lại.'), 'error');
         throw e;
       }
     }

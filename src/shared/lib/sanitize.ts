@@ -2,6 +2,7 @@ import sanitizeHtml from 'sanitize-html';
 import { resolveAllowedIframeEmbedSrc, resolveAllowedVideoEmbedSrc } from './rich-text-embeds';
 
 export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript'],
   allowedTags: [
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'p', 'b', 'i', 'strong', 'em', 'strike', 'code', 'pre', 'hr', 'br',
@@ -216,6 +217,7 @@ export function sanitizeHtmlContent(html: string | null | undefined): string {
 export const prepareRichHtmlForRender = sanitizeHtmlContent;
 
 const INLINE_TEXT_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript'],
   allowedTags: ['span', 'b', 'strong', 'i', 'em', 'u', 'br'],
   allowedAttributes: {
     span: ['style', 'class', 'data-cms-style', 'data-cms-color', 'data-cms-hover'],

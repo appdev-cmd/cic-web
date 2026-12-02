@@ -8,6 +8,8 @@ import {
 import { CtaItem, CtaFormData } from './types';
 import { ActionType } from '../shared/constants/actionTypes';
 import { generateCode } from '../shared/utils/validationHelpers';
+import { validateCtaForm } from './ctaValidation';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CmsButton } from '../../../components/ui/CmsButton';
 import { type EmailTemplate } from '../../email_templates/types';
 import type { CmsLocale } from '../../../data/CmsDataSource';
@@ -61,6 +63,7 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [isEmailPreviewOpen, setIsEmailPreviewOpen] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const { showToast } = useCmsToast();
 
   const selectedEmailTemplate = emailTemplates.find(
     (template) => template.id === formData.actionConfig.emailTemplateId
@@ -130,36 +133,11 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
   };
 
   const handleSave = (action: 'draft' | 'publish') => {
-    if (action === 'publish') {
-      if (!formData.adminName.trim() || !formData.displayText.trim() || !formData.code.trim()) {
-        setSaveError('Tên quản trị, nội dung hiển thị và mã CTA là bắt buộc trước khi xuất bản.');
-        return;
-      }
-      const config = formData.actionConfig;
-      const missingActionValue =
-        (config.type === 'open_form' && !config.formId) ||
-        ((config.type === 'redirect_internal' || config.type === 'redirect_external') && !config.url?.trim()) ||
-        (config.type === 'scroll_to_section' && !config.sectionId?.trim()) ||
-        (config.type === 'download_file' && !config.fileId) ||
-        (config.type === 'call_phone' && !config.phoneNumber?.trim());
-      if (missingActionValue) {
-        setSaveError('Hãy điền đầy đủ cấu hình hành động trước khi xuất bản CTA.');
-        return;
-      }
-    }
-    if (action === 'publish' && formData.actionConfig.type === 'send_email') {
-      if (!formData.actionConfig.emailAddress?.trim() || !formData.actionConfig.emailTemplateId) {
-        setSaveError('CTA gửi email phải có địa chỉ nhận và mẫu email trước khi xuất bản.');
-        return;
-      }
-      if (!selectedEmailTemplate || selectedEmailTemplate.status !== 'active') {
-        setSaveError('Chỉ được xuất bản CTA khi mẫu email đã ở trạng thái Đang sử dụng.');
-        return;
-      }
-      if (formData.actionConfig.reviewBeforeSend !== true) {
-        setSaveError('CTA gửi email trực tiếp phải bật bước xem trước trước khi gửi.');
-        return;
-      }
+    const validationError = validateCtaForm(formData, action, selectedEmailTemplate);
+    if (validationError) {
+      setSaveError(validationError);
+      showToast(validationError, 'error');
+      return;
     }
     setSaveError('');
     onSave(formData, action);

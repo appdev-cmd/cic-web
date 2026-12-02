@@ -16,7 +16,12 @@ async function queryMediaRows(locale: MediaLocale) {
   await ensureDefaultMediaFolders(locale);
   const sql = getPostgresClient();
   return Promise.all([
-    sql`SELECT a.id,a.filename,a.media_type,a.mime_type,a.storage_path,a.thumbnail_path,a.file_size_bytes,a.width,a.height,a.duration_seconds,a.credit_author,a.license_type,a.license_expiry,a.tags,a.workflow_status,a.created_at,a.updated_at,a.deleted_at,t.title,t.description,t.alt_text,t.caption,u.full_name owner_name,u.image owner_avatar,
+    sql`SELECT a.id,a.filename,a.media_type,a.mime_type,a.storage_path,a.thumbnail_path,a.file_size_bytes,a.width,a.height,a.duration_seconds,a.credit_author,a.license_type,a.license_expiry,a.tags,a.workflow_status,a.created_at,a.updated_at,a.deleted_at,
+      COALESCE(NULLIF(btrim(t.title),''), NULLIF(btrim(t_fb.title),'')) AS title,
+      COALESCE(NULLIF(btrim(t.description),''), NULLIF(btrim(t_fb.description),'')) AS description,
+      COALESCE(NULLIF(btrim(t.alt_text),''), NULLIF(btrim(t_fb.alt_text),'')) AS alt_text,
+      COALESCE(NULLIF(btrim(t.caption),''), NULLIF(btrim(t_fb.caption),'')) AS caption,
+      u.full_name owner_name,u.image owner_avatar,
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',f.id,'name',f.name,'ordering',fa.ordering) ORDER BY fa.ordering,f.id) FROM cic_media_folder_assets fa JOIN cic_media_folders f ON f.id=fa.folder_id WHERE fa.asset_id=a.id AND f.workspace=${locale}),'[]'::jsonb) folders,
       coalesce((SELECT jsonb_agg(jsonb_build_object('album_id',aa.album_id,'position',aa.position) ORDER BY aa.album_id,aa.position) FROM cic_media_album_assets aa JOIN cic_media_albums al ON al.id=aa.album_id WHERE aa.asset_id=a.id AND al.workspace=${locale}),'[]'::jsonb) albums,
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'version_number',v.version_number,'filename',v.filename,'storage_path',v.storage_path,'file_size_bytes',v.file_size_bytes,'note',v.replacement_note,'created_at',v.created_at) ORDER BY v.version_number DESC) FROM cic_media_versions v WHERE v.asset_id=a.id),'[]'::jsonb) versions,
@@ -26,7 +31,10 @@ async function queryMediaRows(locale: MediaLocale) {
         UNION ALL
         SELECT jsonb_build_object('id',s.id::text,'entity_type','form_submission','entity_title','Tệp tải lên từ biểu mẫu','path',coalesce(s.source_path,'/cms/forms/submissions'),'updated_at',s.submitted_at::text) reference FROM cic_form_submission_values sv JOIN cic_form_submissions s ON s.id=sv.submission_id WHERE sv.media_asset_id=a.id
       ) usage_refs),'[]'::jsonb) used_by_refs
-      FROM cic_media_assets a LEFT JOIN cic_media_asset_translations t ON t.asset_id=a.id AND t.locale=${locale} LEFT JOIN cic_users u ON u.id=a.created_by
+      FROM cic_media_assets a
+      LEFT JOIN cic_media_asset_translations t ON t.asset_id=a.id AND t.locale=${locale}
+      LEFT JOIN cic_media_asset_translations t_fb ON t_fb.asset_id=a.id AND t_fb.locale='vi'
+      LEFT JOIN cic_users u ON u.id=a.created_by
       WHERE a.deleted_at IS NULL ORDER BY a.updated_at DESC,a.id DESC`,
     sql`SELECT id,name,alias,icon,ordering,(SELECT count(*)::int FROM cic_media_folder_assets fa WHERE fa.folder_id=f.id) asset_count FROM cic_media_folders f WHERE workspace=${locale} ORDER BY ordering,id`,
     sql`SELECT a.id,a.title,a.alias,a.description,a.cover_asset_id,a.workflow_status,a.ordering,a.created_at,a.updated_at,u.full_name owner_name,

@@ -54,9 +54,9 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const actionType = body.actionType || body.actionConfig?.type;
-    if (!body.adminName || !body.displayText || !body.code || !actionType) {
+    if (!body.adminName?.trim() || !body.displayText?.trim() || !body.code?.trim() || !actionType) {
       return NextResponse.json(
-        { error: 'Thiếu các trường bắt buộc (adminName, displayText, code, actionType).' },
+        { error: 'Vui lòng nhập đầy đủ Tên quản trị, Nội dung hiển thị, Mã CTA và Loại hành động.' },
         { status: 400 }
       );
     }

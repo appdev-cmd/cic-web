@@ -20,6 +20,7 @@ import { findPageBuilderImage } from '../PageMediaPickerModal';
 import type { PageBuilderConfigValue, PageBuilderPage, PageBuilderSection } from '../pageBuilderTypes';
 import { RichTextEditor } from '../RichTextEditor';
 import { sanitizeHtmlContent } from '../../../../shared/lib/sanitize';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { I18nProvider } from '../../../../shared/i18n';
 
 const noop = () => undefined;
@@ -189,9 +190,9 @@ export function LegalPage({
                 editMode && selectedId === section.id ? (
                   <InlineLegalRichText section={section} minHeight="420px" onCommit={commit} />
                 ) : (
-                  <div
+                  <RichTextContent
+                    html={sanitizeHtmlContent(section.config.richTextHtml)}
                     className="legal-article-content text-slate-700 leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(section.config.richTextHtml) }}
                   />
                 )
               ) : (

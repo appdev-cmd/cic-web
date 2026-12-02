@@ -51,9 +51,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    if (!body.adminName || !body.title || !body.code || !body.fields || !body.submitConfig) {
+    if (!body.adminName?.trim() || !body.title?.trim() || !body.code?.trim() || !body.fields || !body.submitConfig) {
       return NextResponse.json(
-        { error: 'Thiếu các trường bắt buộc (adminName, title, code, fields, submitConfig).' },
+        { error: 'Vui lòng nhập đầy đủ Tên quản trị, Tiêu đề biểu mẫu, Mã biểu mẫu và cấu hình trường.' },
         { status: 400 }
       );
     }
