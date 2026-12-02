@@ -109,6 +109,18 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     }
   }, [serverData]);
 
+  // Sync initial tab from URL query string (e.g. /cms/customer-requests?tab=new)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    const validTabs: RequestListTabType[] = ['all', 'new', 'processing', 'completed', 'not_suitable', 'cancelled'];
+    if (tabParam && validTabs.includes(tabParam as RequestListTabType) && tabParam !== 'all') {
+      setFilter((prev) => (prev.tab === tabParam ? prev : { ...prev, tab: tabParam as RequestListTabType }));
+      setCurrentPage(1);
+    }
+  }, []);
+
   // Track whether we've already done the initial mount
   const isInitialMount = React.useRef(true);
 

@@ -9,11 +9,18 @@ import {
   getCustomerRequestDetail,
 } from './queries';
 import { analyzeCustomerRequestWithAi, type AiTriageResult } from './ai-triage';
+import { invalidateCmsDashboardCache } from '@/features/dashboard/server/queries';
 import type {
   CustomerRequestSourceType,
   RequestStatus,
   PriorityLevel,
 } from '../types';
+
+const RESOLVED_STATUSES: ReadonlySet<RequestStatus> = new Set([
+  'completed',
+  'not_suitable',
+  'cancelled',
+]);
 
 const VALID_STATUSES: RequestStatus[] = [
   'new',
@@ -101,6 +108,14 @@ export async function updateCustomerRequestStatus(
         WHERE id = ${state.id}
       `;
 
+      // Keep legacy `published` flag aligned with unified request state
+      const isResolved = RESOLVED_STATUSES.has(newStatus);
+      if (sourceType === 'contact') {
+        await sql`UPDATE cic_contact SET published = ${isResolved} WHERE id = ${sourceId}`;
+      } else if (sourceType === 'product_contact') {
+        await sql`UPDATE cic_product_contact SET published = ${isResolved} WHERE id = ${sourceId}`;
+      }
+
       // Log event to customer request timeline
       await sql`
         INSERT INTO cic_customer_request_events (
@@ -111,6 +126,7 @@ export async function updateCustomerRequestStatus(
       `;
     }
 
+    invalidateCmsDashboardCache();
     return { success: true, newStatus };
   });
 }

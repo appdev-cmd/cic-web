@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowDownRight,
-  ArrowRight,
   ArrowUpRight,
-  ChevronDown,
-  ChevronUp,
+  Loader2,
   Minus,
-  Sparkles,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -21,19 +19,18 @@ import {
 } from 'recharts';
 import type { CmsDashboardData, CmsLocale } from '../../../data/CmsDataSource';
 import type { DashboardOperationsMetrics } from '@/cms/types';
+import { TopPagesAnalyticsDrawer } from './TopPagesAnalyticsDrawer';
 
 interface WebsiteOperationsHeroProps {
   data: CmsDashboardData;
   metrics: DashboardOperationsMetrics;
   workspaceLocale: CmsLocale;
-  onNavigate: (path: string, title: string) => void;
+  onNavigate?: (path: string, title: string) => void;
 }
 
 export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
-  data,
   metrics,
   workspaceLocale,
-  onNavigate,
 }) => {
   const isEn = workspaceLocale === 'en';
 
@@ -44,8 +41,9 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
     contentUpdates: true,
   });
 
-  // Breakdown toggle for Customer Requests KPI
-  const [showRequestsBreakdown, setShowRequestsBreakdown] = useState(false);
+  // Top-viewed pages drawer (Card 1 click) & immediate route-transition indicator
+  const [isTopPagesOpen, setIsTopPagesOpen] = useState(false);
+  const [navigatingCard, setNavigatingCard] = useState<string | null>(null);
 
   const formatNumber = (num: number): string => {
     return new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN').format(num);
@@ -92,21 +90,25 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
   };
 
   const totalBacklog = metrics.unprocessedBacklog.totalBacklog;
+  const unprocessedQuotes = metrics.unprocessedBacklog.unprocessedQuotes ?? 0;
+  const unprocessedContacts = metrics.unprocessedBacklog.unprocessedContacts ?? 0;
 
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-2xs space-y-5">
-      {/* 1. TOP SECTION: 4 STANDARDIZED BUSINESS KPIs (No Technical Metrics) */}
+      {/* 1. TOP SECTION: 4 STANDARDIZED BUSINESS KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-100 dark:divide-slate-800 pb-2">
-        {/* KPI 1: Lượt xem trang (First-Party Analytics) */}
-        <div
-          onClick={() => onNavigate('/cms/news', isEn ? 'News Management' : 'Quản lý Tin tức')}
-          className="p-3 cursor-pointer group hover:bg-slate-50/60 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between"
+        {/* KPI 1: Lượt xem trang (Opens Top Pages Breakdown Drawer immediately) */}
+        <button
+          type="button"
+          onClick={() => setIsTopPagesOpen(true)}
+          className="text-left p-3 cursor-pointer group hover:bg-emerald-50/40 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between focus:outline-hidden focus-visible:ring-2 focus-visible:ring-emerald-500/40"
           title={metrics.traffic.note}
         >
-          <div>
+          <div className="w-full">
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                {isEn ? 'Page Views' : 'Lượt xem trang'}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+                <span>{isEn ? 'Page Views' : 'Lượt xem trang'}</span>
+                <ArrowUpRight className="w-3 h-3 opacity-0 -translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all" />
               </span>
               {renderDeltaBadge(metrics.traffic)}
             </div>
@@ -114,28 +116,40 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               {formatNumber(metrics.traffic.current)}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 leading-tight space-y-0.5">
-            <div>
-              {isEn ? 'Unique visitors' : 'Khách duy nhất'}:{' '}
-              <strong className="text-slate-700 dark:text-slate-200">
-                {formatNumber(metrics.traffic.uniqueVisitors ?? 0)}
-              </strong>
+          <div className="mt-2 w-full text-[11px] text-slate-500 dark:text-slate-400 leading-tight space-y-0.5">
+            <div className="flex items-center justify-between gap-1">
+              <span>
+                {isEn ? 'Unique visitors' : 'Khách duy nhất'}:{' '}
+                <strong className="text-slate-700 dark:text-slate-200">
+                  {formatNumber(metrics.traffic.uniqueVisitors ?? 0)}
+                </strong>
+              </span>
+              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                {isEn ? 'Details' : 'Xem chi tiết'}
+              </span>
             </div>
             <div className="text-[10px] text-slate-400">
               {isEn ? 'All-time article reads' : 'Tích lũy đọc tin'}: {formatNumber(metrics.traffic.cumulativeHits)}
             </div>
           </div>
-        </div>
+        </button>
 
         {/* KPI 2: Yêu cầu khách hàng (Báo giá + Liên hệ) */}
-        <div
-          onClick={() => onNavigate('/cms/customer-requests', isEn ? 'Customer Requests' : 'Yêu cầu khách hàng')}
-          className="p-3 cursor-pointer group hover:bg-orange-50/40 dark:hover:bg-orange-950/20 rounded-lg transition-colors flex flex-col justify-between"
+        <Link
+          href="/cms/customer-requests"
+          prefetch={false}
+          onClick={() => setNavigatingCard('requests')}
+          className="p-3 cursor-pointer group hover:bg-orange-50/40 dark:hover:bg-orange-950/20 rounded-lg transition-colors flex flex-col justify-between focus:outline-hidden focus-visible:ring-2 focus-visible:ring-orange-500/40"
         >
           <div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
-                {isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                <span>{isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}</span>
+                {navigatingCard === 'requests' ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <ArrowUpRight className="w-3 h-3 opacity-0 -translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all" />
+                )}
               </span>
               {renderDeltaBadge(metrics.customerRequests)}
             </div>
@@ -155,17 +169,24 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               </strong>
             </span>
           </div>
-        </div>
+        </Link>
 
         {/* KPI 3: Nội dung xuất bản */}
-        <div
-          onClick={() => onNavigate('/cms/news', isEn ? 'News Management' : 'Quản lý Tin tức')}
-          className="p-3 cursor-pointer group hover:bg-slate-50/60 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between"
+        <Link
+          href="/cms/news"
+          prefetch={false}
+          onClick={() => setNavigatingCard('content')}
+          className="p-3 cursor-pointer group hover:bg-sky-50/40 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sky-500/40"
         >
           <div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
-                {isEn ? 'Published Content' : 'Nội dung xuất bản'}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+                <span>{isEn ? 'Published Content' : 'Nội dung xuất bản'}</span>
+                {navigatingCard === 'content' ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-sky-600" />
+                ) : (
+                  <ArrowUpRight className="w-3 h-3 opacity-0 -translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all" />
+                )}
               </span>
               {renderDeltaBadge(metrics.publishedContent)}
             </div>
@@ -178,17 +199,24 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               {isEn ? 'News:' : 'Tin:'} {metrics.publishedContent.breakdown.news.current} · {isEn ? 'Prod:' : 'SP:'} {metrics.publishedContent.breakdown.products.current} · {isEn ? 'Events:' : 'SK:'} {metrics.publishedContent.breakdown.events.current}
             </span>
           </div>
-        </div>
+        </Link>
 
-        {/* KPI 4: Chưa xử lý / Cần phản hồi (SLA Queue / Backlog) */}
-        <div
-          onClick={() => onNavigate('/cms/customer-requests', isEn ? 'Customer Requests' : 'Yêu cầu khách hàng')}
-          className="p-3 cursor-pointer group hover:bg-slate-50/60 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between"
+        {/* KPI 4: Chờ phản hồi (Liên hệ & báo giá chưa xử lý) */}
+        <Link
+          href="/cms/customer-requests?tab=new"
+          prefetch={false}
+          onClick={() => setNavigatingCard('pending')}
+          className="p-3 cursor-pointer group hover:bg-rose-50/40 dark:hover:bg-slate-800/40 rounded-lg transition-colors flex flex-col justify-between focus:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500/40"
         >
           <div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
-                {isEn ? 'Pending Backlog' : 'Chưa xử lý'}
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                <span>{isEn ? 'Pending Replies' : 'Chờ phản hồi'}</span>
+                {navigatingCard === 'pending' ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-red-600" />
+                ) : (
+                  <ArrowUpRight className="w-3 h-3 opacity-0 -translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all" />
+                )}
               </span>
               {renderDeltaBadge(metrics.unprocessedBacklog, true)}
             </div>
@@ -196,14 +224,18 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               {formatNumber(totalBacklog)}
             </div>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400 truncate">
+          <div className="mt-2 text-[11px] text-slate-500 dark:text-slate-400 truncate">
             <span>
               {totalBacklog > 0
-                ? (isEn ? 'Awaiting response in SLA' : 'Hàng đợi SLA cần xử lý')
-                : (isEn ? 'All requests resolved on time' : 'Đã phản hồi toàn bộ đúng hạn')}
+                ? (isEn
+                  ? `Quotes: ${unprocessedQuotes} · Contact: ${unprocessedContacts} awaiting reply`
+                  : `Báo giá: ${unprocessedQuotes} · Liên hệ: ${unprocessedContacts} chưa xử lý`)
+                : (isEn
+                  ? 'All inquiries & quotes resolved'
+                  : 'Tất cả liên hệ & báo giá đã xử lý')}
             </span>
           </div>
-        </div>
+        </Link>
       </div>
 
       {/* 2. VISUAL CHÍNH: XU HƯỚNG HOẠT ĐỘNG (Full-width, large, breathable, clean) */}
@@ -372,6 +404,13 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
           </ResponsiveContainer>
         </div>
       </div>
+
+      <TopPagesAnalyticsDrawer
+        isOpen={isTopPagesOpen}
+        onClose={() => setIsTopPagesOpen(false)}
+        metrics={metrics}
+        workspaceLocale={workspaceLocale}
+      />
     </div>
   );
 };

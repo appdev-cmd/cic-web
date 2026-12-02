@@ -23,6 +23,20 @@ const CMS_DASHBOARD_CACHE_TAG = 'cms-dashboard';
 const dashboardCache = new Map<string, { data: CmsDashboardData; expiresAt: number }>();
 const DASHBOARD_CACHE_TTL_MS = 20_000;
 
+/**
+ * Unified SQL predicate matching `/cms/customer-requests` open-request states
+ * so Dashboard backlog counts and Customer Requests queue never diverge.
+ */
+const RESOLVED_REQUEST_STATUSES_SQL = `('completed', 'not_suitable', 'cancelled')`;
+
+function openContactWhereSql(alias: string): string {
+  return `NOT EXISTS (SELECT 1 FROM cic_customer_request_states s WHERE s.workspace = 'vi' AND s.source_type = 'contact' AND s.source_id = ${alias}.id AND s.status IN ${RESOLVED_REQUEST_STATUSES_SQL})`;
+}
+
+function openProductContactWhereSql(alias: string): string {
+  return `NOT EXISTS (SELECT 1 FROM cic_customer_request_states s WHERE s.workspace = 'vi' AND s.source_type = 'product_contact' AND s.source_id = ${alias}.id AND s.status IN ${RESOLVED_REQUEST_STATUSES_SQL})`;
+}
+
 export function invalidateCmsDashboardCache(): void {
   dashboardCache.clear();
   try {
@@ -74,8 +88,8 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
         (SELECT count(*)::int FROM ${nTable} WHERE published = true) AS published_news,
         (SELECT count(*)::int FROM cic_content_pages WHERE ${isEn ? "workspace = 'en'" : "workspace = 'vi' OR workspace IS NULL"}) AS static_pages,
         (SELECT count(*)::int FROM ${eTable} WHERE published = true AND time_event >= now()) AS upcoming_events,
-        (SELECT count(*)::int FROM ${cTable} WHERE published = false) AS unprocessed_contacts,
-        (SELECT count(*)::int FROM cic_product_contact WHERE published = false) AS unprocessed_registrations
+        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')}) AS unprocessed_contacts,
+        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')}) AS unprocessed_registrations
     `),
 
     // 2. Operational Health & Daily Activity Metrics
@@ -287,15 +301,15 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     },
     {
       id: 'customer_sla',
-      title: isEn ? 'Customer Inquiries & SLA Queue' : 'Hàng chờ Yêu cầu khách hàng & SLA',
+      title: isEn ? 'Pending Customer Inquiries' : 'Yêu cầu khách hàng chờ phản hồi',
       description: totalUnprocessedRequests > 0
-        ? (isEn ? `${totalUnprocessedRequests} customer inquiries awaiting response.` : `${totalUnprocessedRequests} yêu cầu tư vấn & liên hệ đang chờ tiếp nhận.`)
-        : (isEn ? 'All customer inquiries processed on time.' : 'Tất cả yêu cầu khách hàng đã được phản hồi đúng hạn.'),
+        ? (isEn ? `${totalUnprocessedRequests} customer inquiries awaiting response.` : `${totalUnprocessedRequests} yêu cầu tư vấn & liên hệ đang chờ phản hồi.`)
+        : (isEn ? 'All customer inquiries have been answered.' : 'Tất cả liên hệ & báo giá của khách hàng đã được phản hồi.'),
       severity: totalUnprocessedRequests > 50 ? 'high' : totalUnprocessedRequests > 0 ? 'medium' : 'low',
       status: totalUnprocessedRequests > 50 ? 'attention' : totalUnprocessedRequests > 0 ? 'attention' : 'pass',
       count: totalUnprocessedRequests,
-      actionLabel: isEn ? 'Process Queue' : 'Xử lý ngay →',
-      actionPath: '/cms/customer-requests',
+      actionLabel: isEn ? 'View Pending →' : 'Xem danh sách →',
+      actionPath: '/cms/customer-requests?tab=new',
     },
     {
       id: 'product_seo',
@@ -481,7 +495,7 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
 
 const getCachedCmsDashboardData = unstable_cache(
   async (locale: CmsLocale) => loadCmsDashboardData(locale),
-  ['cms-dashboard-v1'],
+  ['cms-dashboard-v2'],
   { revalidate: 30, tags: [CMS_DASHBOARD_CACHE_TAG] }
 );
 
@@ -608,7 +622,7 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
 
   const isTodayFilter = filterType === 'today';
 
-  const [metricsRows, seriesRows, popCumulativeRows, popInPeriodRows] = await Promise.all([
+  const [metricsRows, seriesRows, popCumulativeRows, popInPeriodRows, topViewedPagesRows] = await Promise.all([
     sql.unsafe<[{
       cur_quotes: number;
       prev_quotes: number;
@@ -656,13 +670,13 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
         COALESCE((SELECT count(DISTINCT visitor_hash)::int FROM cic_daily_visitors WHERE view_date >= ('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND view_date <= ('${endIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date), 0) AS cur_unique_visitors,
         (SELECT sum(hits)::bigint FROM ${nTable} WHERE published = true) AS cumulative_hits,
 
-        (SELECT count(*)::int FROM cic_product_contact WHERE published = false AND created_time >= '${startIso}' AND created_time <= '${endIso}') AS cur_unproc_quotes,
-        (SELECT count(*)::int FROM cic_product_contact WHERE published = false AND created_time >= '${prevStartIso}' AND created_time <= '${prevEndIso}') AS prev_unproc_quotes,
-        (SELECT count(*)::int FROM ${cTable} WHERE published = false AND created_time >= '${startIso}' AND created_time <= '${endIso}') AS cur_unproc_contacts,
-        (SELECT count(*)::int FROM ${cTable} WHERE published = false AND created_time >= '${prevStartIso}' AND created_time <= '${prevEndIso}') AS prev_unproc_contacts,
+        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')} AND pc.created_time >= '${startIso}' AND pc.created_time <= '${endIso}') AS cur_unproc_quotes,
+        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')} AND pc.created_time >= '${prevStartIso}' AND pc.created_time <= '${prevEndIso}') AS prev_unproc_quotes,
+        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')} AND c.created_time >= '${startIso}' AND c.created_time <= '${endIso}') AS cur_unproc_contacts,
+        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')} AND c.created_time >= '${prevStartIso}' AND c.created_time <= '${prevEndIso}') AS prev_unproc_contacts,
 
-        (SELECT count(*)::int FROM cic_product_contact WHERE published = false) AS total_unproc_quotes,
-        (SELECT count(*)::int FROM ${cTable} WHERE published = false) AS total_unproc_contacts,
+        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')}) AS total_unproc_quotes,
+        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')}) AS total_unproc_contacts,
 
         (SELECT count(*)::int FROM ${pTable} WHERE published = true AND (image IS NULL OR btrim(image)='')) AS prod_missing_img,
         (SELECT count(*)::int FROM ${pTable} WHERE published = true AND (seo_title IS NULL OR btrim(seo_title)='' OR seo_description IS NULL OR btrim(seo_description)='')) AS prod_missing_seo,
@@ -737,6 +751,19 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
       WHERE published = true AND created_time >= '${startIso}' AND created_time <= '${endIso}'
       ORDER BY hits DESC NULLS LAST
       LIMIT 5
+    `),
+
+    // 5. Top viewed public pages in period (First-Party Analytics)
+    sql.unsafe<Array<{
+      path: string;
+      views: number;
+    }>>(`
+      SELECT path, sum(views)::int AS views
+      FROM cic_page_views_hourly
+      WHERE view_hour >= '${startIso}'::timestamptz AND view_hour <= '${endIso}'::timestamptz
+      GROUP BY path
+      ORDER BY views DESC, path ASC
+      LIMIT 12
     `),
   ]);
 
@@ -825,6 +852,10 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
       note: isEn
         ? 'First-party public page views (bots, 404s, CMS & previews excluded).'
         : 'Lượt xem trang công khai nội bộ (đã lọc bot, 404, CMS và xem trước).',
+      topViewedPages: topViewedPagesRows.map((row) => ({
+        path: row.path,
+        views: Number(row.views ?? 0),
+      })),
     },
     customerRequests: {
       ...customerRequestsDelta,
@@ -845,6 +876,8 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
       ...unprocessedDelta,
       totalBacklog,
       currentPeriodUnprocessed: curPeriodUnproc,
+      unprocessedQuotes: m.total_unproc_quotes ?? 0,
+      unprocessedContacts: m.total_unproc_contacts ?? 0,
     },
     trendSeries: seriesRows.map((r) => ({
       date: r.date_label,

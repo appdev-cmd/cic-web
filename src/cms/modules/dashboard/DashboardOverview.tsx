@@ -146,6 +146,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         formattedChange: '--',
         totalBacklog,
         currentPeriodUnprocessed: 0,
+        unprocessedQuotes,
+        unprocessedContacts,
       },
       trendSeries: (data?.operationsTrend ?? []).map((item) => ({
         date: item.date_label,

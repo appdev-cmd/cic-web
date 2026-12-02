@@ -184,7 +184,7 @@ export const WebsiteHealthDrawer: React.FC<WebsiteHealthDrawerProps> = ({
               <div className="flex items-center justify-between px-1">
                 <span className="text-[11px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider flex items-center gap-1.5">
                   <AlertCircle className="w-3 h-3" />
-                  {isEn ? 'Action Required (High SLA)' : 'Cần xử lý ngay (Ưu tiên cao)'}
+                  {isEn ? 'Action Required (High Priority)' : 'Cần xử lý ngay (Ưu tiên cao)'}
                 </span>
                 <span className="text-[10px] font-bold font-mono text-red-600 bg-red-50 dark:bg-red-950/40 px-1.5 py-0.2 rounded">
                   {highItems.length}

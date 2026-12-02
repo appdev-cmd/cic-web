@@ -167,6 +167,10 @@ export interface DashboardOperationsMetrics {
     cumulativeHits: number;
     activityInteractions: number;
     note: string;
+    topViewedPages?: Array<{
+      path: string;
+      views: number;
+    }>;
   };
   customerRequests: DashboardMetricDelta & {
     breakdown: {
@@ -184,6 +188,8 @@ export interface DashboardOperationsMetrics {
   unprocessedBacklog: DashboardMetricDelta & {
     totalBacklog: number;
     currentPeriodUnprocessed: number;
+    unprocessedQuotes?: number;
+    unprocessedContacts?: number;
   };
   trendSeries: Array<{
     date: string;

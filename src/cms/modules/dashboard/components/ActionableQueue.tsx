@@ -49,28 +49,28 @@ export const ActionableQueue: React.FC<ActionableQueueProps> = ({
   const topDraft = (data.pendingContents ?? []).find((i) => i.status !== 'published');
 
   const tasks: ActionTask[] = [
-    // 1. SLA Customer Inquiries Backlog
+    // 1. Pending Customer Inquiries
     totalInquiries > 0
       ? {
           id: 'task-sla',
           priority: 'urgent',
-          title: isEn ? 'Customer Inquiries & Quote Requests Backlog' : 'Tồn đọng yêu cầu báo giá & liên hệ khách hàng',
+          title: isEn ? 'Customer Inquiries & Quote Requests Pending' : 'Yêu cầu báo giá & liên hệ đang chờ phản hồi',
           count: totalInquiries,
           description: isEn
-            ? `${unprocessedQuotes} quote requests and ${unprocessedContacts} contact messages awaiting official response.`
-            : `${unprocessedQuotes} yêu cầu báo giá sản phẩm và ${unprocessedContacts} tin nhắn liên hệ cần phản hồi.`,
-          ctaText: isEn ? 'Process Now →' : 'Xử lý ngay →',
-          actionPath: '/cms/customer-requests',
+            ? `${unprocessedQuotes} quote requests and ${unprocessedContacts} contact messages awaiting reply.`
+            : `${unprocessedQuotes} yêu cầu báo giá sản phẩm và ${unprocessedContacts} tin nhắn liên hệ chưa được xử lý.`,
+          ctaText: isEn ? 'View Pending →' : 'Xử lý ngay →',
+          actionPath: '/cms/customer-requests?tab=new',
           actionTitle: isEn ? 'Customer Requests' : 'Yêu cầu khách hàng',
         }
       : {
           id: 'task-sla-clear',
           priority: 'resolved',
-          title: isEn ? 'Customer Inquiries Queue Cleared' : 'Hàng đợi yêu cầu khách hàng đã xử lý xong',
+          title: isEn ? 'All Customer Inquiries Answered' : 'Toàn bộ yêu cầu khách hàng đã được phản hồi',
           count: 0,
           description: isEn
-            ? 'All inbound customer inquiries and quote requests have been processed on time.'
-            : 'Toàn bộ yêu cầu khách hàng và báo giá đã được xử lý đúng hạn, không có tồn đọng SLA.',
+            ? 'All inbound customer inquiries and quote requests have been handled.'
+            : 'Toàn bộ liên hệ và yêu cầu báo giá của khách hàng đã được xử lý xong.',
           ctaText: isEn ? 'View Requests →' : 'Xem yêu cầu →',
           actionPath: '/cms/customer-requests',
           actionTitle: isEn ? 'Customer Requests' : 'Yêu cầu khách hàng',
@@ -141,7 +141,7 @@ export const ActionableQueue: React.FC<ActionableQueueProps> = ({
     switch (priority) {
       case 'urgent':
         return {
-          label: isEn ? 'Urgent SLA' : 'Cấp thiết',
+          label: isEn ? 'Urgent' : 'Cấp thiết',
           badgeClass: 'bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-400 border-red-200 dark:border-red-800/80',
           dotClass: 'bg-red-500',
         };
@@ -190,8 +190,8 @@ export const ActionableQueue: React.FC<ActionableQueueProps> = ({
           </div>
           <p className="text-[11px] text-slate-400 mt-0.5">
             {isEn
-              ? 'Priority operational tasks to maintain website SLA, SEO health, and catalog quality.'
-              : 'Tác vụ ưu tiên để đảm bảo SLA phản hồi khách hàng, chất lượng SEO và danh mục.'}
+              ? 'Priority tasks to answer customers promptly and keep SEO & catalog quality high.'
+              : 'Các việc ưu tiên để phản hồi khách hàng kịp thời, giữ vững chất lượng SEO và danh mục.'}
           </p>
         </div>
 

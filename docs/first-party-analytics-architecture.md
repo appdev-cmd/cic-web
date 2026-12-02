@@ -62,3 +62,5 @@ Lưu hash ẩn danh theo ngày Việt Nam (`UTC+7`) để đếm **Khách truy c
    - KPI **`Lượt xem trang`** theo kỳ đang chọn + `% tăng/giảm` so với kỳ trước.
    - Số **`Khách duy nhất`** trong kỳ và giữ riêng chú thích **`Tích lũy đọc tin`** (lịch sử `SUM(cic_news.hits)`).
    - Đường màu xanh lá trên biểu đồ `Xu Hướng Hoạt Động & Tương Tác` phản ánh đúng lượt xem trang thật theo giờ / ngày.
+   - Nhấn trực tiếp vào thẻ **`Lượt xem trang`** sẽ mở ngăn kéo `TopPagesAnalyticsDrawer` hiển thị Top 12 đường dẫn công khai được xem nhiều nhất trong kỳ đang chọn (kèm tỷ trọng `%` và liên kết mở nhanh).
+   - Chỉ số **`Chờ phản hồi`** trên Dashboard đọc đồng nhất từ `cic_customer_request_states` (cùng nguồn sự thật với `/cms/customer-requests?tab=new`) và tự đồng bộ cờ `published` khi cập nhật trạng thái xử lý.
