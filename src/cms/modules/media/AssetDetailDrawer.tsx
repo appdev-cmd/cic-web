@@ -15,7 +15,7 @@ interface AssetDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   asset: MediaAsset | null;
-  onSaveAsset: (updatedAsset: MediaAsset) => void;
+  onSaveAsset: (updatedAsset: MediaAsset) => Promise<boolean | void> | void;
   onOpenReplaceModal: (asset: MediaAsset) => void;
   onDeleteAsset: (id: string) => void;
   folders: MediaFolder[];
@@ -44,7 +44,11 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<AssetDetailTab>('details');
   const [editedAsset, setEditedAsset] = useState<MediaAsset | null>(null);
-  const dialogRef = useDialogA11y(isOpen, onClose);
+  const [isSaving, setIsSaving] = useState(false);
+  const handleRequestClose = () => {
+    if (!isSaving) onClose();
+  };
+  const dialogRef = useDialogA11y(isOpen, handleRequestClose);
 
   useEffect(() => {
     if (asset) {
@@ -54,15 +58,23 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
 
   if (!isOpen || !editedAsset) return null;
 
-  const handleSave = () => {
-    onSaveAsset(editedAsset);
-    onClose();
+  const handleSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      const saved = await onSaveAsset(editedAsset);
+      if (saved !== false) {
+        onClose();
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-label="Chi tiết tệp Media" tabIndex={-1} className="w-full max-w-4xl bg-white dark:bg-slate-900 h-dvh flex flex-col shadow-2xl border-l border-slate-200 dark:border-slate-800">
-        <AssetDetailHeader asset={editedAsset} canReplace={canReplace} onReplace={() => onOpenReplaceModal(editedAsset)} onClose={onClose} />
+        <AssetDetailHeader asset={editedAsset} canReplace={canReplace && !isSaving} onReplace={() => onOpenReplaceModal(editedAsset)} onClose={handleRequestClose} />
 
         {/* Content Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 scrollbar-thin">
@@ -190,7 +202,7 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
           )}
         </div>
 
-        <AssetDetailFooter assetId={editedAsset.id} canEdit={canEdit} canDelete={canDelete} onClose={onClose} onDelete={onDeleteAsset} onSave={handleSave} />
+        <AssetDetailFooter assetId={editedAsset.id} canEdit={canEdit} canDelete={canDelete} isSaving={isSaving} onClose={handleRequestClose} onDelete={onDeleteAsset} onSave={() => void handleSave()} />
       </div>
     </div>
   );

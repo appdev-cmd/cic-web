@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
 import {
-  AlertTriangle,
   X,
   UploadCloud,
   Check,
-  Layers,
-  ExternalLink,
+  Loader2,
   ShieldAlert,
 } from 'lucide-react';
 import { MediaAsset } from './types';
@@ -15,7 +13,7 @@ interface ReplaceArchiveModalProps {
   isOpen: boolean;
   onClose: () => void;
   asset: MediaAsset | null;
-  onConfirmReplace: (asset: MediaAsset, newFileNote: string, file: File) => void;
+  onConfirmReplace: (asset: MediaAsset, newFileNote: string, file: File) => Promise<boolean | void> | void;
 }
 
 export const ReplaceArchiveModal: React.FC<ReplaceArchiveModalProps> = ({
@@ -26,9 +24,28 @@ export const ReplaceArchiveModal: React.FC<ReplaceArchiveModalProps> = ({
 }) => {
   const [note, setNote] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const dialogRef=useDialogA11y(isOpen,onClose);
+  const [isReplacing, setIsReplacing] = useState(false);
+  const handleRequestClose = () => {
+    if (!isReplacing) onClose();
+  };
+  const dialogRef = useDialogA11y(isOpen, handleRequestClose);
 
   if (!isOpen || !asset) return null;
+
+  const handleConfirm = async () => {
+    if (!file || !note.trim() || isReplacing) return;
+    setIsReplacing(true);
+    try {
+      const ok = await onConfirmReplace(asset, note, file);
+      if (ok !== false) {
+        setNote('');
+        setFile(null);
+        onClose();
+      }
+    } finally {
+      setIsReplacing(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
@@ -95,22 +112,28 @@ export const ReplaceArchiveModal: React.FC<ReplaceArchiveModalProps> = ({
         <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-850 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
-            onClick={onClose}
-            className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold"
+            onClick={handleRequestClose}
+            disabled={isReplacing}
+            className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 text-slate-700 dark:text-slate-300 rounded-xl text-xs font-bold disabled:opacity-50"
           >
             Hủy
           </button>
           <button
             type="button"
-            onClick={() => {
-              if (!file || !note.trim()) return;
-              onConfirmReplace(asset, note, file);
-              onClose();
-            }}
-            disabled={!file || !note.trim()}
+            onClick={() => void handleConfirm()}
+            disabled={!file || !note.trim() || isReplacing}
+            aria-busy={isReplacing}
             className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-orange-500 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Check className="w-4 h-4" /> Tiến Hành Thay Thế Global
+            {isReplacing ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" /> Đang thay thế tệp...
+              </>
+            ) : (
+              <>
+                <Check className="w-4 h-4" /> Tiến Hành Thay Thế Global
+              </>
+            )}
           </button>
         </div>
       </div>

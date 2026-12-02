@@ -43,7 +43,8 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittingAction, setSubmittingAction] = useState<'draft' | 'publish' | null>(null);
+  const isSubmitting = submittingAction !== null;
 
   const tokens = useMemo(() => {
     const base = VARIABLE_GROUPS.flatMap((group) => group.tokens);
@@ -87,7 +88,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
     if (!validate()) return;
     setSubmitError(null);
     try {
-      setIsSubmitting(true);
+      setSubmittingAction('draft');
       await onSave({
         name: name.trim(),
         event,
@@ -102,7 +103,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
       setSubmitError(err?.message || 'Không thể lưu bản nháp. Vui lòng thử lại.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
-      setIsSubmitting(false);
+      setSubmittingAction(null);
     }
   };
 
@@ -110,7 +111,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
     if (!validate()) return;
     setSubmitError(null);
     try {
-      setIsSubmitting(true);
+      setSubmittingAction('publish');
       await onSave({
         name: name.trim(),
         event,
@@ -125,7 +126,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
       setSubmitError(err?.message || 'Không thể xuất bản mẫu email. Vui lòng thử lại.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
-      setIsSubmitting(false);
+      setSubmittingAction(null);
     }
   };
 
@@ -168,9 +169,11 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
             variant="secondary"
             onClick={() => void handleSaveDraft()}
             disabled={isSubmitting}
+            loading={submittingAction === 'draft'}
+            loadingText="Đang lưu..."
             leadingIcon={<Save />}
           >
-            {isSubmitting ? 'Đang lưu...' : 'Lưu nháp'}
+            Lưu nháp
           </CmsButton>
           <CmsButton
             type="button"
@@ -178,9 +181,11 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
             variant="primary"
             onClick={() => void handlePublish()}
             disabled={isSubmitting}
+            loading={submittingAction === 'publish'}
+            loadingText="Đang xuất bản..."
             leadingIcon={<Send />}
           >
-            {isSubmitting ? 'Đang xử lý...' : 'Xuất bản'}
+            Xuất bản
           </CmsButton>
         </div>
       </header>

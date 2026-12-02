@@ -12,6 +12,7 @@ import {
   Shield,
   History,
   ShieldCheck,
+  Loader2,
 } from 'lucide-react';
 import { AgencyOption, CicUser, RoleOption, UserAccountStatus } from './types';
 import type { PermissionTask } from '../permission_management/types';
@@ -699,12 +700,21 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
             <button
               disabled={isSaving}
               aria-busy={isSaving}
-              className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20 cursor-pointer transition-all"
+              className="flex flex-1 sm:flex-none items-center justify-center gap-2 px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20 cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
               type="submit"
               form="cms-user-form"
             >
-              <Save className="w-4 h-4" />
-              <span>{isEditMode ? 'Lưu thay đổi' : 'Tạo tài khoản'}</span>
+              {isSaving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Đang lưu...</span>
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" />
+                  <span>{isEditMode ? 'Lưu thay đổi' : 'Tạo tài khoản'}</span>
+                </>
+              )}
             </button>
           </div>
         </div>

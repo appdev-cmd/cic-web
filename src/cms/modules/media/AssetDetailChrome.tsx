@@ -1,6 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { Check, Crop, ExternalLink, FileText, History, Image as ImageIcon, Info, Layers, RefreshCw, Trash2, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { CmsButton } from '../../components/ui/CmsButton';
 
 import type { MediaAsset } from './types';
 import { formatMediaSizeKb } from './crop/cropMath';
@@ -27,6 +28,40 @@ export function AssetDetailNavigation({ activeTab, asset, onChange }: { activeTa
   return <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 dark:border-slate-800 pb-2">{tabs.map((tab) => { const Icon = tab.icon; return <button key={tab.id} onClick={() => onChange(tab.id)} className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition-all ${activeTab === tab.id ? 'bg-orange-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'}`}><Icon className="w-4 h-4" /><span>{tab.label}</span></button>; })}</div>;
 }
 
-export function AssetDetailFooter({ assetId, canEdit, canDelete, onClose, onDelete, onSave }: { assetId: string; canEdit: boolean; canDelete: boolean; onClose: () => void; onDelete: (id: string) => void; onSave: () => void }) {
-  return <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex flex-col-reverse items-stretch justify-between gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center"><button type="button" onClick={() => onDelete(assetId)} disabled={!canDelete} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-50 px-4 py-2 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-rose-950/40"><Trash2 className="w-4 h-4" /> Xóa tệp này</button><div className="flex items-center justify-end gap-2"><button type="button" onClick={onClose} className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 rounded-xl text-xs font-bold transition-colors">Hủy</button><button type="button" onClick={onSave} disabled={!canEdit} className="flex min-h-11 items-center gap-1.5 rounded-xl bg-orange-600 px-5 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"><Check className="w-4 h-4" /> Lưu Metadata</button></div></div>;
+export function AssetDetailFooter({ assetId, canEdit, canDelete, isSaving = false, onClose, onDelete, onSave }: { assetId: string; canEdit: boolean; canDelete: boolean; isSaving?: boolean; onClose: () => void; onDelete: (id: string) => void; onSave: () => void }) {
+  return (
+    <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex flex-col-reverse items-stretch justify-between gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center">
+      <button
+        type="button"
+        onClick={() => onDelete(assetId)}
+        disabled={!canDelete || isSaving}
+        className="flex min-h-11 items-center gap-1.5 rounded-xl bg-rose-50 px-4 py-2 text-xs font-bold text-rose-600 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-rose-950/40"
+      >
+        <Trash2 className="w-4 h-4" /> Xóa tệp này
+      </button>
+      <div className="flex items-center justify-end gap-2">
+        <CmsButton
+          type="button"
+          variant="secondary"
+          className="min-h-11 px-4 text-xs font-bold"
+          onClick={onClose}
+          disabled={isSaving}
+        >
+          Hủy
+        </CmsButton>
+        <CmsButton
+          type="button"
+          variant="primary"
+          className="min-h-11 px-5 text-xs font-bold"
+          onClick={onSave}
+          disabled={!canEdit}
+          loading={isSaving}
+          loadingText="Đang lưu..."
+          leadingIcon={<Check className="w-4 h-4" />}
+        >
+          Lưu Metadata
+        </CmsButton>
+      </div>
+    </div>
+  );
 }

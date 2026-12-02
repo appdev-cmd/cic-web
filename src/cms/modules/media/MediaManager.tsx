@@ -5,10 +5,9 @@ import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   UploadCloud,
   Trash2,
-  CheckCircle2,
-  X,
   FolderKanban,
   Image as ImageIcon,
+  Loader2,
 } from 'lucide-react';
 import {
   MediaAsset,
@@ -82,10 +81,13 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
   const [replaceAssetItem, setReplaceAssetItem] = useState<MediaAsset | null>(null);
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [folderName, setFolderName] = useState('');
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement>(null);
-  const [, startTransition] = useTransition();
+  const [isPending, startTransition] = useTransition();
   const previewDialogRef = useDialogA11y(isPreviewOpen, () => setIsPreviewOpen(false));
-  const folderDialogRef = useDialogA11y(isFolderModalOpen, () => setIsFolderModalOpen(false));
+  const folderDialogRef = useDialogA11y(isFolderModalOpen, () => {
+    if (!isCreatingFolder) setIsFolderModalOpen(false);
+  });
   const applyData = (next: MediaModuleData) => {
     setAssets(next.assets);
     setAlbums(next.albums);
@@ -231,19 +233,40 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
     if (uploadInputRef.current) uploadInputRef.current.value = '';
   };
 
-  const handleSaveAssetDetail = (updatedAsset: MediaAsset) => {
-    // Mark queue item as user_edited so background AI won't overwrite
+  const handleSaveAssetDetail = async (updatedAsset: MediaAsset): Promise<boolean> => {
+    // Mark queue item as user_edited so background auto-fill won't overwrite
     setUploadQueue((current) => current.map((row) => row.asset_id === updatedAsset.id ? { ...row, user_edited: true, ai_status: 'skipped' } : row));
 
-    startTransition(async () => {
-      try {
-        await updateMediaMetadataAction(updatedAsset.id, { locale: workspaceLocale, title: updatedAsset.title, description: updatedAsset.description ?? null, altText: updatedAsset.alt_text, caption: updatedAsset.caption ?? null, creditAuthor: updatedAsset.credit_author ?? null, licenseType: updatedAsset.license_type ?? null, licenseExpiry: updatedAsset.license_expiry ?? null, tags: updatedAsset.tags, folderId: updatedAsset.folder_id || null });
-        await reload();
-        showToast(`Đã cập nhật metadata của "${updatedAsset.title}".`);
-      } catch (error) {
-        showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật Media.'));
-      }
-    });
+    try {
+      await updateMediaMetadataAction(updatedAsset.id, {
+        locale: workspaceLocale,
+        title: updatedAsset.title,
+        description: updatedAsset.description ?? null,
+        altText: updatedAsset.alt_text,
+        caption: updatedAsset.caption ?? null,
+        creditAuthor: updatedAsset.credit_author ?? null,
+        licenseType: updatedAsset.license_type ?? null,
+        licenseExpiry: updatedAsset.license_expiry ?? null,
+        tags: updatedAsset.tags,
+        folderId: updatedAsset.folder_id || null,
+      });
+      setAssets((current) =>
+        current.map((item) => (item.id === updatedAsset.id ? { ...item, ...updatedAsset } : item))
+      );
+      setDetailAsset((current) => (current?.id === updatedAsset.id ? { ...current, ...updatedAsset } : current));
+      showToast(`Đã cập nhật metadata của "${updatedAsset.title}".`);
+      startTransition(async () => {
+        try {
+          await reload();
+        } catch {
+          // Non-blocking background sync after persisted update
+        }
+      });
+      return true;
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật Media.'), 'error');
+      return false;
+    }
   };
 
   const handleDeleteAsset = (id: string) => {
@@ -276,8 +299,20 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
     }
   };
 
-  const handleConfirmReplaceFile = (ast: MediaAsset, note: string, file: File) => {
-    startTransition(async()=>{try{const form=new FormData();form.set('file',file);form.set('locale',workspaceLocale);form.set('note',note);await replaceMediaAssetAction(ast.id,form);await reload();showToast('Đã thay thế tệp và lưu phiên bản cũ.');}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể thay thế tệp.'));}});
+  const handleConfirmReplaceFile = async (ast: MediaAsset, note: string, file: File): Promise<boolean> => {
+    try {
+      const form = new FormData();
+      form.set('file', file);
+      form.set('locale', workspaceLocale);
+      form.set('note', note);
+      await replaceMediaAssetAction(ast.id, form);
+      await reload();
+      showToast('Đã thay thế tệp và lưu phiên bản cũ.');
+      return true;
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể thay thế tệp.'), 'error');
+      return false;
+    }
   };
 
   const handleToggleSelectAll = (pageIds?: string[]) => {
@@ -304,7 +339,31 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
       setTrashTargets(targets);
     }
   };
-  const handleSubmitFolder=()=>{const name=folderName.trim();if(!name)return;const alias=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||`folder-${Date.now().toString(36)}`;startTransition(async()=>{try{await createMediaFolderAction({workspace:workspaceLocale,name,alias});await reload();setFolderName('');setIsFolderModalOpen(false);showToast(`Đã tạo thư mục "${name}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo thư mục.'));}});};
+  const handleSubmitFolder = async () => {
+    const name = folderName.trim();
+    if (!name || isCreatingFolder) return;
+    const alias =
+      name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .replace(/Đ/g, 'd')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `folder-${Date.now().toString(36)}`;
+    setIsCreatingFolder(true);
+    try {
+      await createMediaFolderAction({ workspace: workspaceLocale, name, alias });
+      await reload();
+      setFolderName('');
+      setIsFolderModalOpen(false);
+      showToast(`Đã tạo thư mục "${name}".`);
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo thư mục.'), 'error');
+    } finally {
+      setIsCreatingFolder(false);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -314,7 +373,19 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
         icon={<ImageIcon />}
         title="Thư viện tệp"
         description="Quản lý hình ảnh, video và tài liệu dùng chung trong toàn bộ CMS."
-        meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{assets.filter((asset) => !asset.deleted_at).length} tệp</span>}
+        meta={
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+              {assets.filter((asset) => !asset.deleted_at).length} tệp
+            </span>
+            {isPending && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-orange-200 bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/60 dark:bg-orange-950/40 dark:text-orange-300">
+                <Loader2 className="size-3.5 animate-spin" />
+                Đang đồng bộ...
+              </span>
+            )}
+          </div>
+        }
         actions={<>
           <CmsButton
             onClick={() => setActiveTab('albums')}
@@ -352,14 +423,54 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
         <AlbumsView
           albums={albums}
           assets={assets}
-          onUpdateAlbum={(updatedAlb) => {
-            startTransition(async()=>{try{await saveMediaAlbumAction(updatedAlb.id,{workspace:workspaceLocale,title:updatedAlb.title,alias:updatedAlb.code_alias,description:updatedAlb.description||null,workflowStatus:updatedAlb.workflow_status,coverAssetId:updatedAlb.cover_asset_id||null,assetIds:updatedAlb.asset_ids});await reload();showToast(`Đã lưu Album "${updatedAlb.title}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu Album.'));}});
+          onUpdateAlbum={async (updatedAlb) => {
+            try {
+              await saveMediaAlbumAction(updatedAlb.id, {
+                workspace: workspaceLocale,
+                title: updatedAlb.title,
+                alias: updatedAlb.code_alias,
+                description: updatedAlb.description || null,
+                workflowStatus: updatedAlb.workflow_status,
+                coverAssetId: updatedAlb.cover_asset_id || null,
+                assetIds: updatedAlb.asset_ids,
+              });
+              await reload();
+              showToast(`Đã lưu Album "${updatedAlb.title}".`);
+              return true;
+            } catch (error) {
+              showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu Album.'), 'error');
+              return false;
+            }
           }}
-          onCreateAlbum={(album) => {
-            startTransition(async()=>{try{await saveMediaAlbumAction(null,{workspace:workspaceLocale,title:album.title,alias:album.code_alias,description:album.description||null,workflowStatus:album.workflow_status,coverAssetId:album.cover_asset_id||null,assetIds:album.asset_ids});await reload();showToast(`Đã tạo Album "${album.title}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo Album.'));}});
+          onCreateAlbum={async (album) => {
+            try {
+              await saveMediaAlbumAction(null, {
+                workspace: workspaceLocale,
+                title: album.title,
+                alias: album.code_alias,
+                description: album.description || null,
+                workflowStatus: album.workflow_status,
+                coverAssetId: album.cover_asset_id || null,
+                assetIds: album.asset_ids,
+              });
+              await reload();
+              showToast(`Đã tạo Album "${album.title}".`);
+              return true;
+            } catch (error) {
+              showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo Album.'), 'error');
+              return false;
+            }
           }}
           onDeleteAlbum={(id) => {
-            startTransition(async()=>{try{await deleteMediaAlbumAction(id);await reload();showToast('Đã xóa Album.');}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa Album.'));}});
+            startTransition(async () => {
+              try {
+                await deleteMediaAlbumAction(id);
+                await reload();
+                showToast('Đã xóa Album.');
+              } catch (error) {
+                showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa Album.'), 'error');
+              }
+            });
           }}
           onOpenPreviewAsset={(ast) => {
             setPreviewAsset(ast);
@@ -488,9 +599,10 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
           dialogRef={folderDialogRef}
           locale={workspaceLocale}
           folderName={folderName}
+          isSubmitting={isCreatingFolder}
           onFolderNameChange={setFolderName}
           onClose={() => setIsFolderModalOpen(false)}
-          onSubmit={handleSubmitFolder}
+          onSubmit={() => void handleSubmitFolder()}
         />
       )}
 

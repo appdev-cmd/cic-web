@@ -18,6 +18,7 @@ import {
   ChevronDown,
   X,
   Check,
+  Loader2,
 } from 'lucide-react';
 import { MediaAlbum, MediaAsset } from './types';
 import { CmsPagination } from '../../components/ui/CmsPagination';
@@ -26,9 +27,9 @@ import { useDialogA11y } from '../activity_logs_trash/useDialogA11y';
 interface AlbumsViewProps {
   albums: MediaAlbum[];
   assets: MediaAsset[];
-  onUpdateAlbum: (album: MediaAlbum) => void;
-  onCreateAlbum: (album: MediaAlbum) => void;
-  onDeleteAlbum: (id: string) => void;
+  onUpdateAlbum: (album: MediaAlbum) => Promise<boolean | void> | void;
+  onCreateAlbum: (album: MediaAlbum) => Promise<boolean | void> | void;
+  onDeleteAlbum: (id: string) => Promise<boolean | void> | void;
   onOpenPreviewAsset: (asset: MediaAsset) => void;
   canCreate: boolean;
   canEdit: boolean;
@@ -49,9 +50,12 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [editingAlbum, setEditingAlbum] = useState<MediaAlbum | null>(null);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+  const [isSavingAlbum, setIsSavingAlbum] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  const editorRef=useDialogA11y(isEditorOpen,()=>setIsEditorOpen(false));
+  const editorRef = useDialogA11y(isEditorOpen, () => {
+    if (!isSavingAlbum) setIsEditorOpen(false);
+  });
 
   const filteredAlbums = albums.filter((alb) => {
     if (!searchQuery.trim()) return true;
@@ -78,11 +82,19 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
     setIsEditorOpen(true);
   };
 
-  const handleSaveEditor = () => {
-    if (editingAlbum) {
-      if(editingAlbum.id) onUpdateAlbum(editingAlbum); else onCreateAlbum(editingAlbum);
+  const handleSaveEditor = async () => {
+    if (!editingAlbum || isSavingAlbum) return;
+    setIsSavingAlbum(true);
+    try {
+      const ok = editingAlbum.id
+        ? await onUpdateAlbum(editingAlbum)
+        : await onCreateAlbum(editingAlbum);
+      if (ok !== false) {
+        setIsEditorOpen(false);
+      }
+    } finally {
+      setIsSavingAlbum(false);
     }
-    setIsEditorOpen(false);
   };
 
   const handleRemoveMediaFromAlbum = (assetId: string) => {
@@ -376,17 +388,28 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
             <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-end gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
+                disabled={isSavingAlbum}
                 onClick={() => setIsEditorOpen(false)}
-                className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 rounded-xl text-xs font-bold transition-colors"
+                className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
               >
                 Hủy
               </button>
               <button
                 type="button"
-                onClick={handleSaveEditor}
-                className="min-h-11 px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
+                disabled={isSavingAlbum}
+                aria-busy={isSavingAlbum}
+                onClick={() => void handleSaveEditor()}
+                className="min-h-11 px-5 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                <Check className="w-4 h-4" /> Lưu Album
+                {isSavingAlbum ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" /> Đang lưu...
+                  </>
+                ) : (
+                  <>
+                    <Check className="w-4 h-4" /> Lưu Album
+                  </>
+                )}
               </button>
             </div>
           </div>
