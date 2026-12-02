@@ -50,7 +50,7 @@ export const UploadQueueDrawer: React.FC<UploadQueueDrawerProps> = ({
             <h4 className="text-xs font-bold text-slate-900 dark:text-white">
               Hàng chờ tải lên ({completedCount}/{queue.length} tệp)
             </h4>
-            <p className="text-[10px] text-slate-500 dark:text-slate-400">Tải lên độc lập &amp; Tự động xử lý AI metadata</p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400">Tải lên độc lập &amp; tự động bổ sung thông tin tệp</p>
           </div>
         </div>
 
@@ -130,15 +130,15 @@ export const UploadQueueDrawer: React.FC<UploadQueueDrawerProps> = ({
                   {item.ai_status === 'processing' && (
                     <div className="flex items-center gap-2 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 dark:text-amber-300 dark:bg-amber-950/30 dark:border-amber-900/50 px-2.5 py-1.5 rounded-lg">
                       <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-500 shrink-0" />
-                      <span>AI đang phân tích ảnh &amp; điền Tiêu đề, Alt Text chuẩn SEO...</span>
+                      <span>Đang tự động gợi ý tiêu đề và mô tả ảnh...</span>
                     </div>
                   )}
 
                   {item.ai_status === 'completed' && (
                     <div className="space-y-1.5 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/20 dark:border-emerald-900/40 p-2.5 rounded-lg text-[11px]">
                       <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>AI đã điền metadata hoàn tất</span>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Đã bổ sung thông tin ảnh</span>
                       </div>
                       {item.ai_result?.title && (
                         <p className="text-slate-700 dark:text-slate-300 text-[10px] truncate">
@@ -166,7 +166,7 @@ export const UploadQueueDrawer: React.FC<UploadQueueDrawerProps> = ({
                     <div className="flex items-center justify-between gap-2 bg-rose-50 border border-rose-200 dark:bg-rose-950/30 dark:border-rose-900/50 p-2 rounded-lg text-[11px]">
                       <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-300 truncate">
                         <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                        <span className="truncate">Lỗi AI: {item.ai_error || 'Timeout/Quota'} (Tệp đã lưu an toàn)</span>
+                        <span className="truncate">Chưa tự động điền được: {item.ai_error || 'Quá thời gian xử lý'} (Tệp đã lưu an toàn)</span>
                       </div>
                       {onRetryAi && (
                         <button
@@ -174,7 +174,7 @@ export const UploadQueueDrawer: React.FC<UploadQueueDrawerProps> = ({
                           onClick={() => onRetryAi(item.id)}
                           className="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] shrink-0 transition-colors cursor-pointer"
                         >
-                          Thử lại AI
+                          Thử lại
                         </button>
                       )}
                     </div>

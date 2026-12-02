@@ -17,6 +17,7 @@ import {
   computeInitialReorderLists,
   didReorderListsChange,
   moveIdInList,
+  moveIdToPosition,
   moveIdToTop,
   pinItemIntoUnifiedOrder,
   reorderIdsByDrag,
@@ -24,6 +25,8 @@ import {
   type CmsFeaturedCandidateItem,
   type CmsUnifiedOrderSavePayload,
 } from './cmsFeaturedReorderHelpers';
+import { useDragAutoScroll } from '../../hooks/useDragAutoScroll';
+import { OrderPositionBadge } from './OrderPositionBadge';
 
 export type { CmsFeaturedCandidateItem, CmsUnifiedOrderSavePayload };
 
@@ -167,18 +170,35 @@ function CmsFeaturedOrderModalContent({
 
   const hasMoreNormalItems = matchingNormalIds.length > renderLimit;
 
+  const expandMoreNormalItems = useCallback(() => {
+    setRenderLimit((prev) =>
+      prev < matchingNormalIds.length
+        ? Math.min(prev + NORMAL_RENDER_STEP, matchingNormalIds.length)
+        : prev
+    );
+  }, [matchingNormalIds.length]);
+
   const handleNormalListScroll = useCallback(
     (e: React.UIEvent<HTMLDivElement>) => {
       if (!hasMoreNormalItems) return;
       const el = e.currentTarget;
       if (el.scrollHeight - el.scrollTop - el.clientHeight < 120) {
-        setRenderLimit((prev) =>
-          Math.min(prev + NORMAL_RENDER_STEP, matchingNormalIds.length)
-        );
+        expandMoreNormalItems();
       }
     },
-    [hasMoreNormalItems, matchingNormalIds.length]
+    [hasMoreNormalItems, expandMoreNormalItems]
   );
+
+  const modalBodyAutoScroll = useDragAutoScroll<HTMLDivElement>({
+    edgeThresholdPx: 72,
+    maxSpeedPx: 20,
+  });
+
+  const normalListAutoScroll = useDragAutoScroll<HTMLDivElement>({
+    edgeThresholdPx: 76,
+    maxSpeedPx: 22,
+    onReachBottom: expandMoreNormalItems,
+  });
 
   const canDragNormalRows = !normalizedQuery;
   const isSlotsFull = maxSlots > 0 && pinnedIds.length >= maxSlots;
@@ -265,14 +285,18 @@ function CmsFeaturedOrderModalContent({
         </div>
 
         {/* Scrollable Body */}
-        <div className="p-5 overflow-y-auto space-y-5 flex-1">
+        <div
+          ref={modalBodyAutoScroll.containerRef}
+          onDragOver={modalBodyAutoScroll.handleContainerDragOver}
+          className="p-5 overflow-y-auto space-y-5 flex-1"
+        >
           {/* KHỐI 1: NHÓM NỔI BẬT */}
           <div className="space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5">
                 <Star className="h-3.5 w-3.5 text-orange-600 fill-orange-600" />
                 <span>
-                  1. Nhóm Nổi bật (Kéo thả hoặc bấm ↑ ↓ để sắp xếp #1 → #{maxSlots})
+                  1. Nhóm Nổi bật (Kéo thả, bấm số # hoặc ↑ ↓ để sắp xếp #1 → #{maxSlots})
                 </span>
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 text-xs font-bold border border-orange-200 dark:border-orange-800/60">
@@ -345,15 +369,14 @@ function CmsFeaturedOrderModalContent({
                         >
                           <GripVertical className="h-4 w-4" />
                         </span>
-                        <span
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${
-                            idx === 0
-                              ? 'bg-orange-600 text-white'
-                              : 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300'
-                          }`}
-                        >
-                          #{idx + 1}
-                        </span>
+                        <OrderPositionBadge
+                          position={idx + 1}
+                          total={pinnedIds.length}
+                          tone={idx === 0 ? 'pinned-first' : 'pinned'}
+                          onJumpToPosition={(pos) =>
+                            setPinnedIds((prev) => moveIdToPosition(prev, id, pos))
+                          }
+                        />
                         <div className="min-w-0 space-y-0.5">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[340px]">
@@ -419,7 +442,7 @@ function CmsFeaturedOrderModalContent({
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200 inline-flex items-center gap-1.5">
                 <ListOrdered className="h-3.5 w-3.5 text-slate-600 dark:text-slate-400" />
                 <span>
-                  2. Nhóm Thường (Kéo thả, bấm Đầu / ↑ ↓ để sắp xếp hoặc Ghim lên Nổi bật)
+                  2. Nhóm Thường (Kéo sát mép để tự cuộn, bấm số # để nhảy nhanh vị trí, hoặc Ghim)
                 </span>
               </span>
               <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold border border-slate-200 dark:border-slate-700">
@@ -449,8 +472,10 @@ function CmsFeaturedOrderModalContent({
 
             {visibleNormalIds.length > 0 ? (
               <div
+                ref={normalListAutoScroll.containerRef}
                 onScroll={handleNormalListScroll}
-                className="space-y-2 max-h-[340px] overflow-y-auto pr-1"
+                onDragOver={normalListAutoScroll.handleContainerDragOver}
+                className="space-y-2 max-h-[380px] overflow-y-auto pr-1"
               >
                 {visibleNormalIds.map((id) => {
                   const item = itemById.get(id);
@@ -524,16 +549,14 @@ function CmsFeaturedOrderModalContent({
                             <GripVertical className="h-4 w-4" />
                           </span>
                         )}
-                        <span
-                          title={`Thứ tự hiển thị #${globalIndex + 1} trong nhóm Thường`}
-                          className={`px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${
-                            globalIndex === 0
-                              ? 'bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800'
-                              : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600'
-                          }`}
-                        >
-                          #{globalIndex + 1}
-                        </span>
+                        <OrderPositionBadge
+                          position={globalIndex + 1}
+                          total={nonFeaturedIds.length}
+                          tone={globalIndex === 0 ? 'normal-first' : 'normal'}
+                          onJumpToPosition={(pos) =>
+                            setNonFeaturedIds((prev) => moveIdToPosition(prev, id, pos))
+                          }
+                        />
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span className="text-xs font-bold text-slate-900 dark:text-white truncate max-w-[280px]">

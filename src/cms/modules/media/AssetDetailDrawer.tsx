@@ -116,8 +116,20 @@ export const AssetDetailDrawer: React.FC<AssetDetailDrawerProps> = ({
                       className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between text-xs hover:border-orange-500 transition-colors"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase bg-slate-100 dark:bg-slate-800 text-slate-600">
-                          {ref.entity_type}
+                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-900">
+                          {({
+                            static_page: 'Trang nội dung',
+                            news: 'Tin tức',
+                            product: 'Sản phẩm',
+                            service: 'Dịch vụ',
+                            event: 'Sự kiện',
+                            project: 'Dự án',
+                            banner: 'Cấu hình',
+                            album: 'Bộ sưu tập',
+                            cta: 'CTA',
+                            form_submission: 'Biểu mẫu',
+                            content_block: 'Nội dung',
+                          } as Record<string, string>)[ref.entity_type] ?? ref.entity_type}
                         </span>
                         <div>
                           <p className="font-bold text-slate-800 dark:text-slate-200">{ref.entity_title}</p>

@@ -1,6 +1,6 @@
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState, useRef } from 'react';
-import { Globe, Sparkles, RotateCcw, CheckCircle2, Info } from 'lucide-react';
+import { Globe, Wand2, RotateCcw, CheckCircle2 } from 'lucide-react';
 
 import type { MediaAsset, MediaFolder } from './types';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
@@ -49,11 +49,11 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
 
       setHasAiFilled(true);
       if (onShowToast) {
-        onShowToast('Tự động điền đã tự động điền Tiêu đề, Alt Text chuẩn SEO & Thẻ Tags!');
+        onShowToast('Đã điền gợi ý Tiêu đề, Alt Text và Thẻ từ khóa.');
       }
     } catch (err) {
       if (onShowToast) {
-        onShowToast(sanitizeCmsErrorMessage(err, 'Không thể chạy Tự động điền.'));
+        onShowToast(sanitizeCmsErrorMessage(err, 'Không thể tự động điền thông tin.'));
       }
     } finally {
       setIsAiLoading(false);
@@ -73,26 +73,16 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
 
   return (
     <div className="space-y-5">
-      {/* Smart Trigger Bar Co-pilot */}
-      <div className="relative overflow-hidden rounded-2xl border border-orange-200/80 bg-gradient-to-r from-orange-500/10 via-amber-500/10 to-transparent p-4 dark:border-orange-900/60 dark:from-orange-950/40 dark:via-amber-950/20">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white shadow-xs">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-900 dark:text-white">
-                  Tự động điền thông tin ảnh
-                </span>
-                <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
-                  Gemini AI
-                </span>
-              </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Tự động chuẩn hóa Tiêu đề, viết Alt Text chuẩn SEO (WCAG 2.2) và tạo Thẻ Tags chỉ với 1 cú click.
-              </p>
-            </div>
+      {/* Compact Auto-fill Bar */}
+      <div className="rounded-xl border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/60">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+              Điền nhanh thông tin ảnh
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              Gợi ý tự động tiêu đề, mô tả Alt và thẻ tìm kiếm từ tệp ảnh.
+            </p>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -100,7 +90,7 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
               <button
                 type="button"
                 onClick={handleUndoAi}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5 text-slate-500" /> Hoàn tác
               </button>
@@ -110,18 +100,18 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
               type="button"
               onClick={handleAutoFillAllWithAi}
               disabled={isAiLoading}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-600 px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:from-orange-500 hover:to-amber-500 disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-orange-600 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-orange-700 disabled:opacity-50 cursor-pointer"
             >
-              <Sparkles className="h-4 w-4" />
-              {isAiLoading ? 'AI đang phân tích...' : 'Tự động điền với AI (1-Click)'}
+              <Wand2 className="h-3.5 w-3.5" />
+              {isAiLoading ? 'Đang xử lý...' : 'Tự động điền'}
             </button>
           </div>
         </div>
 
         {hasAiFilled && (
-          <div className="mt-3 flex items-center gap-2 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>AI đã tối ưu xong dữ liệu! Bạn có thể chỉnh sửa thêm bên dưới hoặc bấm <strong>Lưu Metadata</strong>.</span>
+          <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+            <span>Đã điền gợi ý thông tin. Bạn có thể chỉnh sửa thêm bên dưới rồi bấm <strong>Lưu Metadata</strong>.</span>
           </div>
         )}
       </div>
@@ -134,8 +124,8 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
               Tiêu đề hiển thị (Asset Title) *
             </label>
             <AiMagicWand
-              label="AI tạo tên chuẩn"
-              title="Dùng AI dọn sạch tên file vô nghĩa thành tiêu đề tiếng Việt tự nhiên"
+              label="Gợi ý tiêu đề"
+              title="Tạo tiêu đề tự nhiên từ tên tệp"
               onTrigger={async () => {
                 const res = await generateMediaMetadataAction({
                   filename: asset.filename,
@@ -182,8 +172,8 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
           <div className="flex items-center gap-2">
             <span className="text-[10px] text-slate-400">WCAG 2.2 AA Standard</span>
             <AiMagicWand
-              label="AI viết Alt Text"
-              title="Dùng AI viết mô tả nội dung hình ảnh chuẩn SEO & tiếp cận"
+              label="Gợi ý Alt Text"
+              title="Tạo mô tả ngắn cho hình ảnh"
               onTrigger={async () => {
                 const res = await generateMediaMetadataAction({
                   filename: asset.filename,
@@ -297,7 +287,8 @@ export function AssetMetadataEditor({ asset, folders, onChange, onShowToast }: A
             Thẻ tìm kiếm (Tags - phân cách bằng dấu phẩy)
           </label>
           <AiMagicWand
-            label="AI gợi ý tags"
+            label="Gợi ý thẻ"
+            title="Tạo thẻ từ khóa liên quan"
             onTrigger={async () => {
               const res = await generateMediaMetadataAction({
                 filename: asset.filename,

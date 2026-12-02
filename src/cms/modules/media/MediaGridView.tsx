@@ -174,8 +174,8 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
                   </button>
                 ) : (
                   <span
-                    className="bg-slate-600/80 text-white text-[10px] font-medium px-2 py-0.5 rounded-md shadow-xs"
-                    title="Chưa được sử dụng trong bài viết hoặc sản phẩm nào"
+                    className="bg-white/95 text-slate-600 border border-slate-200/90 text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-xs"
+                    title="Chưa được sử dụng trong trang, bài viết hoặc sản phẩm nào"
                   >
                     Chưa dùng
                   </span>
@@ -185,10 +185,10 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenDetail(asset)}
-                    className="cursor-pointer bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md flex items-center gap-1 shadow-xs transition-colors"
-                    title="Thiếu nội dung thay thế hoặc metadata - Bấm vào để AI tự động điền"
+                    className="cursor-pointer bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 shadow-xs transition-colors"
+                    title="Thiếu mô tả ảnh (Alt) hoặc tiêu đề — bấm để bổ sung"
                   >
-                    <Sparkles className="w-3 h-3" /> Thiếu meta (AI)
+                    Thiếu mô tả
                   </button>
                 )}
               </div>

@@ -6,7 +6,18 @@ export type MetadataStatus = 'complete' | 'incomplete' | 'has_issues';
 
 export interface ScopeUsageRef {
   id: string;
-  entity_type: 'product' | 'static_page' | 'news' | 'banner' | 'content_block' | 'service' | 'cta' | 'form_submission';
+  entity_type:
+    | 'product'
+    | 'static_page'
+    | 'news'
+    | 'banner'
+    | 'content_block'
+    | 'service'
+    | 'event'
+    | 'project'
+    | 'album'
+    | 'cta'
+    | 'form_submission';
   entity_title: string;
   path: string;
   updated_at: string;

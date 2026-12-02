@@ -2,8 +2,9 @@ import 'server-only';
 import { requirePermission } from '@/server/auth/guards';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { MediaLocale } from '../constants';
-import type { CmsMediaPickerItem, MediaAlbum, MediaAsset, MediaFolder, MediaIssue, MediaModuleData } from '../types';
+import type { CmsMediaPickerItem, MediaAlbum, MediaAsset, MediaFolder, MediaIssue, MediaModuleData, ScopeUsageRef } from '../types';
 import { ensureDefaultMediaFolders } from './defaultFolders';
+import { resolveMediaUsageMap } from './mediaUsageTracker';
 import { createMediaSignedUrls } from './storage';
 
 type Row = Record<string, unknown>;
@@ -26,11 +27,6 @@ async function queryMediaRows(locale: MediaLocale) {
       coalesce((SELECT jsonb_agg(jsonb_build_object('album_id',aa.album_id,'position',aa.position) ORDER BY aa.album_id,aa.position) FROM cic_media_album_assets aa JOIN cic_media_albums al ON al.id=aa.album_id WHERE aa.asset_id=a.id AND al.workspace=${locale}),'[]'::jsonb) albums,
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'version_number',v.version_number,'filename',v.filename,'storage_path',v.storage_path,'file_size_bytes',v.file_size_bytes,'note',v.replacement_note,'created_at',v.created_at) ORDER BY v.version_number DESC) FROM cic_media_versions v WHERE v.asset_id=a.id),'[]'::jsonb) versions,
       coalesce((SELECT jsonb_agg(jsonb_build_object('id',v.id,'preset_name',v.preset_name,'width',v.width,'height',v.height,'format',v.format,'storage_path',v.storage_path,'file_size_bytes',v.file_size_bytes,'focal_x',v.focal_x,'focal_y',v.focal_y,'status',v.processing_status) ORDER BY v.preset_name,v.format) FROM cic_media_variants v WHERE v.asset_id=a.id),'[]'::jsonb) variants
-      ,coalesce((SELECT jsonb_agg(reference ORDER BY reference->>'updated_at' DESC) FROM (
-        SELECT jsonb_build_object('id',c.id::text,'entity_type','cta','entity_title',c.admin_name,'path','/cms/cta','updated_at',c.updated_at::text) reference FROM cic_ctas c WHERE c.media_asset_id=a.id AND c.deleted_at IS NULL
-        UNION ALL
-        SELECT jsonb_build_object('id',s.id::text,'entity_type','form_submission','entity_title','Tệp tải lên từ biểu mẫu','path',coalesce(s.source_path,'/cms/forms/submissions'),'updated_at',s.submitted_at::text) reference FROM cic_form_submission_values sv JOIN cic_form_submissions s ON s.id=sv.submission_id WHERE sv.media_asset_id=a.id
-      ) usage_refs),'[]'::jsonb) used_by_refs
       FROM cic_media_assets a
       LEFT JOIN cic_media_asset_translations t ON t.asset_id=a.id AND t.locale=${locale}
       LEFT JOIN cic_media_asset_translations t_fb ON t_fb.asset_id=a.id AND t_fb.locale='vi'
@@ -47,7 +43,7 @@ function collectPaths(assetRows: Row[]) {
   return assetRows.flatMap((row) => [str(row.storage_path), str(row.thumbnail_path), ...rows(row.versions).map((v)=>str(v.storage_path)), ...rows(row.variants).map((v)=>str(v.storage_path))]);
 }
 
-function mapAsset(row: Row, urls: Map<string,string>): MediaAsset {
+function mapAsset(row: Row, urls: Map<string,string>, usageRefs: ScopeUsageRef[]): MediaAsset {
   const id=str(row.id); const title=str(row.title)||str(row.filename); const alt=str(row.alt_text); const folders=rows(row.folders);
   const variantList = rows(row.variants);
   const originalVar = variantList.find((v) => str(v.preset_name) === 'original');
@@ -60,7 +56,7 @@ function mapAsset(row: Row, urls: Map<string,string>): MediaAsset {
   return {
     id,filename:str(row.filename),title,description:opt(row.description),type:str(row.media_type) as MediaAsset['type'],mime_type:str(row.mime_type),url:urls.get(str(row.storage_path))??'',thumbnail_url:urls.get(str(row.thumbnail_path))||undefined,
     file_size_kb:Math.round(Number(row.file_size_bytes)/1024),width:num(row.width),height:num(row.height),duration_sec:num(row.duration_seconds),alt_text:alt,caption:opt(row.caption),credit_author:opt(row.credit_author),license_type:opt(row.license_type) as MediaAsset['license_type'],license_expiry:opt(row.license_expiry),
-    folder_id:folders[0]?str(folders[0].id):'',folder_name:folders[0]?str(folders[0].name):'Chưa phân loại',album_ids:rows(row.albums).map((v)=>str(v.album_id)),tags:Array.isArray(row.tags)?row.tags.map(String):[],used_by_count:rows(row.used_by_refs).length,used_by_refs:rows(row.used_by_refs).map((v)=>({id:str(v.id),entity_type:str(v.entity_type) as MediaAsset['used_by_refs'][number]['entity_type'],entity_title:str(v.entity_title),path:str(v.path),updated_at:str(v.updated_at)})),workflow_status:str(row.workflow_status) as MediaAsset['workflow_status'],metadata_status:alt&&title?'complete':'incomplete',
+    folder_id:folders[0]?str(folders[0].id):'',folder_name:folders[0]?str(folders[0].name):'Chưa phân loại',album_ids:rows(row.albums).map((v)=>str(v.album_id)),tags:Array.isArray(row.tags)?row.tags.map(String):[],used_by_count:usageRefs.length,used_by_refs:usageRefs,workflow_status:str(row.workflow_status) as MediaAsset['workflow_status'],metadata_status:alt&&title?'complete':'incomplete',
     focal_point,
     variants:variantList.filter((v)=>str(v.preset_name)!=='original').map((v)=>({id:str(v.id),preset_name:str(v.preset_name) as never,width:Number(v.width),height:Number(v.height),format:str(v.format) as never,file_size_kb:Math.round(Number(v.file_size_bytes)/1024),url:urls.get(str(v.storage_path))??'',focal_point:v.focal_x==null||v.focal_y==null?undefined:{x:Number(v.focal_x),y:Number(v.focal_y)},status:str(v.status) as never})),
     versions:rows(row.versions).map((v)=>({version_number:Number(v.version_number),filename:str(v.filename),file_size_kb:Math.round(Number(v.file_size_bytes)/1024),replaced_by:'Hệ thống CMS',replaced_at:str(v.created_at),note:str(v.note),url:urls.get(str(v.storage_path))??''})),
@@ -70,8 +66,18 @@ function mapAsset(row: Row, urls: Map<string,string>): MediaAsset {
 
 export async function getCmsMediaData(locale: MediaLocale): Promise<MediaModuleData> {
   await requirePermission('media','view');
-  const [assetRows,folderRows,albumRows]=await queryMediaRows(locale); const urls=await createMediaSignedUrls(collectPaths(assetRows));
-  const assets=assetRows.map((row)=>mapAsset(row,urls)); const assetsById=new Map(assets.map((asset)=>[asset.id,asset]));
+  const [assetRows,folderRows,albumRows]=await queryMediaRows(locale);
+  const [urls, usageMap] = await Promise.all([
+    createMediaSignedUrls(collectPaths(assetRows)),
+    resolveMediaUsageMap(
+      assetRows.map((row) => ({
+        id: str(row.id),
+        storagePath: str(row.storage_path),
+        variantPaths: rows(row.variants).map((v) => str(v.storage_path)).filter(Boolean),
+      }))
+    ),
+  ]);
+  const assets=assetRows.map((row)=>mapAsset(row,urls,usageMap.get(str(row.id)) ?? [])); const assetsById=new Map(assets.map((asset)=>[asset.id,asset]));
   const folders:MediaFolder[]=[{id:'f_all',name:'Tất cả thư mục',code_alias:'all',icon:'Folder',count:assets.length},...folderRows.map((r)=>({id:str(r.id),name:str(r.name),code_alias:str(r.alias),icon:str(r.icon)||'Folder',count:Number(r.asset_count)}))];
   const albums:MediaAlbum[]=albumRows.map((r)=>{const ids=Array.isArray(r.asset_ids)?r.asset_ids.map(String):[]; const cover=assetsById.get(str(r.cover_asset_id)); return {id:str(r.id),title:str(r.title),code_alias:str(r.alias),description:str(r.description),cover_asset_id:opt(r.cover_asset_id),cover_asset_url:cover?.thumbnail_url||cover?.url,asset_ids:ids,item_count:ids.length,display_order:Number(r.ordering),workflow_status:str(r.workflow_status) as MediaAlbum['workflow_status'],owner_name:str(r.owner_name)||'Hệ thống CMS',created_at:str(r.created_at),updated_at:str(r.updated_at)};});
   const issues:MediaIssue[]=assets.flatMap((asset)=>{const list:MediaIssue[]=[]; if(asset.type==='image'&&!asset.alt_text) list.push({id:`missing_alt_${asset.id}`,asset_id:asset.id,asset_name:asset.filename,type:'missing_alt',severity:'medium',message:'Ảnh chưa có nội dung thay thế.',created_at:asset.updated_at}); if(asset.license_expiry&&new Date(asset.license_expiry)<new Date()) list.push({id:`license_${asset.id}`,asset_id:asset.id,asset_name:asset.filename,type:'license_expired',severity:'high',message:'Bản quyền đã hết hạn.',created_at:asset.updated_at}); return list;});

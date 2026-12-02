@@ -198,6 +198,25 @@ export function moveIdToTop(list: string[], id: string): string[] {
   return [moved, ...copy];
 }
 
+export function moveIdToPosition(
+  list: string[],
+  id: string,
+  oneBasedPosition: number
+): string[] {
+  const fromIdx = list.indexOf(id);
+  if (fromIdx === -1 || !Number.isFinite(oneBasedPosition)) return list;
+  const clampedTargetIdx = Math.max(
+    0,
+    Math.min(list.length - 1, Math.round(oneBasedPosition) - 1)
+  );
+  if (fromIdx === clampedTargetIdx) return list;
+  const copy = [...list];
+  const [moved] = copy.splice(fromIdx, 1);
+  if (!moved) return list;
+  copy.splice(clampedTargetIdx, 0, moved);
+  return copy;
+}
+
 export function reorderIdsByDrag(
   list: string[],
   sourceId: string,
