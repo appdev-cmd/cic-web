@@ -7,6 +7,7 @@ import { bindElement as bindElementRuntime } from '@shared/visual-editing/bindEl
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { AboutCapacityModel, PageRenderPolicy } from '@shared/page-content/models';
 import { useI18n } from '@/shared/i18n';
+import { resolveAllowedVideoEmbedSrc } from '@/shared/lib/rich-text-embeds';
 import { textFrom } from './aboutUtils';
 
 interface AboutExperienceTabProps {
@@ -223,19 +224,71 @@ export function AboutExperienceTab({
                       data-page-builder-media-id={item.imageId}
                       className={`${isEven ? 'order-1 md:order-2' : ''} rounded-[10px] overflow-hidden shadow-md group relative cursor-pointer bg-slate-100 min-h-[260px] md:min-h-[320px]`}
                     >
-                      {resolveMediaUrl(item.imageId)?.trim() ? (
-                        <img
-                          data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
-                          data-page-builder-media-id={item.imageId}
-                          src={resolveMediaUrl(item.imageId).trim()}
-                          alt={item.title}
-                          loading="lazy"
-                          decoding="async"
-                          className={`w-full h-[260px] md:h-[320px] object-cover rounded-[10px] ${
-                            renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
-                          }`}
-                        />
-                      ) : null}
+                      {(() => {
+                        const rawMedia = resolveMediaUrl(item.imageId)?.trim() || item.imageId?.trim() || '';
+                        const videoEmbedSrc = rawMedia ? resolveAllowedVideoEmbedSrc(rawMedia) : null;
+                        if (videoEmbedSrc) {
+                          return (
+                            <div className="relative w-full h-[260px] md:h-[320px] bg-black rounded-[10px] overflow-hidden">
+                              <iframe
+                                src={videoEmbedSrc}
+                                title={item.title}
+                                className="w-full h-full border-0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                allowFullScreen
+                              />
+                              {editMode && (
+                                <div
+                                  data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
+                                  data-page-builder-media-id={item.imageId}
+                                  className="absolute inset-0 z-10 flex items-end justify-end bg-transparent p-3 cursor-pointer"
+                                >
+                                  <span className="rounded-lg bg-slate-900/80 px-3 py-1.5 text-xs font-bold text-white shadow">
+                                    Nhấn để đổi Video / Ảnh
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+                        if (rawMedia && /\.(mp4|webm|ogg)(\?.*)?$/i.test(rawMedia)) {
+                          return (
+                            <div className="relative w-full h-[260px] md:h-[320px] bg-black rounded-[10px] overflow-hidden">
+                              <video
+                                src={rawMedia}
+                                controls={!editMode}
+                                muted
+                                playsInline
+                                className="w-full h-full object-cover"
+                              />
+                              {editMode && (
+                                <div
+                                  data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
+                                  data-page-builder-media-id={item.imageId}
+                                  className="absolute inset-0 z-10 cursor-pointer"
+                                />
+                              )}
+                            </div>
+                          );
+                        }
+                        if (rawMedia) {
+                          return (
+                            <img
+                              data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
+                              data-page-builder-media-id={item.imageId}
+                              src={rawMedia}
+                              alt={item.title}
+                              loading="lazy"
+                              decoding="async"
+                              className={`w-full h-[260px] md:h-[320px] object-cover rounded-[10px] ${
+                                renderPolicy.motionEnabled ? 'group-hover:scale-105 transition-transform duration-500' : ''
+                              }`}
+                            />
+                          );
+                        }
+                        return null;
+                      })()}
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
                     </div>
                     <div className={isEven ? 'order-2 md:order-1' : ''}>

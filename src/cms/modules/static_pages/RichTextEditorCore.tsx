@@ -883,9 +883,16 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             onClose={() => setShowMediaLibrary(false)}
             onConfirm={(mediaUrl) => {
               if (mediaUrl) {
-                insertHtmlSnippet(
-                  `<figure class="image"><img src="${mediaUrl}" alt="Hình ảnh minh họa CIC" loading="lazy" decoding="async" /></figure>`,
-                );
+                const videoEmbedSrc = resolveAllowedVideoEmbedSrc(mediaUrl);
+                if (videoEmbedSrc) {
+                  insertHtmlSnippet(
+                    `<figure class="media"><div data-oembed-url="${videoEmbedSrc}"></div></figure>`,
+                  );
+                } else {
+                  insertHtmlSnippet(
+                    `<figure class="image"><img src="${mediaUrl}" alt="Hình ảnh minh họa CIC" loading="lazy" decoding="async" /></figure>`,
+                  );
+                }
               }
               setShowMediaLibrary(false);
             }}
