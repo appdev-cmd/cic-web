@@ -25,7 +25,11 @@ export function filterMediaAssets(
     if (criteria.savedFilter === 'missing_alt' && asset.alt_text.trim()) return false;
     if (criteria.savedFilter === 'unused' && asset.used_by_count > 0) return false;
     if (criteria.savedFilter === 'issues' && !issueAssetIds.has(asset.id)) return false;
-    if (criteria.selectedFolderId !== 'f_all' && asset.folder_id !== criteria.selectedFolderId) return false;
+    if (criteria.selectedFolderId === '__unassigned__') {
+      if (asset.folder_id) return false;
+    } else if (criteria.selectedFolderId !== 'f_all' && asset.folder_id !== criteria.selectedFolderId) {
+      return false;
+    }
     if (!normalizedQuery) return true;
 
     return asset.title.toLowerCase().includes(normalizedQuery) ||

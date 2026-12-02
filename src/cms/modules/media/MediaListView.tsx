@@ -18,6 +18,7 @@ import { MediaAsset } from './types';
 import { CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
+import { formatMediaSizeKb } from './crop/cropMath';
 
 interface MediaListViewProps {
   assets: MediaAsset[];
@@ -152,7 +153,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   <td className="p-3 align-middle whitespace-nowrap hidden md:table-cell">
                     <div className="space-y-1">
                       <div className="text-slate-700 dark:text-slate-300 font-medium">
-                        {(asset.file_size_kb / 1024).toFixed(1)} MB
+                        {formatMediaSizeKb(asset.file_size_kb)}
                         {asset.width && asset.height ? (
                           <span className="text-[11px] text-slate-400 font-mono"> • {asset.width}x{asset.height}</span>
                         ) : null}

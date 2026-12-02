@@ -248,12 +248,21 @@ export async function createCropVariantAction(rawPayload: unknown) {
   const rawBuffer = Buffer.from(await data.arrayBuffer());
   const buffer = extractImageBuffer(rawBuffer);
   const sharp = (await import('sharp')).default;
-  let img = sharp(buffer);
 
-  if (payload.rotate && payload.rotate !== 0) {
-    img = img.rotate(payload.rotate);
+  // Normalize EXIF orientation + explicit rotation BEFORE reading metadata so
+  // extract() always operates on the exact post-rotation pixel dimensions.
+  const normalizedRotate = ((Math.round(payload.rotate || 0) % 360) + 360) % 360;
+  let workingBuffer = buffer;
+  try {
+    const pipeline = sharp(buffer).rotate();
+    workingBuffer =
+      normalizedRotate !== 0 ? await pipeline.rotate(normalizedRotate).toBuffer() : await pipeline.toBuffer();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Không thể giải mã định dạng ảnh (${asset.filename}): ${msg}`);
   }
 
+  const img = sharp(workingBuffer);
   let meta;
   try {
     meta = await img.metadata();

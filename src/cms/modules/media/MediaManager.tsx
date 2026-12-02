@@ -166,7 +166,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
         description: aiResult.description || null,
         caption: aiResult.caption || null,
         tags: aiResult.tags || [],
-        folderId: selectedFolderId && selectedFolderId !== 'f_all' ? Number(selectedFolderId) : null,
+        folderId: selectedFolderId && /^\d+$/.test(selectedFolderId) ? Number(selectedFolderId) : null,
       });
 
       setUploadQueue((current) => current.map((row) => row.id === queueItemId ? { ...row, ai_status: 'completed', ai_result: aiResult } : row));
@@ -206,7 +206,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
         form.set('file', file);
         form.set('locale', workspaceLocale);
         form.set('title', file.name);
-        if (selectedFolderId && selectedFolderId !== 'f_all') {
+        if (selectedFolderId && /^\d+$/.test(selectedFolderId)) {
           form.set('folderId', selectedFolderId);
         }
         const uploadResult = await uploadMediaAction(form);
@@ -308,7 +308,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
       setTrashTargets(targets);
     }
   };
-  const handleSubmitFolder=()=>{const name=folderName.trim();if(!name)return;const alias=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');startTransition(async()=>{try{await createMediaFolderAction({workspace:workspaceLocale,name,alias});await reload();setFolderName('');setIsFolderModalOpen(false);showToast(`Đã tạo thư mục "${name}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo thư mục.'));}});};
+  const handleSubmitFolder=()=>{const name=folderName.trim();if(!name)return;const alias=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'d').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||`folder-${Date.now().toString(36)}`;startTransition(async()=>{try{await createMediaFolderAction({workspace:workspaceLocale,name,alias});await reload();setFolderName('');setIsFolderModalOpen(false);showToast(`Đã tạo thư mục "${name}".`);}catch(error){showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo thư mục.'));}});};
 
   return (
     <div className="space-y-6">

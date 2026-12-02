@@ -18,6 +18,7 @@ import {
 import { MediaAsset } from './types';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
+import { formatMediaSizeKb } from './crop/cropMath';
 
 interface MediaGridViewProps {
   assets: MediaAsset[];
@@ -250,7 +251,7 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-slate-500 border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>{(asset.file_size_kb / 1024).toFixed(1)} MB</span>
+                <span>{formatMediaSizeKb(asset.file_size_kb)}</span>
                 {asset.width && asset.height && (
                   <span className="font-mono text-[10px]">
                     {asset.width}x{asset.height}

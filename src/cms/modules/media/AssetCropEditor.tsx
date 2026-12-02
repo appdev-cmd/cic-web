@@ -1,25 +1,22 @@
-import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
-/* eslint-disable @next/next/no-img-element */
-import React, { useState, useEffect, useRef, useCallback, useTransition } from 'react';
-import {
-  Crop,
-  RotateCw,
-  RotateCcw,
-  ZoomIn,
-  ZoomOut,
-  Sparkles,
-  Trash2,
-  Copy,
-  ExternalLink,
-  Scissors,
-  RefreshCw,
-  Sliders,
-  Layers,
-  Info,
-} from 'lucide-react';
-import type { MediaAsset, AssetVariant } from './types';
+import React, { useMemo, useState, useTransition } from 'react';
+import { Info, RefreshCw, RotateCcw, RotateCw, Scissors } from 'lucide-react';
+import type { MediaAsset } from './types';
 import { createCropVariantAction, deleteMediaVariantAction } from '@/features/media/server/actions';
 import { CmsDeleteConfirmModal } from '@/shared/ui/cms';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import {
+  ASPECT_RATIOS,
+  computePresetCropRect,
+  cropRectToPixels,
+  getRotatedDimensions,
+  normalizeRotation,
+  updateCropByPixelSize,
+  type AspectRatioPreset,
+  type CropRect,
+} from './crop/cropMath';
+import { CropInteractiveCanvas } from './crop/CropInteractiveCanvas';
+import { CropLivePreview } from './crop/CropLivePreview';
+import { CropVariantList } from './crop/CropVariantList';
 
 interface AssetCropEditorProps {
   asset: MediaAsset;
@@ -28,16 +25,6 @@ interface AssetCropEditorProps {
   onRefreshAsset: () => void;
   onShowToast?: (msg: string) => void;
 }
-
-type AspectRatioPreset = '16:9' | '4:3' | '1:1' | '3:2' | 'custom';
-
-const ASPECT_RATIOS: { id: AspectRatioPreset; label: string; ratio: number | null; desc: string }[] = [
-  { id: '16:9', label: '16:9', ratio: 16 / 9, desc: 'Banner / Header' },
-  { id: '4:3', label: '4:3', ratio: 4 / 3, desc: 'Bài viết / Card' },
-  { id: '1:1', label: '1:1', ratio: 1, desc: 'Vuông / Thumbnail' },
-  { id: '3:2', label: '3:2', ratio: 3 / 2, desc: 'Nhiếp ảnh' },
-  { id: 'custom', label: 'Tự do', ratio: null, desc: 'Tùy chỉnh' },
-];
 
 export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
   asset,
@@ -48,538 +35,240 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
 }) => {
   const [isPending, startTransition] = useTransition();
   const [selectedPreset, setSelectedPreset] = useState<AspectRatioPreset>('16:9');
-  const [zoom, setZoom] = useState(1);
-  const [rotation, setRotation] = useState(0);
-
-  // Crop box state in percentages (0 to 100%)
-  const [cropBox, setCropBox] = useState<{ x: number; y: number; width: number; height: number }>({
-    x: 5,
-    y: 5,
-    width: 90,
-    height: 50.625, // 90 * (9/16)
-  });
-
+  const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number }>({
     width: asset.width || 1200,
     height: asset.height || 800,
   });
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const isDraggingRef = useRef(false);
-  const dragStartRef = useRef({ mouseX: 0, mouseY: 0, boxX: 0, boxY: 0 });
+  const rotatedDims = useMemo(
+    () => getRotatedDimensions(naturalSize.width, naturalSize.height, rotation),
+    [naturalSize.width, naturalSize.height, rotation]
+  );
 
-  // Adjust crop box when aspect ratio preset changes
-  useEffect(() => {
-    const presetObj = ASPECT_RATIOS.find((p) => p.id === selectedPreset);
-    if (!presetObj || presetObj.ratio === null) return;
+  const [cropBox, setCropBox] = useState<CropRect>(() =>
+    computePresetCropRect(asset.width || 1200, asset.height || 800, 16 / 9)
+  );
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; presetName: string } | null>(null);
 
-    const targetRatio = presetObj.ratio;
-    const imgRatio = (naturalSize.width || 1) / (naturalSize.height || 1);
+  const activePresetOption = useMemo(
+    () => ASPECT_RATIOS.find((p) => p.id === selectedPreset) ?? ASPECT_RATIOS[0],
+    [selectedPreset]
+  );
 
-    let newWidth = 90;
-    let newHeight = 90;
+  const pixelCrop = useMemo(
+    () => cropRectToPixels(cropBox, rotatedDims.width, rotatedDims.height),
+    [cropBox, rotatedDims.width, rotatedDims.height]
+  );
 
-    if (imgRatio >= targetRatio) {
-      // Image is wider than target ratio
-      newHeight = 90;
-      newWidth = Math.min(95, Math.round(newHeight * (targetRatio / imgRatio)));
-    } else {
-      // Image is taller than target ratio
-      newWidth = 90;
-      newHeight = Math.min(95, Math.round(newWidth * (imgRatio / targetRatio)));
+  const handleSelectPreset = (preset: AspectRatioPreset) => {
+    setSelectedPreset(preset);
+    const ratio = ASPECT_RATIOS.find((p) => p.id === preset)?.ratio ?? null;
+    if (ratio !== null) {
+      setCropBox(computePresetCropRect(rotatedDims.width, rotatedDims.height, ratio));
     }
+  };
 
-    const newX = Math.max(0, Math.round((100 - newWidth) / 2));
-    const newY = Math.max(0, Math.round((100 - newHeight) / 2));
-
-    setCropBox({ x: newX, y: newY, width: newWidth, height: newHeight });
-  }, [selectedPreset, naturalSize]);
-
-  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
+  const handleRotate = (delta: 90 | -90) => {
+    const nextRot = normalizeRotation(rotation + delta);
+    const nextDims = getRotatedDimensions(naturalSize.width, naturalSize.height, nextRot);
+    setRotation(nextRot);
+    setCropBox(computePresetCropRect(nextDims.width, nextDims.height, activePresetOption.ratio));
   };
 
   const handleReset = () => {
-    setZoom(1);
     setRotation(0);
     setSelectedPreset('16:9');
-    setCropBox({ x: 5, y: 15, width: 90, height: 50.625 });
-    onShowToast?.('Đã đặt lại trạng thái crop.');
+    setCropBox(computePresetCropRect(naturalSize.width, naturalSize.height, 16 / 9));
+    onShowToast?.('Đã đặt lại khung cắt.');
   };
 
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    isDraggingRef.current = true;
-    dragStartRef.current = {
-      mouseX: e.clientX,
-      mouseY: e.clientY,
-      boxX: cropBox.x,
-      boxY: cropBox.y,
-    };
+  const handleImageLoad = (w: number, h: number) => {
+    if (w === naturalSize.width && h === naturalSize.height) return;
+    setNaturalSize({ width: w, height: h });
+    const dims = getRotatedDimensions(w, h, rotation);
+    if (activePresetOption.ratio !== null) {
+      setCropBox(computePresetCropRect(dims.width, dims.height, activePresetOption.ratio));
+    }
   };
 
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isDraggingRef.current || !containerRef.current) return;
-      const rect = containerRef.current.getBoundingClientRect();
-      const deltaXPercent = ((e.clientX - dragStartRef.current.mouseX) / rect.width) * 100;
-      const deltaYPercent = ((e.clientY - dragStartRef.current.mouseY) / rect.height) * 100;
+  const handleChangePixelSize = (nextW: number, nextH: number) => {
+    setCropBox((prev) => updateCropByPixelSize(prev, nextW, nextH, rotatedDims.width, rotatedDims.height));
+  };
 
-      const newX = Math.max(0, Math.min(100 - cropBox.width, dragStartRef.current.boxX + deltaXPercent));
-      const newY = Math.max(0, Math.min(100 - cropBox.height, dragStartRef.current.boxY + deltaYPercent));
-
-      setCropBox((prev) => ({ ...prev, x: Math.round(newX), y: Math.round(newY) }));
-    },
-    [cropBox.width, cropBox.height]
-  );
-
-  const handleMouseUp = useCallback(() => {
-    isDraggingRef.current = false;
-  }, []);
-
-  useEffect(() => {
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [handleMouseMove, handleMouseUp]);
-
-  // Perform Crop & Create Variant with Sharp
   const handleCreateCropVariant = () => {
     if (!canEdit) return;
-
-    // Calculate actual pixel coordinates relative to original natural resolution
-    const actualX = Math.round((cropBox.x / 100) * naturalSize.width);
-    const actualY = Math.round((cropBox.y / 100) * naturalSize.height);
-    const actualW = Math.round((cropBox.width / 100) * naturalSize.width);
-    const actualH = Math.round((cropBox.height / 100) * naturalSize.height);
-
     startTransition(async () => {
       try {
         const result = await createCropVariantAction({
           assetId: Number(asset.id),
           locale,
           presetName: selectedPreset,
-          crop: {
-            x: actualX,
-            y: actualY,
-            width: actualW,
-            height: actualH,
-          },
+          crop: pixelCrop,
           rotate: rotation,
         });
-
-        onShowToast?.(`Đã tạo thành công biến thể ${selectedPreset} (${result.width}x${result.height} px)!`);
+        onShowToast?.(
+          `Đã tạo biến thể ${selectedPreset === 'custom' ? 'Tự do' : selectedPreset} (${result.width}×${result.height} px)!`
+        );
         onRefreshAsset();
       } catch (err: unknown) {
-        const msg = sanitizeCmsErrorMessage(err, 'Cắt ảnh thất bại.');
-        onShowToast?.(`Lỗi crop: ${msg}`);
+        onShowToast?.(`Lỗi crop: ${sanitizeCmsErrorMessage(err, 'Cắt ảnh thất bại.')}`);
       }
     });
   };
 
-  // Delete variant
-  const [deleteVariantTarget, setDeleteVariantTarget] = useState<{ id: string; presetName: string } | null>(null);
-
-  const handleDeleteVariant = (variantId: string, presetName: string) => {
-    if (!canEdit) return;
-    setDeleteVariantTarget({ id: variantId, presetName });
-  };
-
   const confirmDeleteVariant = () => {
-    if (!deleteVariantTarget) return;
-    const { id, presetName } = deleteVariantTarget;
-
+    if (!deleteTarget) return;
+    const { id, presetName } = deleteTarget;
     startTransition(async () => {
       try {
         await deleteMediaVariantAction(Number(id));
         onShowToast?.(`Đã xóa biến thể "${presetName}".`);
-        setDeleteVariantTarget(null);
+        setDeleteTarget(null);
         onRefreshAsset();
       } catch (err: unknown) {
-        const msg = sanitizeCmsErrorMessage(err, 'Xóa biến thể thất bại.');
-        onShowToast?.(`Lỗi: ${msg}`);
+        onShowToast?.(`Lỗi: ${sanitizeCmsErrorMessage(err, 'Xóa biến thể thất bại.')}`);
       }
     });
   };
 
-  const copyToClipboard = (url: string) => {
-    navigator.clipboard.writeText(url);
+  const handleCopyUrl = (permanentUrl: string) => {
+    void navigator.clipboard.writeText(permanentUrl);
     onShowToast?.('Đã sao chép liên kết biến thể vào clipboard.');
   };
 
-  // Calculate estimated crop resolution for UI preview
-  const estimatedWidth = Math.round((cropBox.width / 100) * naturalSize.width);
-  const estimatedHeight = Math.round((cropBox.height / 100) * naturalSize.height);
-
   if (asset.type !== 'image') {
     return (
-      <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 text-xs text-slate-500 space-y-2">
-        <p className="font-bold text-slate-700 dark:text-slate-300">Tính năng Cắt ảnh & Biến thể chỉ áp dụng cho tệp hình ảnh.</p>
+      <div className="space-y-2 rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500 dark:border-slate-800">
+        <p className="font-bold text-slate-700 dark:text-slate-300">
+          Tính năng Cắt ảnh &amp; Biến thể chỉ áp dụng cho tệp hình ảnh.
+        </p>
         <p className="text-slate-400">Tệp này có định dạng: {asset.mime_type}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* 0. NOTICE FOR ICO FORMAT */}
+    <div className="space-y-5 animate-in fade-in duration-200">
       {(asset.filename.toLowerCase().endsWith('.ico') || asset.mime_type.includes('icon')) && (
-        <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs text-amber-700 dark:text-amber-300 flex items-center gap-2">
-          <Info className="w-4 h-4 shrink-0 text-amber-500" />
-          <span>Tệp biểu tượng Icon (.ico): Engine sẽ tự động trích xuất ảnh nét nhất bên trong để cắt và xuất sang WebP chuẩn.</span>
+        <div className="flex items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+          <Info className="h-4 w-4 shrink-0 text-amber-500" />
+          <span>Tệp Icon (.ico): Hệ thống tự động trích xuất lớp ảnh nét nhất để cắt và xuất WebP chuẩn.</span>
         </div>
       )}
 
-      {/* 1. TOP TOOLBAR: PRESETS & TRANSFORM CONTROLS */}
-      <div className="p-4 bg-slate-50 dark:bg-slate-850 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* Toolbar: Aspect Ratio Presets + 90° Rotation + Reset */}
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-850">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Scissors className="w-4 h-4 text-orange-500" /> Tỉ lệ khung hình (Aspect Ratio)
+            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+              <Scissors className="h-4 w-4 text-orange-500" /> Tỉ lệ khung cắt &amp; Xoay ảnh
             </span>
-            <p className="text-[11px] text-slate-500">Chọn tỉ lệ chuẩn để tối ưu hiển thị trên các giao diện khác nhau.</p>
+            <p className="text-[11px] text-slate-500">
+              Chọn tỉ lệ chuẩn hoặc <strong>Tự do</strong> rồi kéo các góc/cạnh trực tiếp trên ảnh.
+            </p>
           </div>
 
-          {/* Reset button */}
-          <button
-            type="button"
-            onClick={handleReset}
-            className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 transition-colors"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Đặt lại
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleRotate(-90)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              title="Xoay trái 90°"
+            >
+              <RotateCcw className="h-3.5 w-3.5" /> -90°
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRotate(90)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              title="Xoay phải 90°"
+            >
+              <RotateCw className="h-3.5 w-3.5" /> +90°
+            </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Đặt lại
+            </button>
+          </div>
         </div>
 
-        {/* Ratio Buttons */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
           {ASPECT_RATIOS.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => setSelectedPreset(item.id)}
-              className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all ${
+              onClick={() => handleSelectPreset(item.id)}
+              className={`flex flex-col items-center justify-center rounded-xl border p-2.5 text-center transition-all cursor-pointer ${
                 selectedPreset === item.id
-                  ? 'bg-orange-500/10 border-orange-500 text-orange-600 dark:text-orange-400 font-bold shadow-xs'
-                  : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                  ? 'border-orange-500 bg-orange-500/10 font-bold text-orange-600 shadow-xs dark:text-orange-400'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400'
               }`}
             >
               <span className="text-xs font-bold">{item.label}</span>
-              <span className="text-[10px] text-slate-400 font-normal">{item.desc}</span>
+              <span className="text-[10px] font-normal text-slate-400">{item.desc}</span>
             </button>
           ))}
         </div>
+      </div>
 
-        {/* Sliders: Zoom & Rotate */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-slate-200 dark:border-slate-800">
-          {/* Zoom Slider */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                <ZoomIn className="w-3.5 h-3.5 text-slate-400" /> Thu phóng (Zoom): {zoom.toFixed(1)}x
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.max(1, +(z - 0.1).toFixed(1)))}
-                  className="p-1 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-300"
-                  title="Thu nhỏ"
-                >
-                  <ZoomOut className="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoom((z) => Math.min(3, +(z + 0.1).toFixed(1)))}
-                  className="p-1 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-slate-700 dark:text-slate-300"
-                  title="Phóng to"
-                >
-                  <ZoomIn className="w-3 h-3" />
-                </button>
-              </div>
-            </div>
-            <input
-              type="range"
-              min="1"
-              max="3"
-              step="0.05"
-              value={zoom}
-              onChange={(e) => setZoom(parseFloat(e.target.value))}
-              className="w-full accent-orange-600"
-            />
-          </div>
-
-          {/* Rotate Slider & Quick Rotate */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-medium text-slate-700 dark:text-slate-300 flex items-center gap-1">
-                <RotateCw className="w-3.5 h-3.5 text-slate-400" /> Xoay ảnh (Rotate): {rotation}°
-              </span>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setRotation((r) => ((r - 90) % 360))}
-                  className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-[10px] font-mono"
-                  title="Xoay ngược chiều kim đồng hồ 90 độ"
-                >
-                  <RotateCcw className="w-3 h-3 inline mr-0.5" /> -90°
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRotation((r) => ((r + 90) % 360))}
-                  className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 text-[10px] font-mono"
-                  title="Xoay theo chiều kim đồng hồ 90 độ"
-                >
-                  <RotateCw className="w-3 h-3 inline mr-0.5" /> +90°
-                </button>
-              </div>
-            </div>
-            <input
-              type="range"
-              min="-180"
-              max="180"
-              step="5"
-              value={rotation}
-              onChange={(e) => setRotation(parseInt(e.target.value, 10))}
-              className="w-full accent-orange-600"
-            />
-          </div>
+      {/* Main Interactive Canvas & Pixel-Exact Preview */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-8">
+          <CropInteractiveCanvas
+            imageUrl={asset.url}
+            imageAlt={asset.title}
+            rotation={rotation}
+            rotatedWidth={rotatedDims.width}
+            rotatedHeight={rotatedDims.height}
+            cropBox={cropBox}
+            pixelCrop={pixelCrop}
+            selectedPreset={selectedPreset}
+            lockedRatio={activePresetOption.ratio}
+            onImageLoad={handleImageLoad}
+            onChangeCrop={setCropBox}
+          />
+        </div>
+        <div className="lg:col-span-4">
+          <CropLivePreview
+            imageUrl={asset.url}
+            imageAlt={asset.title}
+            rotation={rotation}
+            rotatedWidth={rotatedDims.width}
+            rotatedHeight={rotatedDims.height}
+            cropBox={cropBox}
+            pixelCrop={pixelCrop}
+            selectedPreset={selectedPreset}
+            canEdit={canEdit}
+            isPending={isPending}
+            onChangePixelSize={handleChangePixelSize}
+            onCreateVariant={handleCreateCropVariant}
+          />
         </div>
       </div>
 
-      {/* 2. MAIN INTERACTIVE CROP CANVAS & PREVIEW */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left: Interactive Canvas Box */}
-        <div className="lg:col-span-8 space-y-3">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="flex items-center gap-1.5 font-bold text-slate-800 dark:text-slate-200">
-              <Crop className="w-4 h-4 text-orange-500" /> Vùng cắt ảnh
-            </span>
-            <span>Kéo khung màu cam để định vị vùng cắt</span>
-          </div>
-
-          <div
-            ref={containerRef}
-            className="relative aspect-16/10 bg-slate-950 rounded-2xl overflow-hidden shadow-inner select-none flex items-center justify-center border border-slate-700"
-          >
-            {/* The Image */}
-            <img
-              src={asset.url}
-              alt={asset.title}
-              onLoad={handleImageLoad}
-              style={{
-                transform: `scale(${zoom}) rotate(${rotation}deg)`,
-                transition: isDraggingRef.current ? 'none' : 'transform 0.15s ease-out',
-              }}
-              className="w-full h-full object-contain pointer-events-none"
-            />
-
-            {/* Dark Shaded Overlay */}
-            <div className="absolute inset-0 bg-black/40 pointer-events-none" />
-
-            {/* Draggable Active Crop Box Window */}
-            <div
-              onMouseDown={handleMouseDown}
-              style={{
-                left: `${cropBox.x}%`,
-                top: `${cropBox.y}%`,
-                width: `${cropBox.width}%`,
-                height: `${cropBox.height}%`,
-              }}
-              className="absolute border-2 border-orange-500 bg-orange-500/10 cursor-move shadow-2xl backdrop-contrast-125"
-            >
-              {/* Rule of Thirds Grid Lines */}
-              <div className="absolute inset-0 grid grid-cols-3 grid-rows-3 pointer-events-none">
-                <div className="border-r border-b border-orange-500/30" />
-                <div className="border-r border-b border-orange-500/30" />
-                <div className="border-b border-orange-500/30" />
-                <div className="border-r border-b border-orange-500/30" />
-                <div className="border-r border-b border-orange-500/30" />
-                <div className="border-b border-orange-500/30" />
-                <div className="border-r border-orange-500/30" />
-                <div className="border-r border-orange-500/30" />
-                <div />
-              </div>
-
-              {/* Corner Handles */}
-              <div className="absolute -top-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-orange-600 rounded-xs" />
-              <div className="absolute -top-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-orange-600 rounded-xs" />
-              <div className="absolute -bottom-1.5 -left-1.5 w-3 h-3 bg-white border-2 border-orange-600 rounded-xs" />
-              <div className="absolute -bottom-1.5 -right-1.5 w-3 h-3 bg-white border-2 border-orange-600 rounded-xs" />
-
-              {/* Preset badge indicator */}
-              <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-orange-600 text-white text-[10px] font-bold font-mono">
-                {selectedPreset} ({estimatedWidth}x{estimatedHeight})
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Live Result Preview & Crop Action Card */}
-        <div className="lg:col-span-4 space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-orange-500" /> Xem trước kết quả (Live Preview)
-            </span>
-
-            {/* Preview Box */}
-            <div className="bg-slate-950 p-2 rounded-2xl border border-slate-800 shadow-md">
-              <div
-                style={{
-                  aspectRatio:
-                    selectedPreset === '16:9'
-                      ? '16/9'
-                      : selectedPreset === '4:3'
-                      ? '4/3'
-                      : selectedPreset === '1:1'
-                      ? '1/1'
-                      : selectedPreset === '3:2'
-                      ? '3/2'
-                      : `${cropBox.width}/${cropBox.height}`,
-                }}
-                className="w-full bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 flex items-center justify-center"
-              >
-                <div
-                  className="w-full h-full relative overflow-hidden"
-                  style={{
-                    backgroundImage: `url(${asset.url})`,
-                    backgroundPosition: `${cropBox.x}% ${cropBox.y}%`,
-                    backgroundSize: `${(100 / (cropBox.width || 1)) * 100 * zoom}%`,
-                    backgroundRepeat: 'no-repeat',
-                  }}
-                />
-              </div>
-
-              {/* Specs Badge */}
-              <div className="mt-2 grid grid-cols-2 gap-1 text-[11px] text-slate-400 font-mono px-1">
-                <div>Kích thước: <strong className="text-slate-200">{estimatedWidth}x{estimatedHeight}</strong></div>
-                <div>Định dạng: <strong className="text-emerald-400">WebP (Sharp)</strong></div>
-              </div>
-            </div>
-
-            <div className="text-[11px] text-slate-500 bg-slate-50 dark:bg-slate-850 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-              <p className="flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                <Info className="w-3.5 h-3.5 text-blue-500" /> Cơ chế sản xuất an toàn:
-              </p>
-              Ảnh gốc vẫn được bảo toàn nguyên vẹn 100%. Biến thể mới được xuất chuẩn WebP nén không suy hao và lưu độc lập vào Storage.
-            </div>
-          </div>
-
-          {/* Primary Action Button: Create Crop Variant */}
-          <button
-            type="button"
-            onClick={handleCreateCropVariant}
-            disabled={!canEdit || isPending}
-            className="w-full py-3 px-4 bg-orange-600 hover:bg-orange-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg hover:shadow-orange-500/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isPending ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                Đang cắt & xử lý WebP với Sharp...
-              </>
-            ) : (
-              <>
-                <Scissors className="w-4 h-4" />
-                Cắt ảnh & Tạo biến thể WebP ({selectedPreset})
-              </>
-            )}
-          </button>
-        </div>
-      </div>
-
-      {/* 3. LIST OF CREATED VARIANTS */}
-      <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-        <div className="flex items-center justify-between">
-          <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-orange-500" />
-            Danh sách Biến thể Đã Lưu ({asset.variants?.length || 0} bản)
-          </h4>
-          <span className="text-[11px] text-slate-400">Quan hệ Original → Variants được duy trì tự động</span>
-        </div>
-
-        {asset.variants && asset.variants.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {asset.variants.map((v) => (
-              <div
-                key={v.id}
-                className="flex items-center gap-3 p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
-              >
-                {/* Variant Thumbnail */}
-                <div className="w-16 h-12 bg-slate-950 rounded-lg overflow-hidden shrink-0 border border-slate-800 flex items-center justify-center">
-                  <img src={v.url} alt={v.preset_name} className="w-full h-full object-cover" />
-                </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-800 dark:text-slate-200 uppercase text-[11px] px-1.5 py-0.2 rounded bg-orange-100 dark:bg-orange-950 text-orange-700 dark:text-orange-300">
-                      {v.preset_name}
-                    </span>
-                    <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-mono uppercase text-slate-500">
-                      {v.format}
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-500">
-                    {v.width} x {v.height} px • {v.file_size_kb} KB
-                  </div>
-                </div>
-
-                {/* Actions */}
-                <div className="flex items-center gap-1 shrink-0">
-                  <a
-                    href={v.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
-                    title="Mở xem kích thước gốc"
-                  >
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(v.url)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white transition-colors"
-                    title="Sao chép liên kết"
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                  </button>
-                  {canEdit && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteVariant(v.id, v.preset_name)}
-                      disabled={isPending}
-                      className="p-1.5 rounded-lg text-rose-400 hover:text-rose-600 transition-colors"
-                      title="Xóa biến thể này"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="p-8 text-center rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 text-xs text-slate-500 space-y-2">
-            <Scissors className="w-8 h-8 text-slate-400 mx-auto opacity-50" />
-            <p className="font-medium">Chưa có biến thể crop nào cho tệp này.</p>
-            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-              Hãy chọn tỉ lệ (16:9, 4:3, 1:1, 3:2) ở trên và bấm &quot;Cắt ảnh & Tạo biến thể WebP&quot; để tạo phiên bản tối ưu.
-            </p>
-          </div>
-        )}
-      </div>
+      {/* Saved Variants List */}
+      <CropVariantList
+        assetId={asset.id}
+        variants={asset.variants ?? []}
+        canEdit={canEdit}
+        isPending={isPending}
+        onCopyUrl={handleCopyUrl}
+        onRequestDelete={(id, presetName) => canEdit && setDeleteTarget({ id, presetName })}
+      />
 
       <CmsDeleteConfirmModal
-        isOpen={!!deleteVariantTarget}
+        isOpen={!!deleteTarget}
         title="Xác nhận xóa biến thể ảnh?"
-        itemName={deleteVariantTarget?.presetName}
-        description={`Biến thể "${deleteVariantTarget?.presetName}" và tệp ảnh đã crop trong bộ lưu trữ sẽ bị xóa vĩnh viễn.`}
+        itemName={deleteTarget?.presetName}
+        description={`Biến thể "${deleteTarget?.presetName}" và tệp ảnh đã crop trong bộ lưu trữ sẽ bị xóa vĩnh viễn.`}
         confirmLabel="Xóa biến thể"
-        zIndex="z-[70]"
+        zIndex="z-[80]"
         isPending={isPending}
-        onClose={() => setDeleteVariantTarget(null)}
+        onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDeleteVariant}
       />
     </div>
