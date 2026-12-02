@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { AlertCircle, ArrowLeft, Eye, Save, Send, ShieldCheck, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Eye, Save, Send, X } from 'lucide-react';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { RichTextEditor } from '../static_pages/RichTextEditor';
+import { EmailVariablePalette } from './EmailVariablePalette';
 import {
   DOWNLOAD_VARIABLES,
   EmailAudience,
@@ -129,7 +130,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
   };
 
   return (
-    <div className="space-y-5 pb-16">
+    <div className="space-y-5 pb-6">
       {/* 1. STICKY HEADER ACTION BAR */}
       <header className="cms-sticky-action flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 shadow-md backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
         <div className="flex items-center gap-3">
@@ -291,28 +292,11 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
         </section>
 
         {/* Sidebar: Variable Token Palette */}
-        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900 xl:sticky xl:top-20">
-          <div className="border-b border-slate-100 pb-3 dark:border-slate-800">
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white">Danh sách biến nội dung</h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Bấm vào biến để chèn vào vị trí cuối văn bản:
-            </p>
-          </div>
-
-          <div className="mt-4 flex max-h-[500px] flex-wrap gap-2 overflow-y-auto pr-1">
-            {tokens.map((token) => (
-              <button
-                key={token}
-                type="button"
-                onClick={() => insertToken(token)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-slate-700 transition-colors hover:border-orange-400 hover:bg-orange-50 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-orange-500 dark:hover:bg-orange-950/30"
-                title={`Chèn biến ${token}`}
-              >
-                {token}
-              </button>
-            ))}
-          </div>
-        </aside>
+        <EmailVariablePalette
+          audience={audience}
+          event={event}
+          onInsertToken={insertToken}
+        />
       </div>
 
       {/* 3. MODAL XEM TRƯỚC VĂN BẢN VỚI DỮ LIỆU MẪU */}

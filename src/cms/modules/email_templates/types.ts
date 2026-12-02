@@ -55,6 +55,39 @@ export const VARIABLE_GROUPS = [
 export const INTERNAL_VARIABLES = ['{{customer.email}}', '{{customer.phone}}', '{{request.message}}', '{{cms.request_url}}'];
 export const DOWNLOAD_VARIABLES = ['{{document.name}}', '{{document.download_url}}', '{{document.expires_at}}', '{{document.download_instruction}}'];
 
+export const VARIABLE_LABELS: Record<string, string> = {
+  '{{brand.name}}': 'Tên công ty / thương hiệu',
+  '{{brand.website_url}}': 'Website công ty',
+  '{{brand.support_email}}': 'Email hỗ trợ',
+  '{{brand.support_phone}}': 'Hotline hỗ trợ',
+  '{{request.reference}}': 'Mã yêu cầu',
+  '{{request.type_name}}': 'Loại yêu cầu',
+  '{{request.received_at}}': 'Thời gian tiếp nhận',
+  '{{request.message}}': 'Nội dung lời nhắn',
+  '{{customer.full_name}}': 'Họ tên khách hàng',
+  '{{customer.company_name}}': 'Công ty khách hàng',
+  '{{customer.email}}': 'Email khách hàng',
+  '{{customer.phone}}': 'Số điện thoại khách',
+  '{{product.name}}': 'Tên sản phẩm',
+  '{{product.public_url}}': 'Đường dẫn sản phẩm',
+  '{{document.name}}': 'Tên tài liệu',
+  '{{document.download_url}}': 'Link tải tài liệu',
+  '{{document.expires_at}}': 'Hạn tải tài liệu',
+  '{{document.download_instruction}}': 'Hướng dẫn tải tài liệu',
+  '{{cms.request_url}}': 'Link xử lý trong CMS',
+  '{{auth.activation_url}}': 'Link kích hoạt tài khoản',
+  '{{auth.otp_code}}': 'Mã xác thực OTP',
+  '{{auth.reset_password_url}}': 'Link đặt lại mật khẩu',
+  '{{auth.username}}': 'Tên đăng nhập',
+  '{{auth.password}}': 'Mật khẩu',
+  '{{auth.role_name}}': 'Vai trò tài khoản',
+  '{{auth.login_url}}': 'Link đăng nhập',
+  '{{order.code}}': 'Mã đơn hàng',
+  '{{order.total_amount}}': 'Tổng giá trị đơn hàng',
+  '{{order.payment_method}}': 'Phương thức thanh toán',
+  '{{order.items_table}}': 'Bảng sản phẩm đơn hàng',
+};
+
 export const SAMPLE_VALUES: Record<string, string> = {
   '{{brand.name}}': 'CIC Technology & Consultancy',
   '{{brand.website_url}}': 'https://www.cic.com.vn',
