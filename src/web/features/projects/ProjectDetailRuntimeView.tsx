@@ -127,7 +127,7 @@ export function ProjectDetailRuntimeView({
               {/* Main Article Content */}
               {project.content ? (
                 <RichTextContent
-                  className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-950 prose-p:text-slate-700 prose-p:leading-relaxed prose-li:text-slate-700 prose-img:rounded-[10px] prose-img:border prose-img:border-slate-200"
+                  className="ck-content article-rich-content"
                   html={sanitizeHtmlContent(project.content)}
                   workspace={isEn ? 'en' : 'vi'}
                 />

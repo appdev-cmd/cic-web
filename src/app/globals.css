@@ -828,9 +828,17 @@ body::-webkit-scrollbar-corner,
   }
 }
 
-/* Clean, readable typography for News & Event rich HTML content (overrides legacy Word/CKEditor inline styles) */
+/* ==========================================================================
+   Unified Editorial Rich-Text Typography & CKEditor 5 Image Alignment
+   Shared 1:1 across News, Projects, Events, Services, Products, Legal Pages,
+   CMS Previews, and CMS CKEditor (.cms-ckeditor .ck-content)
+   ========================================================================== */
+
 .article-rich-content,
-.event-rich-content {
+.event-rich-content,
+.service-cms-content,
+.legal-article-content,
+.cms-ckeditor .ck-content {
   font-family: var(--font-sans) !important;
   font-size: 1rem;
   line-height: 1.8;
@@ -838,8 +846,21 @@ body::-webkit-scrollbar-corner,
   overflow-wrap: anywhere;
 }
 
+.article-rich-content::after,
+.event-rich-content::after,
+.service-cms-content::after,
+.legal-article-content::after,
+.cms-ckeditor .ck-content::after {
+  content: '';
+  display: table;
+  clear: both;
+}
+
 .article-rich-content *,
-.event-rich-content * {
+.event-rich-content *,
+.service-cms-content *,
+.legal-article-content *,
+.cms-ckeditor .ck-content * {
   font-family: var(--font-sans) !important;
   letter-spacing: normal !important;
   word-spacing: normal !important;
@@ -848,12 +869,17 @@ body::-webkit-scrollbar-corner,
 .article-rich-content h1,
 .article-rich-content h2,
 .event-rich-content h1,
-.event-rich-content h2 {
+.event-rich-content h2,
+.service-cms-content h1,
+.service-cms-content h2,
+.legal-article-content h1,
+.legal-article-content h2,
+.cms-ckeditor .ck-content h1,
+.cms-ckeditor .ck-content h2 {
   font-size: 1.35rem !important;
   font-weight: 800 !important;
   line-height: 1.4 !important;
   color: #0f172a !important;
-  text-align: left !important;
   margin-top: 1.75rem !important;
   margin-bottom: 0.75rem !important;
   padding-bottom: 0.5rem;
@@ -861,29 +887,36 @@ body::-webkit-scrollbar-corner,
 }
 
 .article-rich-content h3,
-.event-rich-content h3 {
+.event-rich-content h3,
+.service-cms-content h3,
+.legal-article-content h3,
+.cms-ckeditor .ck-content h3 {
   font-size: 1.125rem !important;
   font-weight: 700 !important;
   line-height: 1.45 !important;
   color: #0f172a !important;
-  text-align: left !important;
   margin-top: 1.35rem !important;
   margin-bottom: 0.5rem !important;
 }
 
 .article-rich-content h4,
-.event-rich-content h4 {
+.event-rich-content h4,
+.service-cms-content h4,
+.legal-article-content h4,
+.cms-ckeditor .ck-content h4 {
   font-size: 1.025rem !important;
   font-weight: 700 !important;
   line-height: 1.5 !important;
   color: #1e293b !important;
-  text-align: left !important;
   margin-top: 1.15rem !important;
   margin-bottom: 0.45rem !important;
 }
 
 .article-rich-content p,
-.event-rich-content p {
+.event-rich-content p,
+.service-cms-content p,
+.legal-article-content p,
+.cms-ckeditor .ck-content p {
   font-size: 1rem !important;
   line-height: 1.8 !important;
   margin-top: 0 !important;
@@ -891,9 +924,10 @@ body::-webkit-scrollbar-corner,
   color: #334155;
 }
 
-/* Prevent justified text from stretching short lines or lines containing <br> / bold headings */
+/* Prevent justified text from stretching short lines or lines containing <br> */
 .article-rich-content p[style*="justify"],
 .event-rich-content p[style*="justify"],
+.service-cms-content p[style*="justify"],
 .article-rich-content p:has(br),
 .event-rich-content p:has(br),
 .article-rich-content div[style*="justify"],
@@ -901,56 +935,262 @@ body::-webkit-scrollbar-corner,
   text-align: left !important;
 }
 
+/* Default block images & figures: centered cleanly with subtle editorial frame */
 .article-rich-content p:has(> img),
 .event-rich-content p:has(> img),
-.article-rich-content figure,
-.event-rich-content figure {
-  text-align: center !important;
+.service-cms-content p:has(> img),
+.legal-article-content p:has(> img),
+.cms-ckeditor .ck-content p:has(> img) {
+  text-align: center;
   margin: 1.5rem 0 !important;
 }
 
+.article-rich-content figure,
+.event-rich-content figure,
+.service-cms-content figure,
+.legal-article-content figure,
+.cms-ckeditor .ck-content figure {
+  display: table;
+  margin: 1.5rem auto !important;
+  text-align: center;
+  max-width: 100%;
+  clear: both;
+}
+
 .article-rich-content img,
-.event-rich-content img {
+.event-rich-content img,
+.service-cms-content img,
+.legal-article-content img,
+.cms-ckeditor .ck-content img {
   max-width: 100% !important;
   height: auto !important;
   border-radius: 10px;
-  margin: 0.75rem auto;
+  border: 1px solid #e2e8f0;
+  margin: 0.5rem auto;
   display: block;
 }
 
+.article-rich-content figure > img,
+.event-rich-content figure > img,
+.service-cms-content figure > img,
+.legal-article-content figure > img,
+.cms-ckeditor .ck-content figure > img {
+  margin: 0 auto;
+}
+
 .article-rich-content figcaption,
-.event-rich-content figcaption {
+.event-rich-content figcaption,
+.service-cms-content figcaption,
+.legal-article-content figcaption,
+.cms-ckeditor .ck-content figcaption {
+  display: table-caption;
+  caption-side: bottom;
   font-size: 0.8125rem !important;
+  line-height: 1.5 !important;
   color: #64748b !important;
   font-style: italic;
-  text-align: center !important;
+  text-align: center;
   margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem 0;
+}
+
+/* CKEditor 5 Resized Images: honor inline percentage/px width cleanly */
+.article-rich-content figure.image.image_resized,
+.event-rich-content figure.image.image_resized,
+.service-cms-content figure.image.image_resized,
+.legal-article-content figure.image.image_resized,
+.cms-ckeditor .ck-content figure.image.image_resized {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.article-rich-content figure.image.image_resized > img,
+.event-rich-content figure.image.image_resized > img,
+.service-cms-content figure.image.image_resized > img,
+.legal-article-content figure.image.image_resized > img,
+.cms-ckeditor .ck-content figure.image.image_resized > img {
+  width: 100%;
+}
+
+.article-rich-content figure.image.image_resized > figcaption,
+.event-rich-content figure.image.image_resized > figcaption,
+.service-cms-content figure.image.image_resized > figcaption,
+.legal-article-content figure.image.image_resized > figcaption,
+.cms-ckeditor .ck-content figure.image.image_resized > figcaption {
+  display: block;
+}
+
+/* CKEditor 5 Explicit Image Alignments (Center / Left / Right / Side) */
+.article-rich-content figure.image-style-align-center,
+.article-rich-content figure.image-style-block-align-center,
+.event-rich-content figure.image-style-align-center,
+.event-rich-content figure.image-style-block-align-center,
+.service-cms-content figure.image-style-align-center,
+.service-cms-content figure.image-style-block-align-center,
+.legal-article-content figure.image-style-align-center,
+.legal-article-content figure.image-style-block-align-center,
+.cms-ckeditor .ck-content figure.image-style-align-center,
+.cms-ckeditor .ck-content figure.image-style-block-align-center {
+  float: none;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center;
+}
+
+.article-rich-content figure.image-style-align-left,
+.event-rich-content figure.image-style-align-left,
+.service-cms-content figure.image-style-align-left,
+.legal-article-content figure.image-style-align-left,
+.cms-ckeditor .ck-content figure.image-style-align-left {
+  float: left;
+  max-width: 50%;
+  margin: 0.5rem 1.5rem 1rem 0 !important;
+  text-align: left;
+}
+
+.article-rich-content figure.image-style-block-align-left,
+.event-rich-content figure.image-style-block-align-left,
+.service-cms-content figure.image-style-block-align-left,
+.legal-article-content figure.image-style-block-align-left,
+.cms-ckeditor .ck-content figure.image-style-block-align-left {
+  float: none;
+  margin: 1.5rem auto 1.5rem 0 !important;
+  text-align: left;
+}
+
+.article-rich-content figure.image-style-align-left > img,
+.article-rich-content figure.image-style-block-align-left > img,
+.event-rich-content figure.image-style-align-left > img,
+.event-rich-content figure.image-style-block-align-left > img,
+.service-cms-content figure.image-style-align-left > img,
+.service-cms-content figure.image-style-block-align-left > img,
+.cms-ckeditor .ck-content figure.image-style-align-left > img,
+.cms-ckeditor .ck-content figure.image-style-block-align-left > img {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.article-rich-content figure.image-style-align-left > figcaption,
+.article-rich-content figure.image-style-block-align-left > figcaption,
+.event-rich-content figure.image-style-align-left > figcaption,
+.event-rich-content figure.image-style-block-align-left > figcaption,
+.service-cms-content figure.image-style-align-left > figcaption,
+.service-cms-content figure.image-style-block-align-left > figcaption,
+.cms-ckeditor .ck-content figure.image-style-align-left > figcaption,
+.cms-ckeditor .ck-content figure.image-style-block-align-left > figcaption {
+  text-align: left;
+}
+
+.article-rich-content figure.image-style-align-right,
+.article-rich-content figure.image-style-side,
+.event-rich-content figure.image-style-align-right,
+.event-rich-content figure.image-style-side,
+.service-cms-content figure.image-style-align-right,
+.service-cms-content figure.image-style-side,
+.legal-article-content figure.image-style-align-right,
+.legal-article-content figure.image-style-side,
+.cms-ckeditor .ck-content figure.image-style-align-right,
+.cms-ckeditor .ck-content figure.image-style-side {
+  float: right;
+  max-width: 50%;
+  margin: 0.5rem 0 1rem 1.5rem !important;
+  text-align: right;
+}
+
+.article-rich-content figure.image-style-block-align-right,
+.event-rich-content figure.image-style-block-align-right,
+.service-cms-content figure.image-style-block-align-right,
+.legal-article-content figure.image-style-block-align-right,
+.cms-ckeditor .ck-content figure.image-style-block-align-right {
+  float: none;
+  margin: 1.5rem 0 1.5rem auto !important;
+  text-align: right;
+}
+
+.article-rich-content figure.image-style-align-right > img,
+.article-rich-content figure.image-style-side > img,
+.article-rich-content figure.image-style-block-align-right > img,
+.event-rich-content figure.image-style-align-right > img,
+.event-rich-content figure.image-style-side > img,
+.event-rich-content figure.image-style-block-align-right > img,
+.service-cms-content figure.image-style-align-right > img,
+.service-cms-content figure.image-style-side > img,
+.service-cms-content figure.image-style-block-align-right > img,
+.cms-ckeditor .ck-content figure.image-style-align-right > img,
+.cms-ckeditor .ck-content figure.image-style-side > img,
+.cms-ckeditor .ck-content figure.image-style-block-align-right > img {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+.article-rich-content figure.image-style-align-right > figcaption,
+.article-rich-content figure.image-style-side > figcaption,
+.article-rich-content figure.image-style-block-align-right > figcaption,
+.event-rich-content figure.image-style-align-right > figcaption,
+.event-rich-content figure.image-style-side > figcaption,
+.event-rich-content figure.image-style-block-align-right > figcaption,
+.service-cms-content figure.image-style-align-right > figcaption,
+.service-cms-content figure.image-style-side > figcaption,
+.service-cms-content figure.image-style-block-align-right > figcaption,
+.cms-ckeditor .ck-content figure.image-style-align-right > figcaption,
+.cms-ckeditor .ck-content figure.image-style-side > figcaption,
+.cms-ckeditor .ck-content figure.image-style-block-align-right > figcaption {
+  text-align: right;
+}
+
+/* Explicit paragraph alignment for inline images */
+.article-rich-content p[style*="text-align: left"] > img,
+.event-rich-content p[style*="text-align: left"] > img,
+.service-cms-content p[style*="text-align: left"] > img,
+.cms-ckeditor .ck-content p[style*="text-align: left"] > img {
+  margin-left: 0;
+  margin-right: auto;
+}
+
+.article-rich-content p[style*="text-align: right"] > img,
+.event-rich-content p[style*="text-align: right"] > img,
+.service-cms-content p[style*="text-align: right"] > img,
+.cms-ckeditor .ck-content p[style*="text-align: right"] > img {
+  margin-left: auto;
+  margin-right: 0;
 }
 
 .article-rich-content ul,
-.event-rich-content ul {
+.event-rich-content ul,
+.service-cms-content ul,
+.legal-article-content ul,
+.cms-ckeditor .ck-content ul {
   list-style-type: disc !important;
   padding-left: 1.5rem !important;
   margin: 0.75rem 0 1.25rem !important;
 }
 
 .article-rich-content ol,
-.event-rich-content ol {
+.event-rich-content ol,
+.service-cms-content ol,
+.legal-article-content ol,
+.cms-ckeditor .ck-content ol {
   list-style-type: decimal !important;
   padding-left: 1.5rem !important;
   margin: 0.75rem 0 1.25rem !important;
 }
 
 .article-rich-content li,
-.event-rich-content li {
+.event-rich-content li,
+.service-cms-content li,
+.legal-article-content li,
+.cms-ckeditor .ck-content li {
   font-size: 1rem !important;
   line-height: 1.75 !important;
   margin-bottom: 0.45rem !important;
-  text-align: left !important;
 }
 
 .article-rich-content blockquote,
-.event-rich-content blockquote {
+.event-rich-content blockquote,
+.service-cms-content blockquote,
+.legal-article-content blockquote,
+.cms-ckeditor .ck-content blockquote {
   border-left: 4px solid #ea580c;
   background-color: #fff7ed;
   padding: 0.85rem 1.15rem;
@@ -960,8 +1200,47 @@ body::-webkit-scrollbar-corner,
   color: #1e293b;
 }
 
+.article-rich-content table,
+.event-rich-content table,
+.service-cms-content table,
+.legal-article-content table,
+.cms-ckeditor .ck-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.9375rem;
+}
+
+.article-rich-content th,
+.article-rich-content td,
+.event-rich-content th,
+.event-rich-content td,
+.service-cms-content th,
+.service-cms-content td,
+.legal-article-content th,
+.legal-article-content td,
+.cms-ckeditor .ck-content th,
+.cms-ckeditor .ck-content td {
+  border: 1px solid #cbd5e1;
+  padding: 0.625rem 0.75rem;
+  vertical-align: top;
+}
+
+.article-rich-content th,
+.event-rich-content th,
+.service-cms-content th,
+.legal-article-content th,
+.cms-ckeditor .ck-content th {
+  background-color: #f8fafc;
+  font-weight: 700;
+  color: #0f172a;
+}
+
 .article-rich-content a,
-.event-rich-content a {
+.event-rich-content a,
+.service-cms-content a,
+.legal-article-content a,
+.cms-ckeditor .ck-content a {
   color: #ea580c;
   font-weight: 600;
   text-decoration: underline;
@@ -969,6 +1248,64 @@ body::-webkit-scrollbar-corner,
 }
 
 .article-rich-content a:hover,
-.event-rich-content a:hover {
+.event-rich-content a:hover,
+.service-cms-content a:hover,
+.legal-article-content a:hover,
+.cms-ckeditor .ck-content a:hover {
   color: #c2410c;
+}
+
+/* Dark mode inside CMS CKEditor only */
+.dark .cms-ckeditor .ck-content,
+.dark .cms-ckeditor .ck-content p,
+.dark .cms-ckeditor .ck-content li {
+  color: #e2e8f0;
+}
+
+.dark .cms-ckeditor .ck-content h1,
+.dark .cms-ckeditor .ck-content h2,
+.dark .cms-ckeditor .ck-content h3,
+.dark .cms-ckeditor .ck-content h4 {
+  color: #f8fafc !important;
+  border-bottom-color: #1e293b;
+}
+
+.dark .cms-ckeditor .ck-content figcaption {
+  color: #94a3b8 !important;
+}
+
+.dark .cms-ckeditor .ck-content img {
+  border-color: #334155;
+}
+
+.dark .cms-ckeditor .ck-content blockquote {
+  background-color: rgba(234, 88, 12, 0.12);
+  color: #f1f5f9;
+}
+
+.dark .cms-ckeditor .ck-content th,
+.dark .cms-ckeditor .ck-content td {
+  border-color: #334155;
+}
+
+.dark .cms-ckeditor .ck-content th {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+@media (max-width: 640px) {
+  .article-rich-content figure.image-style-align-left,
+  .article-rich-content figure.image-style-align-right,
+  .article-rich-content figure.image-style-side,
+  .event-rich-content figure.image-style-align-left,
+  .event-rich-content figure.image-style-align-right,
+  .event-rich-content figure.image-style-side,
+  .service-cms-content figure.image-style-align-left,
+  .service-cms-content figure.image-style-align-right,
+  .service-cms-content figure.image-style-side {
+    float: none;
+    max-width: 100%;
+    margin: 1.25rem auto !important;
+    text-align: center;
+  }
 }

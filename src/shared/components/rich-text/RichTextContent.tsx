@@ -29,15 +29,22 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
   const hasEmbeds = useMemo(() => hasRichTextEmbeds(html), [html]);
   const segments = useMemo(() => (hasEmbeds ? parseRichTextEmbeds(html) : []), [hasEmbeds, html]);
 
+  const resolvedClassName = useMemo(() => {
+    const tokens = new Set(className.split(/\s+/).filter(Boolean));
+    tokens.add('ck-content');
+    tokens.add('article-rich-content');
+    return Array.from(tokens).join(' ');
+  }, [className]);
+
   if (!html) return null;
 
   if (!hasEmbeds) {
-    return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />;
+    return <div className={resolvedClassName} dangerouslySetInnerHTML={{ __html: html }} />;
   }
 
   return (
     <>
-      <div className={className}>
+      <div className={resolvedClassName}>
         {segments.map((segment, index) => {
           if (segment.kind === 'html') {
             return (
