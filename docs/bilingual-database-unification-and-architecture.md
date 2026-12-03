@@ -1,16 +1,16 @@
 # Kiến trúc Hợp nhất Cơ sở dữ liệu Song ngữ (VI/EN) & Quy chuẩn Kỹ thuật
 
-> **Phiên bản Schema**: PostgreSQL Đợt 11 — **67 bảng thực chạy (`0` bảng `*_en`)**  
+> **Phiên bản Schema**: PostgreSQL Đợt 12 — **66 bảng thực chạy (`0` bảng `*_en`)**  
 > **Tài liệu tra cứu trực quan**: [`db_migrate/database.html`](../db_migrate/database.html)  
 > **Schema DDL chuẩn**: [`db_migrate/cic14005_cic_fs_schema_moi_postgresql_PATCHED.sql`](../db_migrate/cic14005_cic_fs_schema_moi_postgresql_PATCHED.sql)
 
 ---
 
-## 1. Tổng quan Kiến trúc Hợp nhất VI/EN (88 bảng → 67 bảng)
+## 1. Tổng quan Kiến trúc Hợp nhất VI/EN (88 bảng → 66 bảng)
 
 Hệ thống đã chuyển đổi hoàn toàn từ mô hình nhân đôi bảng theo ngôn ngữ (`cic_X` + `cic_X_en` của CMS PHP cũ) sang **kiến trúc thực thể hợp nhất (Single-Table Entity + Selective `*_en` Translation Columns)**:
 
-- **Tổng số bảng PostgreSQL thực chạy**: **67 bảng** (100% bật Row-Level Security `RLS`, `0` quyền `anon`) — bao gồm 65 bảng lõi và 2 bảng First-Party Analytics (`cic_page_views_hourly`, `cic_daily_visitors`).
+- **Tổng số bảng PostgreSQL thực chạy**: **66 bảng** (100% bật Row-Level Security `RLS`, `0` quyền `anon`) — bao gồm 64 bảng lõi (đã loại bỏ bảng legacy `cic_config_enjicad` không còn sử dụng ngày 2026-12-03) và 2 bảng First-Party Analytics (`cic_page_views_hourly`, `cic_daily_visitors`).
 - **Số bảng `*_en` còn lại**: **`0` bảng** (đã gộp toàn bộ 23 cặp bảng VI/EN = 46 bảng về 23 bảng gốc duy nhất).
 - **Nguyên tắc cốt lõi**:
   1. **Một thực thể = Một dòng duy nhất (`1 row = 1 entity`)**: Các trường cấu hình, khóa ngoại, ảnh, tệp đính kèm, trạng thái xuất bản (`published`), thứ tự (`ordering`), thời gian (`created_time`, `updated_time`) được dùng chung duy nhất 1 lần.

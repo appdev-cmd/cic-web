@@ -166,3 +166,9 @@ Tài liệu này ghi quyết định kiến trúc cấp project. Quyết định
 **Decision:** Cấm dùng nền đen/xám đậm (`bg-black`, `bg-slate-900`, `bg-slate-800`, ...) cho nút bấm, badge, filter pill, tooltip và toast ở Light Mode; bắt buộc dùng duy nhất `useCmsToast()` gắn toàn cục tại `src/app/cms/layout.tsx`.  
 **Reason:** Khắc phục tình trạng 2 toast đè nhau khi lưu/xuất bản và đồng nhất nhận diện thương hiệu cam CIC trên toàn CMS.  
 **Consequence:** Mọi thông báo thao tác hiển thị thống nhất 1 kiểu, không chồng chéo.
+
+## D-028 — Hợp nhất Cấu hình Hệ thống (Global + Song ngữ) & Gỡ bỏ `cic_config_enjicad` (2026-12-03)
+
+**Decision:** Gỡ bỏ hoàn toàn scope `site_enjicad` khỏi CMS và xóa bảng legacy `cic_web.cic_config_enjicad` (0 FK, 0 consumer public). Hợp nhất màn hình `/cms/settings` thành 1 website CIC duy nhất phân tách rõ 23 khóa dùng chung toàn site (`bilingual: false`, sửa 1 lần tự đồng bộ `value` và `value_en`) và 8 khóa song ngữ (`bilingual: true`, hiển thị cặp ô VI / EN ngay cạnh nhau), đồng thời tách nhỏ UI thành các component SRP (`settingsGroups.ts`, `SettingFieldControl.tsx`, `SettingFieldCard.tsx`, `SettingsEditorTab.tsx`, `SettingsTableView.tsx`, `OverviewTab.tsx`, `SystemConfiguration.tsx`).  
+**Reason:** Tránh cấu hình "chết" EnjiCAD gây rối và chấm dứt việc quản trị viên phải nhập lặp lại 23 thông số giống nhau (Logo, GA4, Hotline, Mạng xã hội...) dẫn đến lệch giữa bản VI và bản EN.  
+**Consequence:** Toàn bộ DB live còn 66 bảng (100% RLS); public site (`fetchBothPublicSystemSettings`) luôn lấy giá trị nhất quán cho cả VI và EN mà không làm mất mã GA4/GTM hay logo ở bản EN.

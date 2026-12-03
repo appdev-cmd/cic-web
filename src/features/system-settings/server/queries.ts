@@ -2,16 +2,10 @@ import 'server-only';
 import { cache } from 'react';
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
-import { APPROVED_SETTINGS_MANIFEST } from '../domain/settingsManifest';
-import type { CmsBranch, CmsSettingsData, PublicSystemSettings } from '../domain/model';
+import { APPROVED_SETTINGS_BY_KEY, APPROVED_SETTINGS_MANIFEST } from '../domain/settingsManifest';
+import type { CmsBranch, CmsSettingsData, PublicSystemSettings, SettingsLocale } from '../domain/model';
 
-const SCOPE_DEFS = [
-  { id: 'site_cic', locale: 'vi', name: 'CIC Tiếng Việt', domain: 'cic.com.vn' },
-  { id: 'site_english', locale: 'en', name: 'CIC English', domain: 'cic.com.vn/en' },
-  { id: 'site_enjicad', locale: 'enjicad', name: 'Enjicad', domain: 'enjicad.vn' },
-] as const;
-
-const labels: Record<string, string> = {
+const SETTING_LABELS: Record<string, string> = {
   // 1. Thương hiệu
   site_name: 'Tên website',
   main_title: 'Hậu tố tiêu đề trang',
@@ -54,11 +48,11 @@ const labels: Record<string, string> = {
   teamview: 'Đường dẫn hỗ trợ từ xa',
 };
 
-const descriptions: Record<string, string> = {
+const SETTING_DESCRIPTIONS: Record<string, string> = {
   site_name: 'Tên hiển thị chính của website trên thanh tiêu đề và email gửi đi.',
   main_title: 'Phần tên thương hiệu được ghép ở cuối tiêu đề các trang con (ví dụ: | CIC Technology).',
-  logo: 'Logo phiên bản màu chuẩn hiển thị trên nền sáng.',
-  logo_white: 'Logo phiên bản sáng màu hiển thị trên nền tối (Dark mode).',
+  logo: 'Logo phiên bản màu chuẩn hiển thị trên nền sáng (dùng chung cho cả Tiếng Việt & English).',
+  logo_white: 'Logo phiên bản sáng màu hiển thị trên nền tối (dùng chung cho cả Tiếng Việt & English).',
   favicon: 'Biểu tượng nhỏ hiển thị trên tab trình duyệt (.ico hoặc .png 32x32 / 48x48).',
   title: 'Tiêu đề mặc định khi các trang con chưa cấu hình tiêu đề riêng.',
   meta_des: 'Đoạn mô tả ngắn hiển thị trên kết quả tìm kiếm Google (khuyên dùng 150-160 ký tự).',
@@ -72,7 +66,7 @@ const descriptions: Record<string, string> = {
   admin_name: 'Họ tên cán bộ phụ trách quản trị website.',
   admin_email: 'Email nhận thông báo khi có khách hàng gửi liên hệ hoặc đăng ký.',
   public_email: 'Email hiển thị công khai cho khách hàng liên hệ.',
-  domain: 'Địa chỉ website chính thức (ví dụ: https://www.cic.com.vn).',
+  domain: 'Địa chỉ website chính thức (ví dụ: https://www.cic.com.vn). Phiên bản tiếng Anh tự dùng hậu tố /en.',
   address: 'Địa chỉ trụ sở doanh nghiệp hiển thị ở chân trang.',
   footer_bottom: 'Nội dung bản quyền ở chân trang website (hỗ trợ văn bản và định dạng).',
   zalo_url: 'Đường dẫn mở chat Zalo Official Account của công ty.',
@@ -81,8 +75,8 @@ const descriptions: Record<string, string> = {
   youtube: 'Đường dẫn tới kênh YouTube của công ty.',
   twitter: 'Đường dẫn tới tài khoản mạng xã hội Twitter / X.',
   bct_badge_url: 'Đường dẫn xác thực Đã Thông Báo / Đã Đăng Ký với Bộ Công Thương.',
-  google_analytics: 'Mã theo dõi lượt truy cập Google Analytics 4 (định dạng G-XXXXXXXXXX).',
-  gtm_id: 'Mã vùng chứa Google Tag Manager (định dạng GTM-XXXXXXX).',
+  google_analytics: 'Mã theo dõi lượt truy cập Google Analytics 4 (định dạng G-XXXXXXXXXX, áp dụng toàn site).',
+  gtm_id: 'Mã vùng chứa Google Tag Manager (định dạng GTM-XXXXXXX, áp dụng toàn site).',
   google_ads_id: 'Mã đo lường chuyển đổi Google Ads (định dạng AW-XXXXXXXXX).',
   meta_pixel_id: 'Mã đo lường chuyển đổi Facebook / Meta Pixel.',
   teamview: 'Đường dẫn tải hoặc kết nối hỗ trợ kỹ thuật trực tuyến.',
@@ -107,43 +101,44 @@ const mapBranch = (row: Record<string, unknown>): CmsBranch => ({
 export async function getCmsSystemSettingsData(): Promise<CmsSettingsData> {
   const sql = getPostgresClient();
   const keys = APPROVED_SETTINGS_MANIFEST.map((item) => item.key);
-  const [cicRows, enjicad, branches] = await Promise.all([
-    sql`SELECT name,value,title,value_en,title_en FROM cic_config WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
-    sql`SELECT name,value,title FROM cic_config_enjicad WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST,id`,
-    sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches ORDER BY workspace,ordering,id`,
+  const [rows, branches] = await Promise.all([
+    sql`SELECT name, value, value_en FROM cic_config WHERE lower(btrim(name)) IN ${sql(keys)} ORDER BY ordering NULLS LAST, id`,
+    sql`SELECT id, workspace, code, name, address, phone, email, fax, working_hours, map_embed_url, map_search_query, is_head_office, published, ordering FROM cic_branches ORDER BY workspace, ordering, id`,
   ]);
 
-  const vi = cicRows.map((row) => ({ name: row.name, value: row.value, title: row.title }));
-  const en = cicRows.map((row) => ({
-    name: row.name,
-    value: String(row.value_en ?? '').trim() ? row.value_en : row.value,
-    title: String(row.title_en ?? '').trim() ? row.title_en : row.title,
-  }));
-  const rowsByScope = { vi, en, enjicad } as const;
+  const rowMap = new Map(
+    rows.map((row) => [String(row.name).trim().toLowerCase(), row] as const),
+  );
+
+  const settings = APPROVED_SETTINGS_MANIFEST.map((item) => {
+    const row = rowMap.get(item.key);
+    const viValue = String(row?.value ?? '');
+    const enValue = item.bilingual ? String(row?.value_en ?? '') : viValue;
+    return {
+      key: item.key,
+      label: SETTING_LABELS[item.key] ?? item.key,
+      description: SETTING_DESCRIPTIONS[item.key] ?? `Cấu hình ${SETTING_LABELS[item.key] ?? item.key}.`,
+      group: item.group,
+      type: item.type,
+      bilingual: item.bilingual,
+      value: viValue,
+      valueEn: enValue,
+      publicReadable: item.publicReadable,
+      maxLength: item.validation.maxLength,
+    };
+  });
+
+  const siteName = String(rowMap.get('site_name')?.value ?? '').trim() || 'CIC Technology';
+  const domain = String(rowMap.get('domain')?.value ?? '').trim() || 'https://www.cic.com.vn';
 
   return {
-    workspaces: SCOPE_DEFS.map((scope) => {
-      const values = new Map(
-        rowsByScope[scope.locale].map((row) => [String(row.name).trim().toLowerCase(), row] as const)
-      );
-      return {
-        scope,
-        settings: APPROVED_SETTINGS_MANIFEST.filter((item) => item.scopes.includes(scope.locale)).map((item) => ({
-          key: item.key,
-          label: labels[item.key] ?? item.key,
-          description: descriptions[item.key] ?? `Cấu hình ${labels[item.key] ?? item.key}.`,
-          group: item.group,
-          type: item.type,
-          value: String(values.get(item.key)?.value ?? ''),
-          publicReadable: item.publicReadable,
-          maxLength: item.validation.maxLength,
-        })),
-        branches:
-          scope.locale === 'enjicad'
-            ? []
-            : branches.filter((row) => row.workspace === scope.locale).map(mapBranch),
-      };
-    }),
+    siteName,
+    domain,
+    settings,
+    branches: {
+      vi: branches.filter((row) => row.workspace === 'vi').map(mapBranch),
+      en: branches.filter((row) => row.workspace === 'en').map(mapBranch),
+    },
   };
 }
 
@@ -179,20 +174,24 @@ const fetchBothPublicSystemSettings = unstable_cache(
     const sql = getPostgresClient();
     const allKeys = Array.from(
       new Set(
-        APPROVED_SETTINGS_MANIFEST.filter((item) => item.publicReadable).map((item) => item.key)
-      )
+        APPROVED_SETTINGS_MANIFEST.filter((item) => item.publicReadable).map((item) => item.key),
+      ),
     );
     const [rows, branches] = await Promise.all([
-      sql`SELECT name, value, value_en FROM cic_config WHERE published IS TRUE AND lower(btrim(name)) IN ${sql(allKeys)} ORDER BY ordering NULLS LAST,id`,
-      sql`SELECT id,workspace,code,name,address,phone,email,fax,working_hours,map_embed_url,map_search_query,is_head_office,published,ordering FROM cic_branches WHERE published IS TRUE ORDER BY ordering,id`,
+      sql`SELECT name, value, value_en FROM cic_config WHERE published IS TRUE AND lower(btrim(name)) IN ${sql(allKeys)} ORDER BY ordering NULLS LAST, id`,
+      sql`SELECT id, workspace, code, name, address, phone, email, fax, working_hours, map_embed_url, map_search_query, is_head_office, published, ordering FROM cic_branches WHERE published IS TRUE ORDER BY ordering, id`,
     ]);
 
     const viValues: Record<string, string> = {};
     const enValues: Record<string, string> = {};
+
     for (const row of rows) {
       const key = String(row.name).trim().toLowerCase();
+      const def = APPROVED_SETTINGS_BY_KEY.get(key);
       const viVal = String(row.value ?? '');
-      const enVal = String(row.value_en ?? '').trim() || viVal;
+      // Global keys always share the canonical `value` across both locales;
+      // bilingual keys prefer `value_en` on EN and fall back to `value` if empty.
+      const enVal = def?.bilingual ? String(row.value_en ?? '').trim() || viVal : viVal;
       viValues[key] = viVal;
       enValues[key] = enVal;
     }
@@ -208,8 +207,8 @@ const fetchBothPublicSystemSettings = unstable_cache(
       },
     };
   },
-  ['public-system-settings-v1'],
-  { revalidate: 120, tags: ['public-system-settings'] }
+  ['public-system-settings-v2'],
+  { revalidate: 120, tags: ['public-system-settings'] },
 );
 
 const loadBothPublicSystemSettings = async (): Promise<void> => {
@@ -219,7 +218,7 @@ const loadBothPublicSystemSettings = async (): Promise<void> => {
   settingsCache.en = { data: result.en, exp };
 };
 
-const queryPublicSystemSettings = async (locale: 'vi' | 'en'): Promise<PublicSystemSettings> => {
+const queryPublicSystemSettings = async (locale: SettingsLocale): Promise<PublicSystemSettings> => {
   const now = Date.now();
   const cached = settingsCache[locale];
   if (cached && cached.exp > now) {

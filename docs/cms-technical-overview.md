@@ -7,7 +7,7 @@
 
 | Khi làm chức năng | Đọc và cập nhật tài liệu |
 |---|---|
-| **Kiến trúc DB Song ngữ Hợp nhất (67 bảng · 0 bảng `*_en`) & Clean Code** | `bilingual-database-unification-and-architecture.md` |
+| **Kiến trúc DB Song ngữ Hợp nhất (66 bảng · 0 bảng `*_en`) & Clean Code** | `bilingual-database-unification-and-architecture.md` |
 | **First-Party Analytics nội bộ (Dashboard CMS, không phụ thuộc GA4)** | `first-party-analytics-architecture.md` |
 | Người dùng | `users-roles-permissions-data-compatibility-plan.md` |
 | Vai trò & Quyền | `users-roles-permissions-data-compatibility-plan.md` |

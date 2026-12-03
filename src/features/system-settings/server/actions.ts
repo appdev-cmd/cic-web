@@ -9,12 +9,35 @@ import { saveSystemSettings } from './repository';
 import { invalidatePublicSystemSettingsCache } from './queries';
 
 export async function saveCmsSystemSettingsAction(payload: unknown) {
-  const actor = await requirePermission('settings', 'edit'); const input = saveSettingsSchema.parse(payload);
+  const actor = await requirePermission('settings', 'edit');
+  const input = saveSettingsSchema.parse(payload);
+
   await withTransaction(async (tx) => {
     await saveSystemSettings(input, actor.legacyUserId, tx);
-    await writeAuditEvent(actor, { action: AUDIT_ACTIONS.SETTINGS_UPDATED, entityType: AUDIT_ENTITY_TYPES.SYSTEM_SETTINGS, entityId: 'global', entityTitle: 'Cấu hình hệ thống', module: 'settings', workspace: 'global', result: 'success', after: { changes: input.changes.map(({ key, scopeId }) => ({ key, scopeId })), branchWorkspace: input.branches?.workspace, branchCount: input.branches?.items.length } }, tx);
+    await writeAuditEvent(
+      actor,
+      {
+        action: AUDIT_ACTIONS.SETTINGS_UPDATED,
+        entityType: AUDIT_ENTITY_TYPES.SYSTEM_SETTINGS,
+        entityId: 'global',
+        entityTitle: 'Cấu hình hệ thống',
+        module: 'settings',
+        workspace: 'global',
+        result: 'success',
+        after: {
+          changes: input.changes.map(({ key, locale }) => ({ key, locale })),
+          branchWorkspaces: input.branchBatches?.map((batch) => ({
+            workspace: batch.workspace,
+            count: batch.items.length,
+          })),
+        },
+      },
+      tx,
+    );
   });
+
   invalidatePublicSystemSettingsCache();
-  revalidatePath('/cms', 'layout'); revalidatePath('/', 'layout');
+  revalidatePath('/cms', 'layout');
+  revalidatePath('/', 'layout');
   return { ok: true } as const;
 }

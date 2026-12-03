@@ -1,144 +1,159 @@
 'use client';
-/* eslint-disable @next/next/no-img-element -- settings accepts reviewed legacy/public media URLs */
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import {
-  Building2,
-  Globe,
-  Save,
-  Settings,
-  Sliders,
-  Table as TableIcon,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react';
+import { Building2, Globe, Save, Settings, Sliders, Table as TableIcon } from 'lucide-react';
+import type { CmsSettingsData, SettingsGroupId, SettingsLocale } from '@/features/system-settings/domain/model';
+import { saveCmsSystemSettingsAction } from '@/features/system-settings/server/actions';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { CmsButton } from '../../components/ui/CmsButton';
 import { BranchesSettingsEditor, type BranchSetting } from './BranchesSettingsEditor';
 import { OverviewTab } from './OverviewTab';
 import { SettingsEditorTab } from './SettingsEditorTab';
 import { SettingsTableView } from './SettingsTableView';
-import type { CmsSettingsData, CmsSettingsScopeId } from '@/features/system-settings/domain/model';
-import { saveCmsSystemSettingsAction } from '@/features/system-settings/server/actions';
-import { useCmsToast } from '@/cms/context/CmsToastContext';
-import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 
-type Props = { websiteData: CmsSettingsData; capabilities: { edit: boolean } };
+type Props = {
+  websiteData: CmsSettingsData;
+  capabilities: { edit: boolean };
+};
 
-type TabId = 'overview' | 'editor' | 'table' | 'branches';
+type TabId = 'editor' | 'branches' | 'table' | 'overview';
 
-const EMPTY_VALUES: Record<string, string> = {};
-const EMPTY_BRANCHES: BranchSetting[] = [];
+function buildDraftVi(data: CmsSettingsData): Record<string, string> {
+  return Object.fromEntries(data.settings.map((item) => [item.key, item.value]));
+}
+
+function buildDraftEn(data: CmsSettingsData): Record<string, string> {
+  return Object.fromEntries(data.settings.map((item) => [item.key, item.valueEn]));
+}
+
+function cloneBranches(data: CmsSettingsData): Record<SettingsLocale, BranchSetting[]> {
+  return {
+    vi: data.branches.vi.map((b) => ({ ...b })),
+    en: data.branches.en.map((b) => ({ ...b })),
+  };
+}
 
 export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [activeTab, setActiveTab] = useState<TabId>('editor');
-  const [scopeId, setScopeId] = useState<CmsSettingsScopeId>(
-    websiteData.workspaces[0]?.scope.id ?? 'site_cic'
-  );
-
-  const [valuesByScope, setValuesByScope] = useState<Record<string, Record<string, string>>>(() =>
-    Object.fromEntries(
-      websiteData.workspaces.map((item) => [
-        item.scope.id,
-        Object.fromEntries(item.settings.map((setting) => [setting.key, setting.value])),
-      ])
-    )
-  );
-
-  const [branchesByScope, setBranchesByScope] = useState<Record<string, BranchSetting[]>>(() =>
-    Object.fromEntries(
-      websiteData.workspaces.map((item) => [
-        item.scope.id,
-        item.branches.map((branch) => ({ ...branch })),
-      ])
-    )
-  );
-
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const { showToast } = useCmsToast();
 
-  const workspace = websiteData.workspaces.find((item) => item.scope.id === scopeId) ?? websiteData.workspaces[0];
-  const values = valuesByScope[scopeId] ?? EMPTY_VALUES;
-  const branches = branchesByScope[scopeId] ?? EMPTY_BRANCHES;
+  const [activeTab, setActiveTab] = useState<TabId>('editor');
+  const [selectedGroupId, setSelectedGroupId] = useState<SettingsGroupId>('branding');
+  const [branchLocale, setBranchLocale] = useState<SettingsLocale>('vi');
 
-  const changedKeys = useMemo(
-    () => workspace?.settings.filter((item) => values[item.key] !== item.value).map((item) => item.key) ?? [],
-    [values, workspace]
+  const [draftVi, setDraftVi] = useState<Record<string, string>>(() => buildDraftVi(websiteData));
+  const [draftEn, setDraftEn] = useState<Record<string, string>>(() => buildDraftEn(websiteData));
+  const [draftBranches, setDraftBranches] = useState<Record<SettingsLocale, BranchSetting[]>>(() =>
+    cloneBranches(websiteData),
   );
 
-  const branchesChanged = useMemo(
-    () =>
-      workspace?.scope.locale !== 'enjicad' &&
-      JSON.stringify(branches) !== JSON.stringify(workspace?.branches ?? []),
-    [branches, workspace]
+  // Sync draft snapshots whenever server refreshes websiteData after a save
+  useEffect(() => {
+    setDraftVi(buildDraftVi(websiteData));
+    setDraftEn(buildDraftEn(websiteData));
+    setDraftBranches(cloneBranches(websiteData));
+  }, [websiteData]);
+
+  const modifiedViKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of websiteData.settings) {
+      if ((draftVi[item.key] ?? item.value) !== item.value) set.add(item.key);
+    }
+    return set;
+  }, [draftVi, websiteData.settings]);
+
+  const modifiedEnKeys = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of websiteData.settings) {
+      if (item.bilingual && (draftEn[item.key] ?? item.valueEn) !== item.valueEn) set.add(item.key);
+    }
+    return set;
+  }, [draftEn, websiteData.settings]);
+
+  const branchesChangedVi = useMemo(
+    () => JSON.stringify(draftBranches.vi) !== JSON.stringify(websiteData.branches.vi),
+    [draftBranches.vi, websiteData.branches.vi],
   );
 
-  const totalModifications = changedKeys.length + (branchesChanged ? 1 : 0);
+  const branchesChangedEn = useMemo(
+    () => JSON.stringify(draftBranches.en) !== JSON.stringify(websiteData.branches.en),
+    [draftBranches.en, websiteData.branches.en],
+  );
 
-  if (!workspace) {
-    return (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-        Không có cấu hình được phép hiển thị.
-      </div>
-    );
-  }
+  const settingsChangesCount = modifiedViKeys.size + modifiedEnKeys.size;
+  const branchesChangesCount = (branchesChangedVi ? 1 : 0) + (branchesChangedEn ? 1 : 0);
+  const totalChangesCount = settingsChangesCount + branchesChangesCount;
+
+  const handleReset = () => {
+    setDraftVi(buildDraftVi(websiteData));
+    setDraftEn(buildDraftEn(websiteData));
+    setDraftBranches(cloneBranches(websiteData));
+  };
 
   const handleSave = () => {
-    if ((!changedKeys.length && !branchesChanged) || pending || !capabilities.edit) return;
-    setMessage(null);
+    if (totalChangesCount === 0 || pending || !capabilities.edit) return;
+
+    const changes: Array<{ key: string; locale: 'global' | SettingsLocale; value: string }> = [];
+    for (const item of websiteData.settings) {
+      if (!item.bilingual) {
+        if (modifiedViKeys.has(item.key)) {
+          changes.push({ key: item.key, locale: 'global', value: draftVi[item.key] ?? '' });
+        }
+      } else {
+        if (modifiedViKeys.has(item.key)) {
+          changes.push({ key: item.key, locale: 'vi', value: draftVi[item.key] ?? '' });
+        }
+        if (modifiedEnKeys.has(item.key)) {
+          changes.push({ key: item.key, locale: 'en', value: draftEn[item.key] ?? '' });
+        }
+      }
+    }
+
+    const branchBatches: Array<{ workspace: SettingsLocale; items: BranchSetting[] }> = [];
+    if (branchesChangedVi) branchBatches.push({ workspace: 'vi', items: draftBranches.vi });
+    if (branchesChangedEn) branchBatches.push({ workspace: 'en', items: draftBranches.en });
+
     startTransition(async () => {
       try {
         await saveCmsSystemSettingsAction({
-          changes: changedKeys.map((key) => ({ scopeId, key, value: values[key] ?? '' })),
-          branches: branchesChanged ? { workspace: workspace.scope.locale, items: branches } : undefined,
+          changes,
+          branchBatches: branchBatches.length > 0 ? branchBatches : undefined,
         });
-        const successMsg = `Đã lưu thành công ${totalModifications} thay đổi cài đặt.`;
-        setMessage({
-          type: 'success',
-          text: successMsg,
-        });
-        showToast(successMsg, 'success');
+        showToast(`Đã lưu thành công ${totalChangesCount} thay đổi cấu hình.`, 'success');
         router.refresh();
       } catch (error) {
-        const errorMsg = sanitizeCmsErrorMessage(
-          error,
-          'Không thể lưu cài đặt. Vui lòng kiểm tra dữ liệu và thử lại.'
+        showToast(
+          sanitizeCmsErrorMessage(error, 'Không thể lưu cài đặt. Vui lòng kiểm tra dữ liệu và thử lại.'),
+          'error',
         );
-        setMessage({
-          type: 'error',
-          text: errorMsg,
-        });
-        showToast(errorMsg, 'error');
       }
     });
   };
 
-  const handleReset = () => {
-    setValuesByScope((current) => ({
-      ...current,
-      [scopeId]: Object.fromEntries(workspace.settings.map((s) => [s.key, s.value])),
-    }));
-    setBranchesByScope((current) => ({
-      ...current,
-      [scopeId]: workspace.branches.map((b) => ({ ...b })),
-    }));
-    setMessage(null);
+  const handleLocateInEditor = (groupId: SettingsGroupId, settingKey: string) => {
+    setSelectedGroupId(groupId);
+    setActiveTab('editor');
+    setTimeout(() => {
+      document.getElementById(`setting-card-${settingKey}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }, 80);
   };
 
-  const handleChangeValue = (key: string, val: string) => {
-    setValuesByScope((current) => ({
-      ...current,
-      [scopeId]: {
-        ...current[scopeId],
-        [key]: val,
-      },
-    }));
-  };
+  const tabClass = (isActive: boolean) =>
+    `min-h-11 px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+      isActive
+        ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20'
+        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+    }`;
 
   return (
     <div className="space-y-6 pb-24 md:pb-6 animate-in fade-in duration-300" aria-busy={pending}>
-      {/* MODULE HEADER BANNER */}
+      {/* HEADER */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <div className="p-3.5 bg-gradient-to-br from-orange-500 to-amber-600 text-white rounded-2xl shadow-md shadow-orange-500/20 shrink-0">
@@ -146,257 +161,173 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              Cài đặt Website & Hệ thống
+              Cấu hình Website &amp; Hệ thống
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Quản lý thông tin thương hiệu, liên hệ, mạng xã hội, SEO mặc định và thông tin chi nhánh cho từng phân hệ website.
+              Quản lý tập trung thương hiệu, SEO mặc định, liên hệ, mạng xã hội, mã đo lường và chi nhánh cho website CIC (VI &amp; EN).
             </p>
           </div>
         </div>
       </div>
 
-      {/* FEEDBACK BANNER */}
-      {message && (
-        <div
-          role="status"
-          className={`rounded-2xl border p-4 text-sm font-semibold flex items-center justify-between gap-3 shadow-xs ${
-            message.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
-              : 'border-red-200 bg-red-50 text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            {message.type === 'success' ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            ) : (
-              <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0" />
-            )}
-            <span>{message.text}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setMessage(null)}
-            className="text-xs font-bold underline cursor-pointer"
-          >
-            Đóng
-          </button>
-        </div>
-      )}
-
       {/* TOP NAVIGATION TABS */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-slate-200 dark:border-slate-800 text-xs font-bold">
-        <button
-          type="button"
-          onClick={() => setActiveTab('overview')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
-            activeTab === 'overview'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Globe className="w-4 h-4" />
-          <span>Tổng quan</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('editor')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
-            activeTab === 'editor'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
+        <button type="button" onClick={() => setActiveTab('editor')} className={tabClass(activeTab === 'editor')}>
           <Sliders className="w-4 h-4" />
-          <span>Chỉnh sửa thông tin</span>
-          {changedKeys.length > 0 && (
+          <span>Chỉnh sửa cấu hình</span>
+          {settingsChangesCount > 0 && (
             <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950 font-bold">
-              {changedKeys.length}
+              {settingsChangesCount}
             </span>
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('table')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
-            activeTab === 'table'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
+        <button type="button" onClick={() => setActiveTab('branches')} className={tabClass(activeTab === 'branches')}>
+          <Building2 className="w-4 h-4" />
+          <span>Trụ sở &amp; Chi nhánh</span>
+          {branchesChangesCount > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950 font-bold">
+              {branchesChangesCount}
+            </span>
+          )}
+        </button>
+
+        <button type="button" onClick={() => setActiveTab('table')} className={tabClass(activeTab === 'table')}>
           <TableIcon className="w-4 h-4" />
           <span>Danh sách chi tiết</span>
         </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('branches')}
-          className={`min-h-11 px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
-            activeTab === 'branches'
-              ? 'bg-orange-600 text-white shadow-md shadow-orange-600/20'
-              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          <span>Trụ sở & Chi nhánh</span>
-          {branchesChanged && (
-            <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-amber-400 text-slate-950 font-bold">
-              1
-            </span>
-          )}
+        <button type="button" onClick={() => setActiveTab('overview')} className={tabClass(activeTab === 'overview')}>
+          <Globe className="w-4 h-4" />
+          <span>Tổng quan</span>
         </button>
       </div>
 
-      {/* TAB CONTENT VIEWS */}
+      {/* TAB 1: UNIFIED SETTINGS EDITOR */}
+      {activeTab === 'editor' && (
+        <SettingsEditorTab
+          siteName={websiteData.siteName}
+          domain={websiteData.domain}
+          settings={websiteData.settings}
+          draftVi={draftVi}
+          draftEn={draftEn}
+          modifiedViKeys={modifiedViKeys}
+          modifiedEnKeys={modifiedEnKeys}
+          totalChangesCount={totalChangesCount}
+          branchCountVi={draftBranches.vi.length}
+          branchCountEn={draftBranches.en.length}
+          selectedGroupId={selectedGroupId}
+          onSelectGroup={setSelectedGroupId}
+          onChangeVi={(key, val) => setDraftVi((prev) => ({ ...prev, [key]: val }))}
+          onChangeEn={(key, val) => setDraftEn((prev) => ({ ...prev, [key]: val }))}
+          onSave={handleSave}
+          onReset={handleReset}
+          onGoToBranches={() => setActiveTab('branches')}
+          pending={pending}
+          canEdit={capabilities.edit}
+        />
+      )}
+
+      {/* TAB 2: BRANCHES (VI / EN) */}
+      {activeTab === 'branches' && (
+        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5 animate-in fade-in duration-300">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-orange-500" />
+                <span>Trụ sở chính &amp; Chi nhánh</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Quản lý danh sách trụ sở và văn phòng đại diện hiển thị trên trang Liên hệ &amp; Chân trang theo từng ngôn ngữ.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-1 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => setBranchLocale('vi')}
+                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    branchLocale === 'vi'
+                      ? 'bg-orange-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  Tiếng Việt ({draftBranches.vi.length})
+                  {branchesChangedVi ? ' •' : ''}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBranchLocale('en')}
+                  className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    branchLocale === 'en'
+                      ? 'bg-orange-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  English ({draftBranches.en.length})
+                  {branchesChangedEn ? ' •' : ''}
+                </button>
+              </div>
+
+              {totalChangesCount > 0 && (
+                <CmsButton type="button" size="sm" variant="secondary" disabled={pending} onClick={handleReset}>
+                  Hủy thay đổi
+                </CmsButton>
+              )}
+
+              <CmsButton
+                type="button"
+                size="sm"
+                variant="primary"
+                disabled={!capabilities.edit || totalChangesCount === 0}
+                loading={pending}
+                loadingText="Đang lưu..."
+                leadingIcon={<Save className="w-4 h-4" />}
+                onClick={handleSave}
+              >
+                Lưu thay đổi{totalChangesCount > 0 ? ` (${totalChangesCount})` : ''}
+              </CmsButton>
+            </div>
+          </div>
+
+          <BranchesSettingsEditor
+            value={draftBranches[branchLocale]}
+            disabled={!capabilities.edit || pending}
+            onChange={(nextItems) =>
+              setDraftBranches((prev) => ({
+                ...prev,
+                [branchLocale]: nextItems,
+              }))
+            }
+          />
+        </div>
+      )}
+
+      {/* TAB 3: TABLE VIEW */}
+      {activeTab === 'table' && (
+        <SettingsTableView
+          settings={websiteData.settings}
+          draftVi={draftVi}
+          draftEn={draftEn}
+          modifiedViKeys={modifiedViKeys}
+          modifiedEnKeys={modifiedEnKeys}
+          onLocateInEditor={handleLocateInEditor}
+        />
+      )}
+
+      {/* TAB 4: OVERVIEW */}
       {activeTab === 'overview' && (
         <OverviewTab
           websiteData={websiteData}
-          activeScopeId={scopeId}
-          onSelectScope={setScopeId}
-          onGoToEditor={(sId) => {
-            setScopeId(sId);
+          onGoToGroup={(groupId) => {
+            setSelectedGroupId(groupId);
             setActiveTab('editor');
           }}
           onGoToBranches={() => setActiveTab('branches')}
           onGoToTable={() => setActiveTab('table')}
         />
       )}
-
-      {activeTab === 'editor' && (
-        <SettingsEditorTab
-          workspace={workspace}
-          allWorkspaces={websiteData.workspaces}
-          values={values}
-          activeScopeId={scopeId}
-          onSelectScope={setScopeId}
-          onChangeValue={handleChangeValue}
-          onSave={handleSave}
-          onReset={handleReset}
-          changedKeys={changedKeys}
-          pending={pending}
-          capabilities={capabilities}
-          onGoToBranches={() => setActiveTab('branches')}
-          branches={branches}
-          onBranchesChange={(next) =>
-            setBranchesByScope((current) => ({
-              ...current,
-              [scopeId]: next,
-            }))
-          }
-        />
-      )}
-
-      {activeTab === 'table' && (
-        <SettingsTableView
-          websiteData={websiteData}
-          valuesByScope={valuesByScope}
-          onLocateInEditor={(sId) => {
-            setScopeId(sId);
-            setActiveTab('editor');
-          }}
-        />
-      )}
-
-      {activeTab === 'branches' && (
-        <div className="space-y-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-orange-500" />
-                <span>Trụ sở chính & Chi nhánh ({workspace.scope.name})</span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Dữ liệu địa điểm văn phòng có cấu trúc cho Trang Liên hệ và Chân trang Footer.
-              </p>
-            </div>
-
-            {/* SCOPE SELECTOR FOR BRANCHES */}
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-500">Phạm vi:</span>
-              <select
-                value={scopeId}
-                onChange={(e) => setScopeId(e.target.value as CmsSettingsScopeId)}
-                className="px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white font-bold text-xs rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-orange-500 cursor-pointer"
-              >
-                {websiteData.workspaces
-                  .filter((w) => w.scope.locale !== 'enjicad')
-                  .map((w) => (
-                    <option key={w.scope.id} value={w.scope.id}>
-                      {w.scope.name}
-                    </option>
-                  ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            {workspace.scope.locale === 'enjicad' ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                Phân hệ enjiCAD sử dụng thông tin trụ sở kế thừa từ Tiếng Việt (VI). Vui lòng chuyển sang phân hệ Tiếng Việt để chỉnh sửa.
-              </div>
-            ) : (
-              <BranchesSettingsEditor
-                value={branches}
-                disabled={!capabilities.edit || pending}
-                onChange={(next) =>
-                  setBranchesByScope((current) => ({
-                    ...current,
-                    [scopeId]: next,
-                  }))
-                }
-              />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* FLOATING STICKY BOTTOM ACTION BAR */}
-      {totalModifications > 0 && (
-        <aside
-          aria-label="Thanh tác vụ lưu thay đổi"
-          className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 p-2.5 px-4 shadow-xl shadow-slate-900/10 dark:shadow-black/40 backdrop-blur-md flex items-center justify-between border border-slate-200/90 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-3 duration-200"
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="min-w-0">
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                  Thay đổi chưa lưu ({totalModifications})
-                </span>
-              </div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">
-                Áp dụng cho {workspace.scope.name}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleReset}
-              disabled={pending}
-              className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-50"
-            >
-              Hủy
-            </button>
-
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={!capabilities.edit || pending}
-              className="px-4 py-2 bg-orange-600 hover:bg-orange-700 active:scale-[0.98] text-white text-xs font-bold rounded-xl shadow-sm shadow-orange-600/20 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              {pending ? (
-                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              ) : (
-                <Save className="w-3.5 h-3.5" />
-              )}
-              <span>{pending ? 'Đang lưu...' : 'Lưu thay đổi'}</span>
-            </button>
-          </div>
-        </aside>
-      )}
     </div>
   );
 };
-
