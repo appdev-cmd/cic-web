@@ -35,6 +35,7 @@ interface NewsArticleMainProps {
   setConsultMessage: (message: string) => void;
   isConsultSubmitting: boolean;
   consultSubmitted: boolean;
+  consultError?: string | null;
   onConsultSubmit: (e: React.FormEvent) => void;
 }
 
@@ -79,6 +80,7 @@ export function NewsArticleMain({
   setConsultMessage,
   isConsultSubmitting,
   consultSubmitted,
+  consultError,
   onConsultSubmit,
 }: NewsArticleMainProps) {
   const { locale } = useI18n();
@@ -412,6 +414,11 @@ export function NewsArticleMain({
             </div>
           ) : (
             <form onSubmit={onConsultSubmit} className="space-y-3.5">
+              {consultError && (
+                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-[8px]">
+                  {consultError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1">
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-700">

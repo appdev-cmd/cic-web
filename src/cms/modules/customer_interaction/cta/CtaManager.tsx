@@ -549,8 +549,6 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
             >
               <option value="newest">Mới nhất</option>
               <option value="oldest">Cũ nhất</option>
-              <option value="clicks">Lượt nhấp nhiều nhất</option>
-              <option value="ctr">Tỷ lệ CTR cao nhất</option>
               <option value="name">Tên (A-Z)</option>
             </select>
 

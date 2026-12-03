@@ -194,10 +194,6 @@ export const FormList: React.FC<FormListProps> = ({
                           {formatNumber(form.stats?.submissions ?? 0)}
                         </span>
                         <span className="text-[10px] text-slate-400">lượt gửi</span>
-                        <span className="text-slate-300">•</span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">
-                          {form.stats?.conversionRate ?? 0}%
-                        </span>
                       </div>
                       <div className="text-[11px] text-slate-400">
                         {new Date(form.createdAt).toLocaleDateString('vi-VN')}

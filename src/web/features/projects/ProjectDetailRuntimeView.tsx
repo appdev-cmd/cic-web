@@ -259,24 +259,6 @@ export function ProjectDetailRuntimeView({
             </aside>
           </div>
 
-          {/* Testimonial Quote Section */}
-          <section className="py-8 px-6 sm:px-10 bg-orange-50/60 border border-orange-200/80 rounded-[12px] text-center space-y-4 my-8">
-            <Quote className="mx-auto text-orange-600 opacity-30" size={36} />
-            <blockquote className="text-sm sm:text-base font-normal text-slate-800 italic leading-snug max-w-3xl mx-auto">
-              {isEn
-                ? '"CIC Technology partnership delivered outstanding efficiency in optimizing engineering workflows, digitalization, and project quality control."'
-                : '"Sự đồng hành của CIC Technology đã mang lại hiệu quả vượt trội trong việc tối ưu hóa quy trình kỹ thuật, số hóa và quản lý chất lượng cho dự án."'}
-            </blockquote>
-            <div className="text-center space-y-0.5">
-              <p className="font-bold text-xs uppercase text-slate-900 tracking-wider">
-                {isEn ? 'Project Management Unit' : 'Ban Quản lý Dự án'}
-              </p>
-              <p className="text-xs font-bold text-orange-600 uppercase tracking-wider">
-                {project.customerName || (isEn ? 'Project Investor' : 'Chủ đầu tư')}
-              </p>
-            </div>
-          </section>
-
           {/* Related Projects Section */}
           {project.relatedProjects && project.relatedProjects.length > 0 && (
             <section className="space-y-6 pt-6 border-t border-slate-200/80">

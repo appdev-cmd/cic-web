@@ -37,7 +37,6 @@ import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CmsButton } from '../../../components/ui/CmsButton';
 import { CmsBulkActionBar } from '../../../components/ui/CmsBulkActionBar';
-import { MOCK_STAFF_MEMBERS } from '../../contacts/mockData';
 import { CmsTrashConfirmDialog } from '@/shared/ui/cms/CmsTrashConfirmDialog';
 
 export interface CustomerRequestManagerProps {
@@ -225,7 +224,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     return () => window.removeEventListener('popstate', handlePopState);
   }, [requests]);
 
-  // Extract available staff members from serverData (cic_users) or mock fallback
+  // Extract available staff members from serverData (cic_users)
   const staffMembers: AssignableStaffItem[] = useMemo(() => {
     if (serverData?.staffMembers && serverData.staffMembers.length > 0) {
       return serverData.staffMembers.map((s) => ({
@@ -236,7 +235,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
         role: s.role,
       }));
     }
-    return MOCK_STAFF_MEMBERS as AssignableStaffItem[];
+    return [];
   }, [serverData?.staffMembers]);
 
   // Extract filter options from serverData or local dataset

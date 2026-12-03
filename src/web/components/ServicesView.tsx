@@ -113,7 +113,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
           const htmlImg = img as HTMLImageElement;
           htmlImg.onerror = () => {
             htmlImg.onerror = null;
-            htmlImg.src = activeService.image || "https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&q=80";
+            htmlImg.src = activeService.image || "/banner_hero/doi_tac_cong_nghe_chien_luoc.png";
           };
         });
       }, 50);

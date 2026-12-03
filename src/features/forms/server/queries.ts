@@ -153,7 +153,7 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
       deletedAt: r.deleted_at ? new Date(r.deleted_at).toISOString() : null,
       stats: {
         submissions: subCount,
-        conversionRate: subCount > 0 ? 5.0 : 0,
+        conversionRate: 0,
       },
       usedByCount: getFormPlacements(r.code, r.workspace).length,
       usedByPages: getFormPlacements(r.code, r.workspace),
@@ -262,7 +262,7 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
     deletedAt: row.deleted_at ? new Date(row.deleted_at).toISOString() : null,
     stats: {
       submissions: subCount,
-      conversionRate: subCount > 0 ? 5.0 : 0,
+      conversionRate: 0,
     },
     usedByCount: getFormPlacements(row.code, row.workspace).length,
     usedByPages: getFormPlacements(row.code, row.workspace),

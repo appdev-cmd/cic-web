@@ -447,6 +447,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     const mappedProjects: HomeProjectModel[] = projectRows.map((p, idx) => ({
       id: Number(p.id),
       entityId: `cic-project-${p.id}`,
+      slug: p.alias ? String(p.alias) : String(p.id),
       type: 'services' as const,
       name: p.title || '',
       short: p.title || '',
@@ -489,6 +490,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
       const isPast = e.time_event ? new Date(e.time_event).getTime() < Date.now() : false;
       return {
         id: Number(e.id),
+        slug: e.alias ? String(e.alias) : String(e.id),
         title: e.title || '',
         date: formatDate(e.time_event),
         time: '08:30 - 16:30',

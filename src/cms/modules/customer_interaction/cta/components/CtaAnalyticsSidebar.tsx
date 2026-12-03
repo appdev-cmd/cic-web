@@ -54,54 +54,37 @@ export const CtaAnalyticsSidebar: React.FC<CtaAnalyticsSidebarProps> = ({
         </div>
       </div>
 
-      {/* Sidebar 2: Usage Locations & Analytics (if editing) */}
+      {/* Sidebar 2: Usage Locations (if editing) */}
       {cta && (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
             <BarChart2 className="w-4 h-4 text-orange-500" />
-            Hiệu quả & Vị trí nhúng
+            Vị trí đang gắn CTA
           </h3>
-
-          <div className="grid grid-cols-3 gap-2 text-center p-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200/60 dark:border-slate-700/60">
-            <div>
-              <span className="text-[10px] text-slate-400 block">Lượt xem</span>
-              <span className="text-sm font-extrabold text-slate-900 dark:text-white">
-                {cta.analytics.impressions.toLocaleString()}
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] text-slate-400 block">Lượt nhấn</span>
-              <span className="text-sm font-extrabold text-orange-600 dark:text-orange-400">
-                {cta.analytics.clicks.toLocaleString()}
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] text-slate-400 block">CTR</span>
-              <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">
-                {cta.analytics.ctr}%
-              </span>
-            </div>
-          </div>
 
           <div>
             <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-2">
               Trang đang sử dụng CTA này ({cta.usedByCount}):
             </span>
-            <div className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar">
-              {cta.usedByPages.map((page, idx) => (
-                <div
-                  key={idx}
-                  className="p-2 bg-slate-50 dark:bg-slate-800/60 rounded-lg text-xs flex items-center justify-between"
-                >
-                  <span className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
-                    {page.pageTitle}
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">
-                    {page.placementKey}
-                  </span>
-                </div>
-              ))}
-            </div>
+            {cta.usedByPages.length === 0 ? (
+              <p className="text-xs text-slate-400 italic">Chưa gắn vào vị trí cố định nào.</p>
+            ) : (
+              <div className="space-y-1.5 max-h-40 overflow-y-auto custom-scrollbar">
+                {cta.usedByPages.map((page, idx) => (
+                  <div
+                    key={idx}
+                    className="p-2 bg-slate-50 dark:bg-slate-800/60 rounded-lg text-xs flex items-center justify-between"
+                  >
+                    <span className="font-medium text-slate-800 dark:text-slate-200 truncate max-w-[160px]">
+                      {page.pageTitle}
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-mono">
+                      {page.placementKey}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}

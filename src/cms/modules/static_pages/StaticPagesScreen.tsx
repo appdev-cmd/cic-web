@@ -12,7 +12,6 @@ import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsPagination } from '../../components/ui/CmsPagination';
 import { PageBuilderEditor } from './PageBuilderEditor';
 import { PageBuilderPreviewModal } from './PageBuilderPreviewModal';
-import { pageBuilderEntityOptions } from './pageBuilderData';
 import { type PageInlineSeoValues } from './builder/PageInlineSeoPanel';
 import { PageDirectoryListView } from './builder/PageDirectoryListView';
 import { getMediaPickerItemsAction } from '@/features/media/server/actions';
@@ -129,19 +128,19 @@ const defaultExperienceItems = [
     title: 'Phát triển nguồn nhân lực chất lượng cao',
     description:
       'Chú trọng đào tạo, phát triển nguồn nhân sự chất lượng cao, thu hút nhân sự trẻ, chất lượng, nhiệt huyết và sẵn sàng học hỏi, tiếp cận công nghệ mới.',
-    imageId: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80',
+    imageId: '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
   },
   {
     title: 'Đối tác chiến lược với các hãng công nghệ danh tiếng',
     description:
       'Hợp tác sâu rộng với hơn 100 hãng công nghệ, sản xuất phần mềm, thiết bị danh tiếng trên thế giới. Là partner chính thức tại Việt Nam.',
-    imageId: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&q=80',
+    imageId: '/banner_hero/dan_dau_chuyen_doi_so.png',
   },
   {
     title: 'Cập nhật xu hướng công nghệ hàng đầu',
     description:
       'Đa dạng sản phẩm, dịch vụ về các giải pháp phần mềm, khoa học công nghệ hàng đầu trong các ngành kỹ thuật.',
-    imageId: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80',
+    imageId: '/banner_hero/He_sinh_thai_giai_phap_so.png',
   },
 ];
 
@@ -165,10 +164,10 @@ const defaultOfferingsItems = [
 ];
 
 const defaultGalleryImages = [
-  'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&q=80',
-  'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&q=80',
+  '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
+  '/banner_hero/dan_dau_chuyen_doi_so.png',
+  '/banner_hero/He_sinh_thai_giai_phap_so.png',
+  '/banner_hero/Phan_mem_ban_quyen_chinh_hang.jpg',
 ];
 
 function enrichSectionConfig(
@@ -236,8 +235,7 @@ function enrichSectionConfig(
         'Tiên phong cung cấp giải pháp phần mềm kỹ thuật, thiết bị công nghệ và tư vấn chuyển đổi số toàn diện cho ngành Xây dựng Việt Nam.';
     }
     if (!cfg.backgroundImageId) {
-      cfg.backgroundImageId =
-        'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2000&q=80';
+      cfg.backgroundImageId = '/banner_hero/doi_tac_cong_nghe_chien_luoc.png';
     }
   }
   if (sectionKey === 'about.overview') {
@@ -481,7 +479,7 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [isPending, startTransition] = useTransition();
-  const [entityOptions, setEntityOptions] = useState<PageBuilderEntityOption[]>(() => pageBuilderEntityOptions);
+  const [entityOptions, setEntityOptions] = useState<PageBuilderEntityOption[]>([]);
   const [mediaImages, setMediaImages] = useState<CmsMediaPickerItem[]>([]);
   const [showGuide, setShowGuide] = useState(false);
   const [inlineSeoState, setInlineSeoState] = useState<{

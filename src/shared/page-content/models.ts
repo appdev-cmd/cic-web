@@ -67,7 +67,7 @@ export interface HomeEcosystemModel {
   items: readonly HomeEcosystemItemModel[];
 }
 
-export type HomeProjectModel = Project & { entityId: string };
+export type HomeProjectModel = Project & { entityId: string; slug?: string };
 
 export interface HomeProjectsModel {
   badge?: string;
@@ -80,6 +80,7 @@ export interface HomeProjectsModel {
 
 export interface HomeEventItemModel {
   id: string | number;
+  slug?: string;
   title: string;
   date: string;
   time?: string;

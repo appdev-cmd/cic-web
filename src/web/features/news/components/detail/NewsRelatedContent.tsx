@@ -46,7 +46,7 @@ export function NewsRelatedContent({
               >
                 <div className="w-full h-36 relative overflow-hidden bg-slate-100">
                   <img
-                    src={proj.img || 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&q=80'}
+                    src={proj.img || '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'}
                     alt={decodeHtmlEntities(proj.name)}
                     loading="lazy"
                     decoding="async"

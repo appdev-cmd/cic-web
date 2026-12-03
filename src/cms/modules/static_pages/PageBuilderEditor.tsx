@@ -321,10 +321,10 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
     } else if (section.sectionKey === 'about.partners' && path[0] === 'galleryImages') {
       if (!Array.isArray(cfg.galleryImages) || cfg.galleryImages.length === 0) {
         cfg.galleryImages = [
-          'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&q=80',
-          'https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&q=80',
-          'https://images.unsplash.com/photo-1556761175-4b46a572b786?auto=format&fit=crop&q=80',
-          'https://images.unsplash.com/photo-1515169067868-5387ec356754?auto=format&fit=crop&q=80',
+          '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
+          '/banner_hero/dan_dau_chuyen_doi_so.png',
+          '/banner_hero/He_sinh_thai_giai_phap_so.png',
+          '/banner_hero/Phan_mem_ban_quyen_chinh_hang.jpg',
         ];
       }
     } else if (section.sectionKey === 'about.experience' && path[0] === 'items') {
@@ -334,19 +334,19 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
             title: 'Phát triển nguồn nhân lực chất lượng cao',
             description:
               'Chú trọng đào tạo, phát triển nguồn nhân sự chất lượng cao, thu hút nhân sự trẻ, chất lượng, nhiệt huyết và sẵn sàng học hỏi, tiếp cận công nghệ mới.',
-            imageId: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&q=80',
+            imageId: '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
           },
           {
             title: 'Đối tác chiến lược với các hãng công nghệ danh tiếng',
             description:
               'Hợp tác sâu rộng với hơn 100 hãng công nghệ, sản xuất phần mềm, thiết bị danh tiếng trên thế giới. Là partner chính thức tại Việt Nam.',
-            imageId: 'https://images.unsplash.com/photo-1560179707-f14e90ef3623?auto=format&fit=crop&q=80',
+            imageId: '/banner_hero/dan_dau_chuyen_doi_so.png',
           },
           {
             title: 'Cập nhật xu hướng công nghệ hàng đầu',
             description:
               'Đa dạng sản phẩm, dịch vụ về các giải pháp phần mềm, khoa học công nghệ hàng đầu trong các ngành kỹ thuật.',
-            imageId: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80',
+            imageId: '/banner_hero/He_sinh_thai_giai_phap_so.png',
           },
         ];
       }

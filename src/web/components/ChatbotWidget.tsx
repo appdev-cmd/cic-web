@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Bot, X, Send, RefreshCw, ExternalLink, Settings, Check, AlertTriangle, ShieldAlert } from 'lucide-react';
+import { Bot, X, Send, RefreshCw, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
 
 interface ChatMessage {
@@ -26,8 +26,6 @@ interface ChatbotWidgetProps {
   address?: string;
 }
 
-const DEFAULT_WEBHOOK_URL = 'http://10.0.0.51:5678/webhook/cic/chat';
-
 export function ChatbotWidget({
   isOpen,
   onClose,
@@ -43,34 +41,6 @@ export function ChatbotWidget({
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [sessionId] = useState(() => 'session_' + Math.random().toString(36).substring(2, 9));
-  const [webhookUrl, setWebhookUrl] = useState<string>(() => {
-    if (typeof window === 'undefined') return DEFAULT_WEBHOOK_URL;
-    return localStorage.getItem('cic_chatbot_webhook_url') || DEFAULT_WEBHOOK_URL;
-  });
-  const [showSettings, setShowSettings] = useState(false);
-  const [autoFallback, setAutoFallback] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    const saved = localStorage.getItem('cic_chatbot_auto_fallback');
-    return saved !== null ? saved === 'true' : true;
-  });
-  const [savedSuccess, setSavedSuccess] = useState(false);
-
-  const handleSaveSettings = (newUrl: string, fallbackVal: boolean) => {
-    setWebhookUrl(newUrl);
-    setAutoFallback(fallbackVal);
-    localStorage.setItem('cic_chatbot_webhook_url', newUrl);
-    localStorage.setItem('cic_chatbot_auto_fallback', String(fallbackVal));
-    setSavedSuccess(true);
-    setTimeout(() => {
-      setSavedSuccess(false);
-      setShowSettings(false);
-    }, 1200);
-  };
-
-  const handleResetDefaultUrl = () => {
-    setWebhookUrl(DEFAULT_WEBHOOK_URL);
-    localStorage.setItem('cic_chatbot_webhook_url', DEFAULT_WEBHOOK_URL);
-  };
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const initialMessages: ChatMessage[] = [
@@ -229,138 +199,59 @@ export function ChatbotWidget({
     if (!textToSend) setInput('');
     setIsTyping(true);
 
-    const sendRequest = async (url: string) => {
+    try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 8000);
-
-      const res = await fetch(url, {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json, text/plain, */*',
+          Accept: 'application/json',
         },
         body: JSON.stringify({
           message: query,
-          chatInput: query,
-          sessionId: sessionId,
-          timestamp: new Date().toISOString()
+          sessionId,
+          locale: isEn ? 'en' : 'vi',
         }),
-        signal: controller.signal
+        signal: controller.signal,
       });
-
       clearTimeout(timeoutId);
-      return res;
-    };
 
-    try {
-      let response: Response | null = null;
-
-      // If user configured a custom URL (e.g. ngrok or public domain), try that directly first.
-      // If default 10.0.0.51 IP is used, try Vite proxy /api/chat first.
-      const isCustomUrl = webhookUrl && webhookUrl.trim() !== DEFAULT_WEBHOOK_URL;
-
-      if (isCustomUrl) {
-        try {
-          response = await sendRequest(webhookUrl);
-        } catch {
-          try {
-            response = await sendRequest('/api/chat');
-          } catch {
-            response = null;
-          }
-        }
-      } else {
-        try {
-          response = await sendRequest('/api/chat');
-        } catch {
-          if (webhookUrl) {
-            try {
-              response = await sendRequest(webhookUrl);
-            } catch {
-              response = null;
-            }
-          }
-        }
-      }
-
-      if (response && response.ok) {
-        let responseText = '';
-        const contentType = response.headers.get('content-type') || '';
-
-        if (contentType.includes('application/json')) {
-          const data = await response.json();
-          if (typeof data === 'string') {
-            responseText = data;
-          } else if (Array.isArray(data) && data.length > 0) {
-            const first = data[0];
-            responseText = typeof first === 'string' 
-              ? first 
-              : (first?.output || first?.response || first?.message || first?.text || JSON.stringify(first));
-          } else if (typeof data === 'object' && data !== null) {
-            responseText = data.output || data.response || data.message || data.text || JSON.stringify(data);
-          }
-        } else {
-          responseText = await response.text();
-        }
-
-        if (responseText && responseText.trim()) {
+      if (response.ok) {
+        const data = (await response.json()) as { reply?: string | null };
+        if (typeof data.reply === 'string' && data.reply.trim()) {
           const botMsg: ChatMessage = {
             id: (Date.now() + 1).toString(),
             sender: 'bot',
-            text: responseText,
-            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            text: data.reply.trim(),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           };
-          setMessages(prev => [...prev, botMsg]);
-          setIsTyping(false);
+          setMessages((prev) => [...prev, botMsg]);
           return;
         }
       }
 
-      // If API server returned non-200 or empty
-      if (autoFallback) {
-        const fallback = getLocalFallbackResponse(query);
-        const botMsg: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          sender: 'bot',
-          text: `[Thông báo API: Không kết nối được ${webhookUrl}]\n\n${fallback.botResponse}`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          suggestions: fallback.suggestions,
-          actionBtn: fallback.actionBtn
-        };
-        setMessages(prev => [...prev, botMsg]);
-      } else {
-        const botMsg: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          sender: 'bot',
-          isError: true,
-          text: `⚠️ Không thể phản hồi từ máy chủ API (${webhookUrl}).\n\nMã phản hồi: ${response ? response.status : 'Mất kết nối / CORS'}.\nBạn có thể đổi Endpoint ngrok / public URL trong phần Cấu hình ⚙️.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        setMessages(prev => [...prev, botMsg]);
-      }
+      const fallback = getLocalFallbackResponse(query);
+      const botMsg: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        sender: 'bot',
+        text: fallback.botResponse,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        suggestions: fallback.suggestions,
+        actionBtn: fallback.actionBtn,
+      };
+      setMessages((prev) => [...prev, botMsg]);
     } catch {
-      // Catch network / fetch errors cleanly without console.error
-      if (autoFallback) {
-        const fallback = getLocalFallbackResponse(query);
-        const botMsg: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          sender: 'bot',
-          text: `[Chưa thể kết nối API local: ${webhookUrl}]\n\n${fallback.botResponse}`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          suggestions: fallback.suggestions,
-          actionBtn: fallback.actionBtn
-        };
-        setMessages(prev => [...prev, botMsg]);
-      } else {
-        const botMsg: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          sender: 'bot',
-          isError: true,
-          text: `⚠️ Lỗi kết nối tới webhook: ${webhookUrl}\n\nLý do: IP nội bộ (10.0.0.51) không thể truy cập trực tiếp từ môi trường Cloud HTTPS. Vui lòng sử dụng URL công khai (ngrok/tunnel) hoặc bật Trợ lý tự động.`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        };
-        setMessages(prev => [...prev, botMsg]);
-      }
+      const fallback = getLocalFallbackResponse(query);
+      const botMsg: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        sender: 'bot',
+        text: fallback.botResponse,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        suggestions: fallback.suggestions,
+        actionBtn: fallback.actionBtn,
+      };
+      setMessages((prev) => [...prev, botMsg]);
     } finally {
       setIsTyping(false);
     }
@@ -386,24 +277,22 @@ export function ChatbotWidget({
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight">AI Assistant CIC</h3>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/20 text-white border border-white/30 backdrop-blur-xs">API Live</span>
+                <h3 className="text-xs sm:text-sm font-bold text-white tracking-tight">
+                  {isEn ? 'CIC Assistant' : 'Trợ lý CIC'}
+                </h3>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/20 text-white border border-white/30 backdrop-blur-xs">
+                  {isEn ? 'Online' : 'Trực tuyến'}
+                </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-orange-100 font-medium truncate max-w-[180px]">
-                {webhookUrl.replace('http://', '').replace('https://', '')}
+              <p className="text-[10px] sm:text-[11px] text-orange-100 font-medium truncate max-w-[200px]">
+                {isEn ? 'Software, BIM & Consulting Support' : 'Hỗ trợ giải pháp phần mềm & BIM'}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-1">
             <button
-              onClick={() => setShowSettings(!showSettings)}
-              title={isEn ? "Configure API Webhook" : "Cấu hình API Webhook"}
-              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${showSettings ? 'bg-white text-orange-600 font-bold shadow-xs' : 'text-orange-100 hover:text-white hover:bg-white/15'}`}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-            <button
+              type="button"
               onClick={handleResetChat}
               title={isEn ? "Reset chat session" : "Làm mới cuộc trò chuyện"}
               className="p-1.5 hover:bg-white/15 rounded-lg text-orange-100 hover:text-white transition-colors cursor-pointer"
@@ -411,6 +300,7 @@ export function ChatbotWidget({
               <RefreshCw className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={onClose}
               title={isEn ? "Close chat" : "Đóng chat"}
               className="p-1.5 hover:bg-white/15 rounded-lg text-orange-100 hover:text-white transition-colors cursor-pointer"
@@ -419,66 +309,6 @@ export function ChatbotWidget({
             </button>
           </div>
         </div>
-
-        {/* Settings Panel Toggle */}
-        <AnimatePresence>
-          {showSettings && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="bg-orange-50/90 border-b border-orange-200/80 p-3 text-xs text-slate-800 shrink-0 space-y-2.5 overflow-hidden"
-            >
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-orange-700 flex items-center gap-1">
-                  <Settings className="w-3.5 h-3.5" />
-                  {isEn ? 'API Webhook Settings:' : 'Cấu hình Webhook API:'}
-                </span>
-                <button
-                  onClick={handleResetDefaultUrl}
-                  className="text-[10px] text-slate-500 hover:text-orange-600 underline cursor-pointer"
-                >
-                  {isEn ? 'Restore default' : 'Khôi phục mặc định'}
-                </button>
-              </div>
-
-              <div>
-                <input
-                  type="text"
-                  value={webhookUrl}
-                  onChange={(e) => setWebhookUrl(e.target.value)}
-                  placeholder={isEn ? "Webhook URL (e.g., https://api-domain.com/webhook/cic/chat)" : "URL webhook (VD: https://ngrok-domain.ngrok-free.app/webhook/cic/chat)"}
-                  className="w-full bg-white border border-slate-300 text-slate-800 text-[11px] px-2.5 py-1.5 rounded-lg focus:outline-none focus:border-orange-500 font-mono shadow-2xs"
-                />
-              </div>
-
-              <div className="flex items-center justify-between pt-1 border-t border-orange-200/60">
-                <label className="flex items-center gap-1.5 text-[11px] text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoFallback}
-                    onChange={(e) => setAutoFallback(e.target.checked)}
-                    className="accent-orange-600 rounded cursor-pointer"
-                  />
-                  <span>{isEn ? 'Auto-reply with CIC AI when API is offline' : 'Tự động phản hồi bằng AI CIC khi API offline'}</span>
-                </label>
-                <button
-                  onClick={() => handleSaveSettings(webhookUrl, autoFallback)}
-                  className="bg-orange-600 hover:bg-orange-700 text-white px-3 py-1 rounded-lg text-[10px] font-bold cursor-pointer shadow-xs flex items-center gap-1 transition-all"
-                >
-                  {savedSuccess ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-300" />
-                      <span>{isEn ? 'Saved!' : 'Đã lưu!'}</span>
-                    </>
-                  ) : (
-                    <span>{isEn ? 'Save & Close' : 'Lưu & Đóng'}</span>
-                  )}
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Message Area */}
         <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-slate-50/60 custom-scrollbar text-xs">

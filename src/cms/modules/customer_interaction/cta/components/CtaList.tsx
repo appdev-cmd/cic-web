@@ -111,7 +111,7 @@ export const CtaList: React.FC<CtaListProps> = ({
               </th>
               <th className="p-3">{workspaceLocale === "en" ? "CTA & Button Label" : "Tên nút & Nội dung hiển thị"}</th>
               <th className="p-3 hidden xl:table-cell">{workspaceLocale === "en" ? "Embedded Locations" : "Vị trí đang dùng"}</th>
-              <th className="p-3 w-36 hidden md:table-cell">{workspaceLocale === "en" ? "Analytics & Date" : "Thống kê & Ngày tạo"}</th>
+              <th className="p-3 w-36 hidden md:table-cell">{workspaceLocale === "en" ? "Origin & Updated" : "Phân loại & Cập nhật"}</th>
               <th className="p-3 w-28 hidden sm:table-cell">{workspaceLocale === "en" ? "Status" : "Trạng thái"}</th>
               <th className="p-3 w-32 text-right">{workspaceLocale === "en" ? "Actions" : "Thao tác"}</th>
             </tr>
@@ -200,22 +200,14 @@ export const CtaList: React.FC<CtaListProps> = ({
                     )}
                   </td>
 
-                  {/* Analytics & Created Date */}
+                  {/* Origin & Updated Date */}
                   <td className="p-3 align-middle whitespace-nowrap hidden md:table-cell">
                     <div className="space-y-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-slate-800 dark:text-slate-200">
-                          {formatNumber(cta.analytics.clicks)}
-                        </span>
-                        <span className="text-[10px] text-slate-400">lượt bấm</span>
-                        <span className="text-slate-300">•</span>
-                        <span className="font-semibold text-slate-700 dark:text-slate-300">
-                          {cta.analytics.ctr}%
-                        </span>
-                        {getTrendIcon(cta.analytics.trend)}
+                      <div className="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                        {cta.governance?.origin === 'system' ? 'CTA hệ thống' : 'CTA tùy chỉnh'}
                       </div>
                       <div className="text-[11px] text-slate-400">
-                        {new Date(cta.createdAt).toLocaleDateString('vi-VN')}
+                        {new Date(cta.updatedAt || cta.createdAt).toLocaleDateString('vi-VN')}
                       </div>
                     </div>
                   </td>

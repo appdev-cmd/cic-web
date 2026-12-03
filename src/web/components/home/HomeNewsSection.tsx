@@ -8,6 +8,7 @@ import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 
 export type HomeNewsDisplayItem = {
   id?: string | number;
+  slug?: string;
   category: string;
   title: string;
   date: string;
@@ -25,6 +26,7 @@ export interface HomeNewsSectionProps {
   setCurrentView: (view: any) => void;
   setActiveLink: (link: any) => void;
   setPreSelectedNewsCategory?: (cat: any) => void;
+  onSelectNews?: (slugOrId: string) => void;
 }
 
 const MAX_HOME_NEWS = 6;
@@ -39,6 +41,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
   setCurrentView,
   setActiveLink,
   setPreSelectedNewsCategory,
+  onSelectNews,
 }) => {
   const { locale } = useI18n();
   const { brandLogoUrl } = usePublicSettings();
@@ -145,6 +148,12 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
                     >
                       <div
                         onClick={() => {
+                          const targetSlugOrId = String(news.slug || news.id || '').trim();
+                          if (onSelectNews && targetSlugOrId) {
+                            onSelectNews(targetSlugOrId);
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
+                            return;
+                          }
                           setCurrentView('news');
                           setActiveLink('Tin tức');
                           if (setPreSelectedNewsCategory) {

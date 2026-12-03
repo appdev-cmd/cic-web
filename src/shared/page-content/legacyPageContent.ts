@@ -52,7 +52,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
           'Established in 1990 under the Ministry of Construction, CIC is a pioneering force in the digital transformation of construction, architecture, and civil engineering.',
           'We deliver comprehensive solutions ranging from authentic engineering software licensing, BIM/GIS digital transformation advisory, specialized corporate training to bespoke software engineering.',
         ],
-        videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+        videoUrl: 'https://www.youtube.com/embed/hdLFK_09-tU?start=448',
         profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
       },
       stats: {
@@ -117,7 +117,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
         'Được thành lập từ năm 1990 trực thuộc Bộ Xây dựng, CIC tự hào là đơn vị tiên phong trong chuyển đổi số ngành xây dựng, kiến trúc và kỹ thuật công trình.',
         'Chúng tôi cung cấp giải pháp toàn diện từ phần mềm bản quyền chính hãng, tư vấn chuyển đổi số BIM/GIS, đào tạo chuyên sâu đến phát triển phần mềm may đo theo yêu cầu.',
       ],
-      videoUrl: 'https://www.youtube.com/embed/dQw4w9WgXcQ',
+      videoUrl: 'https://www.youtube.com/embed/hdLFK_09-tU?start=448',
       profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
     },
     stats: {

@@ -557,7 +557,6 @@ export const FormManager: React.FC<FormManagerProps> = ({
               <option value="newest">Mới nhất</option>
               <option value="oldest">Cũ nhất</option>
               <option value="submissions">Lượt gửi nhiều nhất</option>
-              <option value="conversionRate">Tỷ lệ chuyển đổi cao nhất</option>
               <option value="name">Tên (A-Z)</option>
             </select>
 

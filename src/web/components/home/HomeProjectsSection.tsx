@@ -80,15 +80,14 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                   }
                 }
 
-                const targetId =
-                  proj.id === 1 ? 'landmark-81-bim' :
-                  proj.id === 2 ? 'cao-toc-bac-nam-twin' :
-                  proj.id === 3 ? 'dien-gio-mui-dinh' :
-                  proj.id === 4 ? 'ham-duong-bo-deo-ca-pro' :
-                  String(proj.id);
+                const targetId = String(proj.slug || proj.id);
 
                 const handleProjectClick = () => {
-                  setActiveProjectId(targetId);
+                  if (setActiveProjectId && targetId) {
+                    setActiveProjectId(targetId);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    return;
+                  }
                   setCurrentView('projects');
                   setActiveLink('Dự án');
                   window.scrollTo({ top: 0, behavior: 'smooth' });

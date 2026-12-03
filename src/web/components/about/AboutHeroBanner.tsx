@@ -50,7 +50,7 @@ export function AboutHeroBanner({
               textFrom(
                 heroConfig,
                 'backgroundImageId',
-                'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=2000&q=80'
+                '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'
               )
             )}
             alt="CIC Technology Banner"
@@ -58,15 +58,6 @@ export function AboutHeroBanner({
             fetchPriority="high"
             decoding="async"
             className="w-full h-full object-cover opacity-75 scale-105 filter brightness-105 contrast-105"
-          />
-          <video
-            autoPlay={renderPolicy.motionEnabled}
-            loop={renderPolicy.motionEnabled}
-            muted
-            playsInline
-            preload="none"
-            className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-screen scale-105"
-            src="https://cdn.pixabay.com/video/2020/01/31/31755-388274351_large.mp4"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-slate-950/20"></div>
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/40 via-transparent to-slate-950/40"></div>

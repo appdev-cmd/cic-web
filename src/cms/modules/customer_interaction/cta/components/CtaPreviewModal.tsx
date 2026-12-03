@@ -168,9 +168,9 @@ export const CtaPreviewModal: React.FC<CtaPreviewModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
-              <span className="text-slate-500">Thống kê lượt nhấn:</span>
-              <span className="font-extrabold text-emerald-600">
-                {cta.analytics.clicks} lượt (CTR: {cta.analytics.ctr}%)
+              <span className="text-slate-500">Vị trí gắn trên website:</span>
+              <span className="font-extrabold text-orange-600">
+                {cta.usedByCount} vị trí
               </span>
             </div>
           </div>

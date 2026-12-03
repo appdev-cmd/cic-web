@@ -30,6 +30,7 @@ export interface HomeViewProps {
   setActiveServiceId: (id: string | null) => void;
   setActiveProjectId: (id: string | null) => void;
   setPreSelectedNewsCategory: (category: string | null) => void;
+  onSelectNews?: (slugOrId: string) => void;
   setAboutSubTab: (tab: 'overview' | 'structure' | 'experience') => void;
   setActiveEventId?: (id: string | null) => void;
   setIsRegisteringEvent?: (isReg: boolean) => void;
@@ -46,6 +47,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   setActiveServiceId,
   setActiveProjectId,
   setPreSelectedNewsCategory,
+  onSelectNews,
   setAboutSubTab,
   setActiveEventId,
   setIsRegisteringEvent,
@@ -306,6 +308,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         setCurrentView={setCurrentView}
         setActiveLink={setActiveLink}
         setPreSelectedNewsCategory={setPreSelectedNewsCategory}
+        onSelectNews={onSelectNews}
       />
     ),
     'home.partners': (

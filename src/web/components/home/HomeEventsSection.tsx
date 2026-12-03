@@ -8,6 +8,7 @@ import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 export type HomeEventDisplayItem = {
   id?: string | number;
+  slug?: string;
   title: string;
   date: string;
   time?: string;
@@ -18,22 +19,6 @@ export type HomeEventDisplayItem = {
   desc?: string;
   ctaUrl?: string;
 };
-
-const DEFAULT_MAIN_EVENT: HomeEventDisplayItem = {
-  id: 'ai-smartport-vietnam-2026',
-  title: 'Hội thảo: Đột Phá Ứng Dụng AI Trong Vận Hành Cảng Biển Việt Nam Thập Kỷ Tới',
-  date: '19/08/2026',
-  time: '08:30',
-  loc: 'Online (Zoom)',
-  img: '/images/news/2026/08/resized/tphngdngAItrongvnhnhcngbin1_1785830161.png',
-  desc: 'Khám phá xu hướng Smart Port, Digital Twin kết hợp Terminal Operating System (TOS) và các giải pháp AI tối ưu hóa hoạt động khai thác cảng biển.',
-};
-
-const DEFAULT_SIDE_EVENTS: readonly HomeEventDisplayItem[] = [
-  { title: 'Webinar: Phần mềm Cage Carbon - Cage CBAM trong kiểm kê phát thải khí nhà kính', date: '26/06', loc: 'Online', img: '/images/news/2024/05/original/hoi-thao-phan-mem-cage-carbon2_1716351734.jpg' },
-  { title: 'Webinar: Cập nhật tính năng mới trong Opera Job Management', date: '13/06', loc: 'Online', img: '/images/news/2024/05/original/tk-banner-event-opera_1716350330.jpg' },
-  { title: 'Webinar: Tăng tốc Chuyển đổi BIM 5D với Cubicost', date: '30/05', loc: 'Online', img: '/images/news/2024/05/original/webinar-cubicost_1716945974.jpg' },
-];
 
 export interface HomeEventsSectionProps {
   title?: string;
@@ -65,10 +50,30 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
   const isEn = locale === 'en';
 
   const allEvents = [...upcomingEvents, ...pastEvents];
-  const mainEvent = allEvents[0] || DEFAULT_MAIN_EVENT;
-  const sideEvents = allEvents.length > 1
-    ? allEvents.slice(1, 4)
-    : (pastEvents.length > 0 ? pastEvents.slice(0, 3) : DEFAULT_SIDE_EVENTS);
+  if (allEvents.length === 0) return null;
+
+  const mainEvent = allEvents[0];
+  const sideEvents = allEvents.slice(1, 4);
+
+  const navigateToEvent = (ev: HomeEventDisplayItem, isRegister = false) => {
+    const rawCta = (ev.ctaUrl || '').trim();
+    if (rawCta && /^https?:\/\//i.test(rawCta)) {
+      window.open(rawCta, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (isRegister && setIsRegisteringEvent) {
+      setIsRegisteringEvent(true);
+    }
+    const target = rawCta.startsWith('/') ? rawCta : String(ev.slug || ev.id || '').trim();
+    if (target && setActiveEventId) {
+      setActiveEventId(target);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setCurrentView('events');
+    setActiveLink('Sự kiện');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <section data-page-builder-section-key="home.events" id="events" className="py-10 sm:py-12 bg-slate-950/90 text-white relative overflow-hidden border-t border-white/5 z-10">
@@ -92,11 +97,13 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
             className="lg:col-span-7 bg-slate-900/40 rounded-[10px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-white/5 group relative"
           >
             <div className="w-full aspect-video overflow-hidden relative bg-slate-950 flex items-center justify-center">
-              <img
-                src={mainEvent.img || DEFAULT_MAIN_EVENT.img}
-                alt={mainEvent.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
+              {mainEvent.img ? (
+                <img
+                  src={mainEvent.img}
+                  alt={mainEvent.title}
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+              ) : null}
               <div className="absolute top-4 left-4 px-3 py-1 bg-red-600 text-white rounded-[4px] text-xs font-black uppercase tracking-wider shadow-xl">
                 {mainEvent.isPast ? (isEn ? 'Past Event' : 'Đã diễn ra') : (isEn ? 'Upcoming' : 'Sắp diễn ra')}
               </div>
@@ -122,19 +129,8 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 </div>
               </div>
               <button 
-                onClick={() => {
-                  if (mainEvent.ctaUrl) {
-                    window.open(mainEvent.ctaUrl, '_blank', 'noopener,noreferrer');
-                    return;
-                  }
-                  if (setActiveEventId && setIsRegisteringEvent) {
-                    setActiveEventId(String(mainEvent.id || 'ai-smartport-vietnam-2026'));
-                    setIsRegisteringEvent(true);
-                  }
-                  setCurrentView('events');
-                  setActiveLink('Sự kiện');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                type="button"
+                onClick={() => navigateToEvent(mainEvent, true)}
                 className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
               >
                 {isEn ? 'Register Now' : 'Đăng ký tham dự ngay'} <ArrowRight size={16} />
@@ -153,23 +149,17 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
                 whileHover={{ x: 6, backgroundColor: 'rgba(30, 41, 59, 0.5)' }}
-                onClick={() => {
-                  if (ev.ctaUrl) {
-                    window.open(ev.ctaUrl, '_blank', 'noopener,noreferrer');
-                    return;
-                  }
-                  setCurrentView('events');
-                  setActiveLink('Sự kiện');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onClick={() => navigateToEvent(ev, false)}
                 className="flex gap-4 p-4 md:p-4.5 rounded-[10px] border border-transparent hover:border-white/10 transition-all cursor-pointer group relative shadow-orange-600/10 hover:shadow-xl text-left bg-slate-900/20"
               >
-                <div className="w-32 sm:w-36 md:w-44 aspect-video rounded-[10px] overflow-hidden shadow-inner flex-shrink-0 relative">
-                  <img
-                    src={ev.img || DEFAULT_SIDE_EVENTS[i % DEFAULT_SIDE_EVENTS.length]?.img}
-                    alt={ev.title}
-                    className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-500 rounded-[10px]"
-                  />
+                <div className="w-32 sm:w-36 md:w-44 aspect-video rounded-[10px] overflow-hidden shadow-inner flex-shrink-0 relative bg-slate-900">
+                  {ev.img ? (
+                    <img
+                      src={ev.img}
+                      alt={ev.title}
+                      className="w-full h-full object-cover transition-transform group-hover:scale-110 duration-500 rounded-[10px]"
+                    />
+                  ) : null}
                   {/* Watermark */}
                   {brandLogoUrl ? (
                     <div className="absolute bottom-2 right-2 opacity-20 group-hover:opacity-50 transition-all w-7">

@@ -27,6 +27,63 @@ function formatIntroHeadingHtml(rawTitle?: string): string {
   return sanitizeInlineTextHtml(rawTitle);
 }
 
+const DEFAULT_YOUTUBE_ID = 'hdLFK_09-tU';
+
+function resolveIntroVideo(rawUrl?: string): {
+  youtubeId: string | null;
+  embedSrc: string;
+  thumbMax: string;
+  thumbFallback: string;
+} {
+  const trimmed = (rawUrl || '').trim();
+  const buildYouTube = (id: string, startSec?: string | null) => {
+    const startParam = startSec && /^\d+$/.test(startSec) ? `start=${startSec}&` : '';
+    return {
+      youtubeId: id,
+      embedSrc: `https://www.youtube.com/embed/${id}?${startParam}autoplay=1`,
+      thumbMax: `https://img.youtube.com/vi/${id}/maxresdefault.jpg`,
+      thumbFallback: `https://img.youtube.com/vi/${id}/hqdefault.jpg`,
+    };
+  };
+
+  if (!trimmed) {
+    return buildYouTube(DEFAULT_YOUTUBE_ID, '448');
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    const start = parsed.searchParams.get('start') || parsed.searchParams.get('t')?.replace(/s$/i, '');
+
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.split('/').filter(Boolean)[0];
+      if (id && /^[a-zA-Z0-9_-]{6,20}$/.test(id)) return buildYouTube(id, start);
+    }
+
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      const vParam = parsed.searchParams.get('v');
+      if (vParam && /^[a-zA-Z0-9_-]{6,20}$/.test(vParam)) return buildYouTube(vParam, start);
+      const segments = parsed.pathname.split('/').filter(Boolean);
+      if ((segments[0] === 'embed' || segments[0] === 'shorts') && segments[1] && /^[a-zA-Z0-9_-]{6,20}$/.test(segments[1])) {
+        return buildYouTube(segments[1], start);
+      }
+    }
+
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return {
+        youtubeId: null,
+        embedSrc: trimmed,
+        thumbMax: '',
+        thumbFallback: '',
+      };
+    }
+  } catch {
+    // Fall back to default CIC YouTube video below
+  }
+
+  return buildYouTube(DEFAULT_YOUTUBE_ID, '448');
+}
+
 export interface HomeIntroSectionProps {
   introData?: HomeIntroModel;
   editMode?: boolean;
@@ -120,45 +177,51 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
             data-page-builder-video-path={JSON.stringify(['videoUrl'])}
             className="relative rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border border-slate-200/90 aspect-video bg-slate-900"
           >
-            {!isVideoPlaying ? (
-              <div 
-                className="group relative w-full h-full cursor-pointer"
-                onClick={() => setIsVideoPlaying(true)}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsVideoPlaying(true); } }}
-                role="button"
-                tabIndex={0}
-                aria-label={isEn ? "Play CIC introduction video" : "Phát video giới thiệu CIC"}
-              >
-                <img 
-                  src="https://img.youtube.com/vi/hdLFK_09-tU/maxresdefault.jpg" 
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://img.youtube.com/vi/hdLFK_09-tU/hqdefault.jpg';
-                  }}
-                  alt={isEn ? "CIC introduction video" : "Video giới thiệu CIC"} 
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover scale-[1.18] group-hover:scale-[1.25] transition-transform duration-500 ease-out origin-center"
-                />
-                <div className="absolute inset-0 bg-transparent group-hover:bg-slate-950/15 transition-all flex items-center justify-center">
-                  <div className="relative">
-                    <div className="relative w-14 h-14 md:w-16 md:h-16 bg-orange-600 text-white rounded-lg flex items-center justify-center shadow-lg group-hover:scale-110 transition-all duration-300">
-                      <Play size={22} fill="white" className="ml-0.5" />
+            {(() => {
+              const video = resolveIntroVideo(introData?.videoUrl);
+              if (!isVideoPlaying && video.youtubeId) {
+                return (
+                  <div
+                    className="group relative w-full h-full cursor-pointer"
+                    onClick={() => setIsVideoPlaying(true)}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setIsVideoPlaying(true); } }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={isEn ? "Play CIC introduction video" : "Phát video giới thiệu CIC"}
+                  >
+                    <img
+                      src={video.thumbMax}
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = video.thumbFallback;
+                      }}
+                      alt={isEn ? "CIC introduction video" : "Video giới thiệu CIC"}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover scale-[1.18] group-hover:scale-[1.25] transition-transform duration-500 ease-out origin-center"
+                    />
+                    <div className="absolute inset-0 bg-transparent group-hover:bg-slate-950/15 transition-all flex items-center justify-center">
+                      <div className="relative">
+                        <div className="relative w-14 h-14 md:w-16 md:h-16 bg-orange-600 text-white rounded-lg flex items-center justify-center shadow-lg group-hover:scale-110 transition-all duration-300">
+                          <Play size={22} fill="white" className="ml-0.5" />
+                        </div>
+                        <div className="absolute inset-0 w-14 h-14 md:w-16 md:h-16 bg-orange-600 rounded-[8px] animate-ping opacity-20"></div>
+                      </div>
                     </div>
-                    <div className="absolute inset-0 w-14 h-14 md:w-16 md:h-16 bg-orange-600 rounded-[8px] animate-ping opacity-20"></div>
                   </div>
-                </div>
-              </div>
-            ) : (
-              <iframe 
-                className="w-full h-full"
-                src="https://www.youtube.com/embed/hdLFK_09-tU?start=448&autoplay=1" 
-                title="YouTube video player" 
-                frameBorder="0" 
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                referrerPolicy="strict-origin-when-cross-origin" 
-                allowFullScreen
-              ></iframe>
-            )}
+                );
+              }
+              return (
+                <iframe
+                  className="w-full h-full"
+                  src={video.embedSrc}
+                  title={isEn ? "CIC introduction video" : "Video giới thiệu CIC"}
+                  frameBorder="0"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              );
+            })()}
           </motion.div>
         </div>
       </div>

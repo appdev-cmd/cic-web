@@ -7,7 +7,7 @@ import type { ShareholderNewsItem } from '../../types';
 interface NewsShareholderPdfSectionProps {
   article: ShareholderNewsItem;
   pdfDownloaded: boolean;
-  onDownloadAttachment: (title: string) => void;
+  onDownloadAttachment: (pdfUrl: string | undefined, title: string) => void;
 }
 
 export function NewsShareholderPdfSection({
@@ -16,6 +16,8 @@ export function NewsShareholderPdfSection({
   onDownloadAttachment,
 }: NewsShareholderPdfSectionProps) {
   if (article.category !== 'shareholder') return null;
+
+  const hasPdfUrl = Boolean(article.pdfUrl && article.pdfUrl.trim());
 
   return (
     <div className="pt-8 border-t border-slate-200 space-y-8">
@@ -38,13 +40,20 @@ export function NewsShareholderPdfSection({
           Văn bản được công bố công khai minh bạch theo đúng quy định của Ủy ban Chứng khoán Nhà nước và Sở Giao dịch Chứng khoán. Quý cổ đông và nhà đầu tư có thể tải tài liệu chính thức bên dưới.
         </p>
 
-        <button
-          onClick={() => onDownloadAttachment(article.title)}
-          className="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold uppercase tracking-widest transition-all inline-flex items-center gap-2 shadow-xs cursor-pointer"
-        >
-          <Download size={16} />
-          <span>{pdfDownloaded ? 'Đã tải thành công!' : 'Tải tài liệu PDF (.PDF)'}</span>
-        </button>
+        {hasPdfUrl ? (
+          <button
+            type="button"
+            onClick={() => onDownloadAttachment(article.pdfUrl, article.title)}
+            className="px-6 py-3 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold uppercase tracking-widest transition-all inline-flex items-center gap-2 shadow-xs cursor-pointer"
+          >
+            <Download size={16} />
+            <span>{pdfDownloaded ? 'Đang tải tệp PDF...' : 'Tải tài liệu PDF (.PDF)'}</span>
+          </button>
+        ) : (
+          <p className="text-xs font-medium text-slate-500">
+            Tệp PDF đính kèm đang được cập nhật.
+          </p>
+        )}
       </div>
     </div>
   );

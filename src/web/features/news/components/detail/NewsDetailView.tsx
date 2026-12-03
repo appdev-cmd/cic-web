@@ -16,6 +16,8 @@ import { NewsArticleMain } from './NewsArticleMain';
 import { NewsRelatedContent } from './NewsRelatedContent';
 import { NewsDetailSidebar } from './NewsDetailSidebar';
 import { NewsShareholderPdfSection } from './NewsShareholderPdfSection';
+import { submitContactAction } from '@/features/contact/server/actions';
+import { trackFormConversion } from '@/shared/lib/analytics';
 
 export interface NewsDetailViewProps {
   article: PublicNewsItem;
@@ -60,8 +62,9 @@ export function NewsDetailView({
   const [consultMessage, setConsultMessage] = useState('');
   const [isConsultSubmitting, setIsConsultSubmitting] = useState(false);
   const [consultSubmitted, setConsultSubmitted] = useState(false);
+  const [consultError, setConsultError] = useState<string | null>(null);
 
-  // PDF download simulation
+  // PDF download feedback state
   const [pdfDownloaded, setPdfDownloaded] = useState(false);
 
   // Breaking news ticker items
@@ -175,17 +178,58 @@ export function NewsDetailView({
     }, 600);
   };
 
-  const handleConsultSubmit = (e: React.FormEvent) => {
+  const handleConsultSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!consultName.trim() || !consultEmail.trim()) return;
+    if (isConsultSubmitting) return;
+
+    const trimmedName = consultName.trim();
+    const trimmedEmail = consultEmail.trim();
+    if (!trimmedName || !trimmedEmail) {
+      setConsultError('Vui lòng nhập đầy đủ họ tên và email liên hệ.');
+      return;
+    }
+
     setIsConsultSubmitting(true);
-    setTimeout(() => {
-      setIsConsultSubmitting(false);
+    setConsultError(null);
+    try {
+      const result = await submitContactAction({
+        fullname: trimmedName,
+        email: trimmedEmail,
+        message: consultMessage.trim() || `Yêu cầu tư vấn từ bài viết: ${selectedItem.title}`,
+        subject: `Tư vấn từ bài viết: ${selectedItem.title}`,
+      });
+      if (!result?.ok) {
+        setConsultError('Không thể gửi yêu cầu tư vấn. Vui lòng thử lại.');
+        return;
+      }
       setConsultSubmitted(true);
-    }, 600);
+      trackFormConversion({
+        formId: 'news_detail_consultation',
+        formName: `Tư vấn: ${selectedItem.title}`,
+        leadType: 'consultation',
+      });
+    } catch (err: unknown) {
+      setConsultError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Có lỗi kết nối máy chủ. Vui lòng thử lại sau.'
+      );
+    } finally {
+      setIsConsultSubmitting(false);
+    }
   };
 
-  const handleDownloadAttachment = (title: string) => {
+  const handleDownloadAttachment = (pdfUrl: string | undefined, title: string) => {
+    const cleanUrl = (pdfUrl || '').trim();
+    if (!cleanUrl || typeof document === 'undefined') return;
+    const link = document.createElement('a');
+    link.href = cleanUrl;
+    link.download = `${title || 'document'}.pdf`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
     setPdfDownloaded(true);
     setTimeout(() => setPdfDownloaded(false), 3000);
   };
@@ -239,6 +283,7 @@ export function NewsDetailView({
                 setConsultMessage={setConsultMessage}
                 isConsultSubmitting={isConsultSubmitting}
                 consultSubmitted={consultSubmitted}
+                consultError={consultError}
                 onConsultSubmit={handleConsultSubmit}
               />
 

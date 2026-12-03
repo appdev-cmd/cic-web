@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import { UserCheck, X, AlertCircle, Users, Check, Shield, Search } from 'lucide-react';
 import { CustomerRequest } from '../types';
-import { StaffMember } from '../../../contacts/types';
-import { MOCK_STAFF_MEMBERS } from '../../../contacts/mockData';
 
 export interface AssignableStaffItem {
   id: string;
@@ -40,8 +38,7 @@ export const RequestReassignModal: React.FC<RequestReassignModalProps> = ({
   const isBulk = requests.length > 1;
   const singleRequest = !isBulk ? requests[0] : null;
 
-  const availableStaff: AssignableStaffItem[] =
-    staffMembers && staffMembers.length > 0 ? staffMembers : (MOCK_STAFF_MEMBERS as AssignableStaffItem[]);
+  const availableStaff: AssignableStaffItem[] = staffMembers ?? [];
 
   const filteredStaff = availableStaff.filter(
     (s) =>
