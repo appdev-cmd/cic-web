@@ -461,17 +461,6 @@ CREATE TABLE "cic_config" (
   "value_en" text NULL -- ← fs_config_en.value | [ĐỢT 10 — GỘP VI/EN] Giá trị cấu hình cho site Tiếng Anh (scope site_english).
 );
 
--- Bảng cấu hình bổ sung (có thể liên quan tới module/tính năng đặc thù 'enjicad').
-DROP TABLE IF EXISTS "cic_config_enjicad" CASCADE;
-CREATE TABLE "cic_config_enjicad" (
-  "id" integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY, -- ← fs_config_enjicad.id | Khoá chính tự tăng, dùng identity thay AUTO_INCREMENT.
-  "name" varchar(255) NOT NULL UNIQUE, -- ← fs_config_enjicad.name | Khoá định danh duy nhất của bản ghi cấu hình, dùng để tra cứu theo tên.
-  "title" varchar(255), -- ← fs_config_enjicad.title | Chuyển sang bảng dịch riêng vì đây là nội dung hiển thị theo ngôn ngữ.
-  "value" text, -- ← fs_config_enjicad.value | Giá trị.
-  "published" boolean, -- ← fs_config_enjicad.published | Đổi tinyint(4) dạng cờ 0/1 sang boolean thật của Postgres; khuyến nghị NOT NULL DEFAULT.
-  "ordering" integer NOT NULL -- ← fs_config_enjicad.ordering | Thứ tự sắp xếp hiển thị.
-);
-
 -- Cấu hình các module/widget hiển thị trên site.
 DROP TABLE IF EXISTS "cic_config_modules" CASCADE;
 CREATE TABLE "cic_config_modules" (
@@ -1529,12 +1518,33 @@ DROP TABLE IF EXISTS "cms_notification_reads" CASCADE;
 CREATE TABLE "cms_notification_reads" (
   "notification_id" bigint NOT NULL REFERENCES cms_notifications(id) ON DELETE CASCADE, -- ← — (bảng mới) | ID thông báo.
   "user_id" bigint NOT NULL REFERENCES cic_users(id) ON DELETE CASCADE, -- ← — (bảng mới) | ID tài khoản đã đọc.
-  "read_at" timestamptz DEFAULT NOW() -- ← — (bảng mới) | Thời điểm đọc.
+  "read_at" timestamptz DEFAULT NOW(), -- ← — (bảng mới) | Thời điểm đọc.
+  PRIMARY KEY ("notification_id", "user_id")
+);
+
+-- [BẢNG MỚI — ĐỢT 11] First-Party Analytics gộp lượt xem trang công khai theo đầu giờ.
+DROP TABLE IF EXISTS "cic_page_views_hourly" CASCADE;
+CREATE TABLE "cic_page_views_hourly" (
+  "view_hour" timestamptz NOT NULL, -- Đầu giờ UTC làm tròn (date_trunc('hour', now())).
+  "path" text NOT NULL, -- Đường dẫn công khai chuẩn hóa (không query/hash/trailing slash).
+  "locale" varchar(5) NOT NULL DEFAULT 'vi', -- Ngôn ngữ trang ('vi' | 'en').
+  "views" integer NOT NULL DEFAULT 1, -- Tổng lượt xem hợp lệ trong giờ.
+  PRIMARY KEY ("view_hour", "path", "locale")
+);
+
+-- [BẢNG MỚI — ĐỢT 11] First-Party Analytics đếm khách duy nhất toàn site theo ngày VN (ẩn danh, tự dọn sau 90 ngày).
+DROP TABLE IF EXISTS "cic_daily_visitors" CASCADE;
+CREATE TABLE "cic_daily_visitors" (
+  "view_date" date NOT NULL, -- Ngày theo múi giờ Việt Nam (Asia/Ho_Chi_Minh).
+  "visitor_hash" varchar(32) NOT NULL, -- SHA-256 ẩn danh theo ngày (IP + UA + Daily Salt).
+  "locale" varchar(5) NOT NULL DEFAULT 'vi', -- Ngôn ngữ truy cập đầu tiên trong ngày.
+  "first_seen" timestamptz NOT NULL DEFAULT NOW(), -- Thời điểm ghi nhận đầu tiên trong ngày.
+  PRIMARY KEY ("view_date", "visitor_hash")
 );
 
 -- ============================================================
 -- FK hoãn lại (bảng đích được tạo SAU trong file này) — gắn sau
--- khi toàn bộ 65 bảng đã CREATE TABLE xong
+-- khi toàn bộ 66 bảng đã CREATE TABLE xong
 -- ============================================================
 ALTER TABLE "cic_news" ADD CONSTRAINT "fk_cic_news_category_id" FOREIGN KEY ("category_id") REFERENCES "cic_news_categories"(id);
 ALTER TABLE "cic_products" ADD CONSTRAINT "fk_cic_products_types_id" FOREIGN KEY ("types_id") REFERENCES "cic_products_types"(id);
@@ -1686,6 +1696,8 @@ CREATE INDEX IF NOT EXISTS "idx_cic_trash_items_purged_by" ON "cic_trash_items" 
 CREATE INDEX IF NOT EXISTS "idx_cms_notifications_target_user_id" ON "cms_notifications" ("target_user_id");
 CREATE INDEX IF NOT EXISTS "idx_cms_notification_reads_notification_id" ON "cms_notification_reads" ("notification_id");
 CREATE INDEX IF NOT EXISTS "idx_cms_notification_reads_user_id" ON "cms_notification_reads" ("user_id");
+CREATE INDEX IF NOT EXISTS "idx_cic_page_views_hourly_hour" ON "cic_page_views_hourly" ("view_hour" DESC);
+CREATE INDEX IF NOT EXISTS "idx_cic_daily_visitors_date" ON "cic_daily_visitors" ("view_date" DESC);
 CREATE INDEX IF NOT EXISTS "idx_cic_activity_logs_occurred_at" ON "cic_activity_logs" ("occurred_at" DESC);
 CREATE INDEX IF NOT EXISTS "idx_cic_activity_logs_actor_occurred_at" ON "cic_activity_logs" ("actor_id", "occurred_at" DESC);
 CREATE INDEX IF NOT EXISTS "idx_cic_activity_logs_action_occurred_at" ON "cic_activity_logs" ("action_code", "occurred_at" DESC);
@@ -1925,7 +1937,7 @@ BEGIN
       ('cic_news_categories', 'news'),
       ('cic_roles', 'roles'), ('cic_user_roles', 'roles'),
       ('cic_role_permissions', 'permissions'), ('cic_permission_tasks', 'permissions'),
-      ('cic_config', 'settings'), ('cic_config_enjicad', 'settings'), ('cic_branches', 'settings'), ('cic_menus_groups', 'settings'), ('cic_menus_items', 'settings'),
+      ('cic_config', 'settings'), ('cic_branches', 'settings'), ('cic_menus_groups', 'settings'), ('cic_menus_items', 'settings'),
       ('cic_config_modules', 'function_seo'), ('cic_redirects', 'function_seo'),
       ('cic_products_categories_rel', 'products'), ('cic_products_applications_rel', 'products'), ('cic_products_related_rel', 'products'), ('cic_products_images', 'products'),
       ('cic_projects_products_rel', 'projects'), ('cic_projects_services_rel', 'projects'),

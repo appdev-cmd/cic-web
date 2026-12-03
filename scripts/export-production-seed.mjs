@@ -2,9 +2,9 @@
 /**
  * scripts/export-production-seed.mjs
  *
- * Exports 100% of current data from schema `cic_web` (all 65 tables, including
+ * Exports 100% of current data from schema `cic_web` (all 66 tables, including
  * legacy migrated data + CMS pages, projects, forms, CTAs, email templates,
- * permissions, settings, and localized `/images/...` asset paths) into:
+ * permissions, unified settings, First-Party Analytics, and localized `/images/...` asset paths) into:
  *   - db_migrate/production_seed_full.sql (Full Schema DDL + Data + Sequences + RLS)
  *   - db_migrate/production_data_only.sql (Data + Sequences only)
  *
@@ -21,7 +21,7 @@ const SCHEMA_SQL_PATH = path.join(ROOT_DIR, 'db_migrate/cic14005_cic_fs_schema_m
 const OUT_FULL_PATH = path.join(ROOT_DIR, 'db_migrate/production_seed_full.sql');
 const OUT_DATA_PATH = path.join(ROOT_DIR, 'db_migrate/production_data_only.sql');
 
-// Deterministic topological order for all 65 tables in cic_web
+// Deterministic topological order for all 66 tables in cic_web
 const TABLE_EXPORT_ORDER = [
   'cic_users',
   'cic_permission_tasks',
@@ -35,7 +35,6 @@ const TABLE_EXPORT_ORDER = [
   'cic_branches',
   'cic_redirects',
   'cic_config',
-  'cic_config_enjicad',
   'cic_config_modules',
   'cic_news_categories',
   'cic_news',
@@ -88,6 +87,8 @@ const TABLE_EXPORT_ORDER = [
   'cic_trash_items',
   'cms_notifications',
   'cms_notification_reads',
+  'cic_page_views_hourly',
+  'cic_daily_visitors',
 ];
 
 // Circular/self-reference columns deferred to UPDATE after INSERT
