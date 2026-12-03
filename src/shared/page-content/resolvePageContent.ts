@@ -1,11 +1,21 @@
 import type { AboutCapacityMetricModel, AboutPageModel, AboutStrategyCoreValueModel, AboutTimelineMilestoneModel, CapacityExperiencePageModel, ContactBranchModel, ContactPageModel, HomePageModel, HomeProjectModel, HomeStatModel, HomeEventItemModel, HomeNewsItemModel, HomePartnerItemModel } from './models';
-import { resolveProjectEntity, resolveEventEntity, resolveNewsEntity, resolvePartnerEntity } from './resolveReferenceEntity';
+import {
+  resolveProjectEntity,
+  resolveEventEntity,
+  resolveNewsEntity,
+  resolvePartnerEntity,
+  getLiveFeaturedEntityIds,
+} from './resolveReferenceEntity';
 import { parseLocaleNumber } from '../visual-editing/inlineTextEditing';
 
 export interface PageContentSectionSource {
   sectionKey: string;
   config: Record<string, unknown>;
-  references?: readonly { entityType: string; entityIds: readonly string[] }[];
+  references?: readonly {
+    entityType: string;
+    entityIds: readonly string[];
+    source?: { mode?: string; limit?: number };
+  }[];
 }
 
 export interface PageContentVersionSource {
@@ -52,6 +62,32 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function resolveSectionEntityIds(
+  section: PageContentSectionSource | undefined,
+  entityType: 'project' | 'event' | 'news',
+  defaultLimit: number
+): readonly string[] {
+  if (!section) return [];
+  const reference = section.references?.find((item) => item.entityType === entityType);
+  const cfgSources = isRecord(section.config?._referenceSources)
+    ? (section.config._referenceSources as Record<string, { mode?: string; limit?: number }>)
+    : undefined;
+  const source = reference?.source ?? cfgSources?.[entityType];
+  const mode = source?.mode === 'manual' ? 'manual' : 'featured';
+  const parsedLimit = Number(source?.limit);
+  const limit =
+    Number.isFinite(parsedLimit) && parsedLimit >= 1 && parsedLimit <= 12
+      ? Math.floor(parsedLimit)
+      : defaultLimit;
+
+  if (mode !== 'manual') {
+    const liveIds = getLiveFeaturedEntityIds(entityType, limit);
+    if (liveIds.length > 0) return liveIds;
+  }
+
+  return (reference?.entityIds ?? []).slice(0, limit);
+}
+
 function resolveHomeContent(
   version: PageContentVersionSource | undefined,
   legacyFallback: HomePageModel,
@@ -66,11 +102,11 @@ function resolveHomeContent(
   const projectSection = sectionMap.get('home.projects');
   const projectItems: HomeProjectModel[] = [];
   if (projectSection) {
-    const reference = projectSection.references?.find((item) => item.entityType === 'project');
-    if (reference && reference.entityIds.length > 0) {
-      reference.entityIds.forEach((entityId, index) => {
+    const projectIds = resolveSectionEntityIds(projectSection, 'project', 3);
+    if (projectIds.length > 0) {
+      projectIds.forEach((entityId, index) => {
         const entity = resolveProjectEntity(entityId);
-        if (entity) projectItems.push(entity);
+        if (entity) projectItems.push(index === 0 ? { ...entity, size: 'full' as const } : entity);
         else diagnostics.push({ code: 'UNRESOLVED_REFERENCE_ENTITY', sectionKey: 'home.projects', path: `references.project.entityIds[${index}]`, message: `Project entity ${entityId} is unavailable in the production entity resolver.` });
       });
     }
@@ -274,10 +310,10 @@ function resolveHomeContent(
   const eventsSec = sectionMap.get('home.events');
   if (eventsSec) {
     const cfg = isRecord(eventsSec.config) ? eventsSec.config : {};
-    const ref = eventsSec.references?.find((item) => item.entityType === 'event');
+    const eventIds = resolveSectionEntityIds(eventsSec, 'event', 4);
     const refUpcoming: HomeEventItemModel[] = [];
-    if (ref && ref.entityIds.length > 0) {
-      ref.entityIds.forEach((id) => {
+    if (eventIds.length > 0) {
+      eventIds.forEach((id) => {
         const item = resolveEventEntity(id);
         if (item) refUpcoming.push(item);
       });
@@ -299,10 +335,10 @@ function resolveHomeContent(
   const newsSec = sectionMap.get('home.news');
   if (newsSec) {
     const cfg = isRecord(newsSec.config) ? newsSec.config : {};
-    const ref = newsSec.references?.find((item) => item.entityType === 'news');
+    const newsIds = resolveSectionEntityIds(newsSec, 'news', 4);
     const refNews: HomeNewsItemModel[] = [];
-    if (ref && ref.entityIds.length > 0) {
-      ref.entityIds.forEach((id) => {
+    if (newsIds.length > 0) {
+      newsIds.forEach((id) => {
         const item = resolveNewsEntity(id);
         if (item) refNews.push(item);
       });

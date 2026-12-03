@@ -131,18 +131,6 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
 
             {/* LONG FORM DESCRIPTION / RICH ARTICLE CONTENT */}
             <div className="px-6 sm:px-8 pb-8 space-y-5 select-text">
-              {event.img?.trim() && !/<img\b/i.test(event.longDesc || '') ? (
-                <div className="relative aspect-video bg-slate-950 overflow-hidden rounded-[10px]">
-                  <img
-                    src={event.img.trim()}
-                    alt={event.title}
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              ) : null}
               {/<[a-z][\s\S]*>/i.test(event.longDesc) ? (
                 <RichTextContent
                   className="event-rich-content text-slate-800 leading-relaxed font-normal select-text"

@@ -47,12 +47,21 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
     (opt) => opt.entityType === entityType && (opt.status ?? 'published') === 'published'
   );
 
+  const liveFeaturedCandidates = allPublishedOptions.filter((opt) =>
+    Boolean((opt.meta as Record<string, unknown> | undefined)?.isFeatured)
+  );
+  const liveAutoOptions = [
+    ...liveFeaturedCandidates,
+    ...allPublishedOptions.filter((opt) => !liveFeaturedCandidates.some((f) => f.id === opt.id)),
+  ].slice(0, limit);
+
   const switchToFeatured = (nextLimit = limit) => {
-    const featured = allPublishedOptions
-      .filter((opt) => Boolean((opt.meta as Record<string, unknown> | undefined)?.isFeatured))
-      .slice(0, nextLimit);
-    const fallback = allPublishedOptions.slice(0, nextLimit);
-    const autoIds = (featured.length > 0 ? featured : fallback).map((i) => i.id);
+    const autoIds = [
+      ...liveFeaturedCandidates,
+      ...allPublishedOptions.filter((opt) => !liveFeaturedCandidates.some((f) => f.id === opt.id)),
+    ]
+      .slice(0, nextLimit)
+      .map((i) => i.id);
     onUpdateReferenceSource(sec.id, entityType, { mode: 'featured', limit: nextLimit });
     if (autoIds.length > 0) {
       onUpdateReference(sec.id, entityType, autoIds);
@@ -109,6 +118,8 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
         (opt.description || opt.meta?.summary || '').toLowerCase().includes(searchQ)
     );
 
+  const displayedOptions = isFeatured ? liveAutoOptions : rankedSelectedOptions;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,7 +128,7 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
             {def?.label ?? sec.sectionKey} — Chọn danh sách {entityTypeLabels[entityType]}
           </h3>
           <p className="text-xs text-slate-500">
-            Đang hiển thị <strong>{ref.entityIds.length}</strong> / tối đa <strong>{limit}</strong>{' '}
+            Đang hiển thị <strong>{displayedOptions.length}</strong> / tối đa <strong>{limit}</strong>{' '}
             {entityTypeLabels[entityType].toLowerCase()} trên trang.
           </p>
         </div>
@@ -227,10 +238,10 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
       {isFeatured ? (
         <div className="space-y-2">
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-            Các mục đang tự động hiển thị ({rankedSelectedOptions.length} mục):
+            Các mục đang tự động hiển thị ({liveAutoOptions.length} mục):
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {rankedSelectedOptions.map((item, idx) => (
+            {liveAutoOptions.map((item, idx) => (
               <div
                 key={item.id}
                 className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900"

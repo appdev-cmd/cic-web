@@ -28,13 +28,28 @@ function formatDisplayDate(date?: string): string {
 }
 
 let registeredOptionsMap = new Map<string, PageBuilderEntityOption>();
+let registeredOptionsList: PageBuilderEntityOption[] = [];
 
 export function registerEntityOptions(options: readonly PageBuilderEntityOption[]) {
   if (!options || !Array.isArray(options)) return;
+  registeredOptionsList = [...options];
   for (const opt of options) {
     registeredOptionsMap.set(`${opt.entityType}:${opt.id}`, opt);
     registeredOptionsMap.set(opt.id, opt);
   }
+}
+
+export function getLiveFeaturedEntityIds(
+  entityType: PageBuilderEntityOption['entityType'],
+  limit: number
+): string[] {
+  const candidates = registeredOptionsList.filter(
+    (opt) => opt.entityType === entityType && (opt.status ?? 'published') === 'published'
+  );
+  if (candidates.length === 0) return [];
+  const featured = candidates.filter((opt) => Boolean(opt.meta?.isFeatured));
+  const rest = candidates.filter((opt) => !opt.meta?.isFeatured);
+  return [...featured, ...rest].slice(0, Math.max(1, limit)).map((opt) => opt.id);
 }
 
 const projectFixtureIdByEntityId: Readonly<Record<string, number>> = {

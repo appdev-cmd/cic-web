@@ -135,7 +135,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                   setActiveLink('Sự kiện');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="px-6 py-3 bg-orange-600 hover:bg-white text-white hover:text-orange-600 rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 transition-all shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
               >
                 {isEn ? 'Register Now' : 'Đăng ký tham dự ngay'} <ArrowRight size={16} />
               </button>

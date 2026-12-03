@@ -51,7 +51,7 @@ export function invalidateHomePageCache() {
   delete homePageCache.vi;
   delete homePageCache.en;
   try {
-    revalidateTag('public-home-page', 'max');
+    revalidateTag('public-home-page', { expire: 0 });
   } catch {
     // Ignore outside request/action context
   }
@@ -59,7 +59,7 @@ export function invalidateHomePageCache() {
 
 const getCachedPublishedHomePage = unstable_cache(
   async (workspace: 'vi' | 'en'): Promise<HomePageModel> => resolvePublishedHomePageUncached(workspace),
-  ['public-home-page-v1'],
+  ['public-home-page-v2'],
   { revalidate: 60, tags: ['public-home-page'] }
 );
 
@@ -147,15 +147,35 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     }
   };
 
+  const getSectionSource = (
+    section: (typeof publishedRev.sections)[0] | undefined,
+    entityType: 'project' | 'event' | 'news',
+    defaultLimit: number
+  ): { mode: 'manual' | 'featured' | 'latest'; limit: number } => {
+    const cfg = (section?.config ?? {}) as Record<string, unknown>;
+    const refSources = cfg._referenceSources as
+      | Record<string, { mode?: string; limit?: number }>
+      | undefined;
+    const raw = refSources?.[entityType];
+    const mode = raw?.mode === 'manual' ? 'manual' : raw?.mode === 'latest' ? 'latest' : 'featured';
+    const parsedLimit = Number(raw?.limit);
+    const limit =
+      Number.isFinite(parsedLimit) && parsedLimit >= 1 && parsedLimit <= 12
+        ? Math.floor(parsedLimit)
+        : defaultLimit;
+    return { mode, limit };
+  };
+
   const resolveProjects = async (): Promise<any[]> => {
     const projSec = sectionMap.get('home.projects');
+    const { mode, limit } = getSectionSource(projSec, 'project', 3);
     const selectCols = isEn
       ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, NULLIF(btrim(tagline_en), '') AS tagline, NULLIF(btrim(summary_en), '') AS summary, image, NULLIF(btrim(sector_en), '') AS sector, NULLIF(btrim(solution_en), '') AS solution, technologies, customer_name, NULLIF(btrim(location_en), '') AS location`
       : sql`id, title, alias, tagline, summary, image, sector, solution, technologies, customer_name, location`;
     const projLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
-      const projectRefs = projSec?.references?.filter((r) => r.entityType === 'project') ?? [];
-      if (projectRefs.length > 0) {
+      if (mode === 'manual') {
+        const projectRefs = projSec?.references?.filter((r) => r.entityType === 'project') ?? [];
         const entityIds = projectRefs.map((r) => Number(r.entityId)).filter((n) => !isNaN(n));
         if (entityIds.length > 0) {
           const rows = await sql`
@@ -163,25 +183,23 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
             WHERE id IN ${sql(entityIds)} AND published = true ${projLocaleWhere}
           `;
           const map = new Map(rows.map((r) => [Number(r.id), r]));
-          const ordered = entityIds.map((id) => map.get(id)).filter(Boolean);
+          const ordered = entityIds.map((id) => map.get(id)).filter(Boolean).slice(0, limit);
           if (ordered.length > 0) return ordered;
         }
       }
-      let rows = await sql`
+
+      return await sql`
         SELECT ${selectCols} FROM cic_projects
-        WHERE published = true AND is_featured = true ${projLocaleWhere}
-        ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(updated_time, created_time) DESC NULLS LAST, id DESC
-        LIMIT 4
+        WHERE published = true ${projLocaleWhere}
+        ORDER BY
+          CASE WHEN is_featured = true THEN 0 ELSE 1 END ASC,
+          CASE WHEN is_featured = true AND coalesce(ordering, 0) > 0 THEN ordering
+               WHEN coalesce(ordering, 0) >= 100 THEN ordering
+               ELSE 999999 END ASC,
+          coalesce(updated_time, created_time) DESC NULLS LAST,
+          id DESC
+        LIMIT ${limit}
       `;
-      if (rows.length === 0) {
-        rows = await sql`
-          SELECT ${selectCols} FROM cic_projects
-          WHERE published = true ${projLocaleWhere}
-          ORDER BY CASE WHEN coalesce(ordering, 0) >= 100 THEN ordering ELSE 999999 END ASC, coalesce(updated_time, created_time) DESC NULLS LAST, id DESC
-          LIMIT 4
-        `;
-      }
-      return rows;
     } catch (err) {
       console.error('Failed to load projects for home page:', err);
       return [];
@@ -189,18 +207,40 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
   };
 
   const resolveEvents = async (): Promise<any[]> => {
+    const eventSec = sectionMap.get('home.events');
+    const { mode, limit } = getSectionSource(eventSec, 'event', 4);
     const selectCols = isEn
       ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, time_event, NULLIF(btrim(place_en), '') AS place, link_dangky`
       : sql`id, title, alias, image, summary, time_event, place, link_dangky`;
     const eventLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
+      if (mode === 'manual') {
+        const eventRefs = eventSec?.references?.filter((r) => r.entityType === 'event') ?? [];
+        const entityIds = eventRefs.map((r) => Number(r.entityId)).filter((n) => !isNaN(n));
+        if (entityIds.length > 0) {
+          const rows = await sql`
+            SELECT ${selectCols} FROM cic_event
+            WHERE id IN ${sql(entityIds)} AND published = true ${eventLocaleWhere}
+          `;
+          const map = new Map(rows.map((r) => [Number(r.id), r]));
+          const ordered = entityIds.map((id) => map.get(id)).filter(Boolean).slice(0, limit);
+          if (ordered.length > 0) return ordered;
+        }
+      }
+
       return await sql`
         SELECT ${selectCols}
         FROM cic_event
         WHERE published = true
           ${eventLocaleWhere}
-        ORDER BY coalesce(time_event, created_time) DESC NULLS LAST, id DESC
-        LIMIT 4
+        ORDER BY
+          CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+          CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering
+               WHEN coalesce(ordering, 0) >= 100 THEN ordering
+               ELSE 999999 END ASC,
+          coalesce(time_event, created_time) DESC NULLS LAST,
+          id DESC
+        LIMIT ${limit}
       `;
     } catch (err) {
       console.error('Failed to load events for home page:', err);
@@ -209,22 +249,45 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
   };
 
   const resolveNews = async (): Promise<any[]> => {
+    const newsSec = sectionMap.get('home.news');
+    const { mode, limit } = getSectionSource(newsSec, 'news', 4);
     const selectCols = isEn
       ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, category_name, start_time, created_time`
       : sql`id, title, alias, image, summary, category_name, start_time, created_time`;
     const newsLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
+      if (mode === 'manual') {
+        const newsRefs = newsSec?.references?.filter((r) => r.entityType === 'news') ?? [];
+        const entityIds = newsRefs.map((r) => Number(r.entityId)).filter((n) => !isNaN(n));
+        if (entityIds.length > 0) {
+          const rows = await sql`
+            SELECT ${selectCols} FROM cic_news
+            WHERE id IN ${sql(entityIds)} AND published = true ${newsLocaleWhere}
+          `;
+          const map = new Map(rows.map((r) => [Number(r.id), r]));
+          const ordered = entityIds.map((id) => map.get(id)).filter(Boolean).slice(0, limit);
+          if (ordered.length > 0) return ordered;
+        }
+      }
+
       return await sql`
         SELECT ${selectCols}
         FROM cic_news
         WHERE published = true
+          AND (start_time IS NULL OR start_time <= NOW())
           AND coalesce(category_id, 0) <> 11
           AND coalesce(category_name, '') NOT ILIKE '%cổ đông%'
           AND coalesce(category_name, '') NOT ILIKE '%báo cáo%'
           AND coalesce(category_name, '') NOT ILIKE '%điều lệ%'
           ${newsLocaleWhere}
-        ORDER BY coalesce(start_time, created_time) DESC NULLS LAST, id DESC
-        LIMIT 6
+        ORDER BY
+          CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+          CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering
+               WHEN coalesce(ordering, 0) >= 100 THEN ordering
+               ELSE 999999 END ASC,
+          coalesce(start_time, created_time) DESC NULLS LAST,
+          id DESC
+        LIMIT ${limit}
       `;
     } catch (err) {
       console.error('Failed to load news for home page:', err);
