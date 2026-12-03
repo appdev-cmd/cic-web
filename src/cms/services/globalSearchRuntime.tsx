@@ -12,7 +12,28 @@ export interface RecentVisitedItem { id: string; title: string; moduleLabel: str
 const ICONS: Record<SearchResultModule, LucideIcon> = { command: Layers, products: Package, news: Newspaper, customer_requests: Inbox, events: Calendar, projects: Briefcase, static_pages: FileText, services: Sparkles, forms_cta: FormInput, media: ImageIcon, users_permissions: Users };
 const LABELS: Record<SearchResultModule, string> = { command: 'Chức năng CMS', products: 'Sản phẩm', news: 'Tin tức & Bài viết', customer_requests: 'Yêu cầu khách hàng & Leads', events: 'Sự kiện & Hội thảo', projects: 'Dự án tiêu biểu', static_pages: 'Trang nội dung', services: 'Dịch vụ', forms_cta: 'Biểu mẫu & CTA', media: 'Thư viện Media', users_permissions: 'Quản trị viên & Phân quyền' };
 const COMMANDS: SearchResultItem[] = [
-  ['/cms/dashboard', 'Bảng điều khiển Tổng quan'], ['/cms/products', 'Quản lý Sản phẩm'], ['/cms/news', 'Quản lý Tin tức'], ['/cms/events', 'Quản lý Sự kiện'], ['/cms/projects', 'Quản lý Dự án'], ['/cms/static-pages', 'Trang nội dung'], ['/cms/contact-requests', 'Yêu cầu khách hàng'], ['/cms/media', 'Thư viện Media'], ['/cms/users', 'Quản trị người dùng'], ['/cms/settings', 'Cấu hình hệ thống'],
+  ['/cms/dashboard', 'Bảng điều khiển Tổng quan'],
+  ['/cms/news', 'Quản lý Tin tức'],
+  ['/cms/news/categories', 'Danh mục Tin tức'],
+  ['/cms/static-pages', 'Trang nội dung'],
+  ['/cms/events', 'Quản lý Sự kiện'],
+  ['/cms/projects', 'Quản lý Dự án'],
+  ['/cms/services', 'Quản lý Dịch vụ'],
+  ['/cms/products', 'Quản lý Sản phẩm'],
+  ['/cms/product-settings/categories', 'Danh mục & Cấu hình Sản phẩm'],
+  ['/cms/frontend-menus', 'Quản lý Menu Website'],
+  ['/cms/media', 'Thư viện Media'],
+  ['/cms/cta', 'Quản lý CTA'],
+  ['/cms/forms', 'Quản lý Biểu mẫu'],
+  ['/cms/customer-requests', 'Yêu cầu khách hàng'],
+  ['/cms/email-templates', 'Quản lý Mẫu Email'],
+  ['/cms/users', 'Quản trị người dùng'],
+  ['/cms/permissions', 'Vai trò & Phân quyền'],
+  ['/cms/settings', 'Cấu hình hệ thống'],
+  ['/cms/function-seo', 'SEO & URL'],
+  ['/cms/activity-logs', 'Nhật ký hoạt động'],
+  ['/cms/trash', 'Thùng rác'],
+  ['/cms/notifications', 'Lịch sử thông báo'],
 ].map(([path, title], index) => ({ id: `command_${index}`, title: `Đi tới → ${title}`, subtitle: path, module: 'command', moduleLabel: 'Chức năng CMS', category: 'Điều hướng', statusText: 'Sẵn sàng', statusColor: 'blue', path, actionType: 'navigate', icon: Search, keywords: [title, path, 'đi tới', 'chức năng'] }));
 
 export function normalizeVietnamese(value: string): string { return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').trim(); }

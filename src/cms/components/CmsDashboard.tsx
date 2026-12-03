@@ -1,6 +1,5 @@
-import React, { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import React, { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { CheckCircle2, RotateCcw } from 'lucide-react';
 
 import { CmsHeader } from './CmsHeader';
 import { CmsSidebar } from './CmsSidebar';
@@ -22,7 +21,7 @@ import type { FunctionSeoRecord } from '../modules/function_seo/types';
 import type { MasterDataType } from '../modules/product_settings/types';
 import { CmsWorkspaceLocaleProvider } from '../context/CmsWorkspaceLocaleContext';
 import { getCmsDictionary } from '../i18n/cmsDictionary';
-import { CmsToastProvider, useCmsToast } from '../context/CmsToastContext';
+import { useCmsToast } from '../context/CmsToastContext';
 import { CmsRouteProgressBar, startCmsProgressBar, stopCmsProgressBar } from './ui/CmsRouteProgressBar';
 import { ApplicationLoadingState } from '@/shared/ui/application';
 import { updateDashboardItemStatusAction } from '@/features/dashboard/server/actions';
@@ -284,14 +283,17 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
   const [currentUser, setCurrentUser] = useState<CmsUser>(authenticatedUser);
   const [isMyAccountOpen, setIsMyAccountOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
-  const [trafficRange, setTrafficRange] = useState<'7' | '30'>('7');
   const { showToast: setToastMessage } = useCmsToast();
+
+  useEffect(() => {
+    setCurrentUser(authenticatedUser);
+  }, [authenticatedUser]);
 
   // Lists state
   const dashboardData = initialDashboardData;
-  const [contacts, setContacts] = useState<ContactMessage[]>(initialDashboardData?.contacts ?? []);
-  const [registrations, setRegistrations] = useState<ProductRegistration[]>(initialDashboardData?.productRegistrations ?? []);
-  const [pendingItems, setPendingItems] = useState<PendingContent[]>(initialDashboardData?.pendingContents ?? []);
+  const [, setContacts] = useState<ContactMessage[]>(initialDashboardData?.contacts ?? []);
+  const [, setRegistrations] = useState<ProductRegistration[]>(initialDashboardData?.productRegistrations ?? []);
+  const [, setPendingItems] = useState<PendingContent[]>(initialDashboardData?.pendingContents ?? []);
   const activeModule = resolveCmsModule(activePath);
 
   // Global Keyboard Shortcuts (Ctrl+K / Cmd+K and '/' key)
@@ -325,29 +327,50 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
     void title;
   };
 
-  // Status updates handler
-  const handleUpdateStatus = (type: string, id: string, newStatus: string) => {
-    if (type === 'contact' || type === 'registration' || type === 'pending') {
-      void updateDashboardItemStatusAction(type, id, newStatus);
+  // Status updates handler (awaits real DB persistence before confirming)
+  const handleUpdateStatus = async (
+    type: 'contact' | 'registration' | 'pending',
+    id: string,
+    newStatus: string,
+    note?: string
+  ): Promise<boolean> => {
+    const result = await updateDashboardItemStatusAction(type, id, newStatus, note);
+    if (!result.success) {
+      setToastMessage(result.error || 'Không thể cập nhật trạng thái dữ liệu.', 'error');
+      return false;
     }
+
     if (type === 'contact') {
       setContacts((prev) =>
         prev.map((item) => (item.id === id ? { ...item, status: 'completed' } : item))
+      );
+      setToastMessage(
+        note
+          ? 'Đã đánh dấu liên hệ Đã xử lý và lưu ghi chú nội bộ!'
+          : 'Đã đánh dấu yêu cầu liên hệ là Đã xử lý!',
+        'success'
       );
     } else if (type === 'registration') {
       setRegistrations((prev) =>
         prev.map((item) => (item.id === id ? { ...item, status: 'quoted' } : item))
       );
+      setToastMessage(
+        note
+          ? 'Đã cập nhật báo giá và lưu ghi chú Sale vào hệ thống!'
+          : 'Đã cập nhật trạng thái báo giá sản phẩm!',
+        'success'
+      );
     } else if (type === 'pending') {
       setPendingItems((prev) => prev.filter((item) => item.id !== id));
+      setToastMessage('Đã xuất bản nội dung thành công!', 'success');
     }
-    setToastMessage(`Đã cập nhật trạng thái dữ liệu sang "${newStatus}"!`);
+
+    return true;
   };
 
   return (
-    <CmsToastProvider>
-      <CmsWorkspaceLocaleProvider locale={workspaceLocale}>
-        <CmsDrawerContext.Provider value={{ openDrawer: (type, data) => setDrawerItem({ type, data }), closeDrawer: () => setDrawerItem(null) }}>
+    <CmsWorkspaceLocaleProvider locale={workspaceLocale}>
+      <CmsDrawerContext.Provider value={{ openDrawer: (type, data) => setDrawerItem({ type, data }), closeDrawer: () => setDrawerItem(null) }}>
         <CmsRouteProgressBar />
         <div className={`cms-shell min-h-screen transition-colors ${isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
       {/* 1. HEADER */}
@@ -370,7 +393,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
           const target = actionConfig[type];
           if (target) {
             navigateToCmsPath(target.path, target.title);
-            setToastMessage(`Đã chuyển tới phân hệ tạo mới ${target.label}`);
+            setToastMessage(`Đã chuyển tới phân hệ tạo mới ${target.label}`, 'info');
           }
         }}
         onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
@@ -378,10 +401,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
         onOpenMyAccount={() => setIsMyAccountOpen(true)}
         onOpenChangePassword={() => setIsChangePasswordOpen(true)}
         onLogout={() => {
-          setToastMessage('Đã đăng xuất thành công khỏi hệ thống quản trị!');
-          setTimeout(() => {
-            if (onLogout) onLogout();
-          }, 800);
+          onLogout?.();
         }}
       />
 
@@ -403,10 +423,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
         onOpenChangePassword={() => setIsChangePasswordOpen(true)}
         onSwitchToWebsite={onSwitchToWebsite}
         onLogout={() => {
-          setToastMessage('Đã đăng xuất thành công khỏi hệ thống quản trị!');
-          setTimeout(() => {
-            if (onLogout) onLogout();
-          }, 800);
+          onLogout?.();
         }}
       />
 
@@ -564,6 +581,5 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({ initialPath = '/cms/
       </div>
         </CmsDrawerContext.Provider>
       </CmsWorkspaceLocaleProvider>
-    </CmsToastProvider>
   );
 };

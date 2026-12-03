@@ -57,6 +57,7 @@ import {
 import { CmsMenuGroup, CmsUser } from '../types';
 import { useCmsWorkspaceLocale } from '../context/CmsWorkspaceLocaleContext';
 import { getCmsDictionary } from '../i18n/cmsDictionary';
+import { UserAvatar } from './account/UserAvatar';
 
 interface CmsSidebarProps {
   isCollapsed: boolean;
@@ -447,10 +448,11 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
           aria-label="Tùy chọn tài khoản quản trị"
         >
           <div className="relative shrink-0">
-            <img
-              src={user?.user_avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'}
-              alt={user?.full_name || 'Admin'}
-              className="w-8 h-8 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+            <UserAvatar
+              src={user?.user_avatar}
+              name={user?.full_name || user?.username || 'Admin'}
+              size="sm"
+              shape="circle"
             />
           </div>
 
@@ -481,10 +483,11 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
             {/* Header Info Block */}
             <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-start gap-2.5 bg-slate-50/50 dark:bg-slate-800/30 rounded-t-2xl">
               <div className="relative shrink-0 mt-0.5">
-                <img
-                  src={user?.user_avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80'}
-                  alt={user?.full_name || 'Admin'}
-                  className="w-9 h-9 rounded-full object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                <UserAvatar
+                  src={user?.user_avatar}
+                  name={user?.full_name || user?.username || 'Admin'}
+                  size="md"
+                  shape="circle"
                 />
               </div>
               <div className="flex-1 min-w-0">

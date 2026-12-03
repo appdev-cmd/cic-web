@@ -341,7 +341,7 @@ export async function changeOwnPasswordAction(payload: unknown): Promise<ChangeO
   // 4. Touch cic_users.updated_time and write audit event (never logging secrets)
   try {
     const sql = getPostgresClient();
-    await sql`UPDATE cic_users SET updated_time = NOW() WHERE id = ${actor.legacyUserId}`;
+    await sql`UPDATE cic_users SET updated_time = NOW(), password_changed_at = NOW() WHERE id = ${actor.legacyUserId}`;
     await writeAuditEvent(actor, {
       action: AUDIT_ACTIONS.USER_PASSWORD_CHANGED,
       entityType: AUDIT_ENTITY_TYPES.USER,
