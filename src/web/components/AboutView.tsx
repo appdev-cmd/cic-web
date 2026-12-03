@@ -245,34 +245,34 @@ export const AboutView = ({
         {
           title: 'Developing High-Quality Human Resources',
           description: 'Focusing on training and fostering high-quality personnel, attracting young, talented, enthusiastic talent ready to master new technologies.',
-          imageId: '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
+          imageId: '',
         },
         {
           title: 'Strategic Partnerships with Global Tech Leaders',
           description: 'Deep and extensive cooperation with over 100 renowned software and technology manufacturers worldwide. Official partner in Vietnam.',
-          imageId: '/banner_hero/dan_dau_chuyen_doi_so.png',
+          imageId: '',
         },
         {
           title: 'Leading Modern Technology Trends',
           description: 'Diversified products and services in software solutions and advanced engineering technology across technical sectors.',
-          imageId: '/banner_hero/He_sinh_thai_giai_phap_so.png',
+          imageId: '',
         },
       ]
     : [
         {
           title: 'Phát triển nguồn nhân lực chất lượng cao',
           description: 'Chú trọng đào tạo, phát triển nguồn nhân sự chất lượng cao, thu hút nhân sự trẻ, chất lượng, nhiệt huyết và sẵn sàng học hỏi, tiếp cận công nghệ mới.',
-          imageId: '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
+          imageId: '',
         },
         {
           title: 'Đối tác chiến lược với các hãng công nghệ danh tiếng',
           description: 'Hợp tác sâu rộng với hơn 100 hãng công nghệ, sản xuất phần mềm, thiết bị danh tiếng trên thế giới. Là partner chính thức tại Việt Nam.',
-          imageId: '/banner_hero/dan_dau_chuyen_doi_so.png',
+          imageId: '',
         },
         {
           title: 'Cập nhật xu hướng công nghệ hàng đầu',
           description: 'Đa dạng sản phẩm, dịch vụ về các giải pháp phần mềm, khoa học công nghệ hàng đầu trong các ngành kỹ thuật.',
-          imageId: '/banner_hero/He_sinh_thai_giai_phap_so.png',
+          imageId: '',
         },
       ];
   const displayedExperienceItems =

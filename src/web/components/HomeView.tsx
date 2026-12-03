@@ -67,14 +67,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   const heroSlides = useMemo(() => {
     const rawList = (content.hero?.slides && content.hero.slides.length > 0) ? content.hero.slides : defaultHeroSlides;
-    return rawList.map((slide, idx) => {
-      const fallbackImg = defaultHeroSlides[idx % defaultHeroSlides.length]?.img || '/banner_hero/doi_tac_cong_nghe_chien_luoc.png';
-      const img = typeof slide?.img === 'string' && slide.img.trim() ? slide.img.trim() : fallbackImg;
-      return {
-        ...slide,
-        img,
-      };
-    });
+    return rawList.map((slide) => ({
+      ...slide,
+      img: typeof slide?.img === 'string' ? slide.img.trim() : '',
+    }));
   }, [content.hero?.slides, defaultHeroSlides]);
 
   const marqueeTexts = useMemo(() => {
@@ -105,7 +101,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: item.title,
         description: item.desc || (item as any).description || '',
         badge: item.badge || item.tag || 'Công nghệ',
-        image: item.image || item.imageId || heroSlides[idx % Math.max(heroSlides.length, 1)]?.img || '/banner_hero/dan_dau_chuyen_doi_so.png',
+        image: (item.image || item.imageId || '').trim(),
         view: item.view ?? 'products',
         activeLink: item.activeLink ?? 'Sản phẩm',
         serviceId: item.serviceId ?? null,
@@ -117,7 +113,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: 'AI & Công nghệ thông minh',
         description: 'Ứng dụng AI, dữ liệu lớn, IoT và tự động hóa vào các bài toán kỹ thuật phức tạp, giúp tối ưu quy trình và hỗ trợ ra quyết định dựa trên dữ liệu thực tế.',
         badge: 'Advanced Technology',
-        image: heroSlides[2]?.img ?? heroSlides[1]?.img ?? '/banner_hero/dan_dau_chuyen_doi_so.png',
+        image: '',
         view: 'products' as const,
         activeLink: 'Sản phẩm' as const,
       },
@@ -126,7 +122,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: 'BIM & Digital Twins',
         description: 'Đào tạo, tạo lập và thẩm tra mô hình BIM, số hóa công trình từ thiết kế đến vận hành.',
         badge: 'BIM & Digital Twins',
-        image: projects[0]?.img ?? heroSlides[1]?.img ?? '/banner_hero/He_sinh_thai_giai_phap_so.png',
+        image: '',
         view: 'services' as const,
         activeLink: 'Dịch vụ' as const,
         serviceId: 'tu-van-bim',
@@ -136,7 +132,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: 'Phần mềm kỹ thuật bản quyền',
         description: 'Hệ sinh thái CAD, BIM, kết cấu, hạ tầng và năng lượng do CIC phát triển và phân phối.',
         badge: 'Phần mềm',
-        image: heroSlides[3]?.img ?? heroSlides[1]?.img ?? '/banner_hero/Phan_mem_ban_quyen_chinh_hang.jpg',
+        image: '',
         view: 'products' as const,
         activeLink: 'Sản phẩm' as const,
       },
@@ -145,7 +141,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: 'Thiết bị công nghệ',
         description: 'Thiết bị khảo sát, kiểm định, đo đạc, UAV, LiDAR và GPR phục vụ ngành kỹ thuật.',
         badge: 'Thiết bị & IoT',
-        image: projects.find((project) => project.type === 'equipment')?.img ?? heroSlides[1]?.img ?? '/banner_hero/He_sinh_thai_giai_phap_so.png',
+        image: '',
         view: 'products' as const,
         activeLink: 'Sản phẩm' as const,
       },
@@ -154,7 +150,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: 'Net Zero và phát triển bền vững',
         description: 'Giải pháp kiểm kê phát thải, LCA, EPD, CBAM và xây dựng lộ trình Net Zero.',
         badge: 'Sustainability',
-        image: newsItems.find((item) => item.category === 'specialty')?.img ?? heroSlides[1]?.img ?? '/banner_hero/dan_dau_chuyen_doi_so.png',
+        image: '',
         view: 'services' as const,
         activeLink: 'Dịch vụ' as const,
         serviceId: 'tu-van-kiem-ke-khi-nha-kinh',
@@ -164,13 +160,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
         title: 'Tư vấn & Đào tạo',
         description: 'Đồng hành chuyển đổi số, triển khai công nghệ AI, Net Zero và BIM chuyên sâu.',
         badge: 'Tư vấn chuyên sâu',
-        image: newsItems.find((item) => item.category === 'international')?.img ?? heroSlides[1]?.img ?? '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
+        image: '',
         view: 'services' as const,
         activeLink: 'Dịch vụ' as const,
         serviceId: null,
       },
     ];
-  }, [content.ecosystem?.items, heroSlides, projects, newsItems]);
+  }, [content.ecosystem?.items]);
 
   const defaultSectionOrder = [
     'home.hero',

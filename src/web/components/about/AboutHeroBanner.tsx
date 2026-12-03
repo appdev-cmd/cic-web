@@ -43,22 +43,21 @@ export function AboutHeroBanner({
         className="relative pt-10 pb-12 lg:pt-14 lg:pb-16 overflow-hidden bg-slate-900 z-10 border-b border-slate-800"
       >
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
-          <img
-            data-page-builder-media-path={JSON.stringify(['backgroundImageId'])}
-            data-page-builder-media-id={textFrom(heroConfig, 'backgroundImageId', '')}
-            src={resolveMediaUrl(
-              textFrom(
-                heroConfig,
-                'backgroundImageId',
-                '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'
-              )
-            )}
-            alt="CIC Technology Banner"
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            className="w-full h-full object-cover opacity-75 scale-105 filter brightness-105 contrast-105"
-          />
+          {(() => {
+            const bgSrc = resolveMediaUrl(textFrom(heroConfig, 'backgroundImageId', ''));
+            return bgSrc ? (
+              <img
+                data-page-builder-media-path={JSON.stringify(['backgroundImageId'])}
+                data-page-builder-media-id={textFrom(heroConfig, 'backgroundImageId', '')}
+                src={bgSrc}
+                alt="CIC Technology Banner"
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover opacity-75 scale-105 filter brightness-105 contrast-105"
+              />
+            ) : null;
+          })()}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/40 to-slate-950/20"></div>
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/40 via-transparent to-slate-950/40"></div>
         </div>

@@ -45,13 +45,15 @@ export function NewsRelatedContent({
                 className="bg-white border border-slate-200 hover:border-orange-500 rounded-[10px] overflow-hidden flex flex-col shadow-xs hover:shadow-sm transition-all cursor-pointer group"
               >
                 <div className="w-full h-36 relative overflow-hidden bg-slate-100">
-                  <img
-                    src={proj.img || '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'}
-                    alt={decodeHtmlEntities(proj.name)}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
+                  {proj.img?.trim() ? (
+                    <img
+                      src={proj.img.trim()}
+                      alt={decodeHtmlEntities(proj.name)}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : null}
                 </div>
                 <div className="p-3.5 flex flex-col flex-1 space-y-2">
                   <span className="text-xs text-slate-500 line-clamp-1 block truncate">

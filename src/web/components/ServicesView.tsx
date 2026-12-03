@@ -104,7 +104,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
   const activeService = servicesData.find(s => s.id === activeServiceId);
 
-  // Handle fallback images for broken image URLs in htmlContent
+  // Hide broken inline images cleanly instead of swapping in an unrelated default image
   useEffect(() => {
     if (activeService) {
       const timer = setTimeout(() => {
@@ -113,7 +113,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
           const htmlImg = img as HTMLImageElement;
           htmlImg.onerror = () => {
             htmlImg.onerror = null;
-            htmlImg.src = activeService.image || "/banner_hero/doi_tac_cong_nghe_chien_luoc.png";
+            htmlImg.style.display = 'none';
           };
         });
       }, 50);
@@ -347,12 +347,14 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             <div>
                               {/* Uniform Image Banner */}
                               <div className="h-48 sm:h-52 w-full overflow-hidden rounded-[12px] relative mb-4 shrink-0 bg-slate-100">
-                                <img 
-                                  src={service.image?.trim() ? service.image : '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'} 
-                                  alt={service.title} 
-                                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" 
-                                  referrerPolicy="no-referrer"
-                                />
+                                {service.image?.trim() ? (
+                                  <img 
+                                    src={service.image.trim()} 
+                                    alt={service.title} 
+                                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" 
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : null}
                               </div>
 
                               {/* Title & Excerpt */}
@@ -795,12 +797,14 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             className="py-2.5 flex gap-3 items-center group cursor-pointer hover:bg-slate-50 transition-colors p-1.5 rounded-[8px]"
                           >
                             <div className="w-12 h-12 shrink-0 bg-slate-100 border border-slate-200 overflow-hidden relative rounded-[6px]">
-                              <img 
-                                src={prod.img?.trim() ? prod.img : '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'} 
-                                alt={prod.name} 
-                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                                referrerPolicy="no-referrer"
-                              />
+                              {prod.img?.trim() ? (
+                                <img 
+                                  src={prod.img.trim()} 
+                                  alt={prod.name} 
+                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : null}
                             </div>
                             <div className="flex-1 min-w-0">
                               <h5 className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors truncate">
@@ -848,12 +852,14 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           <div>
                             {/* Uniform Image Banner */}
                             <div className="h-44 w-full overflow-hidden rounded-[10px] relative mb-4 shrink-0 bg-slate-100">
-                              <img 
-                                src={relService.image?.trim() ? relService.image : '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'} 
-                                alt={relService.title} 
-                                className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" 
-                                referrerPolicy="no-referrer"
-                              />
+                              {relService.image?.trim() ? (
+                                <img 
+                                  src={relService.image.trim()} 
+                                  alt={relService.title} 
+                                  className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" 
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : null}
                             </div>
 
                             {/* Title & Excerpt */}
@@ -895,7 +901,9 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
             </button>
 
             <div className="h-40 w-full overflow-hidden rounded-[10px] bg-slate-100 relative">
-              <img src={selectedProductModal.img?.trim() ? selectedProductModal.img : '/banner_hero/doi_tac_cong_nghe_chien_luoc.png'} alt={selectedProductModal.name} className="w-full h-full object-cover" />
+              {selectedProductModal.img?.trim() ? (
+                <img src={selectedProductModal.img.trim()} alt={selectedProductModal.name} className="w-full h-full object-cover" />
+              ) : null}
             </div>
 
             <div className="space-y-2">

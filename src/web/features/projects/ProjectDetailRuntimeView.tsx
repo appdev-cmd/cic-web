@@ -280,7 +280,7 @@ export function ProjectDetailRuntimeView({
                     href={locale === 'en' ? `/en/projects/${proj.slug}` : `/projects/${proj.slug}`}
                     className="bg-white border border-slate-200 hover:border-orange-500 group cursor-pointer flex flex-col hover:shadow-md transition-all duration-300 rounded-[10px] overflow-hidden"
                   >
-                    <div className="aspect-video overflow-hidden relative">
+                    <div className="aspect-video overflow-hidden relative bg-slate-100">
                       {proj.image ? (
                         <img
                           src={proj.image}
@@ -288,14 +288,7 @@ export function ProjectDetailRuntimeView({
                           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           referrerPolicy="no-referrer"
                         />
-                      ) : (
-                        <div className="w-full h-full bg-slate-800" />
-                      )}
-                      {proj.location && (
-                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 bg-slate-950/80 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider rounded-md">
-                          {proj.location}
-                        </span>
-                      )}
+                      ) : null}
                     </div>
                     <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                       <div className="space-y-1">
