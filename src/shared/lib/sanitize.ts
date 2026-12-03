@@ -254,7 +254,7 @@ export function sanitizeInlineTextHtml(html: string | null | undefined): string 
 export function isSafeUrl(url: string | null | undefined): boolean {
   if (!url) return false;
   const trimmed = url.trim();
-  return /^(?:https?:\/\/|\/|#|mailto:|tel:)/i.test(trimmed);
+  return /^(?:https?:\/\/|\/(?!\/)|#|mailto:|tel:)/i.test(trimmed);
 }
 
 /**

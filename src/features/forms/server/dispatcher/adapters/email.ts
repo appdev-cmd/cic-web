@@ -80,8 +80,10 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
         }
       }
 
-      // 2. Customer Confirmation Email
-      if (config.sendConfirmationEmail && context.customerEmail && context.customerEmail.includes('@')) {
+      // 2. Customer Confirmation Email (require strict valid email format)
+      const safeCustomerEmail = (context.customerEmail || '').trim();
+      const isValidCustomerEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(safeCustomerEmail);
+      if (config.sendConfirmationEmail && isValidCustomerEmail) {
         try {
           const confirmTemplateId = config.confirmationEmailTemplateId
             ? Number(config.confirmationEmailTemplateId)

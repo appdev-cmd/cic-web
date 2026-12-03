@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { can, requirePermission } from '@/server/auth/guards';
+import { AppError } from '@/server/errors';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { getDatabaseClient } from '@/server/db/foundation';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
@@ -34,16 +35,17 @@ export async function createAuditExportAction(raw: unknown) {
   await removeExportArtifacts(storage, expiredPaths);
   if (expired.length) await sql`UPDATE cic_audit_export_jobs SET status='expired' WHERE id IN ${sql(expired.map((row) => row.id))}`;
 
+  const includesSensitive = can(principal, 'audit', 'view_sensitive');
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
   const [job] = await sql`
     INSERT INTO cic_audit_export_jobs (requested_by,workspace,filter_payload,status,expires_at)
-    VALUES (${principal.legacyUserId},${input.workspace},${sql.json({ range: input.range, summary: `Nhật ký ${days} ngày gần nhất` })},'processing',${expiresAt}) RETURNING id
+    VALUES (${principal.legacyUserId},${input.workspace},${sql.json({ range: input.range, summary: `Nhật ký ${days} ngày gần nhất`, includesSensitive })},'processing',${expiresAt}) RETURNING id
   `;
   const jobId = String(job.id);
   const path = `${principal.legacyUserId}/${jobId}.xlsx`;
 
   try {
-    const rows = await sql`SELECT occurred_at,actor_label,action_code,category,severity,entity_type,entity_id,entity_title,module,workspace,locale,result,result_message,correlation_id${can(principal,'audit','view_sensitive') ? sql`,ip_address,user_agent,before_data,after_data,redacted_fields` : sql``} FROM cic_activity_logs WHERE occurred_at >= now() - (${days} * interval '1 day') AND (${input.workspace}='global' OR workspace=${input.workspace}) ORDER BY occurred_at DESC LIMIT 50000`;
+    const rows = await sql`SELECT occurred_at,actor_label,action_code,category,severity,entity_type,entity_id,entity_title,module,workspace,locale,result,result_message,correlation_id${includesSensitive ? sql`,ip_address,user_agent,before_data,after_data,redacted_fields` : sql``} FROM cic_activity_logs WHERE occurred_at >= now() - (${days} * interval '1 day') AND (${input.workspace}='global' OR workspace=${input.workspace}) ORDER BY occurred_at DESC LIMIT 50000`;
 
     const excelBuffer = formatAuditLogsExcel(rows as Array<Record<string, unknown>>, {
       range: input.range,
@@ -102,9 +104,16 @@ export async function getAuditExportDownloadUrlAction(rawId: unknown) {
   const principal = await requirePermission('audit', 'export');
   const id = idSchema.parse(rawId);
   const sql = getPostgresClient();
-  const [job] = await sql`SELECT id,requested_by,file_path,status,expires_at,workspace FROM cic_audit_export_jobs WHERE id=${id}`;
+  const [job] = await sql`SELECT id,requested_by,file_path,status,expires_at,workspace,filter_payload FROM cic_audit_export_jobs WHERE id=${id}`;
   if (!job || job.status !== 'completed' || !job.file_path || new Date(job.expires_at) <= new Date()) {
     throw new Error('Tệp xuất không tồn tại hoặc đã hết hạn.');
+  }
+  if (!principal.isAdministrator && Number(job.requested_by) !== principal.legacyUserId) {
+    throw new AppError('Bạn không có quyền tải tệp xuất nhật ký của người dùng khác.', 'FORBIDDEN');
+  }
+  const jobMeta = (job.filter_payload && typeof job.filter_payload === 'object' ? job.filter_payload : {}) as Record<string, unknown>;
+  if (jobMeta.includesSensitive === true && !can(principal, 'audit', 'view_sensitive')) {
+    throw new AppError('Bạn không có quyền tải tệp chứa dữ liệu nhật ký nhạy cảm.', 'FORBIDDEN');
   }
 
   const ext = String(job.file_path).endsWith('.xlsx') ? 'xlsx' : 'csv';

@@ -3,6 +3,8 @@ import { withTransaction } from '@/server/db/postgres';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import type { CmsPrincipal } from '@/server/auth/guards';
+import { isSafeUrl } from '@/shared/lib/sanitize';
+import { AppError } from '@/server/errors';
 import type { CreateCtaInput, UpdateCtaInput, CtaStatus, CtaEntity } from '../types';
 import { getCtaById } from './queries';
 
@@ -10,6 +12,31 @@ function parseId(val: unknown): number | null {
   if (val == null) return null;
   const n = Number(val);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function assertSafeCtaActionConfig(actionType: string, config: Record<string, unknown> | undefined): void {
+  if (!config) return;
+  const rawUrl = typeof config.url === 'string' ? config.url.trim() : '';
+  if (!rawUrl) return;
+
+  if (actionType === 'redirect_internal') {
+    if (!rawUrl.startsWith('/') || rawUrl.startsWith('//')) {
+      throw new AppError(
+        'Đường dẫn điều hướng nội bộ phải bắt đầu bằng "/" (không cho phép giao thức khác hoặc "//").',
+        'VALIDATION_ERROR'
+      );
+    }
+    return;
+  }
+
+  if (actionType === 'redirect_external') {
+    if (!isSafeUrl(rawUrl)) {
+      throw new AppError(
+        'Đường dẫn CTA không hợp lệ (chỉ chấp nhận https://, http://, /, mailto:, tel:).',
+        'VALIDATION_ERROR'
+      );
+    }
+  }
 }
 
 export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Promise<CtaEntity> {
@@ -28,8 +55,9 @@ export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Pro
     const mediaAssetId = parseId(input.mediaAssetId || input.actionConfig?.fileId);
     const emailTemplateId = parseId(input.emailTemplateId || input.actionConfig?.emailTemplateId);
 
-    // Clean action_config of foreign keys before storing
+    // Validate URL schemes & clean foreign keys before storing
     const cleanedConfig = { ...input.actionConfig };
+    assertSafeCtaActionConfig(input.actionType, cleanedConfig as Record<string, unknown>);
     delete (cleanedConfig as any).formId;
     delete (cleanedConfig as any).fileId;
     delete (cleanedConfig as any).emailTemplateId;
@@ -123,6 +151,7 @@ export async function updateCta(id: string | number, input: UpdateCtaInput, acto
   const emailTemplateId = parseId(input.emailTemplateId || input.actionConfig?.emailTemplateId);
 
   const cleanedConfig = { ...input.actionConfig };
+  assertSafeCtaActionConfig(input.actionType, cleanedConfig as Record<string, unknown>);
   delete (cleanedConfig as any).formId;
   delete (cleanedConfig as any).fileId;
   delete (cleanedConfig as any).emailTemplateId;

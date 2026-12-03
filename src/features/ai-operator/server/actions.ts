@@ -1,7 +1,7 @@
 'use server';
 
 import { getPostgresClient } from '@/server/db/postgres';
-import { requireCmsAccess } from '@/server/auth/guards';
+import { requireAiOperatorAccess } from './guard';
 import type {
   AiProductDraftResult,
   FieldOrigin,
@@ -36,10 +36,10 @@ export async function generateSmartProductDraftAction(
   inputPrompt: string,
   locale: 'vi' | 'en' = 'vi'
 ): Promise<AiProductDraftResult> {
-  // 1. Auth check
-  await requireCmsAccess();
+  // 1. Auth & per-user AI quota check
+  await requireAiOperatorAccess('product-draft');
 
-  const trimmedInput = inputPrompt.trim();
+  const trimmedInput = inputPrompt.trim().slice(0, 8000);
   if (!trimmedInput) {
     throw new Error('Vui lòng nhập tên hoặc thông tin sản phẩm.');
   }
@@ -288,7 +288,7 @@ export async function runProductAiAction(params: {
   updatedFields: Record<string, unknown>;
   explanation: string;
 }> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('product-refine');
   const llm = getLlmProvider();
   const locale = params.locale || 'vi';
   const prod = params.currentProduct;

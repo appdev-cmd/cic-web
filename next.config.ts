@@ -14,6 +14,7 @@ const cspHeader = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
+  "frame-ancestors 'self'",
 ].join('; ');
 
 const nextConfig: NextConfig = {

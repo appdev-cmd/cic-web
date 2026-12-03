@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import { typeH2, typeProse } from '@shared/components/Typography';
 import type { HomeIntroModel } from '@shared/page-content/models';
-import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { sanitizeHtmlContent, sanitizeHref, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
 
 function formatIntroHeadingHtml(rawTitle?: string): string {
@@ -142,7 +142,13 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                     return;
                   }
                   if (introData?.primaryCtaUrl) {
-                    window.open(introData.primaryCtaUrl, introData.primaryCtaNewTab ? '_blank' : '_self');
+                    const safeTarget = sanitizeHref(introData.primaryCtaUrl, '');
+                    if (!safeTarget) return;
+                    if (introData.primaryCtaNewTab) {
+                      window.open(safeTarget, '_blank', 'noopener,noreferrer');
+                    } else {
+                      window.location.href = safeTarget;
+                    }
                     return;
                   }
                   setCurrentView('about');

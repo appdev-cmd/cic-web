@@ -143,28 +143,43 @@ export function checkRateLimitWithStore(
 /**
  * Helper to extract client IP from incoming Headers.
  * Validates IP format (IPv4 / IPv6) to prevent spoofing and header injection.
- * Prioritizes trusted edge headers (Cloudflare CF-Connecting-IP, then X-Real-IP)
- * before falling back to validated entries from X-Forwarded-For.
+ * Priority order:
+ * 1. `x-vercel-forwarded-for` (edge-overwritten on Vercel, cannot be spoofed via CF-Connecting-IP)
+ * 2. `cf-connecting-ip` (Cloudflare edge proxy when not behind Vercel)
+ * 3. `x-real-ip` (direct upstream reverse proxy e.g. Nginx $remote_addr)
+ * 4. Rightmost valid IP in `x-forwarded-for` (prevents client-prepended IP spoofing)
  */
 export function extractClientIp(headersList: { get(name: string): string | null }): string {
-  // 1. Cloudflare connecting IP (validated by Cloudflare edge proxy)
+  // 1. Vercel edge-verified client IP (cannot be forged by external clients)
+  const vercelForwarded = headersList.get('x-vercel-forwarded-for');
+  if (vercelForwarded) {
+    const parts = vercelForwarded
+      .split(',')
+      .map((p) => p.trim())
+      .filter((p) => isIP(p) !== 0);
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
+  }
+
+  // 2. Cloudflare connecting IP (when deployed behind Cloudflare edge)
   const cfConnectingIp = headersList.get('cf-connecting-ip')?.trim();
   if (cfConnectingIp && isIP(cfConnectingIp) !== 0) {
     return cfConnectingIp;
   }
 
-  // 2. Direct upstream proxy single client IP (e.g. Nginx $remote_addr)
+  // 3. Direct upstream proxy single client IP (e.g. Nginx $remote_addr)
   const realIp = headersList.get('x-real-ip')?.trim();
   if (realIp && isIP(realIp) !== 0) {
     return realIp;
   }
 
-  // 3. Fallback to X-Forwarded-For: validate IP format
+  // 4. Fallback to X-Forwarded-For: take rightmost valid IP appended by trusted proxy
   const forwarded = headersList.get('x-forwarded-for');
   if (forwarded) {
     const parts = forwarded.split(',').map((p) => p.trim()).filter((p) => isIP(p) !== 0);
     if (parts.length > 0) {
-      return parts[0];
+      return parts[parts.length - 1];
     }
   }
 

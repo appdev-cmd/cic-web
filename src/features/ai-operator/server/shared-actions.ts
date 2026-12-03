@@ -1,6 +1,6 @@
 'use server';
 
-import { requireCmsAccess } from '@/server/auth/guards';
+import { requireAiOperatorAccess } from './guard';
 import { getLlmProvider } from './llm-provider';
 
 export interface GenerateSeoInput {
@@ -22,7 +22,7 @@ export interface GenerateSeoOutput {
  * Usable across all CMS modules: Products, News, Events, Projects, Services.
  */
 export async function generateSeoAction(input: GenerateSeoInput): Promise<GenerateSeoOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim();
   if (!title) {
@@ -91,7 +91,7 @@ export interface GenerateSummaryOutput {
  * Shared AI Action: Generate concise summary / excerpt from full content
  */
 export async function generateSummaryAction(input: GenerateSummaryInput): Promise<GenerateSummaryOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim() || '';
   const cleanContent = (input.content || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
@@ -139,7 +139,7 @@ export interface ExtractTagsOutput {
  * Shared AI Action: Extract relevant topic and technology tags
  */
 export async function extractTagsAction(input: ExtractTagsInput): Promise<ExtractTagsOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim() || '';
   const cleanContent = (input.content || '').replace(/<[^>]*>?/gm, ' ').substring(0, 1500).trim();
@@ -176,7 +176,7 @@ export interface TranslateFieldsOutput {
  * Preserves HTML formatting for rich-text fields.
  */
 export async function translateFieldsAction(input: TranslateFieldsInput): Promise<TranslateFieldsOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const { fields, targetLang = 'en' } = input;
   const targetLanguageName = targetLang === 'en' ? 'English (Professional Engineering & Business tone)' : 'Tiếng Việt';
@@ -223,7 +223,7 @@ export interface GenerateOutlineOutput {
  * without replacing their custom images or deep domain knowledge.
  */
 export async function generateOutlineAction(input: GenerateOutlineInput): Promise<GenerateOutlineOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim();
   if (!title) {
@@ -325,7 +325,7 @@ export interface ClassifyProductTaxonomyOutput {
 export async function classifyProductTaxonomyAction(
   input: ClassifyProductTaxonomyInput
 ): Promise<ClassifyProductTaxonomyOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const name = input.name?.trim();
   if (!name) {
@@ -443,7 +443,7 @@ export interface SuggestRelatedProductsForNewsOutput {
 export async function suggestRelatedProductsForNewsAction(
   input: SuggestRelatedProductsForNewsInput
 ): Promise<SuggestRelatedProductsForNewsOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim();
   if (!title || !input.candidateProducts || input.candidateProducts.length === 0) {
@@ -505,7 +505,7 @@ export interface SuggestRelatedNewsOutput {
 export async function suggestRelatedNewsAction(
   input: SuggestRelatedNewsInput
 ): Promise<SuggestRelatedNewsOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim();
   const currentId = input.currentArticleId ? String(input.currentArticleId) : null;
@@ -579,7 +579,7 @@ export interface SuggestRelatedEventsOutput {
 export async function suggestRelatedEventsAction(
   input: SuggestRelatedEventsInput
 ): Promise<SuggestRelatedEventsOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim();
   const currentId = input.currentEventId ? String(input.currentEventId) : null;
@@ -647,7 +647,7 @@ export interface GenerateEventThemeOutput {
 export async function generateEventThemeAction(
   input: GenerateEventThemeInput
 ): Promise<GenerateEventThemeOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
   const title = input.title?.trim() || '';
   if (!title) return { chuDe: '' };
 
@@ -675,7 +675,7 @@ export interface GenerateServiceDraftOutput {
 export async function generateServiceSmartDraftAction(
   input: GenerateServiceDraftInput
 ): Promise<GenerateServiceDraftOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
   const title = input.title?.trim();
   if (!title) {
     throw new Error('Tên dịch vụ là bắt buộc để AI tự động điền.');
@@ -740,7 +740,7 @@ export interface GenerateProjectDraftOutput {
 export async function generateProjectSmartDraftAction(
   input: GenerateProjectDraftInput
 ): Promise<GenerateProjectDraftOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
   const title = input.title?.trim();
   if (!title) {
     throw new Error('Tên dự án là bắt buộc để AI tự động điền.');
@@ -810,7 +810,7 @@ export interface SuggestRelatedEntitiesOutput {
 export async function suggestRelatedEntitiesAction(
   input: SuggestRelatedEntitiesInput
 ): Promise<SuggestRelatedEntitiesOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const title = input.title?.trim();
   const candidates = (input.candidates || []).filter((c) => c && c.id != null && (c.label || c.name));
@@ -902,7 +902,7 @@ export interface GenerateMediaMetadataOutput {
 export async function generateMediaMetadataAction(
   input: GenerateMediaMetadataInput
 ): Promise<GenerateMediaMetadataOutput> {
-  await requireCmsAccess();
+  await requireAiOperatorAccess('shared-ai');
 
   const filename = input.filename?.trim() || '';
   const currentTitle = input.currentTitle?.trim() || '';

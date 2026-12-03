@@ -1,4 +1,5 @@
 import 'server-only';
+import { neutralizeSpreadsheetFormula } from '@/shared/lib/spreadsheet-security';
 import { getGoogleSheetsClient, hasGoogleServiceAccountCredentials } from './credentials';
 
 export interface GoogleSheetMetadataResult {
@@ -15,12 +16,7 @@ export function formatCellValueForGoogleSheet(val: unknown): string {
 
   if (typeof val === 'string') {
     const trimmed = val.trim();
-    // If it looks like a phone number starting with '0' (e.g. 0912345678 or 02431234567),
-    // prepend an apostrophe (') so Google Sheets USER_ENTERED parses it as plain text and preserves leading zeros.
-    if (/^0\d{8,12}$/.test(trimmed)) {
-      return `'${trimmed}`;
-    }
-    return trimmed;
+    return neutralizeSpreadsheetFormula(trimmed);
   }
 
   if (typeof val === 'number') {
@@ -36,14 +32,15 @@ export function formatCellValueForGoogleSheet(val: unknown): string {
   }
 
   if (Array.isArray(val)) {
-    return val.map((item) => (typeof item === 'object' ? JSON.stringify(item) : String(item))).join(', ');
+    const joined = val.map((item) => (typeof item === 'object' ? JSON.stringify(item) : String(item))).join(', ');
+    return neutralizeSpreadsheetFormula(joined);
   }
 
   if (typeof val === 'object') {
-    return JSON.stringify(val);
+    return neutralizeSpreadsheetFormula(JSON.stringify(val));
   }
 
-  return String(val);
+  return neutralizeSpreadsheetFormula(String(val));
 }
 
 function parseGoogleApiError(err: any): string {
@@ -211,7 +208,7 @@ export async function appendGoogleSheetRow(
   const res = await sheets.spreadsheets.values.append({
     spreadsheetId,
     range: formatSheetRange(sheetName, 'A1'),
-    valueInputOption: 'USER_ENTERED',
+    valueInputOption: 'RAW',
     insertDataOption: 'INSERT_ROWS',
     requestBody: {
       values: [formattedRow],

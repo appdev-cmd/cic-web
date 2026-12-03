@@ -24,6 +24,16 @@ export async function loginAction(formData: FormData) {
 
   const parsed = loginSchema.safeParse({ email: formData.get('email'), password: formData.get('password'), returnTo: formData.get('returnTo') || undefined });
   if (!parsed.success) redirect('/cms/login?error=validation');
+
+  // Additional per-account throttling to prevent distributed brute-force against a single email
+  const accountLimit = checkRateLimit(`login:email:${parsed.data.email.toLowerCase()}`, {
+    maxRequests: 5,
+    windowSeconds: 60,
+  });
+  if (!accountLimit.success) {
+    redirect('/cms/login?error=rate_limited');
+  }
+
   const client = await createSupabaseServerClient();
   const { email, password, returnTo } = parsed.data;
   const { data, error } = await client.auth.signInWithPassword({ email, password });

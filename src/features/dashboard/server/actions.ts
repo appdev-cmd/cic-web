@@ -1,7 +1,8 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { requireCmsAccess } from '@/server/auth/guards';
+import { z } from 'zod';
+import { can, requireCmsAccess } from '@/server/auth/guards';
 import { getPostgresClient } from '@/server/db/postgres';
 import { writeAuditEvent } from '@/server/audit/writer';
 import {
@@ -39,6 +40,9 @@ export async function updateDashboardItemStatusAction(
     const trimmedNote = typeof note === 'string' ? note.trim() : '';
 
     if (type === 'contact') {
+      if (!can(access, 'customer_requests', 'edit') && !can(access, 'contacts', 'edit')) {
+        return { success: false, error: 'Bạn không có quyền cập nhật trạng thái yêu cầu liên hệ.' };
+      }
       const [existing] = await sql<
         Array<{ id: number; fullname: string | null; email: string | null; locale: string | null }>
       >`
@@ -75,6 +79,9 @@ export async function updateDashboardItemStatusAction(
         },
       });
     } else if (type === 'registration') {
+      if (!can(access, 'customer_requests', 'edit') && !can(access, 'contacts', 'edit')) {
+        return { success: false, error: 'Bạn không có quyền cập nhật yêu cầu tư vấn sản phẩm.' };
+      }
       const [existing] = await sql<
         Array<{ id: number; fullname: string | null; products_name: string | null }>
       >`
@@ -113,37 +120,39 @@ export async function updateDashboardItemStatusAction(
         },
       });
     } else if (type === 'pending') {
-      const [prod] = await sql<Array<{ id: number; name: string | null }>>`
-        UPDATE cic_products
-        SET published = true
-        WHERE id = ${numericId}
-        RETURNING id, name
+      const [existingProd] = await sql<Array<{ id: number; name: string | null }>>`
+        SELECT id, name FROM cic_products WHERE id = ${numericId} LIMIT 1
       `;
-      if (prod) {
+      if (existingProd) {
+        if (!can(access, 'products', 'edit')) {
+          return { success: false, error: 'Bạn không có quyền xuất bản sản phẩm.' };
+        }
+        await sql`UPDATE cic_products SET published = true WHERE id = ${numericId}`;
         await writeAuditEvent(access, {
           action: 'product.status_changed',
           entityType: 'product',
           entityId: String(numericId),
-          entityTitle: prod.name || `Sản phẩm #${numericId}`,
+          entityTitle: existingProd.name || `Sản phẩm #${numericId}`,
           module: 'dashboard',
           workspace: 'vi',
           result: 'success',
         });
       } else {
-        const [news] = await sql<Array<{ id: number; title: string | null }>>`
-          UPDATE cic_news
-          SET published = true
-          WHERE id = ${numericId}
-          RETURNING id, title
+        const [existingNews] = await sql<Array<{ id: number; title: string | null }>>`
+          SELECT id, title FROM cic_news WHERE id = ${numericId} LIMIT 1
         `;
-        if (!news) {
+        if (!existingNews) {
           return { success: false, error: 'Không tìm thấy nội dung cần xuất bản.' };
         }
+        if (!can(access, 'news', 'edit')) {
+          return { success: false, error: 'Bạn không có quyền xuất bản bài viết tin tức.' };
+        }
+        await sql`UPDATE cic_news SET published = true WHERE id = ${numericId}`;
         await writeAuditEvent(access, {
           action: 'news.status_changed',
           entityType: 'news',
           entityId: String(numericId),
-          entityTitle: news.title || `Tin tức #${numericId}`,
+          entityTitle: existingNews.title || `Tin tức #${numericId}`,
           module: 'dashboard',
           workspace: 'vi',
           result: 'success',
@@ -164,6 +173,13 @@ export async function updateDashboardItemStatusAction(
   }
 }
 
+const dashboardMetricsFilterSchema = z.object({
+  filterType: z.enum(['today', '7d', '30d', 'month', 'custom']),
+  fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày bắt đầu không hợp lệ.').optional(),
+  toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày kết thúc không hợp lệ.').optional(),
+  locale: z.enum(['vi', 'en']).optional(),
+});
+
 export async function getDashboardOperationsMetricsAction(options: {
   filterType: DashboardTimeFilterType;
   fromDate?: string;
@@ -171,7 +187,8 @@ export async function getDashboardOperationsMetricsAction(options: {
   locale?: CmsLocale;
 }): Promise<DashboardOperationsMetrics> {
   await requireCmsAccess();
-  return getDashboardOperationsMetrics(options);
+  const parsed = dashboardMetricsFilterSchema.parse(options);
+  return getDashboardOperationsMetrics(parsed);
 }
 
 export async function refreshDashboardCustomerRequestsAction(
@@ -185,7 +202,10 @@ export async function refreshDashboardCustomerRequestsAction(
   error: string;
 }> {
   try {
-    await requireCmsAccess();
+    const access = await requireCmsAccess();
+    if (!can(access, 'customer_requests', 'view') && !can(access, 'contacts', 'view')) {
+      return { ok: false, error: 'Bạn không có quyền xem danh sách yêu cầu khách hàng.' };
+    }
     invalidateCmsDashboardCache();
     const { contacts, productRegistrations } = await getRecentDashboardRequests(locale);
     return { ok: true, contacts, productRegistrations };

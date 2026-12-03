@@ -1,5 +1,6 @@
 import 'server-only';
 import * as XLSX from 'xlsx-js-style';
+import { sanitizeSpreadsheetCell } from '@/shared/lib/spreadsheet-security';
 import type { CustomerRequest } from '../types';
 
 export interface CsvExportMetadata {
@@ -167,23 +168,23 @@ export function buildCustomerRequestsWorkbook(
 
     aoaData.push([
       index + 1,
-      r.id,
-      dateFormatted,
-      name,
-      phone,
-      email,
-      company,
-      address,
-      r.sourceConfig?.formName || r.sourceType || '',
-      r.sourceConfig?.ctaName || '',
-      productDisplay,
-      statusLabel,
-      priorityLabel,
-      aiCategory,
-      r.assignedUserName || 'Chưa phân công',
-      tagsDisplay,
-      summary,
-      message,
+      sanitizeSpreadsheetCell(r.id),
+      sanitizeSpreadsheetCell(dateFormatted),
+      sanitizeSpreadsheetCell(name),
+      sanitizeSpreadsheetCell(phone),
+      sanitizeSpreadsheetCell(email),
+      sanitizeSpreadsheetCell(company),
+      sanitizeSpreadsheetCell(address),
+      sanitizeSpreadsheetCell(r.sourceConfig?.formName || r.sourceType || ''),
+      sanitizeSpreadsheetCell(r.sourceConfig?.ctaName || ''),
+      sanitizeSpreadsheetCell(productDisplay),
+      sanitizeSpreadsheetCell(statusLabel),
+      sanitizeSpreadsheetCell(priorityLabel),
+      sanitizeSpreadsheetCell(aiCategory),
+      sanitizeSpreadsheetCell(r.assignedUserName || 'Chưa phân công'),
+      sanitizeSpreadsheetCell(tagsDisplay),
+      sanitizeSpreadsheetCell(summary),
+      sanitizeSpreadsheetCell(message),
     ]);
   });
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import * as Icons from 'lucide-react';
+import { sanitizeHref } from '@/shared/lib/sanitize';
 
 export interface RuntimeCtaData {
   id?: string;
@@ -104,21 +105,24 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
       }
 
       case 'redirect_internal': {
-        const path = typeof config.url === 'string' && config.url.trim() ? config.url.trim() : '/';
+        const rawPath = typeof config.url === 'string' && config.url.trim() ? config.url.trim() : '/';
+        const safePath = rawPath.startsWith('/') && !rawPath.startsWith('//') ? rawPath : '/';
         if (config.openInNewTab) {
-          window.open(path, '_blank', 'noopener,noreferrer');
+          window.open(safePath, '_blank', 'noopener,noreferrer');
         } else {
-          window.location.href = path;
+          window.location.href = safePath;
         }
         break;
       }
 
       case 'redirect_external': {
-        const url = typeof config.url === 'string' && config.url.trim() ? config.url.trim() : '#';
+        const rawUrl = typeof config.url === 'string' ? config.url.trim() : '';
+        const safeUrl = sanitizeHref(rawUrl, '');
+        if (!safeUrl) break;
         if (config.openInNewTab !== false) {
-          window.open(url, '_blank', 'noopener,noreferrer');
+          window.open(safeUrl, '_blank', 'noopener,noreferrer');
         } else {
-          window.location.href = url;
+          window.location.href = safeUrl;
         }
         break;
       }

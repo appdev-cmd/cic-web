@@ -6,8 +6,9 @@
  * NOTE: NO MOCKED OR REIMPLEMENTED SECURITY LOGIC. Tests import and execute production functions directly.
  */
 
-import { sanitizeHtmlContent } from '../src/shared/lib/sanitize';
+import { sanitizeHtmlContent, isSafeUrl, sanitizeHref } from '../src/shared/lib/sanitize';
 import { isDangerousSvg, decodeXmlEntities, normalizeUri } from '../src/shared/lib/svg-security';
+import { neutralizeSpreadsheetFormula, sanitizeSpreadsheetCell } from '../src/shared/lib/spreadsheet-security';
 import { escapeHtml, interpolateTokens } from '../src/lib/email/tokens';
 import {
   BoundedRateLimitStore,
@@ -15,6 +16,10 @@ import {
   extractClientIp,
 } from '../src/server/auth/rate-limit-core';
 import { assertActorCanManageTargetUser } from '../src/features/users/server/repository';
+import {
+  assertActorCanGrantPermissions,
+  assertActorCanManageRole,
+} from '../src/features/permissions/server/guards';
 import type { CmsPrincipal } from '../src/server/auth/guards';
 import type { Sql } from 'postgres';
 
@@ -279,7 +284,59 @@ async function runTests() {
   }
   assert(nonAdminAllowedForStandard, 'Non-admin actor is permitted to manage standard (non-admin) accounts');
 
-  console.log('\n🎉 ALL SECURITY REMEDIATION ROUND 3 VERIFICATIONS PASSED SUCCESSFULLY!');
+  // =========================================================================
+  // 6. Round 4 Hardening: Vercel IP Priority, URL Sanitization, Formula Neutralization & Role Escalation Guards
+  // =========================================================================
+  console.log('\n[Test Round 4] Vercel IP Spoof Defense, URL Safety, CWE-1236 & Role Escalation');
+
+  const vercelIp = extractClientIp({
+    get(name: string) {
+      if (name === 'x-vercel-forwarded-for') return '198.51.100.77';
+      if (name === 'cf-connecting-ip') return '1.2.3.4';
+      if (name === 'x-forwarded-for') return '9.9.9.9, 198.51.100.77';
+      return null;
+    },
+  });
+  assert(vercelIp === '198.51.100.77', 'X-Vercel-Forwarded-For defeats spoofed CF-Connecting-IP');
+
+  const rightmostXff = extractClientIp({
+    get(name: string) {
+      if (name === 'x-forwarded-for') return '1.2.3.4, 203.0.113.88';
+      return null;
+    },
+  });
+  assert(rightmostXff === '203.0.113.88', 'Takes rightmost valid X-Forwarded-For IP to block client-prepended spoofing');
+
+  assert(!isSafeUrl('javascript:alert(1)'), 'isSafeUrl blocks javascript: URI');
+  assert(!isSafeUrl('//evil.com/phish'), 'isSafeUrl blocks protocol-relative // URL');
+  assert(isSafeUrl('/products/bim'), 'isSafeUrl permits root-relative internal path');
+  assert(isSafeUrl('https://www.cic.com.vn/contact'), 'isSafeUrl permits HTTPS URL');
+  assert(sanitizeHref('//evil.com', '') === '', 'sanitizeHref rejects protocol-relative URL');
+
+  assert(neutralizeSpreadsheetFormula('=CMD|" /C calc"!A0') === `\'=CMD|" /C calc"!A0`, 'Neutralizes leading = formula');
+  assert(neutralizeSpreadsheetFormula('+1+1') === `\'+1+1`, 'Neutralizes leading + formula');
+  assert(neutralizeSpreadsheetFormula('-2+3') === `\'-2+3`, 'Neutralizes leading - formula');
+  assert(neutralizeSpreadsheetFormula('@SUM(A1:A2)') === `\'@SUM(A1:A2)`, 'Neutralizes leading @ formula');
+  assert(sanitizeSpreadsheetCell('0912345678') === '0912345678', 'Preserves normal Vietnamese phone strings');
+
+  let roleEscalationBlocked = false;
+  try {
+    assertActorCanManageRole(normalActor, { code: 'superadmin', is_protected: true }, 'gán');
+  } catch {
+    roleEscalationBlocked = true;
+  }
+  assert(roleEscalationBlocked, 'Blocks non-admin from assigning/editing superadmin role');
+
+  let permissionCeilingBlocked = false;
+  try {
+    const mockTaskSql = ((() => Promise.resolve([{ id: 5, module: 'settings' }])) as unknown) as Sql;
+    await assertActorCanGrantPermissions(mockTaskSql, normalActor, [{ taskId: 5, action: 'edit' }]);
+  } catch {
+    permissionCeilingBlocked = true;
+  }
+  assert(permissionCeilingBlocked, 'Blocks non-admin from granting permissions outside their own grants');
+
+  console.log('\n🎉 ALL SECURITY REMEDIATION ROUND 3 + ROUND 4 VERIFICATIONS PASSED SUCCESSFULLY!');
 }
 
 runTests().catch((err) => {

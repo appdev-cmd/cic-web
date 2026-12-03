@@ -37,7 +37,7 @@ function getUtcHourBucketIso(nowMs: number): string {
  * Rotating by Vietnam date ensures daily uniqueness without long-term cross-day tracking.
  */
 function buildDailyVisitorHash(clientIp: string, userAgent: string, vnDateKey: string): string {
-  const secretSalt = process.env.ANALYTICS_HASH_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || 'cic-first-party-salt';
+  const secretSalt = process.env.ANALYTICS_HASH_SALT?.trim() || 'cic-first-party-analytics-salt-v1';
   return createHash('sha256')
     .update(`${vnDateKey}|${clientIp}|${userAgent.slice(0, 180)}|${secretSalt}`)
     .digest('hex')
