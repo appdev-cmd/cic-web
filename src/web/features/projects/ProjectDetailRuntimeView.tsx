@@ -124,18 +124,6 @@ export function ProjectDetailRuntimeView({
                 )}
               </div>
 
-              {/* Main Feature Image */}
-              {project.image && (
-                <div className="rounded-[10px] overflow-hidden border border-slate-200/80 bg-slate-900 aspect-video relative shadow-2xs mb-6">
-                  <img
-                    src={project.image}
-                    alt={project.title}
-                    className="w-full h-full object-cover"
-                    referrerPolicy="no-referrer"
-                  />
-                </div>
-              )}
-
               {/* Main Article Content */}
               {project.content ? (
                 <RichTextContent
