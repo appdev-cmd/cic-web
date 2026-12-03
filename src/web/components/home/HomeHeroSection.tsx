@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, Users, Bell } from 'lucide-react';
 import { typeBadge, typeBodyLead, typeButton, typeHero } from '@shared/components/Typography';
 import type { HomeHeroSlideModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
+import { buildLocalizedStaticHref } from '@/web/utils/publicLinks';
 
 export function formatHeroHeading(rawTitle?: string): string {
   if (!rawTitle) return '';
@@ -150,37 +152,32 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
           />
 
           <div className="flex flex-col sm:flex-row gap-4">
-            <button 
+            <Link
+              href={buildLocalizedStaticHref(locale, '/products', '/en/products')}
               data-page-builder-cta-key={JSON.stringify(['slides', activeSlideIndex, 'primaryCtaId'])}
               onClick={(e) => {
                 if (editMode) {
                   e.preventDefault();
                   return;
                 }
-                setCurrentView('products');
-                setActiveLink('Sản phẩm');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`px-5 py-2.5 bg-orange-600 text-white rounded-lg ${typeButton} transition-all active:scale-95 shadow-lg shadow-orange-600/20 border-2 border-orange-600 btn-modern-interaction flex items-center justify-center gap-3 cursor-pointer`}
             >
               <span>{isEn ? 'Explore Solutions' : 'Khám phá giải pháp'}</span> <ArrowRight size={20} />
-            </button>
-            <button 
+            </Link>
+            <Link
+              href={buildLocalizedStaticHref(locale, '/gioi-thieu', '/en/about')}
               data-page-builder-cta-key={JSON.stringify(['slides', activeSlideIndex, 'secondaryCtaId'])}
               onClick={(e) => {
                 if (editMode) {
                   e.preventDefault();
                   return;
                 }
-                setCurrentView('about');
-                setActiveLink('Giới thiệu');
-                setAboutSubTab('overview');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               className={`px-5 py-2.5 bg-white/5 text-white rounded-lg ${typeButton} transition-all hover:bg-white/10 border-2 border-white/10 flex items-center justify-center gap-3 btn-modern-interaction cursor-pointer`}
             >
               <Users size={20} /> <span>{isEn ? 'About Us' : 'Về chúng tôi'}</span>
-            </button>
+            </Link>
           </div>
         </motion.div>
       </div>

@@ -31,6 +31,7 @@ export interface PublicNewsCategoryItem {
 
 export interface PublicNewsItem {
   id: string;
+  slug?: string;
   category: PublicNewsCategory;
   categoryName?: string;
   categoryId?: string;

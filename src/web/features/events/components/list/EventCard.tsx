@@ -1,31 +1,29 @@
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Calendar, MapPin } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { getDaysRemaining } from '../eventUtils';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventCardProps {
   event: EventItem;
   onSelect: (event: EventItem) => void;
 }
 
-export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
+export const EventCard: React.FC<EventCardProps> = ({ event, onSelect: _onSelect }) => {
   const { locale } = useI18n();
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [hasError, setHasError] = React.useState(false);
   const imgSrc = event.img?.trim() || '';
+  const eventHref = buildPublicDetailHref(locale, 'events', event.slug || event.id);
 
   return (
-    <motion.div
+    <motion.article
       whileHover={{ y: -4 }}
       transition={{ duration: 0.25 }}
-      onClick={() => {
-        const sel = window.getSelection();
-        if (sel && sel.toString().trim().length > 0) return;
-        onSelect(event);
-      }}
-      className="bg-transparent border-0 p-0 shadow-none transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
+      className="relative bg-transparent border-0 p-0 shadow-none transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
     >
       <div>
         {/* Thumbnail Image */}
@@ -82,9 +80,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
 
         {/* Content */}
         <div className="pt-3 pb-1 flex flex-col">
-          <h3 className="text-sm font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-3 min-h-[3.75rem] mb-2">
-            {event.title}
-          </h3>
+          <h2 className="text-sm font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-3 min-h-[3.75rem] mb-2">
+            <Link href={eventHref} className="focus:outline-none after:absolute after:inset-0">
+              {event.title}
+            </Link>
+          </h2>
 
           <div className="divide-y divide-slate-200/80 border-t border-slate-200/80 text-xs text-[#6B7280] font-medium">
             <div className="flex items-center gap-2 py-2.5">
@@ -98,6 +98,6 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect }) => {
           </div>
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 };

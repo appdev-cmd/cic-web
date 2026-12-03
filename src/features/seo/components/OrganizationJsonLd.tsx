@@ -14,8 +14,8 @@ function publicUrl(value?: string): string | undefined {
   }
 }
 
-export async function OrganizationJsonLd() {
-  const settings = await getPublicSystemSettings('vi');
+export async function OrganizationJsonLd({ locale = 'vi' }: { locale?: 'vi' | 'en' } = {}) {
+  const settings = await getPublicSystemSettings(locale);
   const values = settings.values;
   const headOffice = settings.branches.find((branch) => branch.isHeadOffice);
   const name = values.legal_name?.trim() || values.site_name?.trim();
@@ -57,7 +57,10 @@ export async function OrganizationJsonLd() {
         publisher: { '@id': `${CANONICAL_SITE_URL}/#organization` },
         potentialAction: {
           '@type': 'SearchAction',
-          target: { '@type': 'EntryPoint', urlTemplate: `${CANONICAL_SITE_URL}/search?q={search_term_string}` },
+          target: {
+            '@type': 'EntryPoint',
+            urlTemplate: `${CANONICAL_SITE_URL}${locale === 'en' ? '/en' : ''}/search?q={search_term_string}`,
+          },
           'query-input': 'required name=search_term_string',
         },
       },

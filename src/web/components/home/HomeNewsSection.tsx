@@ -1,10 +1,13 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
+import { sanitizeHref } from '@/shared/lib/sanitize';
+import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 export type HomeNewsDisplayItem = {
   id?: string | number;
@@ -141,26 +144,16 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
                   className="flex transition-transform duration-500 ease-out"
                   style={{ transform: `translateX(-${safeIndex * (100 / itemsPerView)}%)` }}
                 >
-                  {visibleNews.map((news, i) => (
+                  {visibleNews.map((news, i) => {
+                    const targetSlugOrId = String(news.slug || news.id || '').trim();
+                    const newsHref = buildPublicDetailHref(locale, 'news', targetSlugOrId);
+                    return (
                     <article
                       key={news.id ?? i}
                       className="w-full md:w-1/3 shrink-0 px-3"
                     >
-                      <div
-                        onClick={() => {
-                          const targetSlugOrId = String(news.slug || news.id || '').trim();
-                          if (onSelectNews && targetSlugOrId) {
-                            onSelectNews(targetSlugOrId);
-                            window.scrollTo({ top: 0, behavior: 'smooth' });
-                            return;
-                          }
-                          setCurrentView('news');
-                          setActiveLink('Tin tức');
-                          if (setPreSelectedNewsCategory) {
-                            setPreSelectedNewsCategory(news.category);
-                          }
-                          window.scrollTo({ top: 0, behavior: 'smooth' });
-                        }}
+                      <Link
+                        href={newsHref}
                         className="group h-full flex flex-col cursor-pointer"
                       >
                         {/* Clean rounded image without outer card box */}
@@ -206,9 +199,10 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
                         <div className="mt-auto relative h-[2px] w-full bg-slate-200 overflow-hidden">
                           <span className="block h-full w-1/3 bg-orange-600 group-hover:w-full transition-all duration-300" />
                         </div>
-                      </div>
+                      </Link>
                     </article>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             ) : (
@@ -240,22 +234,18 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
         </div>
 
         <div className="text-center mt-6 md:mt-8">
-          <button
+          <Link
+            href={
+              (ctaUrl ? sanitizeHref(ctaUrl, '') : '') ||
+              buildLocalizedStaticHref(locale, '/news', '/en/news')
+            }
             data-page-builder-config-path={JSON.stringify(['ctaLabel'])}
             data-page-builder-cta-key={JSON.stringify(['ctaUrl'])}
-            onClick={() => {
-              setCurrentView('news');
-              setActiveLink('Tin tức');
-              if (setPreSelectedNewsCategory) {
-                setPreSelectedNewsCategory('all');
-              }
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
             className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-black uppercase tracking-widest text-xs transition-all group btn-modern-interaction shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>{ctaLabel || (isEn ? 'View All News' : 'Xem tất cả tin tức')}</span>
             <ChevronRight size={16} className="inline-block group-hover:translate-x-1.5 transition-transform" />
-          </button>
+          </Link>
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   Box,
   Clock,
@@ -8,6 +9,7 @@ import {
 import type { Product } from '@/shared/types';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface NewsDetailSidebarProps {
   showTOC?: boolean;
@@ -25,8 +27,8 @@ interface NewsDetailSidebarProps {
 export function NewsDetailSidebar({
   effectiveLinkedProducts,
   latestNews,
-  onNavigateToProduct,
-  onSelectNews,
+  onNavigateToProduct: _onNavigateToProduct,
+  onSelectNews: _onSelectNews,
 }: NewsDetailSidebarProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
@@ -45,9 +47,9 @@ export function NewsDetailSidebar({
 
           <div className="space-y-2.5">
             {displayedLatest.map((article) => (
-              <div
+              <Link
                 key={article.id}
-                onClick={() => onSelectNews(article.id)}
+                href={buildPublicDetailHref(locale, 'news', article.slug || article.id)}
                 className="group cursor-pointer p-2.5 hover:bg-slate-50 transition-all flex items-center gap-3.5 rounded-[10px]"
               >
                 {article.img?.trim() ? (
@@ -73,7 +75,7 @@ export function NewsDetailSidebar({
                     <span>{article.date}</span>
                   </p>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -90,10 +92,12 @@ export function NewsDetailSidebar({
             <span>{isEn ? 'Related Products' : 'Sản phẩm liên quan'}</span>
           </h3>
           <div className="divide-y divide-slate-100">
-            {displayedProducts.map((prod) => (
-              <div
+            {displayedProducts.map((prod) => {
+              const prodSlug = (prod as Product & { slug?: string }).slug || prod.id;
+              return (
+              <Link
                 key={prod.id}
-                onClick={() => onNavigateToProduct?.(prod.id)}
+                href={buildPublicDetailHref(locale, 'products', prodSlug)}
                 className="group cursor-pointer py-3 first:pt-1 last:pb-1 px-2 -mx-2 hover:bg-slate-50 transition-colors flex items-center gap-3.5 rounded-[8px]"
               >
                 {(prod.img || (prod as any).image)?.trim() ? (
@@ -123,8 +127,9 @@ export function NewsDetailSidebar({
                     <span className="group-hover:translate-x-0.5 transition-transform">→</span>
                   </p>
                 </div>
-              </div>
-            ))}
+              </Link>
+              );
+            })}
           </div>
         </div>
       )}

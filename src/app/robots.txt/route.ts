@@ -3,18 +3,33 @@ import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
 
 export const dynamic = 'force-dynamic';
 
+function normalizeRobotsTxt(raw: string): string {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    // Remove any stale or non-canonical Sitemap directives; we append the canonical one below
+    .filter((line) => !/^\s*sitemap\s*:/i.test(line));
+
+  const lowered = lines.map((line) => line.trim().toLowerCase());
+  const hasDisallowCms = lowered.some((line) => line === 'disallow: /cms' || line === 'disallow: /cms/');
+  const hasDisallowApi = lowered.some((line) => line === 'disallow: /api' || line === 'disallow: /api/');
+
+  if (!hasDisallowCms) {
+    lines.push('Disallow: /cms');
+  }
+  if (!hasDisallowApi) {
+    lines.push('Disallow: /api/');
+  }
+
+  return `${lines.join('\n').trim()}\n\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`;
+}
+
 export async function GET() {
   try {
     const settings = await getPublicSystemSettings('vi');
-    let robotsContent = settings.values.robots_txt?.trim();
-    if (robotsContent) {
-      if (!robotsContent.includes('/cms/')) {
-        robotsContent += `\nDisallow: /cms/\nDisallow: /api/`;
-      }
-      if (!robotsContent.toLowerCase().includes('sitemap:')) {
-        robotsContent += `\n\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`;
-      }
-      return new Response(robotsContent, {
+    const dbRobots = settings.values.robots_txt?.trim();
+    if (dbRobots) {
+      return new Response(normalizeRobotsTxt(dbRobots), {
         headers: {
           'Content-Type': 'text/plain; charset=utf-8',
           'Cache-Control': 'public, max-age=3600, s-maxage=3600',
@@ -25,7 +40,16 @@ export async function GET() {
     console.error('Failed to load robots.txt from system settings:', error);
   }
 
-  const fallbackRobots = `User-agent: *\nAllow: /\nDisallow: /cms/\nDisallow: /api/\n\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`;
+  const fallbackRobots = [
+    'User-agent: *',
+    'Allow: /',
+    'Disallow: /cms',
+    'Disallow: /api/',
+    '',
+    `Sitemap: ${CANONICAL_SITE_URL}/sitemap.xml`,
+    '',
+  ].join('\n');
+
   return new Response(fallbackRobots, {
     headers: {
       'Content-Type': 'text/plain; charset=utf-8',

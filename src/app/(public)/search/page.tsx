@@ -1,21 +1,19 @@
 import type { Metadata } from 'next';
 import { searchPublishedContent } from '@/features/search/server/queries';
+import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }): Promise<Metadata> {
   const query = (await searchParams).q ?? '';
-  return {
-    title: query ? `Tìm kiếm: "${query}" | CIC Technology` : 'Tìm kiếm | CIC Technology',
+  return buildPublicPageMetadata({
+    locale: 'vi',
+    title: query ? `Tìm kiếm: "${query}"` : 'Tìm kiếm',
     description: 'Tìm kiếm phần mềm, dịch vụ tư vấn, dự án, tin tức và sự kiện tại CIC Technology.',
-    robots: {
-      index: false,
-      follow: true,
-    },
-    alternates: {
-      canonical: '/search',
-    },
-  };
+    path: BILINGUAL_ROUTE_PAIRS.search.vi,
+    alternatePaths: BILINGUAL_ROUTE_PAIRS.search,
+    noIndex: true,
+  });
 }
 
 const labels = { product: 'Sản phẩm', project: 'Dự án', service: 'Dịch vụ', news: 'Tin tức', event: 'Sự kiện' };

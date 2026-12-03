@@ -14,6 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: entry.lastModified,
       changeFrequency: entry.changeFrequency,
       priority: entry.priority,
+      ...(entry.alternates ? { alternates: entry.alternates } : {}),
     }));
   } catch (err) {
     console.warn('[sitemap] Database unavailable, falling back to core routes:', err);

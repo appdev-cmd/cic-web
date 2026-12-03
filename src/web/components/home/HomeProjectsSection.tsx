@@ -1,12 +1,15 @@
 'use client';
 
 import React, { useState, CSSProperties } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
 import type { HomeProjectModel } from '@shared/page-content/models';
 import type { Project } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
+import { sanitizeHref } from '@/shared/lib/sanitize';
+import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 export interface HomeProjectsSectionProps {
   title?: string;
@@ -81,6 +84,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                 }
 
                 const targetId = String(proj.slug || proj.id);
+                const projectHref = buildPublicDetailHref(locale, 'projects', targetId);
 
                 const handleProjectClick = () => {
                   if (setActiveProjectId && targetId) {
@@ -94,7 +98,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                 };
 
                 return (
-                  <div
+                  <article
                     key={proj.entityId ?? proj.id}
                     onMouseEnter={() => {
                       if (!isBuilder) setHoveredProjectIndex(i);
@@ -113,20 +117,6 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                         setHoveredProjectIndex(i);
                       }
                     }}
-                    onKeyDown={(e) => { 
-                      if (e.key === 'Enter' || e.key === ' ') { 
-                        e.preventDefault(); 
-                        if (isBuilder || hoveredProjectIndex === i) {
-                          handleProjectClick();
-                        } else {
-                          setHoveredProjectIndex(i);
-                        }
-                      } 
-                    }}
-                    tabIndex={0}
-                    role="button"
-                    aria-expanded={isHovered}
-                    aria-label={`${i + 1}. ${proj.name}`}
                     style={
                       !isBuilder
                         ? ({
@@ -216,9 +206,16 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                                   ))}
                                 </div>
 
-                                <button className="inline-flex items-center gap-1 px-3 py-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider rounded-[8px] shadow-md transition-all shrink-0">
+                                <Link
+                                  href={projectHref}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isBuilder) e.preventDefault();
+                                  }}
+                                  className="inline-flex items-center gap-1 px-3 py-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider rounded-[8px] shadow-md transition-all shrink-0"
+                                >
                                   {Boolean(title && /project|featured/i.test(title)) ? 'Details' : 'Chi tiết'} <ArrowUpRight size={15} />
-                                </button>
+                                </Link>
                               </div>
                             </motion.div>
                           </>
@@ -234,13 +231,22 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                         {proj.category || (proj.type === 'software' ? 'Phần mềm' : proj.type === 'equipment' ? 'Thiết bị' : 'Tư vấn')}
                       </div>
                       <h3 className="text-slate-900 font-black text-base leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">
-                        {proj.name}
+                        <Link
+                          href={projectHref}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (isBuilder) e.preventDefault();
+                          }}
+                          className="focus:outline-none"
+                        >
+                          {proj.name}
+                        </Link>
                       </h3>
                       <p className="text-slate-500 text-xs font-medium line-clamp-1 mt-1">
                         {proj.client || proj.location}
                       </p>
                     </div>
-                  </div>
+                  </article>
                 );
               });
             })()
@@ -252,22 +258,20 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
         </div>
 
         <div className="text-center mt-5 md:mt-6">
-          <button 
+          <Link
+            href={
+              (ctaUrl ? sanitizeHref(ctaUrl, '') : '') ||
+              buildLocalizedStaticHref(locale, '/projects', '/en/projects')
+            }
             data-page-builder-config-path={JSON.stringify(['ctaLabel'])}
             data-page-builder-cta-key={JSON.stringify(['ctaUrl'])}
-            onClick={() => {
-              if (ctaUrl && (ctaUrl.startsWith('http') || ctaUrl.startsWith('/'))) {
-                window.location.href = ctaUrl;
-                return;
-              }
-              setCurrentView('projects');
-              setActiveLink('Dự án');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+            onClick={(e) => {
+              if (isBuilder) e.preventDefault();
             }}
             className="px-5 py-2.5 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-black uppercase tracking-widest text-xs transition-all group btn-modern-interaction shadow-sm inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>{ctaLabel || (isEn ? 'View All Projects' : 'Xem tất cả dự án')}</span> <ChevronRight className="inline-block group-hover:translate-x-1.5 transition-transform" />
-          </button>
+          </Link>
         </div>
       </div>
 

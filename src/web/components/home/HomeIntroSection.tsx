@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import { typeH2, typeProse } from '@shared/components/Typography';
 import type { HomeIntroModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeHref, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
+import { buildLocalizedStaticHref } from '@/web/utils/publicLinks';
 
 function formatIntroHeadingHtml(rawTitle?: string): string {
   if (!rawTitle) {
@@ -134,32 +136,47 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
               ))}
             </div>
             <div className="flex flex-wrap gap-3">
-              <button 
-                data-page-builder-cta-key={JSON.stringify(['primaryCtaId'])}
-                onClick={(e) => {
-                  if (editMode) {
-                    e.preventDefault();
-                    return;
-                  }
-                  if (introData?.primaryCtaUrl) {
-                    const safeTarget = sanitizeHref(introData.primaryCtaUrl, '');
-                    if (!safeTarget) return;
-                    if (introData.primaryCtaNewTab) {
-                      window.open(safeTarget, '_blank', 'noopener,noreferrer');
-                    } else {
-                      window.location.href = safeTarget;
-                    }
-                    return;
-                  }
-                  setCurrentView('about');
-                  setActiveLink('Giới thiệu');
-                  setAboutSubTab('overview');
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="px-4 py-2 sm:px-5 sm:py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg font-bold uppercase tracking-wider text-xs transition-all active:scale-95 shadow-sm shadow-orange-600/20 border-2 border-orange-600 btn-modern-interaction flex items-center gap-2 cursor-pointer"
-              >
-                <span>{introData?.primaryCtaLabel || (isEn ? "Explore CIC Journey" : "Khám phá hành trình CIC")}</span> <ArrowRight size={15} />
-              </button>
+              {(() => {
+                const defaultAboutHref = buildLocalizedStaticHref(locale, '/gioi-thieu', '/en/about');
+                const resolvedPrimaryHref = introData?.primaryCtaUrl
+                  ? sanitizeHref(introData.primaryCtaUrl, defaultAboutHref)
+                  : defaultAboutHref;
+                const isExternalPrimary = /^https?:\/\//i.test(resolvedPrimaryHref) || Boolean(introData?.primaryCtaNewTab);
+                const primaryClassName =
+                  'px-4 py-2 sm:px-5 sm:py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg font-bold uppercase tracking-wider text-xs transition-all active:scale-95 shadow-sm shadow-orange-600/20 border-2 border-orange-600 btn-modern-interaction flex items-center gap-2 cursor-pointer';
+                const primaryContent = (
+                  <>
+                    <span>{introData?.primaryCtaLabel || (isEn ? 'Explore CIC Journey' : 'Khám phá hành trình CIC')}</span>{' '}
+                    <ArrowRight size={15} />
+                  </>
+                );
+
+                return isExternalPrimary ? (
+                  <a
+                    href={resolvedPrimaryHref}
+                    target={introData?.primaryCtaNewTab ? '_blank' : undefined}
+                    rel={introData?.primaryCtaNewTab ? 'noopener noreferrer' : undefined}
+                    data-page-builder-cta-key={JSON.stringify(['primaryCtaId'])}
+                    onClick={(e) => {
+                      if (editMode) e.preventDefault();
+                    }}
+                    className={primaryClassName}
+                  >
+                    {primaryContent}
+                  </a>
+                ) : (
+                  <Link
+                    href={resolvedPrimaryHref}
+                    data-page-builder-cta-key={JSON.stringify(['primaryCtaId'])}
+                    onClick={(e) => {
+                      if (editMode) e.preventDefault();
+                    }}
+                    className={primaryClassName}
+                  >
+                    {primaryContent}
+                  </Link>
+                );
+              })()}
               <a 
                 href={
                   introData?.profilePdfUrl && introData.profilePdfUrl.trim() && introData.profilePdfUrl.trim() !== '/cic_profile.pdf'

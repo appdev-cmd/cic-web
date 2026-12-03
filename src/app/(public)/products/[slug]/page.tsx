@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 
 import { getPublishedProductBySlugForReference, listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProductApplications } from '@/features/product-applications/server/queries';
@@ -24,7 +24,22 @@ export async function generateMetadata({ params }: ProductPageProps) {
   if (!product && /-p\d+$/i.test(slug)) {
     product = await getPublishedProductBySlugForReference(slug.replace(/-p\d+$/i, ''));
   }
-  return product ? detailMetadata(cleanSeoTitle(product.seoTitle || product.name), product.seoDescription || product.description, `/products/${product.slug || slug}`) : {};
+  if (!product) return {};
+  const canonicalSlug = product.slug || slug;
+  return detailMetadata(
+    cleanSeoTitle(product.seoTitle || product.name),
+    product.seoDescription || product.description,
+    `/products/${canonicalSlug}`,
+    {
+      locale: 'vi',
+      image: product.img,
+      imageAlt: product.name,
+      alternatePaths: {
+        vi: `/products/${canonicalSlug}`,
+        en: `/en/products/${canonicalSlug}`,
+      },
+    },
+  );
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
@@ -44,12 +59,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
     const cleanSlug = slug.replace(/-p\d+$/i, '');
     product = await getPublishedProductBySlugForReference(cleanSlug);
     if (product) {
-      const { redirect, RedirectType } = await import('next/navigation');
-      redirect(`/products/${product.slug || cleanSlug}`, RedirectType.replace);
+      permanentRedirect(`/products/${product.slug || cleanSlug}`);
     }
   }
 
   if (!product) notFound();
+  const canonicalSlug = product.slug || slug;
   return (
     <>
       <ProductJsonLd
@@ -58,7 +73,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
         image={product.img}
         brand={product.brand}
         price={product.price}
-        url={`/products/${slug}`}
+        url={`/products/${canonicalSlug}`}
       />
       <BreadcrumbJsonLd
         items={[

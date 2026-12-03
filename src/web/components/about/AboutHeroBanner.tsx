@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Building2, Users, Award } from 'lucide-react';
 import { createElementBinding } from '@shared/visual-editing/elementBindingTypes';
@@ -5,6 +6,7 @@ import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindi
 import type { PageRenderPolicy } from '@shared/page-content/models';
 import { useI18n } from '@/shared/i18n';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { buildAboutTabHref } from '@/web/utils/publicLinks';
 import { bindElement, textFrom } from './aboutUtils';
 
 export type AboutTabKey = 'overview' | 'structure' | 'experience';
@@ -141,13 +143,15 @@ export function AboutHeroBanner({
           <div className="flex space-x-1 md:space-x-8 overflow-x-auto scrollbar-hide py-1">
             {tabs.map((tab) => {
               const active = activeTab === tab.id;
+              const tabHref = buildAboutTabHref(locale, tab.id);
               return (
-                <button
+                <Link
                   key={tab.id}
+                  href={tabHref}
                   onClick={() => {
-                    onTabChange(tab.id);
                     window.scrollTo({ top: 320, behavior: 'smooth' });
                   }}
+                  aria-current={active ? 'page' : undefined}
                   className={`relative px-4 py-4 text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 flex items-center gap-2 rounded-[8px] ${
                     active ? 'text-orange-600' : 'text-slate-500 hover:text-slate-900'
                   }`}
@@ -162,7 +166,7 @@ export function AboutHeroBanner({
                       className="absolute bottom-0 left-0 right-0 h-[3px] bg-orange-600"
                     />
                   )}
-                </button>
+                </Link>
               );
             })}
           </div>

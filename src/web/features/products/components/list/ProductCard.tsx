@@ -1,10 +1,12 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { PhoneCall, Download, ShoppingCart, ChevronRight, Layers } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface ProductCardProps {
   product: Product;
@@ -18,7 +20,7 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   idx,
-  onSelect,
+  onSelect: _onSelect,
   onContact,
   onDownload,
   onBuy,
@@ -27,13 +29,14 @@ export function ProductCard({
   const { t, locale } = useI18n();
   const isEn = locale === 'en';
   const imageSrc = product.icon || product.img;
+  const productSlug = (product as Product & { slug?: string }).slug || product.id;
+  const detailHref = buildPublicDetailHref(locale, 'products', productSlug);
 
   return (
-    <motion.div
+    <motion.article
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: idx * 0.04 }}
-      onClick={() => onSelect(product)}
       className="bg-white border border-slate-200/90 hover:border-orange-500 p-4 sm:p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[12px] group flex flex-col justify-between cursor-pointer relative overflow-hidden min-h-[285px] sm:min-h-[300px]"
     >
       <div className="space-y-3">
@@ -55,9 +58,14 @@ export function ProductCard({
               <Layers className="w-5 h-5 text-orange-500/80" />
             )}
           </div>
-          <h3 className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
-            {product.name}
-          </h3>
+          <h2 className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
+            <Link
+              href={detailHref}
+              className="focus:outline-none after:absolute after:inset-0 after:z-0"
+            >
+              {product.name}
+            </Link>
+          </h2>
         </div>
 
         {/* Price Section */}
@@ -76,7 +84,7 @@ export function ProductCard({
           </p>
 
           {/* Hover state: 3 action buttons (1 xám, 1 trắng viền cam, 1 full cam) */}
-          <div className="hidden group-hover:flex items-center gap-1.5 sm:gap-2 transition-all duration-200 animate-in fade-in-50">
+          <div className="relative z-10 hidden group-hover:flex items-center gap-1.5 sm:gap-2 transition-all duration-200 animate-in fade-in-50">
             {/* 1. Xám: Tư vấn */}
             <button
               type="button"
@@ -127,6 +135,6 @@ export function ProductCard({
         <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
         <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
       </div>
-    </motion.div>
+    </motion.article>
   );
 }

@@ -14,14 +14,28 @@ import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const slug = (await params).slug;
+  const slug = decodeURIComponent((await params).slug);
   const product = await getPublishedProductBySlugForReference(slug, 'en');
   if (!product) return {};
-  return detailMetadata(cleanSeoTitle(product.seoTitle || product.name), product.seoDescription || product.description, `/en/products/${slug}`);
+  const canonicalSlug = product.slug || slug;
+  return detailMetadata(
+    cleanSeoTitle(product.seoTitle || product.name),
+    product.seoDescription || product.description,
+    `/en/products/${canonicalSlug}`,
+    {
+      locale: 'en',
+      image: product.img,
+      imageAlt: product.name,
+      alternatePaths: {
+        vi: `/products/${canonicalSlug}`,
+        en: `/en/products/${canonicalSlug}`,
+      },
+    },
+  );
 }
 
 export default async function EnProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const slug = (await params).slug;
+  const slug = decodeURIComponent((await params).slug);
   const [product, products, categories, applications, productTypes, contactsByProductId] = await Promise.all([
     getPublishedProductBySlugForReference(slug, 'en'),
     listPublishedProductsForReference('en'),
@@ -32,6 +46,7 @@ export default async function EnProductDetailPage({ params }: { params: Promise<
   ]);
 
   if (!product) notFound();
+  const canonicalSlug = product.slug || slug;
 
   return (
     <>
@@ -41,7 +56,7 @@ export default async function EnProductDetailPage({ params }: { params: Promise<
         image={product.img}
         brand={product.brand}
         price={product.price}
-        url={`/en/products/${slug}`}
+        url={`/en/products/${canonicalSlug}`}
       />
       <BreadcrumbJsonLd
         items={[

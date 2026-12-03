@@ -4,7 +4,9 @@
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -660,17 +662,12 @@ export function ProductDetailView({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {relatedProducts.map((rel) => (
-              <div
+            {relatedProducts.map((rel) => {
+              const relSlug = (rel as Product & { slug?: string }).slug || rel.id;
+              const relHref = buildPublicDetailHref(locale, 'products', relSlug);
+              return (
+              <article
                 key={rel.id}
-                onClick={() => {
-                  if (onSelectProduct) {
-                    onSelectProduct(rel);
-                  } else {
-                    onBack();
-                  }
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
                 className="bg-white border border-slate-200/90 hover:border-orange-500 p-4 sm:p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[12px] group flex flex-col justify-between cursor-pointer relative overflow-hidden min-h-[285px] sm:min-h-[300px]"
               >
                 <div className="space-y-3">
@@ -692,7 +689,9 @@ export function ProductDetailView({
                       )}
                     </div>
                     <h3 className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
-                      {rel.name}
+                      <Link href={relHref} className="focus:outline-none after:absolute after:inset-0 after:z-0">
+                        {rel.name}
+                      </Link>
                     </h3>
                   </div>
 
@@ -714,7 +713,7 @@ export function ProductDetailView({
                     </p>
 
                     {/* Hover state: 3 action buttons (1 xám, 1 trắng viền cam, 1 full cam) */}
-                    <div className="hidden group-hover:flex items-center gap-1.5 sm:gap-2 transition-all duration-200 animate-in fade-in-50">
+                    <div className="relative z-10 hidden group-hover:flex items-center gap-1.5 sm:gap-2 transition-all duration-200 animate-in fade-in-50">
                       {/* 1. Xám: Tư vấn */}
                       <button
                         type="button"
@@ -765,8 +764,9 @@ export function ProductDetailView({
                   <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
                   <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
                 </div>
-              </div>
-            ))}
+              </article>
+              );
+            })}
           </div>
         </div>
 

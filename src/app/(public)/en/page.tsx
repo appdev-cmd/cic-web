@@ -1,17 +1,18 @@
 import type { Metadata } from 'next';
 import { getPublishedHomePage } from '@/features/static-pages/server/homeResolver';
+import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 import { HomeRoute } from '../HomeRoute';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: { absolute: 'CIC Technology — Strategic Engineering Technology Partner' },
+export const metadata: Metadata = buildPublicPageMetadata({
+  locale: 'en',
+  title: 'CIC Technology — Strategic Engineering Technology Partner',
+  absoluteTitle: true,
   description: 'Licensed engineering software, BIM technologies, digital transformation, and specialized consulting by CIC Technology.',
-  alternates: {
-    canonical: '/en',
-    languages: { 'vi-VN': '/', 'en-US': '/en', 'x-default': '/' },
-  },
-};
+  path: BILINGUAL_ROUTE_PAIRS.home.en,
+  alternatePaths: BILINGUAL_ROUTE_PAIRS.home,
+});
 
 export default async function EnHomePage() {
   const homeContent = await getPublishedHomePage('en');

@@ -23,12 +23,26 @@ import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const slug = (await params).slug;
+  const slug = decodeURIComponent((await params).slug);
   const service = await getPublishedServiceBySlug(slug, 'en');
   if (!service) return {};
   const rawTitle = service.seoTitle || service.title;
+  const canonicalSlug = service.slug || slug;
   return {
-    ...detailMetadata(cleanSeoTitle(rawTitle), service.seoDescription || service.summary || `Discover professional ${service.title} services provided by CIC Technology.`, `/en/services/${slug}`),
+    ...detailMetadata(
+      cleanSeoTitle(rawTitle),
+      service.seoDescription || service.summary || `Discover professional ${service.title} services provided by CIC Technology.`,
+      `/en/services/${canonicalSlug}`,
+      {
+        locale: 'en',
+        image: service.image,
+        imageAlt: service.title,
+        alternatePaths: {
+          vi: `/services/${canonicalSlug}`,
+          en: `/en/services/${canonicalSlug}`,
+        },
+      },
+    ),
     keywords: service.seoKeywords,
   };
 }

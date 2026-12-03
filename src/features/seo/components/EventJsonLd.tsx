@@ -1,4 +1,4 @@
-import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
+import { CANONICAL_SITE_URL, resolvePublicAssetUrl } from '@/lib/seo/siteUrl';
 import { JsonLdScript } from '@/lib/seo/jsonLd';
 
 export interface EventJsonLdProps {
@@ -32,35 +32,32 @@ export function EventJsonLd({
   if (!startIso) return null; // Schema.org Event requires a valid startDate
 
   const endIso = toIsoDate(endDate);
+  const imageUrl = resolvePublicAssetUrl(image);
+  const eventUrl = resolvePublicAssetUrl(url);
+  const safeRegistrationUrl = resolvePublicAssetUrl(registrationUrl);
 
-  const imageUrl = image
-    ? image.startsWith('http')
-      ? image
-      : `${CANONICAL_SITE_URL}${image.startsWith('/') ? image : `/${image}`}`
-    : undefined;
-
-  const eventUrl = url
-    ? url.startsWith('http')
-      ? url
-      : `${CANONICAL_SITE_URL}${url.startsWith('/') ? url : `/${url}`}`
-    : undefined;
-
-  const isOnline = place ? /online|trực tuyến|webinar|zoom|teams/i.test(place) : false;
+  const trimmedPlace = place?.trim() || '';
+  const isOnline = trimmedPlace ? /online|trực tuyến|webinar|zoom|teams/i.test(trimmedPlace) : false;
 
   const location = isOnline
     ? {
         '@type': 'VirtualLocation',
-        url: registrationUrl || eventUrl || CANONICAL_SITE_URL,
+        url: safeRegistrationUrl || eventUrl || CANONICAL_SITE_URL,
       }
-    : {
-        '@type': 'Place',
-        name: place?.trim() || 'Hà Nội, Việt Nam',
-        address: {
-          '@type': 'PostalAddress',
-          addressLocality: place?.trim() || 'Hà Nội',
-          addressCountry: 'VN',
-        },
-      };
+    : trimmedPlace
+      ? {
+          '@type': 'Place',
+          name: trimmedPlace,
+          address: {
+            '@type': 'PostalAddress',
+            streetAddress: trimmedPlace,
+            addressCountry: 'VN',
+          },
+        }
+      : undefined;
+
+  const referenceEndTime = endIso ? new Date(endIso).getTime() : new Date(startIso).getTime();
+  const isPastEvent = referenceEndTime < Date.now();
 
   const schema: Record<string, unknown> = {
     '@context': 'https://schema.org',
@@ -73,18 +70,16 @@ export function EventJsonLd({
     eventAttendanceMode: isOnline
       ? 'https://schema.org/OnlineEventAttendanceMode'
       : 'https://schema.org/OfflineEventAttendanceMode',
-    location,
+    ...(location ? { location } : {}),
     ...(imageUrl ? { image: [imageUrl] } : {}),
     ...(eventUrl ? { url: eventUrl } : {}),
     organizer: { '@id': `${CANONICAL_SITE_URL}/#organization` },
-    ...(registrationUrl?.trim()
+    ...(safeRegistrationUrl && !isPastEvent
       ? {
           offers: {
             '@type': 'Offer',
-            url: registrationUrl.trim(),
+            url: safeRegistrationUrl,
             availability: 'https://schema.org/InStock',
-            price: '0',
-            priceCurrency: 'VND',
           },
         }
       : {}),

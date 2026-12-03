@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import {
   ChevronRight,
   MapPin,
@@ -9,6 +10,7 @@ import type { EventItem } from '@/shared/types';
 import type { NewsRelatedProject } from '../../types';
 import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface NewsRelatedContentProps {
   relatedProjects: NewsRelatedProject[];
@@ -20,8 +22,8 @@ interface NewsRelatedContentProps {
 export function NewsRelatedContent({
   relatedProjects,
   relatedEvents,
-  onNavigateToProject,
-  onNavigateToEvent,
+  onNavigateToProject: _onNavigateToProject,
+  onNavigateToEvent: _onNavigateToEvent,
 }: NewsRelatedContentProps) {
   const { locale } = useI18n();
 
@@ -39,9 +41,9 @@ export function NewsRelatedContent({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {relatedProjects.map((proj) => (
-              <div
+              <Link
                 key={proj.id}
-                onClick={() => onNavigateToProject?.(proj.id)}
+                href={buildPublicDetailHref(locale, 'projects', proj.id)}
                 className="bg-white border border-slate-200 hover:border-orange-500 rounded-[10px] overflow-hidden flex flex-col shadow-xs hover:shadow-sm transition-all cursor-pointer group"
               >
                 <div className="w-full h-36 relative overflow-hidden bg-slate-100">
@@ -67,7 +69,7 @@ export function NewsRelatedContent({
                     <ChevronRight size={14} />
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>
@@ -83,9 +85,9 @@ export function NewsRelatedContent({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {relatedEvents.map((evt) => (
-              <div
+              <Link
                 key={evt.id}
-                onClick={() => onNavigateToEvent?.(evt.slug || String(evt.id))}
+                href={buildPublicDetailHref(locale, 'events', evt.slug || evt.id)}
                 className="bg-white border border-slate-200 hover:border-orange-500 rounded-[10px] overflow-hidden flex flex-col shadow-xs hover:shadow-sm transition-all cursor-pointer group"
               >
                 <div className="w-full h-36 relative overflow-hidden bg-slate-900">
@@ -116,7 +118,7 @@ export function NewsRelatedContent({
                     <ChevronRight size={14} />
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
+import { resolvePublicAssetUrl } from '@/lib/seo/siteUrl';
 import { JsonLdScript } from '@/lib/seo/jsonLd';
 
 export interface ProductJsonLdProps {
@@ -11,32 +11,58 @@ export interface ProductJsonLdProps {
   price?: string | number | null;
 }
 
+interface ParsedOfferPrice {
+  price: string;
+  currency: 'VND' | 'USD';
+}
+
+function parseExactOfferPrice(raw: string | number | null | undefined): ParsedOfferPrice | null {
+  if (typeof raw === 'number') {
+    return Number.isFinite(raw) && raw > 0 ? { price: String(raw), currency: 'VND' } : null;
+  }
+  if (typeof raw !== 'string') return null;
+
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  // Reject ranges (e.g. "10 - 20 triệu", "100-200 USD") or text-only contact labels
+  if (/[-–~]/.test(trimmed) || /liên hệ|contact|quote|báo giá|triệu|million|tỷ/i.test(trimmed)) {
+    return null;
+  }
+
+  const isUsd = /\$|\busd\b/i.test(trimmed);
+  // Strip currency markers & whitespace, then validate single numeric value
+  const stripped = trimmed.replace(/(?:vnd|vnđ|đ|usd|\$)/gi, '').replace(/\s+/g, '');
+
+  let normalized = stripped;
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(stripped)) {
+    // Vietnamese thousands separator (e.g., 15.000.000)
+    normalized = stripped.replace(/\./g, '');
+  } else if (/^\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(stripped)) {
+    // US thousands separator with optional decimals (e.g., 1,500.50)
+    normalized = stripped.replace(/,/g, '');
+  } else if (!/^\d+(?:\.\d{1,2})?$/.test(stripped)) {
+    return null;
+  }
+
+  const numeric = Number(normalized);
+  if (!Number.isFinite(numeric) || numeric <= 0) return null;
+
+  return {
+    price: String(numeric),
+    currency: isUsd ? 'USD' : 'VND',
+  };
+}
+
 export function ProductJsonLd({ name, description, image, sku, brand, url, price }: ProductJsonLdProps) {
-  const imageUrl = image
-    ? image.startsWith('http')
-      ? image
-      : `${CANONICAL_SITE_URL}${image.startsWith('/') ? image : `/${image}`}`
-    : undefined;
+  const imageUrl = resolvePublicAssetUrl(image);
+  const productUrl = resolvePublicAssetUrl(url);
+  const parsedPrice = parseExactOfferPrice(price);
 
-  const productUrl = url
-    ? url.startsWith('http')
-      ? url
-      : `${CANONICAL_SITE_URL}${url.startsWith('/') ? url : `/${url}`}`
-    : undefined;
-
-  // Only emit an Offer if there is an actual positive numeric price in the database.
-  // Never emit fake prices (e.g., "0", "Liên hệ") in accordance with Google Search guidelines.
-  const numericPrice = typeof price === 'number'
-    ? price
-    : typeof price === 'string'
-    ? Number(price.replace(/[^0-9]/g, ''))
-    : NaN;
-
-  const offers = Number.isFinite(numericPrice) && numericPrice > 0
+  const offers = parsedPrice
     ? {
         '@type': 'Offer',
-        price: String(numericPrice),
-        priceCurrency: 'VND',
+        price: parsedPrice.price,
+        priceCurrency: parsedPrice.currency,
         availability: 'https://schema.org/InStock',
         ...(productUrl ? { url: productUrl } : {}),
       }

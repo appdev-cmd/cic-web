@@ -1,4 +1,4 @@
-import { notFound, permanentRedirect, redirect, RedirectType } from 'next/navigation';
+import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { getPublishedServiceBySlug, getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { BreadcrumbJsonLd, ServiceJsonLd } from '@/features/seo/components';
@@ -30,8 +30,22 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
   if (!service) return {};
   const rawTitle = service.seoTitle || service.title;
+  const canonicalSlug = service.slug || slug;
   return {
-    ...detailMetadata(cleanSeoTitle(rawTitle), service.seoDescription || service.summary || `Tìm hiểu chi tiết về dịch vụ ${service.title} được cung cấp chuyên nghiệp bởi CIC Technology.`, `/services/${service.slug || slug}`),
+    ...detailMetadata(
+      cleanSeoTitle(rawTitle),
+      service.seoDescription || service.summary || `Tìm hiểu chi tiết về dịch vụ ${service.title} được cung cấp chuyên nghiệp bởi CIC Technology.`,
+      `/services/${canonicalSlug}`,
+      {
+        locale: 'vi',
+        image: service.image,
+        imageAlt: service.title,
+        alternatePaths: {
+          vi: `/services/${canonicalSlug}`,
+          en: `/en/services/${canonicalSlug}`,
+        },
+      },
+    ),
     keywords: service.seoKeywords,
   };
 }
@@ -45,7 +59,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     const cleanSlug = slug.replace(/-s\d+$/i, '');
     service = await getPublishedServiceBySlug(cleanSlug, 'vi');
     if (service) {
-      redirect(`/services/${service.slug || cleanSlug}`, RedirectType.replace);
+      permanentRedirect(`/services/${service.slug || cleanSlug}`);
     }
   }
 

@@ -13,7 +13,6 @@ const roboto = Roboto({
   variable: '--font-roboto',
 });
 
-import { OrganizationJsonLd } from '@/features/seo/components';
 import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
 import { NetworkStatusNotifier } from '@/web/components/NetworkStatusNotifier';
 
@@ -72,7 +71,6 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang={locale} data-scroll-behavior="smooth" className={roboto.variable}>
       <body className={roboto.className}>
-        <OrganizationJsonLd />
         {children}
         <NetworkStatusNotifier />
       </body>

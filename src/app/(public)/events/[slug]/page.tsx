@@ -15,12 +15,26 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
+  const slug = decodeURIComponent((await params).slug);
   const event = await getPublishedEventBySlug(slug, 'vi');
   if (!event) return {};
+  const canonicalSlug = event.slug || slug;
 
   return {
-    ...detailMetadata(event.seoTitle || event.title, event.seoDescription || event.summary, `/events/${slug}`),
+    ...detailMetadata(
+      event.seoTitle || event.title,
+      event.seoDescription || event.summary,
+      `/events/${canonicalSlug}`,
+      {
+        locale: 'vi',
+        image: event.image,
+        imageAlt: event.title,
+        alternatePaths: {
+          vi: `/events/${canonicalSlug}`,
+          ...(event.title_en?.trim() ? { en: `/en/events/${canonicalSlug}` } : {}),
+        },
+      },
+    ),
     keywords: event.seoKeyword || undefined,
   };
 }
@@ -30,9 +44,10 @@ export default async function EventDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
+  const slug = decodeURIComponent((await params).slug);
   const event = await getPublishedEventBySlug(slug, 'vi');
   if (!event) notFound();
+  const canonicalSlug = event.slug || slug;
 
   const allEvents = await listPublishedEvents('vi');
   const relatedProductIds = [
@@ -53,7 +68,7 @@ export default async function EventDetailPage({
         endDate={event.endTime}
         place={event.place}
         image={event.image}
-        url={`/events/${slug}`}
+        url={`/events/${canonicalSlug}`}
         registrationUrl={event.linkDangky}
       />
       <BreadcrumbJsonLd

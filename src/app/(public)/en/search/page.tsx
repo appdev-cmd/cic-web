@@ -1,21 +1,19 @@
 import type { Metadata } from 'next';
 import { searchPublishedContent } from '@/features/search/server/queries';
+import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }): Promise<Metadata> {
   const query = (await searchParams).q ?? '';
-  return {
-    title: query ? `Search: "${query}" | CIC Technology` : 'Search | CIC Technology',
+  return buildPublicPageMetadata({
+    locale: 'en',
+    title: query ? `Search: "${query}"` : 'Search',
     description: 'Search engineering software, consulting services, projects, news and events at CIC Technology.',
-    robots: {
-      index: false,
-      follow: true,
-    },
-    alternates: {
-      canonical: '/en/search',
-    },
-  };
+    path: BILINGUAL_ROUTE_PAIRS.search.en,
+    alternatePaths: BILINGUAL_ROUTE_PAIRS.search,
+    noIndex: true,
+  });
 }
 
 const labels = {

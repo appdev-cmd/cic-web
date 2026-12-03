@@ -8,6 +8,20 @@ export function buildCanonicalUrl(path: string = ''): string {
   return `${CANONICAL_SITE_URL}${normalizedPath}`;
 }
 
+export function resolvePublicAssetUrl(value?: string | null): string | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
+    return `${CANONICAL_SITE_URL}${trimmed}`;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Strips legacy hardcoded brand suffixes (e.g., "| CIC", "| CIC Technology", "| CIC Consulting")
  * from database titles so the Next.js layout metadata template can append the canonical suffix cleanly without duplication.

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 import { getPublicSystemSettings } from '@/features/system-settings/server/queries';
 import { ContactView } from '@/web/components/ContactView';
 import { getPublicContactContentFromConfiguration } from '@/shared/configuration/publicWebsiteConfiguration';
@@ -6,13 +7,13 @@ import type { ContactPageModel } from '@/shared/page-content/models';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: 'Contact CIC | 24/7 Enterprise Consultation',
+export const metadata: Metadata = buildPublicPageMetadata({
+  locale: 'en',
+  title: 'Contact CIC — 24/7 Enterprise Consultation',
   description: 'Headquarters, branch locations, and inquiry submission channels for CIC engineering technologies and services.',
-  alternates: {
-    canonical: '/en/contact',
-  },
-};
+  path: BILINGUAL_ROUTE_PAIRS.contact.en,
+  alternatePaths: BILINGUAL_ROUTE_PAIRS.contact,
+});
 
 export default async function EnContactPage() {
   const settings = await getPublicSystemSettings('en');

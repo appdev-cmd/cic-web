@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ArrowRight, Clock, Newspaper, TrendingUp } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface NewsHeroSectionProps {
   highlightedNews: PublicNewsItem[];
@@ -13,20 +15,21 @@ interface NewsHeroSectionProps {
 
 export function NewsHeroSection({
   highlightedNews,
-  onSelectNews,
+  onSelectNews: _onSelectNews,
   getTypeSimpleText,
 }: NewsHeroSectionProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   if (highlightedNews.length === 0) return null;
 
   const mainStory = highlightedNews[0];
   const sideStories = highlightedNews.slice(1, 4);
+  const mainHref = buildPublicDetailHref(locale, 'news', mainStory.slug || mainStory.id);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch pt-2">
       {/* HERO MAIN ARTICLE (7 cols) */}
-      <div 
-        onClick={() => onSelectNews(mainStory.id)}
+      <Link
+        href={mainHref}
         className="lg:col-span-7 group cursor-pointer relative overflow-hidden bg-slate-950 min-h-[360px] lg:min-h-[420px] flex flex-col justify-end rounded-[12px]"
       >
         {mainStory.img?.trim() ? (
@@ -58,7 +61,7 @@ export function NewsHeroSection({
             <ArrowRight size={16} className="transform group-hover:translate-x-1 transition-transform duration-300 shrink-0" />
           </div>
         </div>
-      </div>
+      </Link>
 
       {/* SECONDARY SIDE HIGHLIGHTS (5 cols - 3 stacked cards) */}
       <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
@@ -69,9 +72,9 @@ export function NewsHeroSection({
 
         <div className="flex-1 flex flex-col justify-between gap-2.5">
           {sideStories.map((sideItem) => (
-            <div 
+            <Link
               key={sideItem.id}
-              onClick={() => onSelectNews(sideItem.id)}
+              href={buildPublicDetailHref(locale, 'news', sideItem.slug || sideItem.id)}
               className="group cursor-pointer flex gap-3.5 items-center p-2 bg-transparent hover:bg-slate-100/60 transition-all border-0 shadow-none rounded-[10px] overflow-hidden"
             >
               {/* Thumbnail Image */}
@@ -96,11 +99,11 @@ export function NewsHeroSection({
                   <span className="text-slate-300">•</span>
                   <span className="text-slate-600 font-medium truncate">{getTypeSimpleText(sideItem)}</span>
                 </div>
-                <h4 className="text-sm lg:text-[15px] font-bold text-slate-900 group-hover:text-[#FC5115] transition-colors line-clamp-3 leading-snug">
+                <h3 className="text-sm lg:text-[15px] font-bold text-slate-900 group-hover:text-[#FC5115] transition-colors line-clamp-3 leading-snug">
                   {sideItem.title}
-                </h4>
+                </h3>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

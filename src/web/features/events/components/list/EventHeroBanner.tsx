@@ -1,8 +1,10 @@
 import React from 'react';
+import Link from 'next/link';
 import { Calendar, MapPin } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventHeroBannerProps {
   heroEvent: EventItem;
@@ -14,17 +16,18 @@ interface EventHeroBannerProps {
 export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
   heroEvent,
   timeLeft,
-  onSelectEvent,
+  onSelectEvent: _onSelectEvent,
   onOpenRegistration,
 }) => {
   const { locale } = useI18n();
+  const heroHref = buildPublicDetailHref(locale, 'events', heroEvent.slug || heroEvent.id);
 
   return (
     <section className="relative bg-white border border-slate-200/80 rounded-[12px] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group mb-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[360px] lg:min-h-[400px]">
         {/* Left: Image Hero Banner (65-70% width) */}
-        <div
-          onClick={() => onSelectEvent(heroEvent)}
+        <Link
+          href={heroHref}
           className="lg:col-span-8 relative bg-slate-900 min-h-[260px] sm:min-h-[320px] lg:min-h-[400px] overflow-hidden cursor-pointer flex items-center justify-center select-none"
         >
           {heroEvent.img?.trim() ? (
@@ -42,7 +45,7 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
 
           {/* Overlay gradient for contrast on mobile/tablet */}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent lg:hidden pointer-events-none" />
-        </div>
+        </Link>
 
         {/* Right: Content Details & Action (30-35% width) */}
         <div className="lg:col-span-4 p-6 sm:p-7 lg:p-8 bg-slate-50/70 border-t lg:border-t-0 lg:border-l border-slate-100 flex flex-col justify-between space-y-5">
@@ -76,11 +79,12 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
 
             {/* Event Title */}
             <h2
-              onClick={() => onSelectEvent(heroEvent)}
-              className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 leading-snug tracking-tight hover:text-orange-600 cursor-pointer transition-colors line-clamp-3"
+              className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 leading-snug tracking-tight hover:text-orange-600 transition-colors line-clamp-3"
               title={heroEvent.title}
             >
-              {heroEvent.title}
+              <Link href={heroHref} className="focus:outline-none">
+                {heroEvent.title}
+              </Link>
             </h2>
 
             {/* Date & Time */}
@@ -118,13 +122,12 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
                 {locale === 'en' ? 'REGISTER NOW' : 'ĐĂNG KÝ NGAY'}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => onSelectEvent(heroEvent)}
+              <Link
+                href={heroHref}
                 className="w-full py-3.5 px-6 bg-orange-600 hover:bg-orange-500 text-white font-black text-sm uppercase tracking-wider rounded-full shadow-md shadow-orange-600/25 hover:shadow-lg hover:shadow-orange-600/35 transition-all text-center flex items-center justify-center cursor-pointer active:scale-95"
               >
                 {locale === 'en' ? 'VIEW DETAILS' : 'XEM CHI TIẾT'}
-              </button>
+              </Link>
             )}
           </div>
         </div>

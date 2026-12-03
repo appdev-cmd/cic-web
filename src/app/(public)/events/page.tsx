@@ -1,7 +1,18 @@
+import type { Metadata } from 'next';
 import { listPublishedEvents } from '@/features/events/server/queries';
 import { EventsRuntimeView } from '@/web/features/events/EventsRuntimeView';
+import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = buildPublicPageMetadata({
+  locale: 'vi',
+  title: 'Sự Kiện & Hội Thảo Công Nghệ',
+  description:
+    'Cập nhật các hội thảo chuyên đề kỹ thuật, đào tạo BIM / Digital Twin và sự kiện công nghệ do CIC Technology tổ chức.',
+  path: BILINGUAL_ROUTE_PAIRS.events.vi,
+  alternatePaths: BILINGUAL_ROUTE_PAIRS.events,
+});
 
 export default async function EventsPage() {
   const events = await listPublishedEvents('vi');

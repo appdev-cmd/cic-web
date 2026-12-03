@@ -1,5 +1,5 @@
-import { redirect } from 'next/navigation';
+import { permanentRedirect } from 'next/navigation';
 
 export default function EnNangLucKinhNghiemRedirect() {
-  redirect('/en/about?tab=experience');
+  permanentRedirect('/en/about?tab=experience');
 }

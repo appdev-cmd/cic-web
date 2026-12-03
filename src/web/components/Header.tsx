@@ -5,6 +5,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
@@ -16,6 +17,7 @@ import { typeNav } from '@shared/components/Typography';
 import { getNavigationData, type NavigationDataResult } from '../features/navigation/navigationData';
 import type { PublicSystemSettings } from '@/features/system-settings/domain/model';
 import { useI18n } from '@/shared/i18n';
+import { resolveLanguageSwitchHref } from '@/web/utils/publicLinks';
 
 interface HeaderProps {
   embedded?: boolean;
@@ -143,18 +145,8 @@ export const Header = ({
   // Header should be styled as white/dark-text if we are in solid page views OR if we scrolled down on homepage
   const isHeaderWhite = isScrolled || isSolidView;
 
-  const switchLanguage = (targetLang: 'vi' | 'en') => {
-    if (targetLang === locale) return;
-    const current = pathname || '/';
-    if (targetLang === 'en') {
-      if (current === '/') navigateTo('/en');
-      else if (!current.startsWith('/en')) navigateTo(`/en${current}`);
-    } else {
-      if (current === '/en') navigateTo('/');
-      else if (current.startsWith('/en/')) navigateTo(current.replace(/^\/en/, ''));
-      else navigateTo(current);
-    }
-  };
+  const viSwitchHref = resolveLanguageSwitchHref(pathname, 'vi');
+  const enSwitchHref = resolveLanguageSwitchHref(pathname, 'en');
 
   return (
     <>
@@ -331,9 +323,10 @@ export const Header = ({
             <div className={`hidden md:flex items-center gap-1 p-1 rounded-[8px] border backdrop-blur-md transition-all duration-500 ${
               isHeaderWhite ? 'bg-slate-100 border-slate-200' : 'bg-white/10 border-white/20'
             }`}>
-              <button 
-                type="button"
-                onClick={() => switchLanguage('vi')}
+              <Link
+                href={viSwitchHref}
+                hrefLang="vi-VN"
+                aria-current={locale === 'vi' ? 'true' : undefined}
                 className={`px-3 py-1 text-[10px] font-black rounded-[8px] transition-all cursor-pointer ${
                   locale === 'vi' 
                     ? 'bg-orange-600 text-white shadow-sm' 
@@ -342,10 +335,11 @@ export const Header = ({
                 title={t.header.viLanguage}
               >
                 VN
-              </button>
-              <button 
-                type="button"
-                onClick={() => switchLanguage('en')}
+              </Link>
+              <Link
+                href={enSwitchHref}
+                hrefLang="en-US"
+                aria-current={locale === 'en' ? 'true' : undefined}
                 className={`px-3 py-1 text-[10px] font-black rounded-[8px] transition-all cursor-pointer ${
                   locale === 'en'
                     ? 'bg-orange-600 text-white shadow-sm' 
@@ -354,7 +348,7 @@ export const Header = ({
                 title={t.header.enLanguage}
               >
                 EN
-              </button>
+              </Link>
             </div>
 
             <button
@@ -645,30 +639,26 @@ export const Header = ({
               <div className="pt-4 border-t border-slate-800 shrink-0 flex flex-col gap-3">
                 {/* Mobile Language Switcher */}
                 <div className="flex items-center justify-center gap-2 p-1 bg-slate-900 border border-slate-800 rounded-lg">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchLanguage('vi');
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
+                  <Link
+                    href={viSwitchHref}
+                    hrefLang="vi-VN"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex-1 py-1.5 text-center text-xs font-bold rounded-md transition-all ${
                       locale === 'vi' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     Tiếng Việt (VN)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      switchLanguage('en');
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`flex-1 py-1.5 text-xs font-bold rounded-md transition-all ${
+                  </Link>
+                  <Link
+                    href={enSwitchHref}
+                    hrefLang="en-US"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex-1 py-1.5 text-center text-xs font-bold rounded-md transition-all ${
                       locale === 'en' ? 'bg-orange-600 text-white' : 'text-slate-400 hover:text-white'
                     }`}
                   >
                     English (EN)
-                  </button>
+                  </Link>
                 </div>
 
                 <button

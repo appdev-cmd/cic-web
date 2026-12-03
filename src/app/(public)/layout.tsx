@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Script from 'next/script';
 import type { ReactNode } from 'react';
 import { WebsiteShell } from './WebsiteShell';
 import { PageViewTracker } from '@/web/components/PageViewTracker';
+import { OrganizationJsonLd } from '@/features/seo/components';
 import { getPublicSystemSettings } from '@/features/system-settings/server/queries';
 import { getNavigationDataFromDb } from '@/features/menu/server/queries';
 import { CANONICAL_SITE_URL, cleanSeoTitle } from '@/lib/seo/siteUrl';
@@ -15,13 +17,23 @@ const DEFAULT_SOCIAL_IMAGE = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getPublicSystemSettings('vi');
+  const headersList = await headers();
+  const locale = headersList.get('x-locale') === 'en' ? 'en' : 'vi';
+  const settings = await getPublicSystemSettings(locale);
   const values = settings.values;
 
   const siteName = values.site_name || 'CIC Technology';
   const suffix = values.main_title || 'CIC';
-  const metaTitle = cleanSeoTitle(values.title || `${siteName} — Đối tác công nghệ chiến lược`);
-  const metaDes = values.meta_des || 'Sản phẩm, dịch vụ tư vấn và dự án công nghệ của CIC Technology.';
+  const fallbackTitle =
+    locale === 'en'
+      ? `${siteName} — Strategic Engineering Technology Partner`
+      : `${siteName} — Đối tác công nghệ chiến lược`;
+  const fallbackDescription =
+    locale === 'en'
+      ? 'Licensed engineering software, BIM technologies, digital transformation, and specialized consulting by CIC Technology.'
+      : 'Sản phẩm, dịch vụ tư vấn và dự án công nghệ của CIC Technology.';
+  const metaTitle = cleanSeoTitle(values.title || fallbackTitle);
+  const metaDes = values.meta_des || fallbackDescription;
   const favicon = values.favicon || '/favicon.ico';
 
   return {
@@ -38,7 +50,9 @@ export async function generateMetadata(): Promise<Metadata> {
       title: metaTitle,
       description: metaDes,
       siteName,
-      url: CANONICAL_SITE_URL,
+      locale: locale === 'en' ? 'en_US' : 'vi_VN',
+      alternateLocale: locale === 'en' ? ['vi_VN'] : ['en_US'],
+      url: locale === 'en' ? `${CANONICAL_SITE_URL}/en` : CANONICAL_SITE_URL,
       images: [DEFAULT_SOCIAL_IMAGE],
     },
     twitter: {
@@ -51,6 +65,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function PublicLayout({ children }: Readonly<{ children: ReactNode }>) {
+  const headersList = await headers();
+  const locale = headersList.get('x-locale') === 'en' ? 'en' : 'vi';
   const [settingsVi, settingsEn, navigationVi, navigationEn] = await Promise.all([
     getPublicSystemSettings('vi'),
     getPublicSystemSettings('en'),
@@ -113,6 +129,7 @@ export default async function PublicLayout({ children }: Readonly<{ children: Re
         </Script>
       )}
 
+      <OrganizationJsonLd locale={locale} />
       <WebsiteShell
         settingsMap={{ vi: settingsVi, en: settingsEn }}
         navigationMap={{ vi: navigationVi, en: navigationEn }}

@@ -11,19 +11,33 @@ import { detailMetadata } from '@/lib/seo/detailMetadata';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const slug = (await params).slug;
+  const slug = decodeURIComponent((await params).slug);
   const item = await getPublishedNewsBySlug(slug, 'en');
   if (!item) return {};
+  const canonicalSlug = item.slug || slug;
   return {
-    ...detailMetadata(item.seoTitle || item.title, item.seoDescription || item.summary, `/en/news/${slug}`),
+    ...detailMetadata(item.seoTitle || item.title, item.seoDescription || item.summary, `/en/news/${canonicalSlug}`, {
+      locale: 'en',
+      type: 'article',
+      image: item.image,
+      imageAlt: item.title,
+      publishedTime: item.date,
+      modifiedTime: item.updatedTime,
+      authors: item.authorName ? [item.authorName] : undefined,
+      alternatePaths: {
+        vi: `/news/${canonicalSlug}`,
+        en: `/en/news/${canonicalSlug}`,
+      },
+    }),
     keywords: item.seoKeyword || undefined,
   };
 }
 
 export default async function EnNewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const slug = (await params).slug;
+  const slug = decodeURIComponent((await params).slug);
   const item = await getPublishedNewsBySlug(slug, 'en');
   if (!item) notFound();
+  const canonicalSlug = item.slug || slug;
 
   const [news, products, rawProjects, rawEvents] = await Promise.all([
     listPublishedNews({ locale: 'en', page: 1, pageSize: 30 }),
@@ -44,7 +58,7 @@ export default async function EnNewsDetailPage({ params }: { params: Promise<{ s
     const formattedDate =
       d && !Number.isNaN(d.valueOf())
         ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
-        : '15/08/2026';
+        : '';
     return {
       id: evt.slug || evt.id,
       title: evt.title,
@@ -71,7 +85,7 @@ export default async function EnNewsDetailPage({ params }: { params: Promise<{ s
         datePublished={item.date}
         dateModified={item.updatedTime}
         authorName={item.authorName}
-        url={`/en/news/${slug}`}
+        url={`/en/news/${canonicalSlug}`}
       />
       <BreadcrumbJsonLd
         items={[

@@ -67,6 +67,7 @@ const mapItem = (item: DatabaseNewsItem, locale: string = 'vi'): DetailedNewsIte
   const isShareholder = isShareholderCategory(item.category, item.categoryName);
   return {
     id: item.id,
+    slug: item.slug,
     category: item.category || 'tin-cong-ty',
     categoryName: decodeHtmlEntities(item.categoryName) || (locale === 'en' ? 'News' : 'Tin tức'),
     categoryId: item.categoryId ?? undefined,

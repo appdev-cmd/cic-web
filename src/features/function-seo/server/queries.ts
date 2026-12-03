@@ -317,6 +317,37 @@ export interface SitemapUrlEntry {
   lastModified?: Date;
   changeFrequency?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
   priority?: number;
+  alternates?: {
+    languages?: Record<string, string>;
+  };
+}
+
+const EXCLUDED_STATIC_SITEMAP_PATHS = new Set([
+  '/about',
+  '/lien-he',
+  '/en/gioi-thieu',
+  '/en/lien-he',
+  '/about/organization',
+  '/about/capacity-experience',
+  '/search',
+  '/en/search',
+  '/products/categories',
+  '/en/products/categories',
+  '/news/categories',
+  '/en/news/categories',
+]);
+
+function buildPairAlternates(base: string, viPath: string, enPath?: string | null): SitemapUrlEntry['alternates'] | undefined {
+  const viUrl = viPath === '/' ? base : `${base}${viPath}`;
+  if (!enPath) return undefined;
+  const enUrl = `${base}${enPath}`;
+  return {
+    languages: {
+      'vi-VN': viUrl,
+      'en-US': enUrl,
+      'x-default': viUrl,
+    },
+  };
 }
 
 export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlEntry[]> {
@@ -324,49 +355,47 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   const rawEntries: SitemapUrlEntry[] = [];
   const base = baseUrl.replace(/\/+$/, '');
 
-  // 1. Static System Pages from cic_config_modules (VI & EN)
-  const [systemRecordsVi, systemRecordsEn] = await Promise.all([
-    getFunctionSeoData('vi'),
-    getFunctionSeoData('en'),
-  ]);
+  // 1. Guaranteed Core Bilingual Hub Routes
+  const corePairs: Array<{
+    vi: string;
+    en?: string;
+    changeFrequency: SitemapUrlEntry['changeFrequency'];
+    viPriority: number;
+    enPriority: number;
+  }> = [
+    { vi: '/', en: '/en', changeFrequency: 'daily', viPriority: 1.0, enPriority: 0.9 },
+    { vi: '/gioi-thieu', en: '/en/about', changeFrequency: 'monthly', viPriority: 0.8, enPriority: 0.7 },
+    { vi: '/gioi-thieu/co-cau-to-chuc', changeFrequency: 'monthly', viPriority: 0.7, enPriority: 0.6 },
+    { vi: '/gioi-thieu/nang-luc-kinh-nghiem', changeFrequency: 'monthly', viPriority: 0.7, enPriority: 0.6 },
+    { vi: '/products', en: '/en/products', changeFrequency: 'daily', viPriority: 0.9, enPriority: 0.8 },
+    { vi: '/services', en: '/en/services', changeFrequency: 'weekly', viPriority: 0.8, enPriority: 0.7 },
+    { vi: '/projects', en: '/en/projects', changeFrequency: 'weekly', viPriority: 0.8, enPriority: 0.7 },
+    { vi: '/news', en: '/en/news', changeFrequency: 'daily', viPriority: 0.8, enPriority: 0.7 },
+    { vi: '/events', en: '/en/events', changeFrequency: 'weekly', viPriority: 0.8, enPriority: 0.7 },
+    { vi: '/contact', en: '/en/contact', changeFrequency: 'monthly', viPriority: 0.7, enPriority: 0.6 },
+    { vi: '/privacy', en: '/en/privacy', changeFrequency: 'yearly', viPriority: 0.4, enPriority: 0.4 },
+    { vi: '/terms', en: '/en/terms', changeFrequency: 'yearly', viPriority: 0.4, enPriority: 0.4 },
+  ];
 
-  for (const item of systemRecordsVi) {
-    if (
-      item.indexable &&
-      !item.path.includes('[') &&
-      item.path !== '/search' &&
-      !item.path.endsWith('/search') &&
-      item.path !== '/about' &&
-      item.path !== '/products/categories' &&
-      item.path !== '/news/categories'
-    ) {
+  for (const pair of corePairs) {
+    const alternates = buildPairAlternates(base, pair.vi, pair.en);
+    rawEntries.push({
+      url: pair.vi === '/' ? base : `${base}${pair.vi}`,
+      changeFrequency: pair.changeFrequency,
+      priority: pair.viPriority,
+      ...(alternates ? { alternates } : {}),
+    });
+    if (pair.en) {
       rawEntries.push({
-        url: `${base}${item.path}`,
-        changeFrequency: item.path === '/' ? 'daily' : 'weekly',
-        priority: item.path === '/' ? 1.0 : 0.8,
+        url: `${base}${pair.en}`,
+        changeFrequency: pair.changeFrequency,
+        priority: pair.enPriority,
+        ...(alternates ? { alternates } : {}),
       });
     }
   }
 
-  for (const item of systemRecordsEn) {
-    if (
-      item.indexable &&
-      !item.path.includes('[') &&
-      item.path !== '/en/gioi-thieu' &&
-      item.path !== '/en/search' &&
-      !item.path.endsWith('/search') &&
-      item.path !== '/en/products/categories' &&
-      item.path !== '/en/news/categories'
-    ) {
-      rawEntries.push({
-        url: `${base}${item.path}`,
-        changeFrequency: item.path === '/en' ? 'daily' : 'weekly',
-        priority: item.path === '/en' ? 0.9 : 0.7,
-      });
-    }
-  }
-
-  // 2. Published Static Pages (exclude test pages)
+  // 2. Published Static Pages (exclude test pages and redirecting aliases)
   const pages = await sql<{ slug: string; code: string; updated_at: Date }[]>`
     SELECT slug, code, updated_at 
     FROM cic_content_pages 
@@ -378,7 +407,7 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   for (const p of pages) {
     if (p.code !== 'home') {
       const path = p.slug.startsWith('/') ? p.slug : `/${p.slug}`;
-      if (path === '/about/organization' || path === '/about/capacity-experience') continue;
+      if (EXCLUDED_STATIC_SITEMAP_PATHS.has(path)) continue;
       rawEntries.push({
         url: `${base}${path}`,
         lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
@@ -388,41 +417,49 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
     }
   }
 
-  // Common static EN routes
-  const staticEnPaths = ['/en/about', '/en/contact', '/en/privacy', '/en/terms'];
-  for (const path of staticEnPaths) {
-    rawEntries.push({
-      url: `${base}${path}`,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    });
-  }
-
-  // 3. Published Products (VI & EN from unified cic_products)
-  const products = await sql<{ alias: string; alias_en: string | null; edited_time: Date | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, edited_time, created_time 
+  // 3. Published Products (VI & translated EN only, matching getPublishedProductBySlugForReference('en'))
+  const products = await sql<{
+    alias: string;
+    alias_en: string | null;
+    has_en: boolean;
+    edited_time: Date | null;
+    created_time: Date | null;
+  }[]>`
+    SELECT alias,
+           alias_en,
+           (NULLIF(btrim(name_en), '') IS NOT NULL
+            AND (NULLIF(btrim(summary_en), '') IS NOT NULL OR NULLIF(btrim(description_en), '') IS NOT NULL)) AS has_en,
+           edited_time,
+           created_time
     FROM cic_products 
-    WHERE published = true AND alias IS NOT NULL AND alias != '' 
+    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
   `;
 
   for (const prod of products) {
     const lm = prod.edited_time ? new Date(prod.edited_time) : prod.created_time ? new Date(prod.created_time) : undefined;
+    const viPath = `/products/${prod.alias}`;
+    const enPath = prod.has_en ? `/en/products/${(prod.alias_en ?? '').trim() || prod.alias}` : null;
+    const alternates = buildPairAlternates(base, viPath, enPath);
+
     rawEntries.push({
-      url: `${base}/products/${prod.alias}`,
+      url: `${base}${viPath}`,
       lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.8,
+      ...(alternates ? { alternates } : {}),
     });
-    const enAlias = (prod.alias_en ?? '').trim() || prod.alias;
-    rawEntries.push({
-      url: `${base}/en/products/${enAlias}`,
-      lastModified: lm,
-      changeFrequency: 'weekly',
-      priority: 0.7,
-    });
+    if (enPath) {
+      rawEntries.push({
+        url: `${base}${enPath}`,
+        lastModified: lm,
+        changeFrequency: 'weekly',
+        priority: 0.7,
+        ...(alternates ? { alternates } : {}),
+      });
+    }
   }
 
-  // 4. Published News (VI & EN from unified cic_news & cic_news_categories)
+  // 4. Published News (VI & translated EN only)
   const newsRows = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
     SELECT n.alias, n.alias_en, n.title_en, n.updated_time, n.created_time
     FROM cic_news n
@@ -435,95 +472,119 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
 
   for (const n of newsRows) {
     const lm = n.updated_time ? new Date(n.updated_time) : n.created_time ? new Date(n.created_time) : undefined;
+    const viPath = `/news/${n.alias}`;
+    const enPath = (n.title_en ?? '').trim() ? `/en/news/${(n.alias_en ?? '').trim() || n.alias}` : null;
+    const alternates = buildPairAlternates(base, viPath, enPath);
+
     rawEntries.push({
-      url: `${base}/news/${n.alias}`,
+      url: `${base}${viPath}`,
       lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.7,
+      ...(alternates ? { alternates } : {}),
     });
-    if ((n.title_en ?? '').trim()) {
-      const enAlias = (n.alias_en ?? '').trim() || n.alias;
+    if (enPath) {
       rawEntries.push({
-        url: `${base}/en/news/${enAlias}`,
+        url: `${base}${enPath}`,
         lastModified: lm,
         changeFrequency: 'weekly',
         priority: 0.6,
+        ...(alternates ? { alternates } : {}),
       });
     }
   }
 
-  // 5. Published Services (VI & EN from unified cic_services)
-  const services = await sql<{ alias: string; alias_en: string | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, created_time 
+  // 5. Published Services (VI & translated EN only)
+  const services = await sql<{ alias: string; alias_en: string | null; title_en: string | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, title_en, created_time 
     FROM cic_services 
-    WHERE published::int = 1 AND alias IS NOT NULL AND alias != '' 
+    WHERE published::int = 1 AND alias IS NOT NULL AND btrim(alias) != '' 
   `;
   for (const s of services) {
     const lm = s.created_time ? new Date(s.created_time) : undefined;
+    const viPath = `/services/${s.alias}`;
+    const enPath = (s.title_en ?? '').trim() ? `/en/services/${(s.alias_en ?? '').trim() || s.alias}` : null;
+    const alternates = buildPairAlternates(base, viPath, enPath);
+
     rawEntries.push({
-      url: `${base}/services/${s.alias}`,
+      url: `${base}${viPath}`,
       lastModified: lm,
       changeFrequency: 'weekly',
       priority: 0.7,
+      ...(alternates ? { alternates } : {}),
     });
-    const enAlias = (s.alias_en ?? '').trim() || s.alias;
-    rawEntries.push({
-      url: `${base}/en/services/${enAlias}`,
-      lastModified: lm,
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    });
-  }
-
-  // 6. Published Projects (VI & EN from unified cic_projects)
-  const projects = await sql<{ alias: string; alias_en: string | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, created_time 
-    FROM cic_projects 
-    WHERE published = true AND alias IS NOT NULL AND alias != '' 
-  `;
-  for (const proj of projects) {
-    const lm = proj.created_time ? new Date(proj.created_time) : undefined;
-    rawEntries.push({
-      url: `${base}/projects/${proj.alias}`,
-      lastModified: lm,
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    });
-    const enAlias = (proj.alias_en ?? '').trim() || proj.alias;
-    rawEntries.push({
-      url: `${base}/en/projects/${enAlias}`,
-      lastModified: lm,
-      changeFrequency: 'monthly',
-      priority: 0.5,
-    });
-  }
-
-  // 7. Published Events (VI & EN from unified cic_event)
-  const events = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, title_en, updated_time, created_time 
-    FROM cic_event 
-    WHERE published = true AND alias IS NOT NULL AND alias != '' 
-  `;
-  for (const ev of events) {
-    const lm = ev.updated_time ? new Date(ev.updated_time) : ev.created_time ? new Date(ev.created_time) : undefined;
-    rawEntries.push({
-      url: `${base}/events/${ev.alias}`,
-      lastModified: lm,
-      changeFrequency: 'weekly',
-      priority: 0.6,
-    });
-    if ((ev.title_en ?? '').trim()) {
-      const enAlias = (ev.alias_en ?? '').trim() || ev.alias;
+    if (enPath) {
       rawEntries.push({
-        url: `${base}/en/events/${enAlias}`,
+        url: `${base}${enPath}`,
         lastModified: lm,
         changeFrequency: 'weekly',
-        priority: 0.5,
+        priority: 0.6,
+        ...(alternates ? { alternates } : {}),
       });
     }
   }
 
-  // Deduplicate URLs
+  // 6. Published Projects (VI & translated EN only)
+  const projects = await sql<{ alias: string; alias_en: string | null; title_en: string | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, title_en, created_time 
+    FROM cic_projects 
+    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != '' 
+  `;
+  for (const proj of projects) {
+    const lm = proj.created_time ? new Date(proj.created_time) : undefined;
+    const viPath = `/projects/${proj.alias}`;
+    const enPath = (proj.title_en ?? '').trim() ? `/en/projects/${(proj.alias_en ?? '').trim() || proj.alias}` : null;
+    const alternates = buildPairAlternates(base, viPath, enPath);
+
+    rawEntries.push({
+      url: `${base}${viPath}`,
+      lastModified: lm,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+      ...(alternates ? { alternates } : {}),
+    });
+    if (enPath) {
+      rawEntries.push({
+        url: `${base}${enPath}`,
+        lastModified: lm,
+        changeFrequency: 'monthly',
+        priority: 0.5,
+        ...(alternates ? { alternates } : {}),
+      });
+    }
+  }
+
+  // 7. Published Events (VI & translated EN only)
+  const events = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
+    SELECT alias, alias_en, title_en, updated_time, created_time 
+    FROM cic_event 
+    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != '' 
+  `;
+  for (const ev of events) {
+    const lm = ev.updated_time ? new Date(ev.updated_time) : ev.created_time ? new Date(ev.created_time) : undefined;
+    const viPath = `/events/${ev.alias}`;
+    const enPath = (ev.title_en ?? '').trim() ? `/en/events/${(ev.alias_en ?? '').trim() || ev.alias}` : null;
+    const alternates = buildPairAlternates(base, viPath, enPath);
+
+    rawEntries.push({
+      url: `${base}${viPath}`,
+      lastModified: lm,
+      changeFrequency: 'weekly',
+      priority: 0.6,
+      ...(alternates ? { alternates } : {}),
+    });
+    if (enPath) {
+      rawEntries.push({
+        url: `${base}${enPath}`,
+        lastModified: lm,
+        changeFrequency: 'weekly',
+        priority: 0.5,
+        ...(alternates ? { alternates } : {}),
+      });
+    }
+  }
+
+  // Deduplicate URLs (preserving earliest entry with richest alternates)
   const seen = new Set<string>();
   const deduplicated: SitemapUrlEntry[] = [];
   for (const entry of rawEntries) {

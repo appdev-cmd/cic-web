@@ -86,7 +86,38 @@ const nextConfig: NextConfig = {
         destination: '/events/:path*',
         permanent: true,
       },
-      // 2. Generic .html stripping for root and other routes
+      // 2. Canonical permanent redirects (true HTTP 308 before App Router streaming)
+      {
+        source: '/about',
+        destination: '/gioi-thieu',
+        permanent: true,
+      },
+      {
+        source: '/lien-he',
+        destination: '/contact',
+        permanent: true,
+      },
+      {
+        source: '/en/gioi-thieu',
+        destination: '/en/about',
+        permanent: true,
+      },
+      {
+        source: '/en/gioi-thieu/co-cau-to-chuc',
+        destination: '/en/about?tab=structure',
+        permanent: true,
+      },
+      {
+        source: '/en/gioi-thieu/nang-luc-kinh-nghiem',
+        destination: '/en/about?tab=experience',
+        permanent: true,
+      },
+      {
+        source: '/en/lien-he',
+        destination: '/en/contact',
+        permanent: true,
+      },
+      // 3. Generic .html stripping for root and other routes
       {
         source: '/:path*.html',
         destination: '/:path*',

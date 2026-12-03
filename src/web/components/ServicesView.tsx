@@ -5,7 +5,9 @@
  */
 
 import { useState, useEffect, useMemo, FormEvent } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { 
   ArrowLeft, 
   ArrowRight, 
@@ -335,13 +337,13 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           .replace("Dịch Vụ ", "")
                           .replace("Toàn Diện của CIC – Bứt Phá Chuyển Đổi Số Ngành Xây Dựng", "");
 
+                        const serviceHref = buildPublicDetailHref(locale, 'services', service.slug || service.id);
                         return (
-                          <motion.div
+                          <motion.article
                             key={service.id}
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: idx * 0.05, duration: 0.4 }}
-                            onClick={() => handleServiceSelect(service.id)}
                             className="bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col justify-between h-full group cursor-pointer relative"
                           >
                             <div>
@@ -359,9 +361,11 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
                               {/* Title & Excerpt */}
                               <div className="space-y-2 mb-4">
-                                <h3 className="text-base sm:text-lg font-semibold text-[#333] group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
-                                  {cleanTitle}
-                                </h3>
+                                <h2 className="text-base sm:text-lg font-semibold text-[#333] group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
+                                  <Link href={serviceHref} className="focus:outline-none after:absolute after:inset-0">
+                                    {cleanTitle}
+                                  </Link>
+                                </h2>
                                 <p className="text-sm text-slate-600 leading-relaxed font-normal line-clamp-3">
                                   {getServiceExcerpt(service)}
                                 </p>
@@ -373,7 +377,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               <span>{isEn ? 'View Service Details' : 'Xem Chi Tiết Dịch Vụ'}</span>
                               <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-1.5" />
                             </div>
-                          </motion.div>
+                          </motion.article>
                         );
                       })}
                     </div>

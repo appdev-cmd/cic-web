@@ -17,15 +17,32 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = decodeURIComponent((await params).slug);
   let event = await getPublishedEventBySlug(slug, 'en');
+  let isFallback = false;
   if (!event) {
     event = await getPublishedEventBySlug(slug, 'vi');
+    isFallback = true;
   }
   if (!event) return {};
+  const canonicalSlug = event.slug || slug;
 
   return {
-    ...detailMetadata(cleanSeoTitle(event.seoTitle || event.title), event.seoDescription || event.summary, `/en/events/${slug}`),
+    ...detailMetadata(
+      cleanSeoTitle(event.seoTitle || event.title),
+      event.seoDescription || event.summary,
+      `/en/events/${canonicalSlug}`,
+      {
+        locale: isFallback ? 'vi' : 'en',
+        image: event.image,
+        imageAlt: event.title,
+        noIndex: isFallback,
+        canonicalPathOverride: isFallback ? `/events/${canonicalSlug}` : undefined,
+        alternatePaths: isFallback
+          ? { vi: `/events/${canonicalSlug}` }
+          : { vi: `/events/${canonicalSlug}`, en: `/en/events/${canonicalSlug}` },
+      },
+    ),
     keywords: event.seoKeyword || undefined,
   };
 }
@@ -35,7 +52,7 @@ export default async function EnEventDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
-  const { slug } = await params;
+  const slug = decodeURIComponent((await params).slug);
   let event = await getPublishedEventBySlug(slug, 'en');
   let isFallback = false;
   if (!event) {
@@ -43,6 +60,7 @@ export default async function EnEventDetailPage({
     isFallback = true;
   }
   if (!event) notFound();
+  const canonicalSlug = event.slug || slug;
 
   let allEvents = await listPublishedEvents(isFallback ? 'vi' : 'en');
   if (allEvents.length === 0) {
@@ -71,7 +89,7 @@ export default async function EnEventDetailPage({
         endDate={event.endTime}
         place={event.place}
         image={event.image}
-        url={`/en/events/${slug}`}
+        url={isFallback ? `/events/${canonicalSlug}` : `/en/events/${canonicalSlug}`}
         registrationUrl={event.linkDangky}
       />
       <BreadcrumbJsonLd

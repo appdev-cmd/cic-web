@@ -1,10 +1,12 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { ArrowRight, Clock, Newspaper } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface NewsCardProps {
   news: PublicNewsItem;
@@ -16,23 +18,23 @@ interface NewsCardProps {
 export function NewsCard({
   news,
   index,
-  onSelectNews,
+  onSelectNews: _onSelectNews,
   getTypeSimpleText,
 }: NewsCardProps) {
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [hasImgError, setHasImgError] = React.useState(false);
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const imgSrc = news.img?.trim() || '';
+  const detailHref = buildPublicDetailHref(locale, 'news', news.slug || news.id);
 
   return (
-    <motion.div
+    <motion.article
       key={news.id}
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.3, delay: (index % 3) * 0.08 }}
-      onClick={() => onSelectNews(news.id)}
-      className="group cursor-pointer bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col overflow-hidden rounded-[12px]"
+      className="group relative cursor-pointer bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col overflow-hidden rounded-[12px]"
     >
       {/* Card Image */}
       <div className="w-full h-52 lg:h-56 shrink-0 relative overflow-hidden bg-slate-100 rounded-[14px]">
@@ -67,7 +69,9 @@ export function NewsCard({
         </div>
 
         <h3 className="text-base font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-3 flex-1">
-          {news.title}
+          <Link href={detailHref} className="focus:outline-none after:absolute after:inset-0">
+            {news.title}
+          </Link>
         </h3>
 
         <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-black uppercase tracking-wider text-[#FC5115] pr-2">
@@ -75,6 +79,6 @@ export function NewsCard({
           <ArrowRight size={14} className="transform group-hover:translate-x-1 transition-transform duration-300 shrink-0" />
         </div>
       </div>
-    </motion.div>
+    </motion.article>
   );
 }

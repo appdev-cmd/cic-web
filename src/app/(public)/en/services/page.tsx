@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
 import { getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
+import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPublicPageMetadata({
+  locale: 'en',
   title: 'Specialized Engineering Consulting Services',
   description: 'Professional engineering advisory, BIM/GIS technology handover, and certified corporate training by CIC experts.',
-  alternates: {
-    canonical: '/en/services',
-  },
-};
+  path: BILINGUAL_ROUTE_PAIRS.services.en,
+  alternatePaths: BILINGUAL_ROUTE_PAIRS.services,
+});
 
 import type { ServiceViewModel } from '@/features/services/types';
 

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getPublishedNewsBySlug, listPublishedNews } from '@/features/news/server/queries';
 import { listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProjects } from '@/features/projects/server/queries';
@@ -17,7 +17,24 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!item && /-n\d+$/i.test(slug)) {
     item = await getPublishedNewsBySlug(slug.replace(/-n\d+$/i, ''));
   }
-  return item ? { ...detailMetadata(item.seoTitle || item.title, item.seoDescription || item.summary, `/news/${item.slug || slug}`), keywords: item.seoKeyword || undefined } : {};
+  if (!item) return {};
+  const canonicalSlug = item.slug || slug;
+  return {
+    ...detailMetadata(item.seoTitle || item.title, item.seoDescription || item.summary, `/news/${canonicalSlug}`, {
+      locale: 'vi',
+      type: 'article',
+      image: item.image,
+      imageAlt: item.title,
+      publishedTime: item.date,
+      modifiedTime: item.updatedTime,
+      authors: item.authorName ? [item.authorName] : undefined,
+      alternatePaths: {
+        vi: `/news/${canonicalSlug}`,
+        en: `/en/news/${canonicalSlug}`,
+      },
+    }),
+    keywords: item.seoKeyword || undefined,
+  };
 }
 
 export default async function NewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -29,12 +46,12 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
     const cleanSlug = slug.replace(/-n\d+$/i, '');
     item = await getPublishedNewsBySlug(cleanSlug);
     if (item) {
-      const { redirect, RedirectType } = await import('next/navigation');
-      redirect(`/news/${item.slug || cleanSlug}`, RedirectType.replace);
+      permanentRedirect(`/news/${item.slug || cleanSlug}`);
     }
   }
 
   if (!item) notFound();
+  const canonicalSlug = item.slug || slug;
   const [news, products, rawProjects, rawEvents] = await Promise.all([
     listPublishedNews({ page: 1, pageSize: 30 }),
     listPublishedProductsForReference().catch(() => []),
@@ -54,7 +71,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
     const formattedDate =
       d && !Number.isNaN(d.valueOf())
         ? `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
-        : '15/08/2026';
+        : '';
     return {
       id: evt.slug || evt.id,
       title: evt.title,
@@ -82,7 +99,7 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
         datePublished={item.date}
         dateModified={item.updatedTime}
         authorName={item.authorName}
-        url={`/news/${slug}`}
+        url={`/news/${canonicalSlug}`}
       />
       <BreadcrumbJsonLd
         items={[
