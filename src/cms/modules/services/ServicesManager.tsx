@@ -424,7 +424,9 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       id: savedId || updated.id,
       updated_at: new Date().toISOString().replace('T', ' ').substring(0, 19),
     };
-    setEditingService(savedService);
+    setEditingService((current) =>
+      current && (!existingId || current.id === existingId) ? savedService : current
+    );
     setServices((prev) => {
       const exists = prev.some((s) => s.id === savedService.id);
       return exists
@@ -440,6 +442,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       {editingService ? (
         <>
           <ServiceFormView
+            key={editingService.id || 'new'}
             service={editingService}
             locale={workspaceLocale}
             canEdit={capabilities.edit}

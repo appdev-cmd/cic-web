@@ -197,7 +197,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[75] flex items-center justify-center bg-slate-950/65 p-3 sm:p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/65 p-3 sm:p-4 backdrop-blur-xs">
       <button className="absolute inset-0 cursor-default" onClick={onClose} aria-label="Đóng modal" />
       <div
         ref={dialogRef}

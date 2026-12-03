@@ -60,7 +60,14 @@ function validate(page: PageBuilderPage, entityOptions: PageBuilderEntityOption[
       if (!Array.isArray(slides) || slides.length === 0) sectionIssues.push('Hero phải có ít nhất một slide.');
     }
     const limits = sectionDefinitions[section.sectionKey]?.referenceLimit;
+    const referenceSources = section.config._referenceSources as
+      | Record<string, { mode?: string; limit?: number }>
+      | undefined;
     section.references?.forEach((reference) => {
+      const sourceMode = referenceSources?.[reference.entityType]?.mode;
+      if (sourceMode && sourceMode !== 'manual') {
+        return;
+      }
       const limit = limits?.[reference.entityType];
       if (limit && reference.entityIds.length > limit) {
         sectionIssues.push(`${entityTypeLabels[reference.entityType]} vượt giới hạn ${limit} mục.`);
