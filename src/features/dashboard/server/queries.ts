@@ -1,6 +1,8 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
+import { getPublicSitemapUrls } from '@/features/function-seo/server/queries';
+import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
 import type { CmsDashboardData, CmsLocale } from '@/cms/data/CmsDataSource';
 import type {
   KpiStats,
@@ -46,6 +48,141 @@ export function invalidateCmsDashboardCache(): void {
   }
 }
 
+function formatDashboardTimestamp(d: Date | string | null | undefined): string {
+  if (!d) return '';
+  const date = new Date(d);
+  return Number.isNaN(date.getTime()) ? String(d) : date.toISOString().replace('T', ' ').substring(0, 19);
+}
+
+function mapContactStatus(
+  stateStatus: string | null | undefined,
+  legacyPublished: boolean
+): ContactMessage['status'] {
+  if (stateStatus === 'completed' || stateStatus === 'not_suitable' || stateStatus === 'cancelled') {
+    return 'completed';
+  }
+  if (stateStatus === 'processing' || stateStatus === 'received' || stateStatus === 'contacted') {
+    return 'processing';
+  }
+  if (stateStatus === 'new') {
+    return 'unread';
+  }
+  return legacyPublished ? 'completed' : 'unread';
+}
+
+function mapRegistrationStatus(
+  stateStatus: string | null | undefined,
+  legacyPublished: boolean
+): ProductRegistration['status'] {
+  if (stateStatus === 'completed') return 'quoted';
+  if (stateStatus === 'not_suitable' || stateStatus === 'cancelled') return 'closed';
+  if (stateStatus === 'contacted' || stateStatus === 'processing' || stateStatus === 'received') {
+    return 'contacted';
+  }
+  if (stateStatus === 'new') return 'pending';
+  return legacyPublished ? 'quoted' : 'pending';
+}
+
+export async function getRecentDashboardRequests(locale: CmsLocale = 'vi'): Promise<{
+  contacts: ContactMessage[];
+  productRegistrations: ProductRegistration[];
+}> {
+  const sql = getPostgresClient();
+  const isEn = locale === 'en';
+
+  const [recentContacts, recentRegistrations] = await Promise.all([
+    sql<
+      Array<{
+        id: number;
+        fullname: string | null;
+        email: string;
+        telephone: string | null;
+        subject: string | null;
+        message: string | null;
+        published: boolean;
+        created_time: Date;
+        request_status: string | null;
+      }>
+    >`
+      SELECT
+        c.id,
+        c.fullname,
+        c.email,
+        c.telephone,
+        c.subject,
+        c.message,
+        c.published,
+        c.created_time,
+        s.status AS request_status
+      FROM cic_contact c
+      LEFT JOIN cic_customer_request_states s
+        ON s.workspace = 'vi'
+       AND s.source_type = 'contact'
+       AND s.source_id = c.id
+      ORDER BY c.created_time DESC
+      LIMIT 10
+    `,
+    sql<
+      Array<{
+        id: number;
+        fullname: string | null;
+        telephone: string | null;
+        email: string;
+        products_id: number | null;
+        products_name: string | null;
+        company: string | null;
+        published: boolean;
+        created_time: Date;
+        request_status: string | null;
+      }>
+    >`
+      SELECT
+        pc.id,
+        pc.fullname,
+        pc.telephone,
+        pc.email,
+        pc.products_id,
+        pc.products_name,
+        pc.company,
+        pc.published,
+        pc.created_time,
+        s.status AS request_status
+      FROM cic_product_contact pc
+      LEFT JOIN cic_customer_request_states s
+        ON s.workspace = 'vi'
+       AND s.source_type = 'product_contact'
+       AND s.source_id = pc.id
+      ORDER BY pc.created_time DESC
+      LIMIT 10
+    `,
+  ]);
+
+  const contacts: ContactMessage[] = recentContacts.map((item) => ({
+    id: String(item.id),
+    sender_name: item.fullname || item.email || (isEn ? 'Website Visitor' : 'Khách hàng'),
+    sender_email: item.email || '',
+    sender_phone: item.telephone || '',
+    subject: item.subject || (isEn ? 'Website Inquiry' : 'Liên hệ website'),
+    content: item.message || '',
+    status: mapContactStatus(item.request_status, Boolean(item.published)),
+    created_time: formatDashboardTimestamp(item.created_time),
+  }));
+
+  const productRegistrations: ProductRegistration[] = recentRegistrations.map((item) => ({
+    id: String(item.id),
+    customer_name: item.fullname || (isEn ? 'Customer' : 'Khách hàng'),
+    customer_phone: item.telephone || '',
+    customer_email: item.email || '',
+    product_id: item.products_id ? String(item.products_id) : '',
+    product_name: item.products_name || (isEn ? 'Product Request' : 'Sản phẩm tư vấn'),
+    company_name: item.company || (isEn ? 'Business Client' : 'Khách hàng doanh nghiệp'),
+    status: mapRegistrationStatus(item.request_status, Boolean(item.published)),
+    created_time: formatDashboardTimestamp(item.created_time),
+  }));
+
+  return { contacts, productRegistrations };
+}
+
 async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashboardData> {
 
   const sql = getPostgresClient();
@@ -64,8 +201,7 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
   const [
     kpiRow,
     operationalHealthRow,
-    recentContacts,
-    recentRegistrations,
+    recentRequests,
     pendingNews,
     pendingProducts,
     recentLogs,
@@ -73,6 +209,7 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     topNewsRows,
     dailyOpsRows,
     operationsMetrics,
+    sitemapUrls,
   ] = await Promise.all([
     // 1. All KPIs combined into a single query to eliminate connection pool starvation
     sql.unsafe<[{
@@ -110,40 +247,8 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
         (SELECT sum(hits)::bigint FROM ${nTable} WHERE published = true) AS total_news_views
     `),
 
-    // 3. Contacts: 10 most recent
-    sql.unsafe<Array<{
-      id: number;
-      fullname: string | null;
-      email: string;
-      telephone: string | null;
-      subject: string | null;
-      message: string | null;
-      published: boolean;
-      created_time: Date;
-    }>>(`
-      SELECT id, fullname, email, telephone, subject, message, published, created_time 
-      FROM ${cTable} 
-      ORDER BY created_time DESC 
-      LIMIT 10
-    `),
-
-    // 4. Product Registrations: 10 most recent
-    sql<Array<{
-      id: number;
-      fullname: string | null;
-      telephone: string | null;
-      email: string;
-      products_id: number | null;
-      products_name: string | null;
-      company: string | null;
-      published: boolean;
-      created_time: Date;
-    }>>`
-      SELECT id, fullname, telephone, email, products_id, products_name, company, published, created_time 
-      FROM cic_product_contact 
-      ORDER BY created_time DESC 
-      LIMIT 10
-    `,
+    // 3 & 4. Recent Contacts & Product Registrations joined with cic_customer_request_states
+    getRecentDashboardRequests(locale),
 
     // 5. Pending News: 5 most recent drafts
     sql.unsafe<Array<{
@@ -246,15 +351,13 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
       filterType: '7d',
       locale,
     }),
+    getPublicSitemapUrls(CANONICAL_SITE_URL).catch(() => []),
   ]);
 
   const dbLatencyMs = Math.max(1, Math.round(performance.now() - tStart));
-
-  const formatDate = (d: Date | string | null | undefined): string => {
-    if (!d) return '';
-    const date = new Date(d);
-    return isNaN(date.getTime()) ? String(d) : date.toISOString().replace('T', ' ').substring(0, 19);
-  };
+  const formatDate = formatDashboardTimestamp;
+  const sitemapUrlCount = sitemapUrls.length;
+  const formattedSitemapCount = new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN').format(sitemapUrlCount);
 
   const kpiData = kpiRow[0];
   const kpi: KpiStats = {
@@ -291,11 +394,16 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     {
       id: 'sitemap_integrity',
       title: isEn ? 'Sitemap & Search Index Integrity' : 'Tính toàn vẹn Sitemap & Lập chỉ mục',
-      description: isEn
-        ? 'Public sitemap verified with 2,209 valid URLs. 0 obsolete 404 routes.'
-        : 'Sitemap XML chứa 2.209 URLs hợp lệ. 0 liên kết 404 lỗi thời.',
+      description:
+        sitemapUrlCount > 0
+          ? isEn
+            ? `Public sitemap currently indexes ${formattedSitemapCount} live published URLs.`
+            : `Sitemap XML đang lập chỉ mục ${formattedSitemapCount} URL công khai hợp lệ từ dữ liệu thật.`
+          : isEn
+          ? 'Unable to verify public sitemap URLs from database.'
+          : 'Chưa thể kiểm tra danh sách URL trong Sitemap XML từ cơ sở dữ liệu.',
       severity: 'info',
-      status: 'pass',
+      status: sitemapUrlCount > 0 ? 'pass' : 'attention',
       actionLabel: isEn ? 'SEO Module' : 'Quản lý SEO',
       actionPath: '/cms/function-seo',
     },
@@ -385,28 +493,7 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     content_updates_count: Number(r.content_updates_count ?? 0),
   }));
 
-  const contacts: ContactMessage[] = recentContacts.map((item) => ({
-    id: String(item.id),
-    sender_name: item.fullname || item.email || (isEn ? 'Website Visitor' : 'Khách hàng'),
-    sender_email: item.email || '',
-    sender_phone: item.telephone || '',
-    subject: item.subject || (isEn ? 'Website Inquiry' : 'Liên hệ website'),
-    content: item.message || '',
-    status: item.published ? 'completed' : 'unread',
-    created_time: formatDate(item.created_time),
-  }));
-
-  const productRegistrations: ProductRegistration[] = recentRegistrations.map((item) => ({
-    id: String(item.id),
-    customer_name: item.fullname || (isEn ? 'Customer' : 'Khách hàng'),
-    customer_phone: item.telephone || '',
-    customer_email: item.email || '',
-    product_id: item.products_id ? String(item.products_id) : '',
-    product_name: item.products_name || (isEn ? 'Product Request' : 'Sản phẩm tư vấn'),
-    company_name: item.company || (isEn ? 'Business Client' : 'Khách hàng doanh nghiệp'),
-    status: item.published ? 'quoted' : 'pending',
-    created_time: formatDate(item.created_time),
-  }));
+  const { contacts, productRegistrations } = recentRequests;
 
   const pendingContents: PendingContent[] = [
     ...pendingNews.map((n) => ({

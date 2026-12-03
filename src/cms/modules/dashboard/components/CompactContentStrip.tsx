@@ -25,28 +25,28 @@ export const CompactContentStrip: React.FC<CompactContentStripProps> = ({
   const items = [
     {
       label: isEn ? 'Products' : 'Sản phẩm',
-      count: kpi.published_products ?? 275,
+      count: kpi.published_products ?? 0,
       icon: Package,
       path: '/cms/products',
       pageTitle: isEn ? 'Product Management' : 'Quản lý Sản phẩm',
     },
     {
       label: isEn ? 'Articles' : 'Bài viết',
-      count: kpi.published_news ?? 1521,
+      count: kpi.published_news ?? 0,
       icon: Newspaper,
       path: '/cms/news',
       pageTitle: isEn ? 'News Management' : 'Quản lý Tin tức',
     },
     {
       label: isEn ? 'Pages' : 'Trang tĩnh',
-      count: kpi.static_pages ?? 7,
+      count: kpi.static_pages ?? 0,
       icon: FileText,
       path: '/cms/static-pages',
       pageTitle: isEn ? 'Static Pages' : 'Trang nội dung',
     },
     {
       label: isEn ? 'Events' : 'Sự kiện',
-      count: kpi.upcoming_events ?? 38,
+      count: kpi.upcoming_events ?? 0,
       icon: CalendarDays,
       path: '/cms/events',
       pageTitle: isEn ? 'Events Management' : 'Quản lý Sự kiện',

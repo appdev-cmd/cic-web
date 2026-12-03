@@ -42,9 +42,18 @@ import { useRouter } from 'next/navigation';
 import { useCmsDrawer } from '../../context/CmsDrawerContext';
 import { CompactContentStrip } from './components/CompactContentStrip';
 import { DashboardActivityTimeline } from './components/DashboardActivityTimeline';
-import { getDashboardOperationsMetricsAction } from '@/features/dashboard/server/actions';
+import {
+  getDashboardOperationsMetricsAction,
+  refreshDashboardCustomerRequestsAction,
+} from '@/features/dashboard/server/actions';
 
 const STORAGE_KEY = 'cic_cms_dashboard_pref_v2';
+
+function formatShortVnDate(date: Date): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}/${date.getFullYear()}`;
+}
 
 interface DashboardOverviewProps {
   workspaceLocale: CmsLocale;
@@ -94,14 +103,19 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     const unprocessedContacts = data?.kpi?.unprocessed_contacts ?? 0;
     const totalBacklog = unprocessedQuotes + unprocessedContacts;
 
+    const now = new Date();
+    const curStart = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+    const prevEnd = new Date(curStart.getTime() - 24 * 60 * 60 * 1000);
+    const prevStart = new Date(prevEnd.getTime() - 6 * 24 * 60 * 60 * 1000);
+
     return {
       timeFilter: {
         type: '7d',
         label: isEn ? 'Past 7 Days' : '7 ngày qua',
-        fromDate: '22/09/2026',
-        toDate: '28/09/2026',
-        prevFromDate: '15/09/2026',
-        prevToDate: '21/09/2026',
+        fromDate: formatShortVnDate(curStart),
+        toDate: formatShortVnDate(now),
+        prevFromDate: formatShortVnDate(prevStart),
+        prevToDate: formatShortVnDate(prevEnd),
       },
       traffic: {
         current: 0,
@@ -236,10 +250,36 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const [isCustomizerOpen, setIsCustomizerOpen] = useState(false);
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
 
-  // Lists state
-  const contacts: ContactMessage[] = data?.contacts ?? [];
-  const registrations: ProductRegistration[] = data?.productRegistrations ?? [];
+  // Lists state (live refresh overrides current server snapshot and yields automatically when RSC refreshes)
+  const [refreshedRequests, setRefreshedRequests] = useState<{
+    sourceRef: CmsDashboardData | undefined;
+    contacts: ContactMessage[];
+    registrations: ProductRegistration[];
+  } | null>(null);
+  const useLiveOverride = refreshedRequests !== null && refreshedRequests.sourceRef === data;
+  const contacts: ContactMessage[] = useLiveOverride ? refreshedRequests.contacts : (data?.contacts ?? []);
+  const registrations: ProductRegistration[] = useLiveOverride
+    ? refreshedRequests.registrations
+    : (data?.productRegistrations ?? []);
   const activityLogs: ActivityLog[] = data?.activityLogs ?? [];
+
+  const handleRefreshCustomerRequests = async () => {
+    const result = await refreshDashboardCustomerRequestsAction(workspaceLocale);
+    if (!result.ok) {
+      showToast(result.error || 'Không thể tải lại danh sách yêu cầu.', 'error');
+      return;
+    }
+    setRefreshedRequests({
+      sourceRef: data,
+      contacts: result.contacts,
+      registrations: result.productRegistrations,
+    });
+    router.refresh();
+    showToast(
+      isEn ? 'Reloaded latest customer inquiries from database.' : 'Đã cập nhật danh sách yêu cầu mới nhất từ hệ thống.',
+      'success'
+    );
+  };
 
   const handleSavePreference = (newPref: DashboardPreference) => {
     setPreference(newPref);
@@ -484,6 +524,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                     workspaceLocale={workspaceLocale}
                     onNavigate={activeNavigate}
                     onOpenDrawerItem={activeOpenDrawer}
+                    onRefresh={handleRefreshCustomerRequests}
                   />
                 </div>
                 <div className="lg:col-span-5">

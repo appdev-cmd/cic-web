@@ -1,11 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  ArrowRight,
-  Clock,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowRight, RefreshCw } from 'lucide-react';
 import type { ContactMessage, ProductRegistration } from '../../../types';
 import type { CmsLocale } from '../../../data/CmsDataSource';
 
@@ -14,10 +10,69 @@ interface CustomerRequestsLivePanelProps {
   registrations: ProductRegistration[];
   workspaceLocale: CmsLocale;
   onNavigate: (path: string, title: string) => void;
-  onOpenDrawerItem: (type: 'contact' | 'registration' | 'pending' | 'activity', data: any) => void;
+  onOpenDrawerItem: (
+    type: 'contact' | 'registration' | 'pending' | 'activity',
+    data: ContactMessage | ProductRegistration
+  ) => void;
+  onRefresh?: () => Promise<void>;
 }
 
 type TabKey = 'all' | 'quotes' | 'contacts';
+
+function getRequestStatusBadge(
+  type: 'contact' | 'registration',
+  status: ContactMessage['status'] | ProductRegistration['status'],
+  isEn: boolean
+): { label: string; className: string } {
+  if (type === 'contact') {
+    if (status === 'completed') {
+      return {
+        label: isEn ? 'Resolved' : 'Đã xử lý',
+        className:
+          'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60',
+      };
+    }
+    if (status === 'processing') {
+      return {
+        label: isEn ? 'In Progress' : 'Đang xử lý',
+        className:
+          'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/60',
+      };
+    }
+    return {
+      label: isEn ? 'New' : 'Mới',
+      className:
+        'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60',
+    };
+  }
+
+  if (status === 'quoted') {
+    return {
+      label: isEn ? 'Quoted' : 'Đã báo giá',
+      className:
+        'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60',
+    };
+  }
+  if (status === 'closed') {
+    return {
+      label: isEn ? 'Closed' : 'Đã đóng',
+      className:
+        'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700',
+    };
+  }
+  if (status === 'contacted') {
+    return {
+      label: isEn ? 'Contacted' : 'Đã liên hệ',
+      className:
+        'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800/60',
+    };
+  }
+  return {
+    label: isEn ? 'Pending' : 'Chờ xử lý',
+    className:
+      'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/60',
+  };
+}
 
 export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps> = ({
   contacts,
@@ -25,6 +80,7 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
   workspaceLocale,
   onNavigate,
   onOpenDrawerItem,
+  onRefresh,
 }) => {
   const isEn = workspaceLocale === 'en';
   const [activeTab, setActiveTab] = useState<TabKey>('all');
@@ -60,21 +116,21 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
     (b.createdTime || '').localeCompare(a.createdTime || '')
   );
 
-  const displayedItems = activeTab === 'all'
-    ? allInquiries
-    : activeTab === 'quotes'
-    ? quoteItems
-    : contactItems;
+  const displayedItems =
+    activeTab === 'all' ? allInquiries : activeTab === 'quotes' ? quoteItems : contactItems;
 
   const totalCount = allInquiries.length;
   const quoteCount = quoteItems.length;
   const contactCount = contactItems.length;
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
+    if (!onRefresh || isRefreshing) return;
     setIsRefreshing(true);
-    setTimeout(() => {
+    try {
+      await onRefresh();
+    } finally {
       setIsRefreshing(false);
-    }, 600);
+    }
   };
 
   return (
@@ -94,13 +150,14 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            {/* Refresh Button */}
+            {/* Real Refresh Button */}
             <button
               type="button"
-              onClick={handleRefresh}
-              disabled={isRefreshing}
-              className="p-1 rounded-md border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
-              title={isEn ? 'Refresh feed' : 'Làm mới nguồn tin'}
+              onClick={() => void handleRefresh()}
+              disabled={isRefreshing || !onRefresh}
+              className="p-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              title={isEn ? 'Reload latest inquiries from database' : 'Tải lại yêu cầu mới nhất từ cơ sở dữ liệu'}
+              aria-label={isEn ? 'Refresh customer inquiries' : 'Làm mới danh sách yêu cầu'}
             >
               <RefreshCw className={`w-3 h-3 ${isRefreshing ? 'animate-spin text-orange-600' : ''}`} />
             </button>
@@ -144,7 +201,7 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
           </div>
         </div>
 
-        {/* Requests Feed (Flat Stream with Hairline Dividers - NO NESTED CARDS) */}
+        {/* Requests Feed */}
         <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
           {displayedItems.length === 0 ? (
             <div className="p-8 text-center text-xs text-slate-400">
@@ -154,6 +211,8 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
             displayedItems.slice(0, 5).map((item) => {
               const isQuote = item.type === 'registration';
               const dateStr = item.createdTime ? item.createdTime.split(' ')[0] : 'Gần đây';
+              const statusBadge = getRequestStatusBadge(item.type, item.status, isEn);
+
               return (
                 <div
                   key={`${item.type}-${item.id}`}
@@ -182,9 +241,14 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
                     </div>
                   </div>
 
-                  <span className="text-[10px] font-mono text-slate-400 shrink-0 mt-0.5">
-                    {dateStr}
-                  </span>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span
+                      className={`px-1.5 py-0.2 rounded text-[10px] font-semibold border ${statusBadge.className}`}
+                    >
+                      {statusBadge.label}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400">{dateStr}</span>
+                  </div>
                 </div>
               );
             })
@@ -196,7 +260,9 @@ export const CustomerRequestsLivePanel: React.FC<CustomerRequestsLivePanelProps>
       <div className="p-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end bg-slate-50/50 dark:bg-slate-800/30">
         <button
           type="button"
-          onClick={() => onNavigate('/cms/customer-requests', isEn ? 'Customer Requests' : 'Yêu cầu khách hàng')}
+          onClick={() =>
+            onNavigate('/cms/customer-requests', isEn ? 'Customer Requests' : 'Yêu cầu khách hàng')
+          }
           className="text-xs font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
         >
           <span>{isEn ? 'View all inquiries' : 'Xem toàn bộ hộp thư'}</span>

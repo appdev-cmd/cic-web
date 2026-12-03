@@ -8,8 +8,17 @@ import {
   addCustomerRequestNote,
   updateCustomerRequestStatus,
 } from '@/features/customer-requests/server/mutations';
-import { invalidateCmsDashboardCache, getDashboardOperationsMetrics } from './queries';
-import type { DashboardOperationsMetrics, DashboardTimeFilterType } from '@/cms/types';
+import {
+  invalidateCmsDashboardCache,
+  getDashboardOperationsMetrics,
+  getRecentDashboardRequests,
+} from './queries';
+import type {
+  ContactMessage,
+  DashboardOperationsMetrics,
+  DashboardTimeFilterType,
+  ProductRegistration,
+} from '@/cms/types';
 import type { CmsLocale } from '@/cms/data/CmsDataSource';
 
 export async function updateDashboardItemStatusAction(
@@ -163,4 +172,28 @@ export async function getDashboardOperationsMetricsAction(options: {
 }): Promise<DashboardOperationsMetrics> {
   await requireCmsAccess();
   return getDashboardOperationsMetrics(options);
+}
+
+export async function refreshDashboardCustomerRequestsAction(
+  locale: CmsLocale = 'vi'
+): Promise<{
+  ok: true;
+  contacts: ContactMessage[];
+  productRegistrations: ProductRegistration[];
+} | {
+  ok: false;
+  error: string;
+}> {
+  try {
+    await requireCmsAccess();
+    invalidateCmsDashboardCache();
+    const { contacts, productRegistrations } = await getRecentDashboardRequests(locale);
+    return { ok: true, contacts, productRegistrations };
+  } catch (error) {
+    console.error('Failed to refresh dashboard customer requests:', error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : 'Không thể làm mới danh sách yêu cầu.',
+    };
+  }
 }
