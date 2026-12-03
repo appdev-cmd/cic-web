@@ -1,15 +1,17 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import type { User } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
-import { requirePermission, invalidateCmsPrincipalCache } from '@/server/auth/guards';
+import { getCurrentCmsPrincipal, invalidateAllAuthCaches, requirePermission, invalidateCmsPrincipalCache } from '@/server/auth/guards';
+import { checkRateLimit } from '@/server/auth/rate-limit';
 import { getPostgresClient } from '@/server/db/postgres';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
+import { createSupabaseServerClient } from '@/server/supabase/server';
 import { getServerEnv } from '@/server/config/env';
 import { sendWelcomeUserEmail, sendPasswordResetEmail } from '@/lib/email/templates/auth-emails';
-import { accountStatusSchema, createUserInputSchema, updateUserInputSchema } from '../schemas/userInput';
+import { accountStatusSchema, changeOwnPasswordSchema, createUserInputSchema, updateUserInputSchema } from '../schemas/userInput';
 import { assertActorCanManageTargetUser, createUserRecord, trashUserRecord, updateUserRecord, updateUserStatuses, type AuthSyncTarget } from './repository';
 import { getCmsUserActivity } from './queries';
 
@@ -232,4 +234,129 @@ export async function bulkDeleteCmsUsersAction(ids:string[]){
   const actor=await requirePermission('users','delete');const parsed=z.array(idSchema).min(1).max(100).parse(ids);const results=[];
   for(const id of [...new Set(parsed)]){try{const item=await trashOneUser(id,actor);results.push({id:String(id),ok:true,message:`Đã chuyển “${item.title}” vào Thùng rác.`});}catch(error){results.push({id:String(id),ok:false,message:error instanceof Error?error.message:'Không thể xóa tài khoản.'});}}
   refresh();return results;
+}
+
+export type ChangeOwnPasswordResult =
+  | { ok: true }
+  | { ok: false; field?: 'currentPassword' | 'newPassword' | 'form'; message: string };
+
+export async function changeOwnPasswordAction(payload: unknown): Promise<ChangeOwnPasswordResult> {
+  let actor;
+  try {
+    actor = await getCurrentCmsPrincipal();
+  } catch {
+    return { ok: false, field: 'form', message: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' };
+  }
+
+  const rateLimit = checkRateLimit(`change-password:${actor.authUser.id}`, {
+    maxRequests: 5,
+    windowSeconds: 60,
+  });
+  if (!rateLimit.success) {
+    return {
+      ok: false,
+      field: 'form',
+      message: 'Bạn đã thao tác quá nhiều lần. Vui lòng thử lại sau 1 phút.',
+    };
+  }
+
+  const parsed = changeOwnPasswordSchema.safeParse(payload);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const pathField = firstIssue?.path?.[0];
+    const field =
+      pathField === 'currentPassword' || pathField === 'newPassword' ? pathField : 'form';
+    return {
+      ok: false,
+      field,
+      message: firstIssue?.message || 'Thông tin mật khẩu không hợp lệ.',
+    };
+  }
+
+  const { currentPassword, newPassword, logoutOtherDevices } = parsed.data;
+  const email = actor.email || actor.authUser.email || '';
+  if (!email) {
+    return { ok: false, field: 'form', message: 'Không xác định được email tài khoản hiện tại.' };
+  }
+
+  // 1. Verify current password using a stateless client so active session cookies stay untouched
+  const env = getServerEnv();
+  const verifier = createClient(
+    env.NEXT_PUBLIC_SUPABASE_URL,
+    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    }
+  );
+  const { error: verifyError } = await verifier.auth.signInWithPassword({
+    email,
+    password: currentPassword,
+  });
+  if (verifyError) {
+    return {
+      ok: false,
+      field: 'currentPassword',
+      message: 'Mật khẩu hiện tại không chính xác.',
+    };
+  }
+
+  // 2. Update password in Supabase Auth (prefer active session client to keep cookies refreshed)
+  const sessionClient = await createSupabaseServerClient();
+  const { error: sessionUpdateError } = await sessionClient.auth.updateUser({
+    password: newPassword,
+  });
+
+  if (sessionUpdateError) {
+    const admin = createSupabaseAdminClient();
+    const { error: adminUpdateError } = await admin.auth.admin.updateUserById(actor.authUser.id, {
+      password: newPassword,
+    });
+    if (adminUpdateError) {
+      return {
+        ok: false,
+        field: 'form',
+        message: 'Không thể cập nhật mật khẩu trên hệ thống xác thực. Vui lòng thử lại.',
+      };
+    }
+    // Re-authenticate current session cookie with the new password so the user stays signed in smoothly
+    await sessionClient.auth.signInWithPassword({
+      email,
+      password: newPassword,
+    });
+  }
+
+  // 3. Optionally sign out other sessions while preserving the current session
+  if (logoutOtherDevices) {
+    try {
+      await sessionClient.auth.signOut({ scope: 'others' });
+    } catch {
+      // Best-effort revocation; primary password change already committed
+    }
+  }
+
+  // 4. Touch cic_users.updated_time and write audit event (never logging secrets)
+  try {
+    const sql = getPostgresClient();
+    await sql`UPDATE cic_users SET updated_time = NOW() WHERE id = ${actor.legacyUserId}`;
+    await writeAuditEvent(actor, {
+      action: AUDIT_ACTIONS.USER_PASSWORD_CHANGED,
+      entityType: AUDIT_ENTITY_TYPES.USER,
+      entityId: String(actor.legacyUserId),
+      entityTitle: actor.username || email,
+      module: 'users',
+      workspace: 'global',
+      result: 'success',
+      metadata: { selfService: true, logoutOtherDevices },
+    });
+  } catch (auditErr) {
+    console.warn('[changeOwnPasswordAction] Không thể ghi nhật ký đổi mật khẩu:', auditErr);
+  }
+
+  invalidateAllAuthCaches();
+  refresh(actor.authUser.id);
+  return { ok: true };
 }

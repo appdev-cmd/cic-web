@@ -17,5 +17,19 @@ const editableUserFields = z.object({
 });
 export const createUserInputSchema = editableUserFields.extend({ password: z.string().min(8).max(128) });
 export const updateUserInputSchema = editableUserFields.extend({ password: z.string().min(8).max(128).optional() });
+export const changeOwnPasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Vui lòng nhập mật khẩu hiện tại.'),
+    newPassword: z
+      .string()
+      .min(8, 'Mật khẩu mới phải có tối thiểu 8 ký tự.')
+      .max(128, 'Mật khẩu mới tối đa 128 ký tự.'),
+    logoutOtherDevices: z.boolean().optional().default(true),
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'Mật khẩu mới không được trùng với mật khẩu hiện tại.',
+    path: ['newPassword'],
+  });
 export type CreateUserInput = z.infer<typeof createUserInputSchema>;
 export type UpdateUserInput = z.infer<typeof updateUserInputSchema>;
+export type ChangeOwnPasswordInput = z.infer<typeof changeOwnPasswordSchema>;

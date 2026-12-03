@@ -8,9 +8,9 @@ import {
   CheckCircle2,
   AlertCircle,
   ShieldCheck,
-  ShieldAlert,
-  Sparkles,
+  Loader2,
 } from 'lucide-react';
+import { changeOwnPasswordAction } from '@/features/users/server/actions';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -67,8 +67,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     'bg-emerald-500',
   ];
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const newErrors: Record<string, string> = {};
 
     if (!currentPassword) {
@@ -93,12 +94,26 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       return;
     }
 
+    setErrors({});
     setIsSubmitting(true);
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const result = await changeOwnPasswordAction({
+        currentPassword,
+        newPassword,
+        logoutOtherDevices,
+      });
+      if (!result.ok) {
+        const targetField = result.field ?? 'form';
+        setErrors({ [targetField]: result.message });
+        return;
+      }
       onSuccess();
       onClose();
-    }, 400);
+    } catch {
+      setErrors({ form: 'Không thể kết nối máy chủ để đổi mật khẩu. Vui lòng thử lại.' });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -137,7 +152,13 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto flex-1 p-6 space-y-4.5">
+        <form id="change-password-form" onSubmit={handleSubmit} className="overflow-y-auto flex-1 p-6 space-y-4.5">
+          {errors.form && (
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errors.form}</span>
+            </div>
+          )}
           {/* Current Password */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -324,12 +345,12 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             Hủy
           </button>
           <button
-            type="button"
-            onClick={handleSubmit}
+            type="submit"
+            form="change-password-form"
             disabled={isSubmitting}
             className="px-4.5 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 rounded-xl shadow-xs transition-all flex items-center gap-1.5 cursor-pointer active:scale-98"
           >
-            <KeyRound className="w-4 h-4" />
+            {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
             <span>{isSubmitting ? 'Đang cập nhật...' : 'Cập nhật mật khẩu'}</span>
           </button>
         </div>

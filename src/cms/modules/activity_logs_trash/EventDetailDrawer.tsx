@@ -93,6 +93,10 @@ const ACTION_TRANSLATIONS: Record<string, { title: string; desc: string }> = {
     title: 'Yêu cầu khôi phục mật khẩu',
     desc: 'Gửi email chứa liên kết thiết lập lại mật khẩu an toàn đến người dùng.',
   },
+  'user.password_changed': {
+    title: 'Người dùng tự đổi mật khẩu',
+    desc: 'Tài khoản đã xác thực mật khẩu cũ và cập nhật mật khẩu đăng nhập mới trên hệ thống.',
+  },
 };
 
 // 2. Thư viện chuyển đổi tên trường thuộc tính sang tiếng Việt
