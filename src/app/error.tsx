@@ -5,10 +5,8 @@ import { AlertTriangle, Home, RefreshCw, ShieldAlert } from 'lucide-react';
 
 export default function RootError({
   error,
-  reset,
 }: Readonly<{
   error: Error & { digest?: string };
-  reset: () => void;
 }>) {
   useEffect(() => {
     console.error('Route rendering error', { digest: error.digest, message: error.message });
@@ -56,7 +54,7 @@ export default function RootError({
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row lg:justify-start">
               <button
                 type="button"
-                onClick={() => reset()}
+                onClick={() => window.location.reload()}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#FC5115] px-6 py-3 text-sm font-bold text-white shadow-md shadow-orange-600/20 transition hover:-translate-y-0.5 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 cursor-pointer"
               >
                 <RefreshCw className="h-4 w-4" />

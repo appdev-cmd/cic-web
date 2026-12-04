@@ -45,11 +45,13 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const slug = decodeURIComponent((await params).slug);
-  const event = await getPublishedEventBySlug(slug, 'vi');
+  const [event, allEvents] = await Promise.all([
+    getPublishedEventBySlug(slug, 'vi'),
+    listPublishedEvents('vi'),
+  ]);
   if (!event) notFound();
   const canonicalSlug = event.slug || slug;
 
-  const allEvents = await listPublishedEvents('vi');
   const relatedProductIds = [
     ...new Set(
       [event, ...allEvents].flatMap((item) =>

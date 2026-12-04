@@ -57,8 +57,9 @@ export function getPostgresClient(): Sql {
     explicitMode === 'transaction' ||
     (explicitMode !== 'session' && isVercel);
 
-  // On Vercel serverless, route Supabase pooler URLs through Transaction Mode (:6543, prepare: false, fetch_types: false)
-  // with short idle_timeout (5s) and fast connect/statement timeouts so stale sockets never stall until 504.
+  // On Vercel serverless, route Supabase pooler URLs through Transaction Mode (:6543, prepare: false)
+  // while keeping fetch_types: true so PostgreSQL array parameters (ANY($1::int[]), ANY($1::bigint[]))
+  // serialize cleanly as "{1,2,3}" instead of failing with 22P02 malformed array literal.
   // On long-lived local/Node processes, default to Session Mode (:5432) with warm idle_timeout (300s)
   // to avoid repeated WAN TLS reconnect handshakes between clicks.
   const url =
@@ -71,7 +72,7 @@ export function getPostgresClient(): Sql {
   const client = postgres(url, {
     max: isVercel ? 5 : 10,
     prepare: !useTransactionPooler,
-    fetch_types: !useTransactionPooler,
+    fetch_types: true,
     ssl: 'require',
     connect_timeout: isVercel ? 5 : 10,
     idle_timeout: isVercel ? 5 : 300,
