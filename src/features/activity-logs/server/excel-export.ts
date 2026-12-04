@@ -1,5 +1,6 @@
 import 'server-only';
 import * as XLSX from 'xlsx-js-style';
+import { sanitizeExcelTextCell } from '@/shared/lib/spreadsheet-security';
 
 interface AuditExportMetadata {
   range: string;
@@ -103,37 +104,31 @@ export function formatAuditLogsExcel(
   ];
 
   rows.forEach((row, index) => {
-    const formatJsonCell = (val: unknown): string => {
-      if (val === null || val === undefined) return '';
-      if (typeof val === 'object') return JSON.stringify(val);
-      return String(val);
-    };
-
     const rowData: Array<string | number> = [
       index + 1,
       formatDate(row.occurred_at),
-      String(row.actor_label || ''),
-      String(row.action_code || ''),
-      String(row.category || ''),
-      SEVERITY_LABELS[String(row.severity)] || String(row.severity || ''),
-      String(row.entity_type || ''),
-      String(row.entity_id || ''),
-      String(row.entity_title || ''),
-      String(row.module || ''),
-      String(row.workspace || ''),
-      String(row.locale || ''),
-      RESULT_LABELS[String(row.result)] || String(row.result || ''),
-      String(row.result_message || ''),
-      String(row.correlation_id || ''),
+      sanitizeExcelTextCell(row.actor_label || ''),
+      sanitizeExcelTextCell(row.action_code || ''),
+      sanitizeExcelTextCell(row.category || ''),
+      SEVERITY_LABELS[String(row.severity)] || sanitizeExcelTextCell(row.severity || ''),
+      sanitizeExcelTextCell(row.entity_type || ''),
+      sanitizeExcelTextCell(row.entity_id || ''),
+      sanitizeExcelTextCell(row.entity_title || ''),
+      sanitizeExcelTextCell(row.module || ''),
+      sanitizeExcelTextCell(row.workspace || ''),
+      sanitizeExcelTextCell(row.locale || ''),
+      RESULT_LABELS[String(row.result)] || sanitizeExcelTextCell(row.result || ''),
+      sanitizeExcelTextCell(row.result_message || ''),
+      sanitizeExcelTextCell(row.correlation_id || ''),
     ];
 
     if (hasSensitive) {
       rowData.push(
-        String(row.ip_address || ''),
-        String(row.user_agent || ''),
-        formatJsonCell(row.before_data),
-        formatJsonCell(row.after_data),
-        formatJsonCell(row.redacted_fields)
+        sanitizeExcelTextCell(row.ip_address || ''),
+        sanitizeExcelTextCell(row.user_agent || ''),
+        sanitizeExcelTextCell(row.before_data),
+        sanitizeExcelTextCell(row.after_data),
+        sanitizeExcelTextCell(row.redacted_fields)
       );
     }
 

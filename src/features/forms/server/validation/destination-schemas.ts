@@ -1,4 +1,5 @@
-import { z } from 'zod';
+import { z, ZodError } from 'zod';
+import { AppError } from '@/server/errors';
 import type { GoogleSheetsDestinationConfig, EmailDestinationConfig } from '../../types';
 
 export function normalizeSpreadsheetId(input: string): string {
@@ -26,10 +27,22 @@ export const googleSheetsColumnMappingSchema = z.object({
 export const googleSheetsDestinationConfigSchema = z.object({
   spreadsheetId: z
     .string()
-    .min(1, 'Spreadsheet ID hoặc URL không được rỗng')
+    .trim()
+    .min(1, 'Spreadsheet ID hoặc URL Google Sheets không được để trống khi đang bật đồng bộ.')
     .transform((val) => normalizeSpreadsheetId(val)),
-  sheetName: z.string().min(1, 'Tên Sheet không được rỗng').default('Sheet1'),
+  sheetName: z.string().trim().min(1, 'Tên Sheet không được rỗng').default('Sheet1'),
   columnMapping: z.array(googleSheetsColumnMappingSchema).default([]),
+  autoCreateHeaders: z.boolean().optional().default(false),
+});
+
+export const googleSheetsDisabledDestinationConfigSchema = z.object({
+  spreadsheetId: z
+    .string()
+    .optional()
+    .default('')
+    .transform((val) => normalizeSpreadsheetId(val)),
+  sheetName: z.string().optional().default('Sheet1').transform((val) => val.trim() || 'Sheet1'),
+  columnMapping: z.array(googleSheetsColumnMappingSchema).optional().default([]),
   autoCreateHeaders: z.boolean().optional().default(false),
 });
 
@@ -51,13 +64,28 @@ export const destinationInputSchema = z.object({
 
 export function validateDestinationConfig(
   type: string,
-  rawConfig: unknown
+  rawConfig: unknown,
+  isEnabled = true
 ): GoogleSheetsDestinationConfig | EmailDestinationConfig | Record<string, any> {
-  if (type === 'google_sheets') {
-    return googleSheetsDestinationConfigSchema.parse(rawConfig);
+  try {
+    if (type === 'google_sheets') {
+      return isEnabled
+        ? googleSheetsDestinationConfigSchema.parse(rawConfig)
+        : googleSheetsDisabledDestinationConfigSchema.parse(rawConfig ?? {});
+    }
+    if (type === 'email') {
+      return emailDestinationConfigSchema.parse(rawConfig ?? {});
+    }
+    return (rawConfig as Record<string, any>) ?? {};
+  } catch (err) {
+    if (err instanceof ZodError) {
+      const firstIssue = err.issues[0];
+      throw new AppError(
+        firstIssue?.message || 'Cấu hình điểm đến (destination) không hợp lệ.',
+        'VALIDATION_ERROR',
+        err
+      );
+    }
+    throw err;
   }
-  if (type === 'email') {
-    return emailDestinationConfigSchema.parse(rawConfig);
-  }
-  return rawConfig as Record<string, any>;
 }

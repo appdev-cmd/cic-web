@@ -3,14 +3,29 @@ import type { CtaFormData } from './types';
 
 const SAFE_CODE_REGEX = /^[a-z0-9][a-z0-9_-]*$/i;
 
+function isValidHttpUrl(trimmed: string): boolean {
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.trim();
+    if (!host) return false;
+    return host === 'localhost' || host.includes('.');
+  } catch {
+    return false;
+  }
+}
+
 function isSafeRedirectUrl(url: string, type: 'redirect_internal' | 'redirect_external'): boolean {
   const trimmed = url.trim();
   if (!trimmed) return false;
   if (/^(?:javascript|vbscript|data):/i.test(trimmed)) return false;
   if (type === 'redirect_internal') {
-    return trimmed.startsWith('/') || /^https?:\/\//i.test(trimmed);
+    if (trimmed.startsWith('/')) {
+      return !trimmed.startsWith('//');
+    }
+    return isValidHttpUrl(trimmed);
   }
-  return /^https?:\/\//i.test(trimmed);
+  return isValidHttpUrl(trimmed);
 }
 
 /**
@@ -42,8 +57,8 @@ export function validateCtaForm(
     !isSafeRedirectUrl(config.url, config.type)
   ) {
     return config.type === 'redirect_external'
-      ? 'Đường dẫn liên kết ngoài phải bắt đầu bằng https:// hoặc http://.'
-      : 'Đường dẫn nội bộ không hợp lệ (cần bắt đầu bằng / hoặc https://).';
+      ? 'Đường dẫn liên kết ngoài chưa hợp lệ (ví dụ: https://cic.com.vn).'
+      : 'Đường dẫn nội bộ không hợp lệ (cần bắt đầu bằng / hoặc https://tên-miền, không dùng //).';
   }
 
   if (action !== 'publish') {

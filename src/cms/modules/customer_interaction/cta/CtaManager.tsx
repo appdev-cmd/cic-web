@@ -330,7 +330,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
     setFilter((prev) => ({ ...prev, status: newStatus }));
   };
 
-  const handleSaveCta = async (ctaData: CtaFormData, action: 'draft' | 'publish') => {
+  const handleSaveCta = async (ctaData: CtaFormData, action: 'draft' | 'publish'): Promise<boolean> => {
     const targetStatus = action === 'publish' ? 'active' : 'draft';
 
     try {
@@ -355,8 +355,8 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          showToast(`Lỗi lưu CTA: ${err.error || 'Lỗi hệ thống'}`);
-          return;
+          showToast(`Lỗi lưu CTA: ${err.error || 'Lỗi hệ thống'}`, 'error');
+          return false;
         }
 
         const json = await res.json();
@@ -402,8 +402,8 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
-          showToast(`Lỗi tạo CTA: ${err.error || 'Lỗi hệ thống'}`);
-          return;
+          showToast(`Lỗi tạo CTA: ${err.error || 'Lỗi hệ thống'}`, 'error');
+          return false;
         }
 
         const json = await res.json();
@@ -425,8 +425,10 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       }
 
       onRefresh?.();
+      return true;
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
+      return false;
     }
   };
 

@@ -32,6 +32,9 @@ function mapRowToCtaEntity(row: RawCtaRow): CtaEntity {
     ? { ...row.action_config }
     : {};
 
+  if (!actionConfig.type && row.action_type) {
+    actionConfig.type = row.action_type;
+  }
   if (row.form_id != null) actionConfig.formId = String(row.form_id);
   if (row.media_asset_id != null) actionConfig.fileId = String(row.media_asset_id);
   if (row.email_template_id != null) actionConfig.emailTemplateId = String(row.email_template_id);

@@ -36,6 +36,19 @@ function assertSafeCtaActionConfig(actionType: string, config: Record<string, un
         'VALIDATION_ERROR'
       );
     }
+    if (/^https?:\/\//i.test(rawUrl)) {
+      try {
+        const parsed = new URL(rawUrl);
+        if (!parsed.hostname || (parsed.hostname !== 'localhost' && !parsed.hostname.includes('.'))) {
+          throw new Error('missing-host');
+        }
+      } catch {
+        throw new AppError(
+          'Đường dẫn liên kết ngoài chưa đầy đủ tên miền (ví dụ: https://cic.com.vn).',
+          'VALIDATION_ERROR'
+        );
+      }
+    }
   }
 }
 
@@ -48,7 +61,10 @@ export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Pro
       LIMIT 1
     `;
     if (existing) {
-      throw new Error(`Mã CTA "${input.code}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`);
+      throw new AppError(
+        `Mã CTA "${input.code}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`,
+        'CONFLICT'
+      );
     }
 
     const formId = parseId(input.formId || input.actionConfig?.formId);
@@ -138,12 +154,12 @@ export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Pro
 export async function updateCta(id: string | number, input: UpdateCtaInput, actor: CmsPrincipal): Promise<CtaEntity> {
   const numId = Number(id);
   if (!Number.isSafeInteger(numId) || numId <= 0) {
-    throw new Error('ID CTA không hợp lệ.');
+    throw new AppError('ID CTA không hợp lệ.', 'VALIDATION_ERROR');
   }
 
   const existing = await getCtaById(numId);
   if (!existing) {
-    throw new Error('Không tìm thấy CTA.');
+    throw new AppError('Không tìm thấy CTA.', 'NOT_FOUND');
   }
 
   const formId = parseId(input.formId || input.actionConfig?.formId);
@@ -210,12 +226,12 @@ export async function updateCta(id: string | number, input: UpdateCtaInput, acto
 export async function updateCtaStatus(id: string | number, status: CtaStatus, actor: CmsPrincipal): Promise<CtaEntity> {
   const numId = Number(id);
   if (!Number.isSafeInteger(numId) || numId <= 0) {
-    throw new Error('ID CTA không hợp lệ.');
+    throw new AppError('ID CTA không hợp lệ.', 'VALIDATION_ERROR');
   }
 
   const existing = await getCtaById(numId);
   if (!existing) {
-    throw new Error('Không tìm thấy CTA.');
+    throw new AppError('Không tìm thấy CTA.', 'NOT_FOUND');
   }
 
   await withTransaction(async (sql) => {

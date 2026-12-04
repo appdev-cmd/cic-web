@@ -1,5 +1,6 @@
 import 'server-only';
 import { withTransaction, getPostgresClient } from '@/server/db/postgres';
+import { AppError } from '@/server/errors';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { createCmsNotification } from '@/server/notifications/service';
@@ -26,16 +27,30 @@ export async function saveFormDestinations(
   const activeIds: number[] = [];
 
   for (const dest of destinations) {
-    const validatedConfig = validateDestinationConfig(dest.destinationType, dest.config);
+    const isEnabled = Boolean(dest.isEnabled);
     const destIdNum = dest.id ? Number(dest.id) : null;
+    const isPersistedDest = Boolean(destIdNum && Number.isSafeInteger(destIdNum) && destIdNum > 0);
 
-    if (destIdNum && Number.isSafeInteger(destIdNum) && destIdNum > 0) {
+    // Skip inserting an unconfigured, disabled Google Sheets destination (e.g., toggled ON then OFF before saving)
+    if (dest.destinationType === 'google_sheets' && !isEnabled && !isPersistedDest) {
+      const rawSpreadsheetId =
+        typeof (dest.config as { spreadsheetId?: unknown })?.spreadsheetId === 'string'
+          ? ((dest.config as { spreadsheetId?: string }).spreadsheetId ?? '').trim()
+          : '';
+      if (!rawSpreadsheetId) {
+        continue;
+      }
+    }
+
+    const validatedConfig = validateDestinationConfig(dest.destinationType, dest.config, isEnabled);
+
+    if (isPersistedDest && destIdNum) {
       const [updated] = await sql`
         UPDATE cic_form_destinations
         SET 
           destination_type = ${dest.destinationType},
           name = ${dest.name || ''},
-          is_enabled = ${Boolean(dest.isEnabled)},
+          is_enabled = ${isEnabled},
           config = ${sql.json(validatedConfig as any)},
           updated_at = now(),
           deleted_at = NULL
@@ -57,7 +72,7 @@ export async function saveFormDestinations(
           ${formId},
           ${dest.destinationType},
           ${dest.name || ''},
-          ${Boolean(dest.isEnabled)},
+          ${isEnabled},
           ${sql.json(validatedConfig as any)},
           now(),
           now()
@@ -112,7 +127,10 @@ export async function createForm(input: CreateFormInput, actor: CmsPrincipal): P
       LIMIT 1
     `;
     if (existing) {
-      throw new Error(`Mã biểu mẫu "${input.code}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`);
+      throw new AppError(
+        `Mã biểu mẫu "${input.code}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`,
+        'CONFLICT'
+      );
     }
 
     const adminEmailTemplateId = parseTemplateId(input.submitConfig.adminEmailTemplate);

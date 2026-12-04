@@ -41,6 +41,14 @@ export const TrashTab: React.FC<TrashTabProps> = ({
     return () => window.clearTimeout(timer);
   }, [onQueryChange, query, searchDraft]);
 
+  useEffect(() => {
+    const validIds = new Set(page.items.map((item) => item.id));
+    setSelectedItemIds((current) => {
+      const next = current.filter((id) => validIds.has(id));
+      return next.length === current.length ? current : next;
+    });
+  }, [page.items]);
+
   const selectedOnPage = page.items.filter((item) => selectedItemIds.includes(item.id));
   const toggleSelectItem = (id: string) => setSelectedItemIds((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const toggleSelectAll = () => setSelectedItemIds(selectedOnPage.length === page.items.length ? [] : page.items.map((item) => item.id));

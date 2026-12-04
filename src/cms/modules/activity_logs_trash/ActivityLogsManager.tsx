@@ -43,9 +43,31 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
 
   const { showToast } = useCmsToast();
 
+  const [exportError, setExportError] = useState<string | null>(null);
+
   const handleCreateNewExport = async (range: string) => {
+    setExportError(null);
     try {
       const result = await createAuditExportAction({ range, workspace: 'global' });
+      if (!result.ok) {
+        const msg = sanitizeCmsErrorMessage(new Error(result.error), 'Không thể tạo tệp xuất nhật ký.');
+        setExportError(msg);
+        setExportJobs((prev) => [
+          {
+            id: result.id,
+            requestedAt: new Date().toISOString(),
+            requestedBy: 'Bạn',
+            scopeName: 'global',
+            dateRange: range,
+            filterSummary: `Nhật ký ${range === '7days' ? '7' : '30'} ngày gần nhất`,
+            status: 'failed',
+            errorMessage: msg,
+          },
+          ...prev,
+        ]);
+        showToast(msg, 'error');
+        return;
+      }
       setExportJobs((prev) => [
         {
           id: result.id,
@@ -53,18 +75,20 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
           requestedBy: 'Bạn',
           scopeName: 'global',
           dateRange: range,
-          filterSummary: 'Nhật ký hoạt động',
+          filterSummary: `Nhật ký ${range === '7days' ? '7' : '30'} ngày gần nhất`,
           status: 'completed',
+          totalRecords: result.totalRecords,
+          fileSizeMb: result.fileSizeMb,
+          fileExt: 'xlsx',
           downloadUrl: result.id,
         },
         ...prev,
       ]);
       showToast('Đã tạo tệp xuất nhật ký an toàn.', 'success');
     } catch (error) {
-      showToast(
-        sanitizeCmsErrorMessage(error, 'Không thể tạo tệp xuất nhật ký.'),
-        'error'
-      );
+      const msg = sanitizeCmsErrorMessage(error, 'Không thể tạo tệp xuất nhật ký.');
+      setExportError(msg);
+      showToast(msg, 'error');
     }
   };
 
@@ -114,8 +138,12 @@ export const ActivityLogsManager: React.FC<{ data: AuditGovernanceData; capabili
 
       <ExportJobsDrawer
         isOpen={exportDrawerOpen}
-        onClose={() => setExportDrawerOpen(false)}
+        onClose={() => {
+          setExportDrawerOpen(false);
+          setExportError(null);
+        }}
         jobs={exportJobs}
+        error={exportError}
         onCreateNewExport={handleCreateNewExport}
         canExport={capabilities.export}
         onDownload={async (id) => {

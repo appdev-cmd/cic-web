@@ -99,7 +99,7 @@ export const ProductsDataTable: React.FC<ProductsDataTableProps> = ({
         {isPending && productsCount === 0 ? (
           <CmsTableSkeletonRows columns={5} rows={5} />
         ) : paginatedProducts.length > 0 ? (
-          paginatedProducts.map((p) => {
+          paginatedProducts.map((p, rowIdx) => {
             const isSelected = selectedIds.includes(p.id);
             const prodName = p.name || p.title || 'Chưa đặt tên';
             const prodCode = p.code || p.sku || '';
@@ -111,7 +111,7 @@ export const ProductsDataTable: React.FC<ProductsDataTableProps> = ({
 
             return (
               <tr
-                key={p.id}
+                key={p.id || `product-row-${rowIdx}`}
                 className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
               >
                 <td className="py-3 px-3 text-center align-middle">

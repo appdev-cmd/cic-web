@@ -21,26 +21,30 @@ export function getPostgresClient(): Sql {
   const isSupabasePooler = /\.pooler\.supabase\.com/i.test(rawUrl);
   const useTransactionPooler =
     explicitMode === 'transaction' ||
-    (explicitMode !== 'session' && (isVercel || rawUrl.includes(':6543/')));
+    (explicitMode !== 'session' && isVercel);
 
-  // On Vercel serverless, automatically route Supabase pooler URLs through Transaction Mode (:6543, prepare: false)
+  // On Vercel serverless, automatically route Supabase pooler URLs through Transaction Mode (:6543, prepare: false, fetch_types: false)
   // so concurrent lambdas never exhaust the 15-client Session Mode limit (EMAXCONNSESSION).
+  // On long-lived local/Node processes, default to Session Mode (:5432) to prevent Supavisor :6543 ClientRead pipeline stalls.
   const url =
     useTransactionPooler && isSupabasePooler
       ? rawUrl.replace(':5432/', ':6543/')
-      : !useTransactionPooler
+      : !useTransactionPooler && isSupabasePooler
         ? rawUrl.replace(':6543/', ':5432/')
         : rawUrl;
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
   const client = postgres(url, {
-    max: useTransactionPooler ? 10 : 4,
+    max: useTransactionPooler ? 10 : 6,
     prepare: !useTransactionPooler,
+    fetch_types: !useTransactionPooler,
     ssl: 'require',
     connect_timeout: 10,
     idle_timeout: 20,
     max_lifetime: isVercel ? 60 * 2 : 60 * 5,
+    keep_alive: 30,
     connection: {
       search_path: `${dbSchema},public`,
+      statement_timeout: 25000,
     },
   });
   globalThis.__cicPostgresClientV2 = client;

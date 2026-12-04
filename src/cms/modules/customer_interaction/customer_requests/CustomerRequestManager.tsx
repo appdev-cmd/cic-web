@@ -320,8 +320,16 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     });
   };
 
+  const isServerBacked = Boolean(serverData) || !data;
+
   // Multi-condition filtering
+  // When backed by /api/cms/customer-requests, filtering is already performed authoritatively on the server
+  // (including legacy contact:* rows whose sourceConfig.formId does not match the synthetic 'contact' key).
   const filteredRequests = useMemo(() => {
+    if (isServerBacked) {
+      return requests.filter((request) => !request.deletedAt);
+    }
+
     return requests.filter((request) => {
       if (request.deletedAt) return false;
 
@@ -399,7 +407,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
 
       return true;
     });
-  }, [requests, filter]);
+  }, [isServerBacked, requests, filter]);
 
   // Export CSV for entire matching dataset (not limited to 1 page)
   const handleExportCSV = async () => {

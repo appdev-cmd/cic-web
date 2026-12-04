@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { can, requirePermission } from '@/server/auth/guards';
 import { AppError } from '@/server/errors';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
-import { getDatabaseClient } from '@/server/db/foundation';
+import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { getCmsActivityLogsPage } from './queries';
@@ -12,7 +12,7 @@ import { formatAuditLogsExcel } from './excel-export';
 
 const exportInputSchema = z.object({ range: z.enum(['7days', '30days']), workspace: z.enum(['global', 'vi', 'en']).default('global') });
 const idSchema = z.string().uuid();
-type AuditExportStorage = ReturnType<Awaited<ReturnType<typeof getDatabaseClient>>['storage']['from']>;
+type AuditExportStorage = ReturnType<ReturnType<typeof createSupabaseAdminClient>['storage']['from']>;
 async function removeExportArtifacts(storage: AuditExportStorage, paths: string[]) {
   if (!paths.length) return;
   const { error } = await storage.remove(paths);
@@ -28,7 +28,7 @@ export async function createAuditExportAction(raw: unknown) {
   const input = exportInputSchema.parse(raw);
   const days = input.range === '7days' ? 7 : 30;
   const sql = getPostgresClient();
-  const storage = (await getDatabaseClient()).storage.from('audit-exports');
+  const storage = createSupabaseAdminClient().storage.from('audit-exports');
 
   const expired = await sql`SELECT id,file_path FROM cic_audit_export_jobs WHERE requested_by=${principal.legacyUserId} AND expires_at < now() AND status='completed' LIMIT 100`;
   const expiredPaths = expired.flatMap((row) => row.file_path ? [String(row.file_path)] : []);
@@ -75,8 +75,14 @@ export async function createAuditExportAction(raw: unknown) {
     });
 
     revalidatePath('/cms', 'layout');
-    return { id: jobId };
+    return {
+      ok: true as const,
+      id: jobId,
+      totalRecords: rows.length,
+      fileSizeMb: Number((excelBuffer.length / (1024 * 1024)).toFixed(2)),
+    };
   } catch (error) {
+    console.error('[createAuditExportAction] Export failed:', error);
     const errorMessage = error instanceof Error ? error.message : 'Xuất dữ liệu thất bại';
     await storage.remove([path]).catch(() => {});
     await sql`UPDATE cic_audit_export_jobs SET status='failed',error_message=${errorMessage},completed_at=now() WHERE id=${jobId}`;
@@ -96,7 +102,7 @@ export async function createAuditExportAction(raw: unknown) {
       // Do not shadow primary error
     }
     revalidatePath('/cms', 'layout');
-    throw error;
+    return { ok: false as const, id: jobId, error: errorMessage };
   }
 }
 
@@ -118,7 +124,7 @@ export async function getAuditExportDownloadUrlAction(rawId: unknown) {
 
   const ext = String(job.file_path).endsWith('.xlsx') ? 'xlsx' : 'csv';
   const filename = `Audit_Export_${job.id}.${ext}`;
-  const { data, error } = await (await getDatabaseClient()).storage.from('audit-exports').createSignedUrl(String(job.file_path), 60, { download: filename });
+  const { data, error } = await createSupabaseAdminClient().storage.from('audit-exports').createSignedUrl(String(job.file_path), 60, { download: filename });
   if (error || !data) throw new Error('Không thể tạo liên kết tải an toàn.');
 
   await writeAuditEvent(principal, {
@@ -136,7 +142,7 @@ export async function getAuditExportDownloadUrlAction(rawId: unknown) {
 
 export async function cleanupExpiredAuditExports() {
   const principal=await requirePermission('audit','export'); const sql=getPostgresClient(); const expired=await sql`SELECT id,file_path FROM cic_audit_export_jobs WHERE requested_by=${principal.legacyUserId} AND expires_at < now() AND status='completed' LIMIT 100`;
-  const paths=expired.flatMap((row)=>row.file_path?[String(row.file_path)]:[]); await removeExportArtifacts((await getDatabaseClient()).storage.from('audit-exports'), paths);
+  const paths=expired.flatMap((row)=>row.file_path?[String(row.file_path)]:[]); await removeExportArtifacts(createSupabaseAdminClient().storage.from('audit-exports'), paths);
   if(expired.length) await sql`UPDATE cic_audit_export_jobs SET status='expired' WHERE id IN ${sql(expired.map((row)=>row.id))}`;
   return expired.length;
 }

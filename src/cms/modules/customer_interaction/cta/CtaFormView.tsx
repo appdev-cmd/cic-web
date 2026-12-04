@@ -29,7 +29,7 @@ interface CtaFormViewProps {
   forms: FormItem[];
   emailTemplates: EmailTemplate[];
   downloadFiles: CtaDownloadFileOption[];
-  onSave: (ctaData: CtaFormData, action: 'draft' | 'publish') => void;
+  onSave: (ctaData: CtaFormData, action: 'draft' | 'publish') => Promise<boolean> | boolean | void;
   onCancel: () => void;
 }
 
@@ -63,14 +63,18 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
   const [copiedCode, setCopiedCode] = useState(false);
   const [isEmailPreviewOpen, setIsEmailPreviewOpen] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [savingAction, setSavingAction] = useState<'draft' | 'publish' | null>(null);
   const { showToast } = useCmsToast();
 
   const selectedEmailTemplate = emailTemplates.find(
     (template) => template.id === formData.actionConfig.emailTemplateId
   );
 
+  const ctaId = cta?.id ?? null;
+
   useEffect(() => {
     if (cta) {
+      const normalizedType = cta.actionConfig?.type || (cta as unknown as { actionType?: ActionType }).actionType || 'open_form';
       setFormData({
         adminName: cta.adminName,
         displayText: cta.displayText,
@@ -78,7 +82,10 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
         code: cta.code,
         icon: cta.icon || '',
         styleVariant: cta.styleVariant ?? 'primary',
-        actionConfig: cta.actionConfig,
+        actionConfig: {
+          ...cta.actionConfig,
+          type: normalizedType,
+        },
         status: cta.status,
       });
     } else {
@@ -96,8 +103,11 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
         status: 'draft',
       });
     }
+    setSaveError('');
     window.scrollTo(0, 0);
-  }, [cta, defaultFormId]);
+    // Sync form state only when switching between create mode and a different CTA record.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ctaId]);
 
   const handleAdminNameChange = (value: string) => {
     const newCode = cta ? formData.code : generateCode(value);
@@ -114,9 +124,9 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
       actionConfig: {
         type,
         formId: type === 'open_form' ? defaultFormId : undefined,
-        url: type === 'redirect_internal' ? '/lien-he' : type === 'redirect_external' ? 'https://' : undefined,
+        url: type === 'redirect_internal' ? '/contact' : type === 'redirect_external' ? '' : undefined,
         openInNewTab: type === 'redirect_external',
-        sectionId: type === 'scroll_to_section' ? 'section_contact' : undefined,
+        sectionId: type === 'scroll_to_section' ? '#contact-form' : undefined,
         fileId: type === 'download_file' ? defaultDownloadFileId : undefined,
         phoneNumber: type === 'call_phone' ? '024 3976 1381' : undefined,
         emailAddress: type === 'send_email' ? 'info@cic.com.vn' : undefined,
@@ -132,7 +142,8 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
-  const handleSave = (action: 'draft' | 'publish') => {
+  const handleSave = async (action: 'draft' | 'publish') => {
+    if (savingAction) return;
     const validationError = validateCtaForm(formData, action, selectedEmailTemplate);
     if (validationError) {
       setSaveError(validationError);
@@ -140,7 +151,12 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
       return;
     }
     setSaveError('');
-    onSave(formData, action);
+    setSavingAction(action);
+    try {
+      await onSave(formData, action);
+    } finally {
+      setSavingAction(null);
+    }
   };
 
   return (
@@ -165,24 +181,28 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0 self-end sm:self-auto">
-          <CmsButton variant="secondary" size="sm" onClick={onCancel}>
+          <CmsButton variant="secondary" size="sm" onClick={onCancel} disabled={Boolean(savingAction)}>
             Hủy bỏ
           </CmsButton>
           <CmsButton
             variant="secondary"
             size="sm"
             onClick={() => handleSave('draft')}
+            loading={savingAction === 'draft'}
+            disabled={Boolean(savingAction)}
             leadingIcon={<Save className="w-4 h-4 text-slate-500" />}
           >
-            Lưu bản nháp
+            {savingAction === 'draft' ? 'Đang lưu...' : 'Lưu bản nháp'}
           </CmsButton>
           <CmsButton
             variant="primary"
             size="sm"
             onClick={() => handleSave('publish')}
+            loading={savingAction === 'publish'}
+            disabled={Boolean(savingAction)}
             leadingIcon={<Play className="w-4 h-4" />}
           >
-            Xuất bản ngay
+            {savingAction === 'publish' ? 'Đang xuất bản...' : 'Xuất bản ngay'}
           </CmsButton>
         </div>
       </div>

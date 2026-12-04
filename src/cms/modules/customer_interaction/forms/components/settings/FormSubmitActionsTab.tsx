@@ -99,6 +99,7 @@ export const FormSubmitActionsTab: React.FC<FormSubmitActionsTabProps> = ({
   const { toast } = useCmsToast();
   // Service Account Email from server
   const [serviceAccountEmail, setServiceAccountEmail] = useState('');
+  const [serviceAccountStatus, setServiceAccountStatus] = useState<'loading' | 'configured' | 'unconfigured'>('loading');
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   // Google Sheets test connection state
@@ -118,12 +119,25 @@ export const FormSubmitActionsTab: React.FC<FormSubmitActionsTabProps> = ({
 
   // Fetch Service Account email once on mount
   useEffect(() => {
+    let active = true;
     fetch('/api/cms/forms/service-account')
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to fetch service account'))))
       .then((data) => {
-        if (data.email) setServiceAccountEmail(data.email);
+        if (!active) return;
+        if (data?.email) {
+          setServiceAccountEmail(data.email);
+          setServiceAccountStatus('configured');
+        } else {
+          setServiceAccountEmail('');
+          setServiceAccountStatus('unconfigured');
+        }
       })
-      .catch((err) => console.warn('[FormSubmitActionsTab] Could not load service account email:', err));
+      .catch(() => {
+        if (active) setServiceAccountStatus('unconfigured');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // Helper to get Google Sheets destination
@@ -593,7 +607,12 @@ export const FormSubmitActionsTab: React.FC<FormSubmitActionsTabProps> = ({
                   <input
                     type="text"
                     readOnly
-                    value={serviceAccountEmail || 'Đang tải thông tin tài khoản...'}
+                    value={
+                      serviceAccountEmail ||
+                      (serviceAccountStatus === 'loading'
+                        ? 'Đang tải thông tin tài khoản...'
+                        : 'Chưa cấu hình Google Service Account trên máy chủ (GOOGLE_SERVICE_ACCOUNT_JSON)')
+                    }
                     className="flex-1 px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-mono text-slate-700 dark:text-slate-300 select-all"
                   />
                   <CmsButton

@@ -17,6 +17,7 @@ interface ExportJobsDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   jobs: ExportJob[];
+  error?: string | null;
   onCreateNewExport: (range: string) => Promise<void>;
   onDownload: (id: string) => Promise<void>;
   canExport: boolean;
@@ -26,6 +27,7 @@ export const ExportJobsDrawer: React.FC<ExportJobsDrawerProps> = ({
   isOpen,
   onClose,
   jobs,
+  error,
   onCreateNewExport,
   onDownload,
   canExport,
@@ -119,6 +121,11 @@ export const ExportJobsDrawer: React.FC<ExportJobsDrawerProps> = ({
               <span>{isGenerating ? 'Đang xuất tệp...' : 'Bắt đầu Xuất File Excel'}</span>
             </button>
           </div>
+          {error && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
+              {error}
+            </div>
+          )}
         </div>
 
         {/* JOBS LIST */}

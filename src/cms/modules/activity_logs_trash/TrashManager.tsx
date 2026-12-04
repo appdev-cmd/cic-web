@@ -16,6 +16,7 @@ import { TrashTab } from './TrashTab';
 import { TrashItemDetailDrawer } from './TrashItemDetailDrawer';
 import { RestoreConflictModal } from './RestoreConflictModal';
 import { PermanentDeleteModal } from './PermanentDeleteModal';
+import { BulkPermanentDeleteModal } from './BulkPermanentDeleteModal';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { useCmsWorkspaceLocale } from '@/cms/context/CmsWorkspaceLocaleContext';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
@@ -33,6 +34,7 @@ export const TrashManager: React.FC<{
   const [trashDetailOpen, setTrashDetailOpen] = useState(false);
   const [conflictItem, setConflictItem] = useState<TrashItemViewModel | null>(null);
   const [permDeleteItem, setPermDeleteItem] = useState<TrashItemViewModel | null>(null);
+  const [bulkPurgeItems, setBulkPurgeItems] = useState<TrashItemViewModel[]>([]);
   const { showToast } = useCmsToast();
   const [isLoading, startLoading] = useTransition();
   const [isMutating, startMutation] = useTransition();
@@ -95,6 +97,25 @@ export const TrashManager: React.FC<{
     showToast(`${action}: ${succeeded} thành công${failed ? `, ${failed} thất bại` : ''}.`, failed ? 'error' : 'success');
   };
 
+  const handleRequestBulkDelete = (ids: string[]) => {
+    const matched = pageData.items.filter((item) => ids.includes(item.id));
+    if (matched.length === 0) return;
+    setBulkPurgeItems(matched);
+  };
+
+  const handleConfirmBulkPurge = (ids: string[], reason: string) => {
+    startMutation(async () => {
+      try {
+        const results = await bulkPurgeTrashItemsAction({ ids, reason });
+        setBulkPurgeItems([]);
+        summarizeBulk(results, 'Xóa vĩnh viễn hàng loạt');
+        await reloadCurrentPage();
+      } catch (error) {
+        showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa vĩnh viễn hàng loạt.'), 'error');
+      }
+    });
+  };
+
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
       <CmsPageHeader
@@ -114,7 +135,7 @@ export const TrashManager: React.FC<{
         onQuickRestore={restoreItem}
         onOpenPermanentDelete={setPermDeleteItem}
         onBulkRestore={(ids) => startMutation(async () => { try { const results = await bulkRestoreTrashItemsAction(ids); summarizeBulk(results, 'Phục hồi hàng loạt'); await reloadCurrentPage(); } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể phục hồi hàng loạt.'), 'error'); } })}
-        onBulkDelete={(ids) => startMutation(async () => { try { const results = await bulkPurgeTrashItemsAction({ ids, reason: 'Xóa vĩnh viễn hàng loạt từ CMS' }); summarizeBulk(results, 'Xóa vĩnh viễn hàng loạt'); await reloadCurrentPage(); } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa vĩnh viễn hàng loạt.'), 'error'); } })}
+        onBulkDelete={handleRequestBulkDelete}
       />
 
       <TrashItemDetailDrawer
@@ -139,6 +160,14 @@ export const TrashManager: React.FC<{
         onClose={() => setPermDeleteItem(null)}
         item={permDeleteItem}
         onConfirmDelete={purgeItem}
+      />
+      <BulkPermanentDeleteModal
+        key={bulkPurgeItems.map((item) => item.id).join(',') || 'closed-bulk-purge'}
+        isOpen={bulkPurgeItems.length > 0}
+        items={bulkPurgeItems}
+        isMutating={isMutating}
+        onClose={() => setBulkPurgeItems([])}
+        onConfirmBulkDelete={handleConfirmBulkPurge}
       />
     </div>
   );

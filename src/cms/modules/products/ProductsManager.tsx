@@ -166,6 +166,7 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
     handleApplicationChange,
     handleResetFilters,
     isFilterActive,
+    baseFilteredProducts,
     filteredProducts,
     getCategoryNames,
     getBrandName,
@@ -521,7 +522,10 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
             description={dict.modules.products.description}
             meta={
               <span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
-                {products.length} {dict.modules.products.itemUnit}
+                {isFilterActive
+                  ? `${filteredProducts.length} / ${products.length}`
+                  : products.length}{' '}
+                {dict.modules.products.itemUnit}
               </span>
             }
             actions={
@@ -563,21 +567,21 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
               setCurrentPage(1);
             }}
             items={[
-              { id: 'all', label: dict.modules.products.tabs.all, count: products.length },
+              { id: 'all', label: dict.modules.products.tabs.all, count: baseFilteredProducts.length },
               {
                 id: 'published',
                 label: dict.modules.products.tabs.published,
-                count: products.filter((p) => p.editorial_status === 'published').length,
+                count: baseFilteredProducts.filter((p) => p.editorial_status === 'published').length,
               },
               {
                 id: 'draft',
                 label: dict.modules.products.tabs.draft,
-                count: products.filter((p) => p.editorial_status === 'draft').length,
+                count: baseFilteredProducts.filter((p) => p.editorial_status === 'draft').length,
               },
               {
                 id: 'is_hot',
                 label: dict.modules.products.tabs.featured,
-                count: products.filter((p) => p.is_hot).length,
+                count: baseFilteredProducts.filter((p) => p.is_hot).length,
               },
             ]}
           />

@@ -51,6 +51,7 @@ export interface UseProductFiltersReturn {
   handleResetFilters: () => void;
   isFilterActive: boolean;
   activeFiltersCount: number;
+  baseFilteredProducts: CmsProductListItem[];
   filteredProducts: CmsProductListItem[];
   getCategoryNames: (p: CmsProductListItem) => string[];
   getBrandName: (p: CmsProductListItem) => string;
@@ -181,18 +182,13 @@ export const useProductFilters = ({
 
   const isFilterActive = activeFiltersCount > 0;
 
-  // Filter Logic
-  const filteredProducts = useMemo(() => {
+  // Filter Logic (Step 1: Search & attribute dropdown filters, independent of status tab)
+  const baseFilteredProducts = useMemo(() => {
     return products.filter((p) => {
       // 0. Exclude legacy deleted placeholders
       if (p.name?.includes('[Du lieu da bi xoa') || p.title?.includes('[Du lieu da bi xoa')) return false;
 
-      // 1. System View Tab
-      if (activeTab === 'published' && p.editorial_status !== 'published') return false;
-      if (activeTab === 'draft' && p.editorial_status !== 'draft') return false;
-      if (activeTab === 'is_hot' && !p.is_hot) return false;
-
-      // 2. Search Query (supports accented and unaccented search across all fields)
+      // 1. Search Query (supports accented and unaccented search across all fields)
       if (searchQuery.trim()) {
         const rawQ = searchQuery.toLowerCase().trim();
         const normQ = removeVietnameseTones(searchQuery);
@@ -205,6 +201,7 @@ export const useProductFilters = ({
 
         const searchableParts = [
           p.name,
+          p.name_en,
           p.title,
           p.code,
           p.sku,
@@ -228,7 +225,7 @@ export const useProductFilters = ({
         }
       }
 
-      // 3. Category Filter
+      // 2. Category Filter
       if (selectedCategory !== 'all') {
         const pCatIds = [
           ...(p.category_ids || []),
@@ -247,7 +244,7 @@ export const useProductFilters = ({
         if (!hasCatMatch) return false;
       }
 
-      // 4. Brand Filter
+      // 3. Brand Filter
       if (selectedBrand !== 'all') {
         const targetBrand = brands.find((b) => b.id === selectedBrand);
         const targetBrandNameNorm = targetBrand ? removeVietnameseTones(targetBrand.name) : '';
@@ -262,7 +259,7 @@ export const useProductFilters = ({
         if (!isBrandMatch) return false;
       }
 
-      // 5. Product Type Filter
+      // 4. Product Type Filter
       if (selectedProductType !== 'all') {
         const targetType = productTypes.find((t) => t.id === selectedProductType);
         const targetTypeNameNorm = targetType ? removeVietnameseTones(targetType.name) : '';
@@ -277,7 +274,7 @@ export const useProductFilters = ({
         if (!isTypeMatch) return false;
       }
 
-      // 6. Application Filter
+      // 5. Application Filter
       if (selectedApplication !== 'all') {
         const targetApp = applications.find((a) => a.id === selectedApplication);
         const targetAppNameNorm = targetApp ? removeVietnameseTones(targetApp.name) : '';
@@ -291,23 +288,9 @@ export const useProductFilters = ({
       }
 
       return true;
-    }).sort((a, b) => {
-      const aFeatured = a.editorial_status === 'published' && Boolean(a.is_hot);
-      const bFeatured = b.editorial_status === 'published' && Boolean(b.is_hot);
-      if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
-      if (aFeatured && bFeatured) {
-        return (a.ordering || 50) - (b.ordering || 50);
-      }
-      const aOrd = (a.ordering ?? 50) >= 100 ? (a.ordering ?? 50) : 999999;
-      const bOrd = (b.ordering ?? 50) >= 100 ? (b.ordering ?? 50) : 999999;
-      if (aOrd !== bOrd) return aOrd - bOrd;
-      const bTime = String(b.updated_time || b.created_time || '');
-      const aTime = String(a.updated_time || a.created_time || '');
-      return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
     });
   }, [
     products,
-    activeTab,
     searchQuery,
     selectedCategory,
     selectedBrand,
@@ -322,6 +305,31 @@ export const useProductFilters = ({
     getProductTypeName,
     getApplicationNames,
   ]);
+
+  // Filter Logic (Step 2: Apply status tab + deterministic sort)
+  const filteredProducts = useMemo(() => {
+    return baseFilteredProducts
+      .filter((p) => {
+        if (activeTab === 'published' && p.editorial_status !== 'published') return false;
+        if (activeTab === 'draft' && p.editorial_status !== 'draft') return false;
+        if (activeTab === 'is_hot' && !p.is_hot) return false;
+        return true;
+      })
+      .sort((a, b) => {
+        const aFeatured = a.editorial_status === 'published' && Boolean(a.is_hot);
+        const bFeatured = b.editorial_status === 'published' && Boolean(b.is_hot);
+        if (aFeatured !== bFeatured) return aFeatured ? -1 : 1;
+        if (aFeatured && bFeatured) {
+          return (a.ordering || 50) - (b.ordering || 50);
+        }
+        const aOrd = (a.ordering ?? 50) >= 100 ? (a.ordering ?? 50) : 999999;
+        const bOrd = (b.ordering ?? 50) >= 100 ? (b.ordering ?? 50) : 999999;
+        if (aOrd !== bOrd) return aOrd - bOrd;
+        const bTime = String(b.updated_time || b.created_time || '');
+        const aTime = String(a.updated_time || a.created_time || '');
+        return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
+      });
+  }, [baseFilteredProducts, activeTab]);
 
   return {
     searchQuery,
@@ -342,6 +350,7 @@ export const useProductFilters = ({
     handleResetFilters,
     isFilterActive,
     activeFiltersCount,
+    baseFilteredProducts,
     filteredProducts,
     getCategoryNames,
     getBrandName,

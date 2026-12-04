@@ -304,9 +304,11 @@ export const BilingualTranslationPanel: React.FC<BilingualTranslationPanelProps>
     <div className="space-y-5">
       {/* Thanh chuyển đổi Tab Ngôn ngữ tinh gọn chuẩn robot-web */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5 dark:border-slate-800">
-        <div className="flex items-center gap-1.5">
+        <div role="tablist" aria-label="Ngôn ngữ nội dung" className="flex items-center gap-1.5">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'vi'}
             onClick={() => setActiveTab('vi')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'vi'
@@ -318,6 +320,8 @@ export const BilingualTranslationPanel: React.FC<BilingualTranslationPanelProps>
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === 'en'}
             onClick={() => setActiveTab('en')}
             className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
               activeTab === 'en'
