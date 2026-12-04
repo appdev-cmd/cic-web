@@ -481,7 +481,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
           canDelete={capabilities.delete}
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)] gap-5 items-start">
           <MediaFolderPanel
             folders={folders}
             assets={assets}
@@ -492,7 +492,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
           />
 
           {/* Right Main Assets Grid/List */}
-          <div className="lg:col-span-9 space-y-4">
+          <div className="min-w-0 space-y-4">
             <MediaFilterToolbar
               searchQuery={searchQuery}
               savedFilter={savedFilter}

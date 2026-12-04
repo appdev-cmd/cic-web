@@ -1,5 +1,6 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
+import { decodeHtmlEntities } from '@/shared/lib/content';
 import type {
   CustomerRequest,
   CustomerRequestFilterParams,
@@ -147,25 +148,25 @@ function mapRawRowToCustomerRequest(
         fieldKey: key,
         fieldLabel: label,
         fieldType: type,
-        valueText: strVal,
+        valueText: decodeHtmlEntities(strVal),
       });
     }
   } else if (row.source_type === 'product_contact') {
     sourceConfig = {
-      formName: row.req_type || 'Đăng ký sản phẩm',
+      formName: decodeHtmlEntities(row.req_type) || 'Đăng ký sản phẩm',
       pageUrl: row.product_alias ? `/products/${row.product_alias}` : '/products',
-      pageTitle: row.product_name || 'Chi tiết sản phẩm',
+      pageTitle: decodeHtmlEntities(row.product_name) || 'Chi tiết sản phẩm',
       submittedAt: row.created_time ? new Date(row.created_time).toISOString() : new Date().toISOString(),
     };
-    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Họ và tên', fieldType: 'text', valueText: row.name });
-    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: row.email });
-    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: row.phone });
-    if (row.company) submissionValues.push({ fieldKey: 'company', fieldLabel: 'Công ty', fieldType: 'text', valueText: row.company });
-    if (row.country) submissionValues.push({ fieldKey: 'country', fieldLabel: 'Khu vực / Tỉnh thành', fieldType: 'text', valueText: row.country });
-    if (row.product_name) submissionValues.push({ fieldKey: 'product', fieldLabel: 'Sản phẩm quan tâm', fieldType: 'text', valueText: row.product_name });
-    if (row.version) submissionValues.push({ fieldKey: 'version', fieldLabel: 'Phiên bản', fieldType: 'text', valueText: row.version });
-    if (row.req_type) submissionValues.push({ fieldKey: 'type', fieldLabel: 'Loại yêu cầu', fieldType: 'text', valueText: row.req_type });
-    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Nội dung lời nhắn', fieldType: 'textarea', valueText: row.message });
+    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Họ và tên', fieldType: 'text', valueText: decodeHtmlEntities(row.name) });
+    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: decodeHtmlEntities(row.email) });
+    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: decodeHtmlEntities(row.phone) });
+    if (row.company) submissionValues.push({ fieldKey: 'company', fieldLabel: 'Công ty', fieldType: 'text', valueText: decodeHtmlEntities(row.company) });
+    if (row.country) submissionValues.push({ fieldKey: 'country', fieldLabel: 'Khu vực / Tỉnh thành', fieldType: 'text', valueText: decodeHtmlEntities(row.country) });
+    if (row.product_name) submissionValues.push({ fieldKey: 'product', fieldLabel: 'Sản phẩm quan tâm', fieldType: 'text', valueText: decodeHtmlEntities(row.product_name) });
+    if (row.version) submissionValues.push({ fieldKey: 'version', fieldLabel: 'Phiên bản', fieldType: 'text', valueText: decodeHtmlEntities(row.version) });
+    if (row.req_type) submissionValues.push({ fieldKey: 'type', fieldLabel: 'Loại yêu cầu', fieldType: 'text', valueText: decodeHtmlEntities(row.req_type) });
+    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Nội dung lời nhắn', fieldType: 'textarea', valueText: decodeHtmlEntities(row.message) });
   } else if (row.source_type === 'order') {
     sourceConfig = {
       formName: 'Đơn hàng trực tuyến',
@@ -173,26 +174,26 @@ function mapRawRowToCustomerRequest(
       pageTitle: 'Đặt hàng sản phẩm',
       submittedAt: row.created_time ? new Date(row.created_time).toISOString() : new Date().toISOString(),
     };
-    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Người đặt hàng', fieldType: 'text', valueText: row.name });
-    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: row.email });
-    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: row.phone });
-    if (row.address) submissionValues.push({ fieldKey: 'address', fieldLabel: 'Địa chỉ giao hàng', fieldType: 'text', valueText: row.address });
+    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Người đặt hàng', fieldType: 'text', valueText: decodeHtmlEntities(row.name) });
+    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: decodeHtmlEntities(row.email) });
+    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: decodeHtmlEntities(row.phone) });
+    if (row.address) submissionValues.push({ fieldKey: 'address', fieldLabel: 'Địa chỉ giao hàng', fieldType: 'text', valueText: decodeHtmlEntities(row.address) });
     if (row.total_amount) submissionValues.push({ fieldKey: 'total', fieldLabel: 'Tổng thanh toán', fieldType: 'text', valueText: `${row.total_amount.toLocaleString('vi-VN')} VNĐ` });
-    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Ghi chú đơn hàng', fieldType: 'textarea', valueText: row.message });
+    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Ghi chú đơn hàng', fieldType: 'textarea', valueText: decodeHtmlEntities(row.message) });
   } else {
     // Default contact source
     sourceConfig = {
-      formName: row.subject || (row.workspace === 'en' ? 'Website Contact' : 'Liên hệ website'),
+      formName: decodeHtmlEntities(row.subject) || (row.workspace === 'en' ? 'Website Contact' : 'Liên hệ website'),
       pageUrl: '/contact',
       pageTitle: row.workspace === 'en' ? 'Contact Page' : 'Trang liên hệ',
       submittedAt: row.created_time ? new Date(row.created_time).toISOString() : new Date().toISOString(),
     };
-    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Họ và tên', fieldType: 'text', valueText: row.name });
-    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: row.email });
-    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: row.phone });
-    if (row.address) submissionValues.push({ fieldKey: 'address', fieldLabel: 'Địa chỉ', fieldType: 'text', valueText: row.address });
-    if (row.subject) submissionValues.push({ fieldKey: 'subject', fieldLabel: 'Tiêu đề liên hệ', fieldType: 'text', valueText: row.subject });
-    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Nội dung tin nhắn', fieldType: 'textarea', valueText: row.message });
+    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Họ và tên', fieldType: 'text', valueText: decodeHtmlEntities(row.name) });
+    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: decodeHtmlEntities(row.email) });
+    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: decodeHtmlEntities(row.phone) });
+    if (row.address) submissionValues.push({ fieldKey: 'address', fieldLabel: 'Địa chỉ', fieldType: 'text', valueText: decodeHtmlEntities(row.address) });
+    if (row.subject) submissionValues.push({ fieldKey: 'subject', fieldLabel: 'Tiêu đề liên hệ', fieldType: 'text', valueText: decodeHtmlEntities(row.subject) });
+    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Nội dung tin nhắn', fieldType: 'textarea', valueText: decodeHtmlEntities(row.message) });
   }
 
   const internalNotes = row.state_id ? notesMap.get(String(row.state_id)) || [] : [];

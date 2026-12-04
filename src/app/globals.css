@@ -216,6 +216,7 @@ html.dark, body.dark, .dark { color-scheme: dark; }
 /* Shared CMS interaction, list, table and pagination contracts migrated unchanged. */
 .cms-shell button svg, .cms-shell a svg { display: block; flex-shrink: 0; }
 .cms-shell button { line-height: 1.25; }
+.cms-shell select:not([multiple]) { line-height: 1.35; vertical-align: middle; }
 .cms-shell button:focus-visible, .cms-shell a:focus-visible { outline: 2px solid #f97316; outline-offset: 2px; }
 .cms-shell input:focus-visible, .cms-shell select:focus-visible, .cms-shell textarea:focus-visible { outline: none !important; }
 

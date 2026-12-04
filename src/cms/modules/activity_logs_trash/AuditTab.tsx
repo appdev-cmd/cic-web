@@ -126,10 +126,10 @@ export const AuditTab: React.FC<AuditTabProps> = ({
               className="w-full py-2 px-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold"
             >
               <option value="all">Mức độ: Tất cả</option>
-              <option value="low">Low (Thấp)</option>
-              <option value="critical">Critical (Nghiêm trọng)</option>
-              <option value="high">High (Cao)</option>
-              <option value="medium">Medium (Trung bình)</option>
+              <option value="low">Thấp</option>
+              <option value="medium">Trung bình</option>
+              <option value="high">Cao</option>
+              <option value="critical">Nghiêm trọng</option>
             </select>
           </div>
 
@@ -140,10 +140,10 @@ export const AuditTab: React.FC<AuditTabProps> = ({
               className="w-full py-2 px-3 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold"
             >
               <option value="all">Kết quả: Tất cả</option>
-              <option value="success">Success (Thành công)</option>
-              <option value="failed">Failed (Thất bại)</option>
-              <option value="partial">Partial (Một phần)</option>
-              <option value="denied">Denied (Bị chặn)</option>
+              <option value="success">Thành công</option>
+              <option value="failed">Thất bại</option>
+              <option value="partial">Một phần</option>
+              <option value="denied">Bị chặn</option>
             </select>
           </div>
         </div>
@@ -159,7 +159,7 @@ export const AuditTab: React.FC<AuditTabProps> = ({
               { id: 'sensitive', label: 'Hoạt động nhạy cảm', icon: Lock },
               { id: 'permissions_users', label: 'Quyền & Người dùng' },
               { id: 'config_publish', label: 'Cấu hình & Xuất bản' },
-              { id: 'export_jobs', label: 'Export Jobs' },
+              { id: 'export_jobs', label: 'Tệp xuất báo cáo' },
             ]}
           />
         </div>

@@ -24,6 +24,7 @@ import type {
 } from "@/features/sales-owners/types";
 import {
   bulkSetSalesOwnersPublishedAction,
+  refreshSalesOwnersAction,
   saveSalesOwnerAction,
   trashSalesOwnerAction,
 } from "@/features/sales-owners/server/actions";
@@ -65,7 +66,11 @@ export function SalesOwnersManager({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const dict = getCmsDictionary(locale);
-  const { items, products } = data[locale];
+  const [localeData, setLocaleData] = useState(data[locale]);
+  useEffect(() => {
+    setLocaleData(data[locale]);
+  }, [data, locale]);
+  const { items, products } = localeData;
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
   const [product, setProduct] = useState("all");
@@ -104,10 +109,12 @@ export function SalesOwnersManager({
     startTransition(async () => {
       try {
         await job();
-        showToast(message, "success");
+        const fresh = await refreshSalesOwnersAction(locale);
+        setLocaleData(fresh);
         setSelected([]);
         setEditing(undefined);
         setDeleting(null);
+        showToast(message, "success");
         router.refresh();
       } catch (error) {
         showToast(

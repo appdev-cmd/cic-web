@@ -236,20 +236,28 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
   const save = async (nextPublished: boolean) => {
     setSubmitError(null);
     if (!form.title.trim() || !form.timeEvent || !form.endTime || !form.content.trim()) {
-      setSubmitError(
-        'Vui lòng nhập tiêu đề, thời gian bắt đầu, thời gian kết thúc và nội dung sự kiện.'
-      );
+      const msg =
+        'Vui lòng nhập tiêu đề, thời gian bắt đầu, thời gian kết thúc và nội dung sự kiện.';
+      setSubmitError(msg);
+      onMessage?.(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     if (new Date(form.endTime).getTime() <= new Date(form.timeEvent).getTime()) {
-      setSubmitError('Thời gian kết thúc phải sau thời gian bắt đầu.');
+      const msg = 'Thời gian kết thúc phải sau thời gian bắt đầu.';
+      setSubmitError(msg);
+      onMessage?.(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     setSubmittingType(nextPublished ? 'publish' : 'draft');
     try {
       await onSave(buildEventPayload(form, nextPublished));
     } catch (err) {
-      setSubmitError(sanitizeCmsErrorMessage(err, 'Lưu sự kiện thất bại. Vui lòng thử lại.'));
+      const msg = sanitizeCmsErrorMessage(err, 'Lưu sự kiện thất bại. Vui lòng thử lại.');
+      setSubmitError(msg);
+      onMessage?.(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSubmittingType(null);
     }

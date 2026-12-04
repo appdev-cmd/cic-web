@@ -13,7 +13,9 @@ import {
   MoreHorizontal,
   Download,
   RefreshCw,
+  Copy,
 } from 'lucide-react';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { MediaAsset } from './types';
 import { CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
@@ -47,7 +49,17 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
   canDelete,
   canReplace = true,
 }) => {
+  const { toast } = useCmsToast();
   const [currentPage, setCurrentPage] = React.useState(1);
+
+  const handleCopyAssetUrl = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Đã sao chép đường dẫn tệp!');
+    } catch {
+      toast.error('Không thể sao chép đường dẫn tự động.');
+    }
+  };
   const [pageSize, setPageSize] = React.useState(10);
   const paginatedAssets = assets.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = paginatedAssets.map((a) => a.id);
@@ -193,6 +205,13 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
                   {/* Action */}
                   <td className="p-3 text-right align-middle whitespace-nowrap">
                     <div className="flex items-center justify-end gap-1">
+                      <CmsIconButton
+                        onClick={() => void handleCopyAssetUrl(asset.url)}
+                        icon={<Copy />}
+                        size="sm"
+                        aria-label="Sao chép URL tệp"
+                        title="Sao chép URL"
+                      />
                       <CmsIconButton
                         onClick={() => onOpenPreview(asset)}
                         icon={<Eye />}

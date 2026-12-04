@@ -348,7 +348,10 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   const handleSaveDraft = async () => {
     setFormError(null);
     if (!formData.title.trim()) {
-      setFormError('Vui lòng nhập tên dịch vụ.');
+      const msg = 'Vui lòng nhập tên dịch vụ.';
+      setFormError(msg);
+      showToast(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     const updated: ServiceItem = {
@@ -362,7 +365,10 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       setIsDirty(false);
       setLastAutosaved(new Date().toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }));
     } catch (error) {
-      setFormError(sanitizeCmsErrorMessage(error, 'Không thể lưu dịch vụ. Vui lòng thử lại.'));
+      const msg = sanitizeCmsErrorMessage(error, 'Không thể lưu dịch vụ. Vui lòng thử lại.');
+      setFormError(msg);
+      showToast(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setIsSubmitting(false);
     }
@@ -371,7 +377,10 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   const handlePublish = async () => {
     setFormError(null);
     if (!formData.title.trim()) {
-      setFormError('Vui lòng nhập tên dịch vụ.');
+      const msg = 'Vui lòng nhập tên dịch vụ.';
+      setFormError(msg);
+      showToast(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     const updated: ServiceItem = {
@@ -384,7 +393,10 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
       await onSave(updated);
       setIsDirty(false);
     } catch (error) {
-      setFormError(sanitizeCmsErrorMessage(error, 'Không thể xuất bản dịch vụ. Vui lòng thử lại.'));
+      const msg = sanitizeCmsErrorMessage(error, 'Không thể xuất bản dịch vụ. Vui lòng thử lại.');
+      setFormError(msg);
+      showToast(msg, 'error');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setIsSubmitting(false);
     }

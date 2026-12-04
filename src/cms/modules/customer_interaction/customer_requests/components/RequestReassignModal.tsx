@@ -69,8 +69,18 @@ export const RequestReassignModal: React.FC<RequestReassignModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="request-reassign-modal-title"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden flex flex-col max-h-[90vh]"
+      >
         {/* Header */}
         <div className="px-6 py-4 bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
@@ -78,7 +88,7 @@ export const RequestReassignModal: React.FC<RequestReassignModalProps> = ({
               <UserCheck className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 id="request-reassign-modal-title" className="text-base font-bold text-slate-900 dark:text-white">
                 {isBulk ? `Gán người phụ trách (${requests.length} yêu cầu)` : 'Gán người phụ trách'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -185,11 +195,10 @@ export const RequestReassignModal: React.FC<RequestReassignModalProps> = ({
                           <Shield className="w-3 h-3 text-amber-500 shrink-0" />
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                         {staff.team && <span>{staff.team}</span>}
-                        {staff.email && <span>{staff.email}</span>}
-                        <span>•</span>
-                        <span className="font-mono">{staff.email}</span>
+                        {staff.team && staff.email && <span>•</span>}
+                        {staff.email && <span className="font-mono">{staff.email}</span>}
                       </div>
                     </div>
                   </div>

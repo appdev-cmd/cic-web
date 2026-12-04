@@ -13,11 +13,18 @@ interface CmsTabsProps<T extends string> {
   value: T;
   onChange: (value: T) => void;
   ariaLabel: string;
+  wrap?: boolean;
 }
 
-export function CmsTabs<T extends string>({ items, value, onChange, ariaLabel }: CmsTabsProps<T>) {
+export function CmsTabs<T extends string>({ items, value, onChange, ariaLabel, wrap = false }: CmsTabsProps<T>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 pb-1 dark:border-slate-800 [scrollbar-width:thin]">
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`min-w-0 flex items-center gap-1 border-b border-slate-200 pb-1 dark:border-slate-800 ${
+        wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:thin]'
+      }`}
+    >
       {items.map((item) => {
         const active = item.id === value;
         const Icon = item.icon;

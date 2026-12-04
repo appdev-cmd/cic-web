@@ -20,7 +20,7 @@ export function MediaFolderPanel({ folders, assets, selectedFolderId, canCreateF
   const customFolders = folders.filter((f) => f.id !== 'f_all');
 
   return (
-    <div className="lg:col-span-3 space-y-4">
+    <div className="min-w-0 space-y-4">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-2xs space-y-3">
         <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Thư mục & Phân loại</span>

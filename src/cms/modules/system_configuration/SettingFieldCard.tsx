@@ -104,7 +104,7 @@ export const SettingFieldCard: React.FC<SettingFieldCardProps> = ({
               item={item}
               value={valueEn}
               disabled={disabled}
-              placeholder={`Enter ${item.label.toLowerCase()} (English)...`}
+              placeholder={`Nhập ${item.label.toLowerCase()} (Tiếng Anh)...`}
               onChange={onChangeEn}
             />
           </div>

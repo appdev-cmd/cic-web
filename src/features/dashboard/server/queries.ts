@@ -1,6 +1,7 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
+import { decodeHtmlEntities } from '@/shared/lib/content';
 import { getPublicSitemapUrls } from '@/features/function-seo/server/queries';
 import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
 import type { CmsDashboardData, CmsLocale } from '@/cms/data/CmsDataSource';
@@ -159,23 +160,23 @@ export async function getRecentDashboardRequests(locale: CmsLocale = 'vi'): Prom
 
   const contacts: ContactMessage[] = recentContacts.map((item) => ({
     id: String(item.id),
-    sender_name: item.fullname || item.email || (isEn ? 'Website Visitor' : 'Khách hàng'),
-    sender_email: item.email || '',
-    sender_phone: item.telephone || '',
-    subject: item.subject || (isEn ? 'Website Inquiry' : 'Liên hệ website'),
-    content: item.message || '',
+    sender_name: decodeHtmlEntities(item.fullname) || decodeHtmlEntities(item.email) || (isEn ? 'Website Visitor' : 'Khách hàng'),
+    sender_email: decodeHtmlEntities(item.email),
+    sender_phone: decodeHtmlEntities(item.telephone),
+    subject: decodeHtmlEntities(item.subject) || (isEn ? 'Website Inquiry' : 'Liên hệ website'),
+    content: decodeHtmlEntities(item.message),
     status: mapContactStatus(item.request_status, Boolean(item.published)),
     created_time: formatDashboardTimestamp(item.created_time),
   }));
 
   const productRegistrations: ProductRegistration[] = recentRegistrations.map((item) => ({
     id: String(item.id),
-    customer_name: item.fullname || (isEn ? 'Customer' : 'Khách hàng'),
-    customer_phone: item.telephone || '',
-    customer_email: item.email || '',
+    customer_name: decodeHtmlEntities(item.fullname) || (isEn ? 'Customer' : 'Khách hàng'),
+    customer_phone: decodeHtmlEntities(item.telephone),
+    customer_email: decodeHtmlEntities(item.email),
     product_id: item.products_id ? String(item.products_id) : '',
-    product_name: item.products_name || (isEn ? 'Product Request' : 'Sản phẩm tư vấn'),
-    company_name: item.company || (isEn ? 'Business Client' : 'Khách hàng doanh nghiệp'),
+    product_name: decodeHtmlEntities(item.products_name) || (isEn ? 'Product Request' : 'Sản phẩm tư vấn'),
+    company_name: decodeHtmlEntities(item.company) || (isEn ? 'Business Client' : 'Khách hàng doanh nghiệp'),
     status: mapRegistrationStatus(item.request_status, Boolean(item.published)),
     created_time: formatDashboardTimestamp(item.created_time),
   }));

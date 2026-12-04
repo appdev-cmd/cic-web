@@ -439,17 +439,23 @@ export const ProjectFormView: React.FC<Props> = ({
     }, 150);
   };
 
+  const reportValidationError = (msg: string) => {
+    setError(msg);
+    showToast(msg, 'error');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const submit = async () => {
-    if (!form.title.trim()) return setError('Vui lòng nhập tên dự án.');
-    if (!form.alias.trim()) return setError('Vui lòng nhập đường dẫn dự án.');
+    if (!form.title.trim()) return reportValidationError('Vui lòng nhập tên dự án.');
+    if (!form.alias.trim()) return reportValidationError('Vui lòng nhập đường dẫn dự án.');
     if (form.start_year && form.end_year && form.end_year < form.start_year)
-      return setError('Năm kết thúc không được nhỏ hơn năm bắt đầu.');
+      return reportValidationError('Năm kết thúc không được nhỏ hơn năm bắt đầu.');
     if (
       form.is_featured &&
       !project?.is_featured &&
       featuredCount >= FEATURED_CONTENT_LIMITS.project
     )
-      return setError(
+      return reportValidationError(
         `Chỉ được chọn tối đa ${FEATURED_CONTENT_LIMITS.project} dự án nổi bật. Hãy bỏ chọn một dự án khác trước.`
       );
     setError('');
@@ -465,8 +471,7 @@ export const ProjectFormView: React.FC<Props> = ({
         updated_time: new Date().toISOString(),
       });
     } catch (err: any) {
-      setError(err?.message || 'Không thể lưu dự án. Vui lòng kiểm tra lại thông tin.');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      reportValidationError(err?.message || 'Không thể lưu dự án. Vui lòng kiểm tra lại thông tin.');
     } finally {
       setIsSubmitting(false);
     }
@@ -518,6 +523,16 @@ export const ProjectFormView: React.FC<Props> = ({
           </CmsButton>
         </div>
       </header>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+        >
+          <span className="mt-0.5 inline-block size-2 shrink-0 rounded-full bg-red-600" />
+          <div className="min-w-0 flex-1">{error}</div>
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-3">
         {/* Main Column */}

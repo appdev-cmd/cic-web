@@ -152,8 +152,16 @@ export const ExportJobsDrawer: React.FC<ExportJobsDrawerProps> = ({
                     </span>
                   </div>
 
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${job.status === 'completed' ? 'bg-emerald-500/10 text-emerald-600' : job.status === 'failed' || job.status === 'expired' ? 'bg-red-500/10 text-red-600' : 'bg-blue-500/10 text-blue-600'}`}>
-                    {job.status.toUpperCase()}
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${job.status === 'completed' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : job.status === 'failed' || job.status === 'expired' ? 'bg-red-500/10 text-red-700 dark:text-red-300' : 'bg-blue-500/10 text-blue-700 dark:text-blue-300'}`}>
+                    {job.status === 'completed'
+                      ? 'Hoàn tất'
+                      : job.status === 'failed'
+                        ? 'Thất bại'
+                        : job.status === 'expired'
+                          ? 'Hết hạn'
+                          : job.status === 'processing'
+                            ? 'Đang xử lý'
+                            : 'Đang chờ'}
                   </span>
                 </div>
 
