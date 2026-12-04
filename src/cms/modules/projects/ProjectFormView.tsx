@@ -13,7 +13,6 @@ import {
   Upload,
   X,
   Sparkles,
-  RotateCcw,
   Globe,
   ExternalLink,
 } from 'lucide-react';
@@ -450,14 +449,6 @@ export const ProjectFormView: React.FC<Props> = ({
     if (!form.alias.trim()) return reportValidationError('Vui lòng nhập đường dẫn dự án.');
     if (form.start_year && form.end_year && form.end_year < form.start_year)
       return reportValidationError('Năm kết thúc không được nhỏ hơn năm bắt đầu.');
-    if (
-      form.is_featured &&
-      !project?.is_featured &&
-      featuredCount >= FEATURED_CONTENT_LIMITS.project
-    )
-      return reportValidationError(
-        `Chỉ được chọn tối đa ${FEATURED_CONTENT_LIMITS.project} dự án nổi bật. Hãy bỏ chọn một dự án khác trước.`
-      );
     setError('');
     try {
       setIsSubmitting(true);
@@ -539,7 +530,8 @@ export const ProjectFormView: React.FC<Props> = ({
         <div className="min-w-0 space-y-6 xl:col-span-2">
           <BilingualTranslationPanel
             entityLabel="dự án"
-            onToast={(msg) => showToast(msg)}
+            mediaFolder="projects"
+            onToast={(msg, tone) => showToast(msg, tone === 'error' ? 'error' : tone === 'info' ? 'info' : 'success')}
             fields={[
               {
                 key: 'title_en',
@@ -792,6 +784,7 @@ export const ProjectFormView: React.FC<Props> = ({
               onChange={(value) => set('content', value)}
               minHeight="380px"
               allowedEmbeds={['cta', 'form', 'video']}
+              mediaFolder="projects"
             />
           </Section>
 
@@ -1025,6 +1018,7 @@ export const ProjectFormView: React.FC<Props> = ({
       {mediaPickerOpen && (
         <PageMediaPickerModal
           currentId={form.image}
+          defaultFolder="projects"
           returnValue="url"
           onClose={() => setMediaPickerOpen(false)}
           onConfirm={(mediaUrl) => set('image', mediaUrl)}

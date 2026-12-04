@@ -8,6 +8,8 @@ import { moveServiceToTrash } from '@/features/trash/server/adapters/service';
 import type { ServiceInput } from '../schemas/serviceInput';
 import type { ServiceLocale } from '../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
+import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
 
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
 const nullIfEmpty = (value?: string | null) => {
@@ -53,6 +55,17 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
       : null;
     if (id && !before) throw new Error('Không tìm thấy dịch vụ.');
 
+    const effectiveOrdering =
+      input.ordering >= 1 && input.ordering <= FEATURED_CONTENT_LIMITS.service
+        ? await enforceFeaturedSlotCapacity(sql, {
+            table: 'cic_services',
+            featuredColumn: null,
+            maxSlots: FEATURED_CONTENT_LIMITS.service,
+            currentId: id,
+            requestedOrdering: input.ordering,
+          })
+        : input.ordering;
+
     let rows;
     if (locale === 'en' && id) {
       const values = [
@@ -66,7 +79,7 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
         input.seo_keyword_en?.trim() || input.seoKeywords,
         input.seo_description_en?.trim() || input.seoDescription,
         input.published ? 1 : 0,
-        input.ordering,
+        effectiveOrdering,
       ];
       const columns = [
         'title_en',
@@ -98,7 +111,7 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
         input.seoKeywords,
         input.seoDescription,
         input.published ? 1 : 0,
-        input.ordering,
+        effectiveOrdering,
         isEnInsert ? (input.title_en?.trim() || input.title) : nullIfEmpty(input.title_en),
         isEnInsert ? (input.alias_en?.trim() || input.alias) : nullIfEmpty(input.alias_en),
         isEnInsert ? (input.summary_en?.trim() || input.summary) : nullIfEmpty(input.summary_en),

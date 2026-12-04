@@ -4,13 +4,12 @@ import {
   ArrowLeft,
   Eye,
   FileText,
-  RotateCcw,
   Save,
   Send,
-  Sparkles,
 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsConfirmModal } from '@/shared/ui/cms';
+import { CmsAutoFillBanner } from '@/cms/components/ui/CmsAutoFillBanner';
 import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
 import type { CmsMediaPickerItem } from '../../data/MediaPickerDataSource';
 import { RichTextEditor } from '../static_pages/RichTextEditor';
@@ -326,22 +325,11 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
 
       {/* Undo Notification Banner */}
       {undoSnapshot && (
-        <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 p-3.5 flex items-center justify-between gap-3 text-xs shadow-xs animate-in fade-in duration-200">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-            <span className="font-semibold text-rose-950 dark:text-rose-100">
-              Tự động điền đã tự động điền dữ liệu. Nếu chưa ưng ý, bạn có thể hoàn tác ngay:
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleUndoAutoFill}
-            className="px-3 py-1.5 font-bold rounded-lg bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Hoàn tác về ban đầu
-          </button>
-        </div>
+        <CmsAutoFillBanner
+          message="Tự động điền đã tự động điền dữ liệu. Nếu chưa ưng ý, bạn có thể hoàn tác ngay:"
+          onUndo={handleUndoAutoFill}
+          onDismiss={() => setUndoSnapshot(null)}
+        />
       )}
 
       {/* Error Alert */}
@@ -359,6 +347,7 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
         <main className="min-w-0 space-y-5">
           <BilingualTranslationPanel
             entityLabel="sự kiện"
+            mediaFolder="events"
             onToast={onMessage}
             fields={[
               {
@@ -485,6 +474,7 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
                 onChange={(val) => updateField('content', val)}
                 minHeight="340px"
                 allowedEmbeds={['cta', 'form', 'video']}
+                mediaFolder="events"
               />
             </section>
 
@@ -519,6 +509,7 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
           currentId={form.image}
           returnValue="url"
           locale={locale}
+          defaultFolder="events"
           images={mediaImages}
           onClose={() => setMediaPickerOpen(false)}
           onConfirm={(val) => {

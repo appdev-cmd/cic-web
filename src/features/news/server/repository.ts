@@ -93,6 +93,11 @@ export async function saveNews(locale: NewsLocale, id: number | null, value: New
     if (value.isHot && !before?.is_hot) await assertNewsPlacementCapacity(sql, locale, 'hot', id);
     if (value.showInHomepage && !before?.show_in_homepage) await assertNewsPlacementCapacity(sql, locale, 'home', id);
 
+    const effectiveOrdering =
+      (value.isHot || value.showInHomepage) && (value.ordering <= 0 || value.ordering > 6)
+        ? 1
+        : value.ordering;
+
     let row;
     if (locale === 'en' && id) {
       const data = [
@@ -113,7 +118,7 @@ export async function saveNews(locale: NewsLocale, id: number | null, value: New
         value.published,
         value.isHot,
         value.showInHomepage,
-        value.ordering,
+        effectiveOrdering,
         value.seo_title_en?.trim() || value.seoTitle,
         value.seo_keyword_en?.trim() || value.seoKeyword,
         value.seo_description_en?.trim() || value.seoDescription,
@@ -171,7 +176,7 @@ export async function saveNews(locale: NewsLocale, id: number | null, value: New
         value.published,
         value.isHot,
         value.showInHomepage,
-        value.ordering,
+        effectiveOrdering,
         isEnInsert ? null : nullIfEmpty(value.seoTitle),
         isEnInsert ? null : nullIfEmpty(value.seoKeyword),
         isEnInsert ? null : nullIfEmpty(value.seoDescription),

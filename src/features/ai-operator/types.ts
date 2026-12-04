@@ -53,9 +53,12 @@ export interface LlmGenerateOptions {
   jsonSchema?: object;
   temperature?: number;
   maxTokens?: number;
+  responseFormat?: 'json' | 'text';
+  allowStubFallback?: boolean;
 }
 
 export interface LlmProvider {
   name: string;
   generateStructured<T>(options: LlmGenerateOptions): Promise<T>;
+  generateText?(options: LlmGenerateOptions): Promise<string>;
 }

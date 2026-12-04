@@ -1093,6 +1093,11 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
       {mediaPicker && (
         <PageMediaPickerModal
           locale={workspaceLocale}
+          defaultFolder={
+            mediaPicker.path[mediaPicker.path.length - 1] === 'logo'
+              ? 'logos-partners'
+              : 'banners-pages'
+          }
           currentId={mediaPicker.currentId}
           images={mediaImages}
           returnValue="url"

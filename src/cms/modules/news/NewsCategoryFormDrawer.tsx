@@ -62,7 +62,7 @@ export const NewsCategoryFormDrawer: React.FC<Props> = ({ category, categories, 
       </div>
       <footer className="flex justify-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800"><CmsButton variant="secondary" onClick={onClose}>Hủy</CmsButton><CmsButton variant="primary" onClick={save}>Lưu danh mục</CmsButton></footer>
     </aside>
-    {showMedia && <PageMediaPickerModal currentId={form.image ?? ''} onClose={() => setShowMedia(false)} onConfirm={(image) => setForm({ ...form, image })} />}
+    {showMedia && <PageMediaPickerModal currentId={form.image ?? ''} defaultFolder="news" onClose={() => setShowMedia(false)} onConfirm={(image) => setForm({ ...form, image })} />}
   </div>;
 };
 

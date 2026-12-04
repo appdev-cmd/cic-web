@@ -4,6 +4,8 @@ import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { MEDIA_BUCKET } from '@/features/media/constants';
 import { createMediaAsset } from '@/features/media/server/repository';
+import { parseMediaFolderKey } from '@/features/media/folderAliases';
+import { resolveFolderIdByKey } from '@/features/media/server/autoClassify';
 import {
   EDITOR_ALLOWED_MIME_SET,
   EDITOR_MAX_FILE_BYTES,
@@ -86,6 +88,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const folderKey = parseMediaFolderKey(formData.get('folderKey'));
+    const resolvedFolderId = folderKey ? await resolveFolderIdByKey(locale, folderKey) : null;
+
     try {
       const asset = await createMediaAsset(
         {
@@ -97,7 +102,7 @@ export async function POST(req: NextRequest) {
           locale,
           title: validated.safeFilename.replace(/\.[^.]+$/, ''),
           altText: '',
-          folderId: null,
+          folderId: resolvedFolderId,
           width: validated.dimensions?.width ?? null,
           height: validated.dimensions?.height ?? null,
         },

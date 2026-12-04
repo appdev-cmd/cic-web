@@ -7,6 +7,7 @@ import { withTransaction } from '@/server/db/postgres';
 import { saveSettingsSchema } from '../schemas/settingsInput';
 import { saveSystemSettings } from './repository';
 import { invalidatePublicSystemSettingsCache } from './queries';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 export async function saveCmsSystemSettingsAction(payload: unknown) {
   const actor = await requirePermission('settings', 'edit');
@@ -37,6 +38,11 @@ export async function saveCmsSystemSettingsAction(payload: unknown) {
   });
 
   invalidatePublicSystemSettingsCache();
+  await assignUncategorizedMediaToFolder(
+    input.changes.map((c) => c.value),
+    'logos-partners',
+    'vi'
+  );
   revalidatePath('/cms', 'layout');
   revalidatePath('/', 'layout');
   return { ok: true } as const;

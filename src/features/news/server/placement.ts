@@ -1,16 +1,19 @@
 import 'server-only';
 import type { Sql } from 'postgres';
 
-export const NEWS_PLACEMENT_LIMIT = 6;
 export type NewsLocale = 'vi' | 'en';
+export const NEWS_PLACEMENT_LIMIT = 6;
 export type NewsPlacement = 'hot' | 'home';
 
-const columnByPlacement = { hot: 'is_hot', home: 'show_in_homepage' } as const;
+const columnByPlacement: Record<NewsPlacement, 'is_hot' | 'show_in_homepage'> = {
+  hot: 'is_hot',
+  home: 'show_in_homepage',
+};
 
 /**
- * Must run before the write, using the same PostgreSQL transaction. Keeping the
- * lock acquisition in its own statement gives READ COMMITTED a fresh snapshot
- * for the subsequent count and prevents two writers from both admitting item 5.
+ * Enforces the bounded featured slot limit (6 items) for News placements (`is_hot` / `show_in_homepage`).
+ * When pinning an article would exceed `NEWS_PLACEMENT_LIMIT`, excess tail articles are automatically
+ * demoted back to Normal instead of blocking the editor with an error.
  */
 export async function assertNewsPlacementCapacity(
   sql: Sql,
@@ -20,12 +23,33 @@ export async function assertNewsPlacementCapacity(
 ) {
   const table = 'cic_news';
   const column = columnByPlacement[placement];
+  const otherColumn = placement === 'hot' ? 'show_in_homepage' : 'is_hot';
+
   await sql.unsafe('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`${table}:${column}`]);
-  const [row] = await sql.unsafe(
-    `SELECT count(*)::int count FROM ${table} WHERE ${column} IS TRUE AND ($1::int IS NULL OR id<>$1)`,
+
+  const rows = await sql.unsafe<{ id: number; ordering: number | null }[]>(
+    `SELECT id, ordering
+     FROM ${table}
+     WHERE ${column} IS TRUE AND ($1::int IS NULL OR id <> $1)
+     ORDER BY
+       CASE WHEN coalesce(ordering, 0) BETWEEN 1 AND ${NEWS_PLACEMENT_LIMIT} THEN ordering ELSE ${NEWS_PLACEMENT_LIMIT} + 1000 END ASC,
+       id DESC`,
     [articleId],
   );
-  if (Number(row?.count ?? 0) >= NEWS_PLACEMENT_LIMIT) {
-    throw new Error(`${placement === 'hot' ? 'Hot News' : 'Home News'} chỉ được chọn tối đa ${NEWS_PLACEMENT_LIMIT} bài cho mỗi ngôn ngữ.`);
+
+  const keepCount = Math.max(0, NEWS_PLACEMENT_LIMIT - 1);
+  const demoteIds = rows.slice(keepCount).map((row) => Number(row.id));
+  if (demoteIds.length > 0) {
+    await sql.unsafe(
+      `UPDATE ${table}
+       SET ${column} = false,
+           ordering = CASE
+             WHEN NOT coalesce(${otherColumn}, false) AND coalesce(ordering, 0) < 50 THEN 50
+             ELSE ordering
+           END,
+           updated_time = now()
+       WHERE id = ANY($1::int[])`,
+      [demoteIds],
+    );
   }
 }

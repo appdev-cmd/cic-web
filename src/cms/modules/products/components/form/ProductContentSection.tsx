@@ -75,6 +75,7 @@ export const ProductContentSection: React.FC<ProductContentSectionProps> = ({
           onChange={setDescription}
           minHeight="320px"
           allowedEmbeds={['cta', 'form', 'video']}
+          mediaFolder="products"
         />
       </section>
 
@@ -96,6 +97,7 @@ export const ProductContentSection: React.FC<ProductContentSectionProps> = ({
           onChange={setFeatureDetails}
           minHeight="300px"
           allowedEmbeds={['cta', 'form', 'video']}
+          mediaFolder="products"
         />
       </section>
 
@@ -115,6 +117,7 @@ export const ProductContentSection: React.FC<ProductContentSectionProps> = ({
           onChange={setVideo}
           minHeight="220px"
           allowedEmbeds={['video']}
+          mediaFolder="products"
         />
       </section>
     </>

@@ -74,6 +74,7 @@ import {
 } from './richTextUploadAdapter';
 import { RichTextYoutubeModal } from './RichTextYoutubeModal';
 import { PageMediaPickerModal } from './PageMediaPickerModal';
+import type { MediaDefaultFolderKey } from '@/features/media/folderAliases';
 
 export type RichTextEmbedType = CustomerInteractionEmbed | 'video';
 
@@ -86,6 +87,7 @@ export interface RichTextEditorProps {
   placeholder?: string;
   allowedEmbeds?: RichTextEmbedType[];
   locale?: 'vi' | 'en';
+  mediaFolder?: MediaDefaultFolderKey;
 }
 
 export function toEmbedUrl(input: string): string {
@@ -236,6 +238,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   placeholder = 'Nhập nội dung chi tiết tại đây…',
   allowedEmbeds = [],
   locale: propLocale,
+  mediaFolder,
 }) => {
   const workspaceLocale = useCmsWorkspaceLocale();
   const effectiveLocale: 'vi' | 'en' = propLocale ?? workspaceLocale ?? 'vi';
@@ -244,6 +247,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const editorRef = useRef<Editor | null>(null);
   const localeRef = useRef<'vi' | 'en'>(effectiveLocale);
   localeRef.current = effectiveLocale;
+  const mediaFolderRef = useRef<MediaDefaultFolderKey | undefined>(mediaFolder);
+  mediaFolderRef.current = mediaFolder;
 
   // Preserve initial HTML reference so <CKEditor> never resets cursor while user is typing
   const initialNormalizedHtml = normalizeHtmlMediaSrc(value || '');
@@ -440,7 +445,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   );
 
   const config: EditorConfig = useMemo(() => {
-    const UploadAdapterPlugin = createUploadAdapterPlugin(() => localeRef.current);
+    const UploadAdapterPlugin = createUploadAdapterPlugin(
+      () => localeRef.current,
+      () => mediaFolderRef.current,
+    );
 
     function CicToolbarExtrasPlugin(editor: Editor): void {
       editor.ui.componentFactory.add('cicMediaLibrary', (locale) => {
@@ -883,6 +891,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         createPortal(
           <PageMediaPickerModal
             locale={effectiveLocale}
+            defaultFolder={mediaFolder}
             currentId=""
             returnValue="url"
             onClose={() => setShowMediaLibrary(false)}

@@ -177,34 +177,11 @@ export interface TranslateFieldsOutput {
  */
 export async function translateFieldsAction(input: TranslateFieldsInput): Promise<TranslateFieldsOutput> {
   await requireAiOperatorAccess('shared-ai');
-
-  const { fields, targetLang = 'en' } = input;
-  const targetLanguageName = targetLang === 'en' ? 'English (Professional Engineering & Business tone)' : 'Tiếng Việt';
-
-  const llm = getLlmProvider();
-  const systemPrompt = `You are a professional technical translator for CIC Technology (a leading distributor of engineering software and solutions).
-Translate the provided key-value object into ${targetLanguageName}.
-CRITICAL RULES:
-1. Preserve all HTML tags, classes, and links intact (e.g. <p>, <b>, <ul>, <li>, <h3>, <a>).
-2. Use precise software engineering and AEC industry terminology (e.g. Structural analysis, Geotechnical engineering, BIM, CAD, Licensing).
-3. Do not invent facts, only translate with high elegance and fidelity.
-Return a JSON object containing the translated key-value pairs matching the exact keys. Example: { "translations": { "name": "...", "summary": "..." } }`;
-
-  const userPrompt = JSON.stringify({
-    fieldsToTranslate: fields,
-    targetLanguage: targetLang,
+  const { translateStructuredContentFields } = await import('./translation-service');
+  const translations = await translateStructuredContentFields({
+    fields: input.fields,
+    targetLang: input.targetLang ?? 'en',
   });
-
-  const raw = await llm.generateStructured<any>({
-    systemPrompt,
-    userPrompt,
-    temperature: 0.2,
-  });
-
-  const translations = raw && typeof raw === 'object' && 'translations' in raw && typeof raw.translations === 'object' && raw.translations !== null
-    ? (raw.translations as Record<string, string>)
-    : (raw && typeof raw === 'object' ? (raw as Record<string, string>) : {});
-
   return { translations };
 }
 

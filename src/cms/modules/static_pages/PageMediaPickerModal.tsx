@@ -4,6 +4,7 @@ import { CmsButton } from '../../components/ui/CmsButton';
 import type { CmsMediaPickerItem } from '../../data/MediaPickerDataSource';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import type { MediaAsset, MediaFolder } from '@/features/media/types';
+import { matchesDefaultMediaFolderAlias, type MediaDefaultFolderKey } from '@/features/media/folderAliases';
 import { getMediaPickerWorkspaceAction, uploadMediaAction } from '@/features/media/server/actions';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
@@ -35,6 +36,7 @@ interface PageMediaPickerModalProps {
   images?: CmsMediaPickerItem[];
   returnValue?: 'id' | 'url';
   locale?: CmsLocale;
+  defaultFolder?: MediaDefaultFolderKey;
 }
 
 export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
@@ -44,6 +46,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
   images: _images = pageBuilderImages,
   returnValue = 'id',
   locale = 'vi',
+  defaultFolder,
 }) => {
   const initialSelection = useMemo(() => parseInitialMediaSelection(currentId), [currentId]);
 
@@ -137,6 +140,11 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
     return folders.find((f) => f.id === selectedFolderId) ?? null;
   }, [folders, selectedFolderId]);
 
+  const defaultTargetFolder = useMemo(
+    () => (defaultFolder ? folders.find((f) => matchesDefaultMediaFolderAlias(f.code_alias, defaultFolder)) ?? null : null),
+    [defaultFolder, folders]
+  );
+
   const handleSelectAsset = (assetId: string) => {
     setSelectedId(assetId);
     setSelectedVariantId('original');
@@ -150,13 +158,16 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
     setIsUploading(true);
     setUploadError('');
     try {
+      const uploadFolder = activeRealFolder ?? defaultTargetFolder;
       const form = new FormData();
       form.set('file', file);
       form.set('locale', locale);
       form.set('title', file.name.replace(/\.[^.]+$/, ''));
       form.set('altText', '');
-      if (activeRealFolder && /^\d+$/.test(activeRealFolder.id)) {
-        form.set('folderId', activeRealFolder.id);
+      if (uploadFolder && /^\d+$/.test(uploadFolder.id)) {
+        form.set('folderId', uploadFolder.id);
+      } else if (defaultFolder) {
+        form.set('folderKey', defaultFolder);
       }
       const created = await uploadMediaAction(form);
       await loadWorkspace();
@@ -164,8 +175,8 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
       setSelectedVariantId('original');
       setActiveTab('library');
       notifyToast(
-        activeRealFolder
-          ? `Đã tải ảnh vào thư mục "${activeRealFolder.name}".`
+        uploadFolder
+          ? `Đã tải ảnh vào thư mục "${uploadFolder.name}".`
           : 'Đã tải ảnh lên Thư viện Media.'
       );
     } catch (error) {
@@ -305,6 +316,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
                   isUploading={isUploading}
                   uploadError={uploadError}
                   activeFolderName={activeRealFolder?.name ?? null}
+                  uploadFolderName={(activeRealFolder ?? defaultTargetFolder)?.name ?? null}
                   onQueryChange={setQuery}
                   onSortChange={setSortBy}
                   onUploadFile={handleUploadFile}

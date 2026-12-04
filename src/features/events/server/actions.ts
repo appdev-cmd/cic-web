@@ -13,14 +13,14 @@ import {
   trashEvent,
 } from './repository';
 import type { EventLocale } from '../types';
-import { getLlmProvider } from '@/features/ai-operator/server/llm-provider';
+import { translateStructuredContentFields } from '@/features/ai-operator/server/translation-service';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeEventSlug } from '../domain/slug';
-import type { EventInput } from '../schemas/eventInput';
 import { createCmsNotification } from '@/server/notifications/service';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 import { invalidatePublicEventsCache } from './queries';
 import { invalidateCmsEventsCache } from './cms-queries';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const localeSchema = z.enum(['vi', 'en']);
 const idSchema = z.coerce.number().int().positive();
@@ -107,6 +107,11 @@ export async function saveEventAction(
 
   const actor = await requirePermission('events', id ? 'edit' : 'create');
   const result = await saveEvent(locale, id, input, actor);
+  await assignUncategorizedMediaToFolder(
+    [input.image, input.content, input.content_en],
+    'events',
+    locale
+  );
   revalidateEvents();
   return result;
 }
@@ -189,33 +194,11 @@ export async function translateAndCreateEnEventAction(input: TranslateAndCreateE
   if (input.seoDescription?.trim()) fieldsToTranslate.seo_description = input.seoDescription.trim();
   if (input.seoKeyword?.trim()) fieldsToTranslate.seo_keyword = input.seoKeyword.trim();
 
-  const llm = getLlmProvider();
-  const systemPrompt = `You are a professional technical translator and conference coordinator for CIC Technology (a leading AEC & engineering technology corporation in Vietnam).
-Translate the provided key-value fields of an engineering seminar / webinar / event from Vietnamese into professional, engaging English for a B2B engineering audience.
-CRITICAL RULES:
-1. Preserve all HTML tags, classes, and attributes completely intact (e.g. <h2>, <h3>, <p>, <b>, <ul>, <li>, <a>, <table>, <tr>, <td>, <img>). Do NOT remove or modify HTML structure.
-2. Use precise AEC, software engineering, and BIM terminology (e.g. Building Information Modeling, Structural Analysis, Geotechnical, Smart Port, High-speed Rail, Digital Twin).
-3. Return a JSON object with the exact same keys containing the translated values:
-{
-  "title": "...",
-  "chu_de": "...",
-  "place": "...",
-  "summary": "...",
-  "content": "...",
-  "seo_title": "...",
-  "seo_description": "...",
-  "seo_keyword": "..."
-}`;
-
-  const raw = await llm.generateStructured<Record<string, string>>({
-    systemPrompt,
-    userPrompt: JSON.stringify(fieldsToTranslate),
-    temperature: 0.2,
+  const translated = await translateStructuredContentFields({
+    fields: fieldsToTranslate,
+    targetLang: 'en',
+    domainContext: 'an engineering seminar, webinar, or B2B AEC event (BIM, Structural Analysis, Geotechnical, Smart Port, Rail, Digital Twin)',
   });
-
-  const translated = (raw && typeof raw === 'object' && 'translations' in raw && typeof (raw as any).translations === 'object' && (raw as any).translations !== null)
-    ? (raw as any).translations
-    : (raw && typeof raw === 'object' ? raw : {});
 
   const enTitle = String(translated.title || title).trim();
   const baseEnAlias = normalizeEventSlug(enTitle) || normalizeEventSlug(title);

@@ -5,14 +5,13 @@ import {
   ExternalLink,
   Eye,
   Globe,
-  RotateCcw,
   Save,
   Send,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsDeleteConfirmModal } from '@/shared/ui/cms/CmsDeleteConfirmModal';
+import { CmsAutoFillBanner } from '@/cms/components/ui/CmsAutoFillBanner';
 import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { ContentQualityPanel } from '../../components/ContentQualityPanel';
@@ -158,6 +157,7 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
     formError,
     isAutoFilling,
     hasAiAutoFilled,
+    dismissAutoFill,
     isAnchorsReady,
     handleAiSection2,
     handleSmartAutoFill,
@@ -245,29 +245,11 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
 
       {/* Thông báo hoàn tác khi vừa tự động điền */}
       {hasAiAutoFilled && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs animate-in fade-in duration-150">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white">
-                Đã hoàn tất: Đã tự động điền Định danh kỹ thuật, Tóm tắt, SEO và Thẻ Tags.
-              </span>
-              <span className="text-slate-600 dark:text-slate-400 ml-2 hidden sm:inline">
-                (Nội dung bài viết và hình ảnh của bạn được giữ nguyên 100%)
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleUndoAutoFill}
-            className="px-3 py-1.5 font-bold rounded-lg bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Hoàn tác về ban đầu
-          </button>
-        </div>
+        <CmsAutoFillBanner
+          message="Đã hoàn tất: Đã tự động điền Định danh kỹ thuật, Tóm tắt, SEO và Thẻ Tags."
+          onUndo={handleUndoAutoFill}
+          onDismiss={dismissAutoFill}
+        />
       )}
 
       {formError && (
@@ -284,6 +266,7 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
         <main className="min-w-0 space-y-5">
           <BilingualTranslationPanel
             entityLabel="sản phẩm"
+            mediaFolder="products"
             onToast={(msg, tone) => {
               if (tone === 'error') toast.error(msg);
               else if (tone === 'info') toast.info(msg);
@@ -497,6 +480,7 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
       {mediaTarget && (
         <PageMediaPickerModal
           locale={locale}
+          defaultFolder={mediaTarget === 'icon' ? 'logos-partners' : 'products'}
           returnValue="url"
           currentId={mediaTarget === 'image' ? image : mediaTarget === 'icon' ? icon : ''}
           onClose={() => setMediaTarget(null)}

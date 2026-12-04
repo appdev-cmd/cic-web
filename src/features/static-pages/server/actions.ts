@@ -15,6 +15,7 @@ import { invalidateAboutPageCache } from './aboutResolver';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { PageBuilderEntityOption } from '@/cms/modules/static_pages/pageBuilderTypes';
 import type { CreateLegalPageInput, SaveDraftInput } from '../types';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -33,6 +34,11 @@ export async function savePageDraftAction(
   try {
     const actor = await requireStaticPagesPermission('edit');
     const result = await savePageDraftRecord(pageId, payload, actor);
+    await assignUncategorizedMediaToFolder(
+      [JSON.stringify(payload.sections ?? [])],
+      'banners-pages',
+      'vi'
+    );
     revalidatePath('/cms/pages');
     revalidatePath('/cms/static-pages');
     return { success: true, data: result };

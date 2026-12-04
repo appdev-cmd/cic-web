@@ -20,6 +20,7 @@ interface MediaPickerAssetGridProps {
   isUploading: boolean;
   uploadError: string;
   activeFolderName: string | null;
+  uploadFolderName?: string | null;
   onQueryChange: (value: string) => void;
   onSortChange: (value: MediaSortBy) => void;
   onUploadFile: (file: File) => void;
@@ -36,6 +37,7 @@ export const MediaPickerAssetGrid: React.FC<MediaPickerAssetGridProps> = ({
   isUploading,
   uploadError,
   activeFolderName,
+  uploadFolderName,
   onQueryChange,
   onSortChange,
   onUploadFile,
@@ -59,14 +61,18 @@ export const MediaPickerAssetGrid: React.FC<MediaPickerAssetGridProps> = ({
                 ? 'bg-orange-500/80 cursor-not-allowed pointer-events-none'
                 : 'bg-orange-600 hover:bg-orange-700'
             }`}
-            title={activeFolderName ? `Tải ảnh trực tiếp vào thư mục "${activeFolderName}"` : 'Tải ảnh từ máy'}
+            title={
+              (uploadFolderName ?? activeFolderName)
+                ? `Tải ảnh trực tiếp vào thư mục "${uploadFolderName ?? activeFolderName}"`
+                : 'Tải ảnh từ máy'
+            }
           >
             {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
             <span className="truncate max-w-[170px]">
               {isUploading
                 ? 'Đang tải lên...'
-                : activeFolderName
-                ? `Tải vào "${activeFolderName}"`
+                : (uploadFolderName ?? activeFolderName)
+                ? `Tải vào "${uploadFolderName ?? activeFolderName}"`
                 : 'Tải ảnh từ máy'}
             </span>
             <input
@@ -113,9 +119,9 @@ export const MediaPickerAssetGrid: React.FC<MediaPickerAssetGridProps> = ({
       </div>
 
       {/* Grid */}
-      <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-3 overflow-y-auto p-3.5 sm:grid-cols-3">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3.5">
         {isLoading ? (
-          <div className="col-span-full flex flex-col items-center justify-center py-20 text-slate-500 dark:text-slate-400">
+          <div className="flex h-full min-h-[240px] flex-col items-center justify-center py-16 text-slate-500 dark:text-slate-400">
             <Loader2 className="mb-3 h-8 w-8 animate-spin text-orange-600" />
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Đang tải thư viện ảnh...
@@ -123,7 +129,7 @@ export const MediaPickerAssetGrid: React.FC<MediaPickerAssetGridProps> = ({
             <p className="mt-1 text-xs text-slate-400">Vui lòng chờ trong giây lát</p>
           </div>
         ) : assets.length === 0 ? (
-          <div className="col-span-full flex flex-col items-center justify-center py-16 text-center text-slate-500 dark:text-slate-400">
+          <div className="flex h-full min-h-[240px] flex-col items-center justify-center py-16 text-center text-slate-500 dark:text-slate-400">
             <ImageIcon className="mb-2 h-10 w-10 text-slate-300 dark:text-slate-600" />
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
               {activeFolderName
@@ -135,55 +141,57 @@ export const MediaPickerAssetGrid: React.FC<MediaPickerAssetGridProps> = ({
             </p>
           </div>
         ) : (
-          assets.map((asset) => {
-            const selected = selectedId === asset.id;
-            const variantCount = asset.variants?.length ?? 0;
+          <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
+            {assets.map((asset) => {
+              const selected = selectedId === asset.id;
+              const variantCount = asset.variants?.length ?? 0;
 
-            return (
-              <button
-                key={asset.id}
-                type="button"
-                onClick={() => onSelectAsset(asset.id)}
-                onDoubleClick={() => onConfirmAsset(asset)}
-                className={`group overflow-hidden rounded-xl border-2 text-left transition-all cursor-pointer ${
-                  selected
-                    ? 'border-orange-500 ring-2 ring-orange-100 dark:ring-orange-950/50'
-                    : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
-                }`}
-              >
-                <span className="relative block aspect-[4/3] bg-slate-100 dark:bg-slate-800">
-                  <img
-                    src={asset.thumbnail_url ?? asset.url}
-                    alt={asset.alt_text || asset.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                  {selected && (
-                    <span className="absolute right-2 top-2 rounded-full bg-orange-600 p-1 text-white shadow-sm">
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                  )}
-                  {variantCount > 0 && (
-                    <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-xs">
-                      <Scissors className="h-2.5 w-2.5" />
-                      {variantCount}
-                    </span>
-                  )}
-                </span>
-                <span className="block p-2.5">
-                  <span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">
-                    {asset.title}
+              return (
+                <button
+                  key={asset.id}
+                  type="button"
+                  onClick={() => onSelectAsset(asset.id)}
+                  onDoubleClick={() => onConfirmAsset(asset)}
+                  className={`group flex w-full cursor-pointer flex-col overflow-hidden rounded-xl border-2 bg-white text-left transition-all dark:bg-slate-900 ${
+                    selected
+                      ? 'border-orange-500 ring-2 ring-orange-100 dark:ring-orange-950/50'
+                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <span className="relative block aspect-4/3 w-full shrink-0 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <img
+                      src={asset.thumbnail_url ?? asset.url}
+                      alt={asset.alt_text || asset.title}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    {selected && (
+                      <span className="absolute right-2 top-2 rounded-full bg-orange-600 p-1 text-white shadow-sm">
+                        <Check className="h-3.5 w-3.5" />
+                      </span>
+                    )}
+                    {variantCount > 0 && (
+                      <span className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-800 shadow-2xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100">
+                        <Scissors className="h-2.5 w-2.5" />
+                        {variantCount}
+                      </span>
+                    )}
                   </span>
-                  <span className="mt-1 flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
-                    <span className="truncate">
-                      {asset.width && asset.height ? `${asset.width}×${asset.height}` : asset.filename}
+                  <span className="flex w-full shrink-0 flex-col p-2.5">
+                    <span className="block truncate text-xs font-semibold text-slate-900 dark:text-white">
+                      {asset.title}
                     </span>
-                    <span className="shrink-0 font-mono">{formatMediaFileSize(asset.file_size_kb)}</span>
+                    <span className="mt-1 flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                      <span className="truncate">
+                        {asset.width && asset.height ? `${asset.width}×${asset.height}` : asset.filename}
+                      </span>
+                      <span className="shrink-0 font-mono">{formatMediaFileSize(asset.file_size_kb)}</span>
+                    </span>
                   </span>
-                </span>
-              </button>
-            );
-          })
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>

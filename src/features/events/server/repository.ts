@@ -8,6 +8,8 @@ import { moveEventToTrash } from '@/features/trash/server/adapters/event';
 import type { EventInput } from '../schemas/eventInput';
 import type { EventLocale } from '../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
+import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
 
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
 const nullIfEmpty = (value?: string | null) => {
@@ -67,17 +69,16 @@ export async function saveEvent(
 
     if (id && !before) throw new Error('Không tìm thấy sự kiện.');
 
-    // Kiểm tra giới hạn sự kiện nổi bật (tối đa 4)
-    if (input.isHot && (!before || !before.is_hot)) {
-      const currentHotCountRows = await sql.unsafe(
-        `SELECT COUNT(*)::int as count FROM cic_event WHERE is_hot = true AND ($1::int IS NULL OR id <> $1)`,
-        [id]
-      );
-      const currentHotCount = Number(currentHotCountRows[0]?.count ?? 0);
-      if (currentHotCount >= 4) {
-        throw new Error('Chỉ được chọn tối đa 4 sự kiện nổi bật.');
-      }
-    }
+    // Tự động cân bằng giới hạn sự kiện nổi bật (tối đa 4 — tự đẩy #4 xuống Thường nếu vượt)
+    const effectiveOrdering = input.isHot
+      ? await enforceFeaturedSlotCapacity(sql, {
+          table: 'cic_event',
+          featuredColumn: 'is_hot',
+          maxSlots: FEATURED_CONTENT_LIMITS.event,
+          currentId: id,
+          requestedOrdering: input.ordering,
+        })
+      : input.ordering;
 
     let rows;
     if (locale === 'en' && id) {
@@ -97,7 +98,7 @@ export async function saveEvent(
         input.published,
         input.isHot,
         input.showInHomepage,
-        input.ordering,
+        effectiveOrdering,
         input.seo_title_en?.trim() || input.seoTitle,
         input.seo_keyword_en?.trim() || input.seoKeyword,
         input.seo_description_en?.trim() || input.seoDescription,
@@ -156,7 +157,7 @@ export async function saveEvent(
         input.published,
         input.isHot,
         input.showInHomepage,
-        input.ordering,
+        effectiveOrdering,
         input.seoTitle,
         input.seoKeyword,
         input.seoDescription,

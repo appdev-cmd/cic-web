@@ -1,4 +1,5 @@
 import type { Editor } from 'ckeditor5';
+import type { MediaDefaultFolderKey } from '@/features/media/folderAliases';
 
 export const MEDIA_VIDEO_LIBRARY_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M2.5 4A1.5 1.5 0 0 0 1 5.5v9A1.5 1.5 0 0 0 2.5 16h11a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 13.5 4h-11Zm0 1.5h11v6.38l-2.47-2.47a.75.75 0 0 0-1.06 0L7.5 11.88 5.78 10.16a.75.75 0 0 0-1.06 0L2.5 12.38V5.5Zm3 1.25a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5ZM16.2 6.4 19 4.75v10.5l-2.8-1.65V6.4Z"/></svg>';
@@ -28,6 +29,7 @@ export class CustomUploadAdapter {
   constructor(
     private loader: CkFileLoader,
     private locale: 'vi' | 'en' = 'vi',
+    private folderKey?: MediaDefaultFolderKey,
   ) {}
 
   async upload(): Promise<{ default: string }> {
@@ -38,6 +40,9 @@ export class CustomUploadAdapter {
     const body = new FormData();
     body.append('upload', file);
     body.append('locale', this.locale);
+    if (this.folderKey) {
+      body.append('folderKey', this.folderKey);
+    }
 
     const response = await fetch('/api/upload', {
       method: 'POST',
@@ -73,12 +78,15 @@ export class CustomUploadAdapter {
   }
 }
 
-export function createUploadAdapterPlugin(getLocale: () => 'vi' | 'en') {
+export function createUploadAdapterPlugin(
+  getLocale: () => 'vi' | 'en',
+  getFolderKey?: () => MediaDefaultFolderKey | undefined,
+) {
   return function UploadAdapterPlugin(editor: Editor): void {
     const fileRepo = editor.plugins.get('FileRepository') as unknown as {
       createUploadAdapter: (loader: CkFileLoader) => CustomUploadAdapter;
     };
     fileRepo.createUploadAdapter = (loader: CkFileLoader) =>
-      new CustomUploadAdapter(loader, getLocale());
+      new CustomUploadAdapter(loader, getLocale(), getFolderKey?.());
   };
 }

@@ -278,6 +278,7 @@ export const SettingsEditorTab: React.FC<SettingsEditorTabProps> = ({
           currentId={draftVi[mediaPickerKey] ?? ''}
           returnValue="url"
           locale="vi"
+          defaultFolder="logos-partners"
           onClose={() => setMediaPickerKey(null)}
           onConfirm={(selectedUrl) => {
             onChangeVi(mediaPickerKey, selectedUrl);

@@ -8,6 +8,8 @@ import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { moveProjectToTrash } from '@/features/trash/server/adapters/project';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
+import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
 
 export type ProjectRelations = { productIds: number[]; serviceIds: number[] };
 
@@ -64,7 +66,15 @@ async function syncRelations(sql: Sql, projectId: number, relations: ProjectRela
 
 export async function createProject(input: ProjectInput, relations: ProjectRelations, legacyUserId: number) {
   return withTransaction(async (sql) => {
-    const [row] = await sql`INSERT INTO cic_projects ${sql(toProjectRow(sql, input, legacyUserId, true))} RETURNING id`;
+    const effectiveOrdering = input.is_featured
+      ? await enforceFeaturedSlotCapacity(sql, {
+          table: 'cic_projects',
+          featuredColumn: 'is_featured',
+          maxSlots: FEATURED_CONTENT_LIMITS.project,
+          requestedOrdering: input.ordering,
+        })
+      : input.ordering;
+    const [row] = await sql`INSERT INTO cic_projects ${sql(toProjectRow(sql, { ...input, ordering: effectiveOrdering }, legacyUserId, true))} RETURNING id`;
     const id = Number(row?.id);
     if (!Number.isSafeInteger(id)) throw new Error('Unable to create project.');
     await syncRelations(sql, id, relations);
@@ -74,7 +84,16 @@ export async function createProject(input: ProjectInput, relations: ProjectRelat
 
 export async function updateProject(id: number, input: ProjectInput, relations: ProjectRelations, legacyUserId: number) {
   return withTransaction(async (sql) => {
-    const [row] = await sql`UPDATE cic_projects SET ${sql(toProjectRow(sql, input, legacyUserId, false))} WHERE id = ${id} RETURNING id`;
+    const effectiveOrdering = input.is_featured
+      ? await enforceFeaturedSlotCapacity(sql, {
+          table: 'cic_projects',
+          featuredColumn: 'is_featured',
+          maxSlots: FEATURED_CONTENT_LIMITS.project,
+          currentId: id,
+          requestedOrdering: input.ordering,
+        })
+      : input.ordering;
+    const [row] = await sql`UPDATE cic_projects SET ${sql(toProjectRow(sql, { ...input, ordering: effectiveOrdering }, legacyUserId, false))} WHERE id = ${id} RETURNING id`;
     if (!row) throw new Error('Project not found.');
     await syncRelations(sql, id, relations);
     return { id: String(id) };
@@ -118,6 +137,16 @@ export async function deleteProjects(ids: number[], actor: CmsPrincipal) {
 export async function updateProjects(ids: number[], patch: { published?: boolean; is_featured?: boolean }, legacyUserId: number) {
   if (!ids.length) return;
   return withTransaction(async (sql) => {
+    if (patch.is_featured) {
+      await enforceFeaturedSlotCapacity(sql, {
+        table: 'cic_projects',
+        featuredColumn: 'is_featured',
+        maxSlots: FEATURED_CONTENT_LIMITS.project,
+        excludeIds: ids,
+        incomingCount: ids.length,
+        requestedOrdering: 1,
+      });
+    }
     const rows = await sql`UPDATE cic_projects SET ${sql({ ...patch, updated_by: legacyUserId, updated_time: new Date() })} WHERE id IN ${sql(ids)} RETURNING id`;
     if (rows.length !== new Set(ids).size) throw new Error('One or more projects no longer exist.');
   });

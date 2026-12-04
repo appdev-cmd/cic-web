@@ -13,12 +13,12 @@ import {
   X,
   AlertCircle,
   Sparkles,
-  RotateCcw,
   Globe,
   ExternalLink,
 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsConfirmModal } from '@/shared/ui/cms';
+import { CmsAutoFillBanner } from '@/cms/components/ui/CmsAutoFillBanner';
 import { ContentQualityPanel } from '../../components/ContentQualityPanel';
 import { BilingualTranslationPanel } from '@/cms/components/BilingualTranslationPanel';
 import { CmsFormFeaturedPinCard } from '@/cms/components/ui/CmsFormFeaturedPinCard';
@@ -602,29 +602,11 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
 
       {/* Undo Notification Banner */}
       {hasAiAutoFilled && (
-        <div className="rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs animate-in fade-in duration-150">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div>
-              <span className="font-bold text-slate-900 dark:text-white">
-                Đã hoàn tất: Đã tự động điền Tóm tắt, Bộ 3 SEO, Thẻ Tags và Gợi ý sản phẩm liên quan.
-              </span>
-              <span className="text-slate-600 dark:text-slate-400 ml-2 hidden sm:inline">
-                (Hình ảnh đại diện và bài viết của bạn được bảo toàn 100%)
-              </span>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleUndoAutoFill}
-            className="px-3 py-1.5 font-bold rounded-lg bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer flex items-center gap-1.5 shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Hoàn tác về ban đầu
-          </button>
-        </div>
+        <CmsAutoFillBanner
+          message="Đã hoàn tất: Đã tự động điền Tóm tắt, Bộ 3 SEO, Thẻ Tags và Gợi ý sản phẩm liên quan."
+          onUndo={handleUndoAutoFill}
+          onDismiss={() => setHasAiAutoFilled(false)}
+        />
       )}
 
       {/* Error Alert */}
@@ -643,6 +625,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
         <main className="min-w-0 space-y-5">
           <BilingualTranslationPanel
             entityLabel={isShareholderSelected ? 'tài liệu cổ đông' : 'bài viết tin tức'}
+            mediaFolder="news"
             onToast={onMessage}
             fields={
               isShareholderSelected
@@ -886,7 +869,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                 disabled={!title.trim()}
               />
             </div>
-            <RichTextEditor value={content} onChange={setContent} minHeight="360px" allowedEmbeds={['cta', 'form', 'video']} />
+            <RichTextEditor value={content} onChange={setContent} minHeight="360px" allowedEmbeds={['cta', 'form', 'video']} mediaFolder="news" />
 
             {/* Khung xem trước Mục lục tự động (TOC Preview — đồng bộ với trang chi tiết bài viết) */}
             {(() => {
@@ -1159,6 +1142,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
           currentId={image}
           images={mediaImages}
           locale={locale}
+          defaultFolder="news"
           returnValue="url"
           onClose={() => setMediaPickerOpen(false)}
           onConfirm={setImage}

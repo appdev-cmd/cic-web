@@ -29,6 +29,8 @@ import {
 import { getPostgresClient } from '@/server/db/postgres';
 import { getCmsMediaData, getCmsMediaPickerItems, getCmsMediaPickerWorkspace } from './queries';
 import { MEDIA_ALLOWED_MIME_SET, validateUploadedFileSecurity } from '@/shared/lib/file-security';
+import { parseMediaFolderKey } from '../folderAliases';
+import { autoClassifyUncategorizedMediaAssets, resolveFolderIdByKey } from './autoClassify';
 
 const mediaType = (mime: string): MediaType =>
   mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : 'document';
@@ -84,6 +86,10 @@ export async function uploadMediaAction(formData: FormData) {
   if (!(file instanceof File)) throw new Error('Vui lòng chọn tệp cần tải lên.');
 
   const locale = formData.get('locale') === 'en' ? 'en' : 'vi';
+  const rawFolderId = formData.get('folderId');
+  const folderKey = parseMediaFolderKey(formData.get('folderKey'));
+  const resolvedFolderId =
+    rawFolderId || (folderKey ? await resolveFolderIdByKey(locale, folderKey) : null);
   const { path, mime, filename, dimensions } = await uploadFile(file, locale);
 
   try {
@@ -96,7 +102,7 @@ export async function uploadMediaAction(formData: FormData) {
       locale,
       title: String(formData.get('title') || file.name),
       altText: String(formData.get('altText') || ''),
-      folderId: formData.get('folderId') || null,
+      folderId: resolvedFolderId ?? null,
       width: dimensions?.width ?? null,
       height: dimensions?.height ?? null,
     });
@@ -108,6 +114,13 @@ export async function uploadMediaAction(formData: FormData) {
     await createSupabaseAdminClient().storage.from(MEDIA_BUCKET).remove([path]);
     throw error;
   }
+}
+
+export async function autoClassifyUncategorizedMediaAction() {
+  await requirePermission('media', 'edit');
+  const result = await autoClassifyUncategorizedMediaAssets();
+  refresh();
+  return result;
 }
 
 export async function updateMediaMetadataAction(rawId: unknown, payload: unknown) {

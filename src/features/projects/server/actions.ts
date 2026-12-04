@@ -7,6 +7,7 @@ import { projectInputSchema } from '../schemas/projectInput';
 import { createProject, deleteProject, deleteProjects, updateProject, updateProjects } from './repository';
 import { getPostgresClient } from '@/server/db/postgres';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const relationsSchema = z.object({ products_related: z.array(z.coerce.number().int().positive()).default([]), services_related: z.array(z.coerce.number().int().positive()).default([]) });
 const idSchema = z.coerce.number().int().positive();
@@ -87,6 +88,11 @@ export async function createProjectAction(payload: unknown) {
   const user = await requirePermission('projects', 'create');
   const { input, relations } = parsePayload(payload);
   const result = await createProject(input, relations, user.legacyUserId);
+  await assignUncategorizedMediaToFolder(
+    [input.image, input.content, input.content_en],
+    'projects',
+    'vi'
+  );
   refreshProjects();
   return result;
 }
@@ -95,6 +101,11 @@ export async function updateProjectAction(id: string, payload: unknown) {
   const user = await requirePermission('projects', 'edit');
   const { input, relations } = parsePayload(payload);
   const result = await updateProject(idSchema.parse(id), input, relations, user.legacyUserId);
+  await assignUncategorizedMediaToFolder(
+    [input.image, input.content, input.content_en],
+    'projects',
+    'vi'
+  );
   refreshProjects();
   return result;
 }

@@ -7,8 +7,9 @@ import { saveProduct, setProductsFeatured, setProductsPublished, trashProduct } 
 import { getCmsProductActivity, getCmsProductDetail } from './cms-queries';
 import { invalidateProductCache } from './queries';
 import { getPostgresClient } from '@/server/db/postgres';
-import { getLlmProvider } from '@/features/ai-operator/server/llm-provider';
+import { translateStructuredContentFields } from '@/features/ai-operator/server/translation-service';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const refresh = () => { revalidatePath('/cms/products'); revalidatePath('/products'); revalidatePath('/products/[slug]', 'page'); };
 
@@ -60,32 +61,11 @@ export async function translateAndCreateEnProductAction(input: TranslateAndCreat
   if (input.seo_description?.trim()) fieldsToTranslate.seo_description = input.seo_description.trim();
   if (input.seo_keyword?.trim()) fieldsToTranslate.seo_keyword = input.seo_keyword.trim();
 
-  const llm = getLlmProvider();
-  const systemPrompt = `You are a professional technical translator for CIC Technology (a leading AEC & engineering software distributor).
-Translate the provided key-value fields from Vietnamese into professional English.
-CRITICAL RULES:
-1. Preserve all HTML tags, classes, and attributes completely intact (e.g. <p>, <b>, <ul>, <li>, <h3>, <a>, <table>, <tr>, <td>).
-2. Use precise software engineering and AEC terminology (e.g., Structural Analysis, Geotechnical, BIM, CAD, Licensing).
-3. Return a JSON object with the exact same keys containing the translated values:
-{
-  "name": "...",
-  "summary": "...",
-  "description": "...",
-  "feature_details": "...",
-  "seo_title": "...",
-  "seo_description": "...",
-  "seo_keyword": "..."
-}`;
-
-  const raw = await llm.generateStructured<Record<string, string>>({
-    systemPrompt,
-    userPrompt: JSON.stringify(fieldsToTranslate),
-    temperature: 0.2,
+  const translated = await translateStructuredContentFields({
+    fields: fieldsToTranslate,
+    targetLang: 'en',
+    domainContext: 'an engineering software or AEC technical solution datasheet (Structural Analysis, Geotechnical, BIM, CAD, Licensing)',
   });
-
-  const translated = (raw && typeof raw === 'object' && 'translations' in raw && typeof (raw as any).translations === 'object' && (raw as any).translations !== null)
-    ? (raw as any).translations
-    : (raw && typeof raw === 'object' ? raw : {});
 
   const enName = String(translated.name || name).trim();
   const baseEnAlias = slugify(enName) || slugify(name);
@@ -238,7 +218,27 @@ CRITICAL RULES:
   };
 }
 
-export async function saveProductAction(locale: unknown, id: unknown, payload: unknown) { const actor = await requirePermission('products', id ? 'edit' : 'create'); const result = await saveProduct(productLocaleSchema.parse(locale), id ? productIdSchema.parse(id) : null, productInputSchema.parse(payload), actor); invalidateProductCache(); refresh(); return result; }
+export async function saveProductAction(locale: unknown, id: unknown, payload: unknown) {
+  const actor = await requirePermission('products', id ? 'edit' : 'create');
+  const parsedLocale = productLocaleSchema.parse(locale);
+  const parsedInput = productInputSchema.parse(payload);
+  const result = await saveProduct(parsedLocale, id ? productIdSchema.parse(id) : null, parsedInput, actor);
+  await assignUncategorizedMediaToFolder(
+    [
+      parsedInput.image,
+      parsedInput.icon,
+      parsedInput.description,
+      parsedInput.feature_details,
+      parsedInput.description_en,
+      parsedInput.feature_details_en,
+    ],
+    'products',
+    parsedLocale
+  );
+  invalidateProductCache();
+  refresh();
+  return result;
+}
 export async function setProductsPublishedAction(locale: unknown, ids: unknown, published: unknown) { const actor = await requirePermission('products', 'edit'); await setProductsPublished(productLocaleSchema.parse(locale), z.array(productIdSchema).min(1).max(100).parse(ids), z.boolean().parse(published), actor); invalidateProductCache(); refresh(); }
 export async function setProductsFeaturedAction(locale: unknown, ids: unknown, featured: unknown) { const actor = await requirePermission('products', 'edit'); await setProductsFeatured(productLocaleSchema.parse(locale), z.array(productIdSchema).min(1).max(100).parse(ids), z.boolean().parse(featured), actor); invalidateProductCache(); refresh(); }
 export async function trashProductAction(locale: unknown, id: unknown) { const actor = await requirePermission('products', 'delete'); await trashProduct(productLocaleSchema.parse(locale), productIdSchema.parse(id), actor); invalidateProductCache(); refresh(); }

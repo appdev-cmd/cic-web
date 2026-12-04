@@ -9,8 +9,9 @@ import { withTransaction } from '@/server/db/postgres';
 import type { ProductInput } from '../schemas/productInput';
 import type { ProductLocale } from '../types';
 import { invalidateProductCache } from './queries';
-
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
+import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
 
 const TABLES = {
   p: 'cic_products',
@@ -40,11 +41,6 @@ async function validateRelations(sql: Sql, locale: ProductLocale, id: number | n
   }
   if (value.manufactoryId && !(await sql.unsafe(`SELECT 1 FROM ${TABLES.b} WHERE id=$1`, [value.manufactoryId])).length) throw new Error('Hãng sản xuất không hợp lệ.');
   if (value.typeId && !(await sql.unsafe(`SELECT 1 FROM ${TABLES.t} WHERE id=$1`, [value.typeId])).length) throw new Error('Loại sản phẩm không hợp lệ.');
-  const current = id ? (await sql.unsafe(`SELECT is_hot FROM ${TABLES.p} WHERE id=$1`, [id]))[0] : null;
-  if (value.is_hot && !current?.is_hot) {
-    const [count] = await sql.unsafe(`SELECT count(*)::int n FROM ${TABLES.p} WHERE is_hot=true`);
-    if (Number(count.n) >= 6) throw new Error('Chỉ được chọn tối đa 6 sản phẩm nổi bật.');
-  }
 }
 
 function buildEnFields(locale: ProductLocale, value: ProductInput, before: Record<string, unknown> | null) {
@@ -80,6 +76,16 @@ export async function saveProduct(locale: ProductLocale, id: number | null, valu
       : null;
     if (id && !before) throw new Error('Không tìm thấy sản phẩm.');
 
+    const effectiveOrdering = value.is_hot
+      ? await enforceFeaturedSlotCapacity(sql, {
+          table: 'cic_products',
+          featuredColumn: 'is_hot',
+          maxSlots: FEATURED_CONTENT_LIMITS.product,
+          currentId: id,
+          requestedOrdering: value.ordering,
+        })
+      : value.ordering;
+
     const en = buildEnFields(locale, value, before as Record<string, unknown> | null);
     const downloadValues = Array.from({ length: 6 }, (_, index) => [
       value.downloads[index]?.name ?? '',
@@ -91,7 +97,7 @@ export async function saveProduct(locale: ProductLocale, id: number | null, valu
     const sharedCols = `code,other_languages1,video,tawk_to,image,icon,price,tags,is_hot,teamview,ordering,landing_page,file_catalogue,file_price,link_catalogue,file_driver_name,file_driver,link_driver,published,manufactory,types_id,${downloadCols}`;
     const sharedData = [
       value.code, value.other_languages1, cleanHtml(value.video), value.tawk_to, value.image, value.icon,
-      value.price, value.tags.join(','), value.is_hot, value.teamview, value.ordering, value.landing_page,
+      value.price, value.tags.join(','), value.is_hot, value.teamview, effectiveOrdering, value.landing_page,
       value.file_catalogue, value.file_price, value.link_catalogue, value.file_driver_name, value.file_driver, value.link_driver,
       value.published, value.manufactoryId ? String(value.manufactoryId) : null, value.typeId,
       ...downloadValues,
@@ -156,8 +162,14 @@ export async function setProductsPublished(locale: ProductLocale, ids: number[],
 export async function setProductsFeatured(locale: ProductLocale, ids: number[], featured: boolean, actor: CmsPrincipal) {
   return withTransaction(async (sql) => {
     if (featured) {
-      const [count] = await sql.unsafe(`SELECT count(*)::int n FROM ${TABLES.p} WHERE is_hot=true AND NOT(id=ANY($1::int[]))`, [ids]);
-      if (Number(count.n) + ids.length > 6) throw new Error('Chỉ được chọn tối đa 6 sản phẩm nổi bật.');
+      await enforceFeaturedSlotCapacity(sql, {
+        table: 'cic_products',
+        featuredColumn: 'is_hot',
+        maxSlots: FEATURED_CONTENT_LIMITS.product,
+        excludeIds: ids,
+        incomingCount: ids.length,
+        requestedOrdering: 1,
+      });
     }
     const rows = await sql.unsafe(`UPDATE ${TABLES.p} SET is_hot=$1,edited_time=now() WHERE id=ANY($2::int[]) RETURNING id,name`, [featured, ids]);
     if (rows.length !== ids.length) throw new Error('Một hoặc nhiều sản phẩm không tồn tại.');

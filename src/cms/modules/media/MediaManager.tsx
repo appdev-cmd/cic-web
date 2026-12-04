@@ -2,13 +2,7 @@
 
 import React, { useEffect, useRef, useState, useTransition } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
-import {
-  UploadCloud,
-  Trash2,
-  FolderKanban,
-  Image as ImageIcon,
-  Loader2,
-} from 'lucide-react';
+import { UploadCloud, Trash2, FolderKanban, Image as ImageIcon, Loader2, Sparkles } from 'lucide-react';
 import {
   MediaAsset,
   MediaAlbum,
@@ -30,7 +24,7 @@ import { ReplaceArchiveModal } from './ReplaceArchiveModal';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
-import { createMediaFolderAction, deleteMediaAlbumAction, refreshMediaAction, replaceMediaAssetAction, saveMediaAlbumAction, trashMediaAssetsAction, updateMediaMetadataAction, uploadMediaAction } from '@/features/media/server/actions';
+import { autoClassifyUncategorizedMediaAction, createMediaFolderAction, deleteMediaAlbumAction, refreshMediaAction, replaceMediaAssetAction, saveMediaAlbumAction, trashMediaAssetsAction, updateMediaMetadataAction, uploadMediaAction } from '@/features/media/server/actions';
 import { generateMediaMetadataAction } from '@/features/ai-operator/server/shared-actions';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { useDialogA11y } from '../activity_logs_trash/useDialogA11y';
@@ -82,6 +76,7 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [folderName, setFolderName] = useState('');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+  const [isAutoClassifying, setIsAutoClassifying] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
   const previewDialogRef = useDialogA11y(isPreviewOpen, () => setIsPreviewOpen(false));
@@ -365,6 +360,26 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
     }
   };
 
+  const unassignedAssetCount = assets.filter((asset) => !asset.deleted_at && !asset.folder_id).length;
+
+  const handleAutoClassify = async () => {
+    if (isAutoClassifying || !capabilities.edit) return;
+    setIsAutoClassifying(true);
+    try {
+      const res = await autoClassifyUncategorizedMediaAction();
+      await reload();
+      if (res.classifiedCount > 0) {
+        showToast(`Đã tự động phân loại ${res.classifiedCount} ảnh vào thư mục theo nơi sử dụng.`);
+      } else {
+        showToast('Không tìm thấy tệp chưa phân loại nào có ngữ cảnh tự động.');
+      }
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể tự động phân loại Media.'), 'error');
+    } finally {
+      setIsAutoClassifying(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <input ref={uploadInputRef} type="file" multiple className="sr-only" onChange={(event)=>void handleFiles(event.target.files)} accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/svg+xml,image/x-icon,image/vnd.microsoft.icon,.ico,video/mp4,video/webm,application/pdf,.doc,.docx,.xls,.xlsx" />
@@ -387,6 +402,20 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
           </div>
         }
         actions={<>
+          {unassignedAssetCount > 0 && (
+            <CmsButton
+              onClick={() => void handleAutoClassify()}
+              disabled={!capabilities.edit || isAutoClassifying}
+              loading={isAutoClassifying}
+              loadingText="Đang phân loại..."
+              variant="secondary"
+              size="sm"
+              leadingIcon={<Sparkles />}
+            >
+              Phân loại tự động ({unassignedAssetCount})
+            </CmsButton>
+          )}
+
           <CmsButton
             onClick={() => setActiveTab('albums')}
             variant="secondary"

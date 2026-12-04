@@ -6,6 +6,7 @@ import { Globe, Sparkles, CheckCircle2 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { RichTextEditor } from '@/cms/modules/static_pages/RichTextEditor';
 import { translateFieldsAction } from '@/features/ai-operator/server/shared-actions';
+import type { MediaDefaultFolderKey } from '@/features/media/folderAliases';
 
 export type BilingualFieldType = 'text' | 'slug' | 'textarea' | 'richtext';
 
@@ -38,6 +39,7 @@ export interface BilingualTranslationPanelProps {
   onToast?: (message: string, tone?: 'success' | 'error' | 'info') => void;
   defaultExpanded?: boolean;
   compact?: boolean;
+  mediaFolder?: MediaDefaultFolderKey;
   /** When children are provided, renders a clean [🇻🇳 Tiếng Việt (Gốc) | 🇬🇧 Tiếng Anh (EN)] tab switcher like robot-web */
   children?: React.ReactNode;
 }
@@ -110,6 +112,7 @@ export const BilingualTranslationPanel: React.FC<BilingualTranslationPanelProps>
   fields,
   onToast,
   compact = false,
+  mediaFolder,
   children,
 }) => {
   const [activeTab, setActiveTab] = useState<'vi' | 'en'>('vi');
@@ -146,11 +149,13 @@ export const BilingualTranslationPanel: React.FC<BilingualTranslationPanelProps>
       });
 
       const translatedMap: Record<string, string> = res.translations || {};
+      let appliedCount = 0;
       for (const field of fields) {
         if (field.type === 'slug') continue;
         const translatedValue = translatedMap[field.key];
         if (typeof translatedValue === 'string' && translatedValue.trim()) {
           field.onChange(translatedValue.trim());
+          appliedCount += 1;
         }
       }
 
@@ -161,6 +166,11 @@ export const BilingualTranslationPanel: React.FC<BilingualTranslationPanelProps>
             field.onChange(slugifyEn(sourceTranslated));
           }
         }
+      }
+
+      if (appliedCount === 0) {
+        onToast?.('AI chưa trả về nội dung dịch hợp lệ. Vui lòng thử lại.', 'error');
+        return;
       }
 
       setActiveTab('en');
@@ -193,6 +203,7 @@ export const BilingualTranslationPanel: React.FC<BilingualTranslationPanelProps>
             onChange={field.onChange}
             minHeight={compact ? '220px' : '320px'}
             allowedEmbeds={['cta', 'form', 'video']}
+            mediaFolder={mediaFolder}
           />
         ) : type === 'textarea' ? (
           <textarea

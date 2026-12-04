@@ -6,6 +6,7 @@ import { requirePermission } from '@/server/auth/guards';
 import { serviceIdSchema, serviceInputSchema, serviceLocaleSchema } from '../schemas/serviceInput';
 import { saveService, setServicesPublished, trashService } from './repository';
 import { getPostgresClient } from '@/server/db/postgres';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const refresh = () => {
   revalidatePath('/cms/services');
@@ -69,11 +70,18 @@ export async function saveServicesUnifiedOrderAction(payload: {
 
 export async function saveServiceAction(locale: unknown, id: unknown, payload: unknown) {
   const actor = await requirePermission('services', id ? 'edit' : 'create');
+  const parsedLocale = serviceLocaleSchema.parse(locale);
+  const parsedInput = serviceInputSchema.parse(payload);
   const result = await saveService(
-    serviceLocaleSchema.parse(locale),
+    parsedLocale,
     id ? serviceIdSchema.parse(id) : null,
-    serviceInputSchema.parse(payload),
+    parsedInput,
     actor
+  );
+  await assignUncategorizedMediaToFolder(
+    [parsedInput.image, parsedInput.content, parsedInput.content_en],
+    'services',
+    parsedLocale
   );
   refresh();
   return result;

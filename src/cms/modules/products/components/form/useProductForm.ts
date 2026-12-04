@@ -2,7 +2,6 @@ import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useEffect, useState, useRef } from 'react';
 import type { CmsProductListItem, ProductBrand, ProductCategory, ProductItem } from '../../types';
 import type { MasterApplicationItem, MasterProductTypeItem } from '@/cms/modules/product_settings/types';
-import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
 import type { AiProductDraftResult, FieldChangeItem, FieldOrigin, ProductFormViewMode } from '@/features/ai-operator/types';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
@@ -36,7 +35,7 @@ export function useProductForm({
   applications: applicationOptions,
   productTypes,
   relatedProducts,
-  featuredCount,
+  featuredCount: _featuredCount,
   onSave,
 }: UseProductFormProps) {
   const [formMode, setFormMode] = useState<ProductFormViewMode>('all');
@@ -575,10 +574,6 @@ export function useProductForm({
       setFormError('Vui lòng nhập tên và chọn ít nhất một lĩnh vực.');
       return;
     }
-    if (isHot && !product?.is_hot && featuredCount >= FEATURED_CONTENT_LIMITS.product) {
-      setFormError(`Chỉ được chọn tối đa ${FEATURED_CONTENT_LIMITS.product} sản phẩm nổi bật.`);
-      return;
-    }
     try {
       setIsSubmitting(true);
       setSubmittingAction(action);
@@ -733,6 +728,7 @@ export function useProductForm({
     setFormError,
     isAutoFilling,
     hasAiAutoFilled,
+    dismissAutoFill: () => setHasAiAutoFilled(false),
     isAnchorsReady,
     handleAiSection2,
     handleSmartAutoFill,

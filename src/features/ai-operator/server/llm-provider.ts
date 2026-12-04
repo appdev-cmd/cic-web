@@ -2,6 +2,39 @@ import 'server-only';
 import type { LlmProvider, LlmGenerateOptions } from '../types';
 
 /**
+ * Strips leading/trailing Markdown code fences (e.g. ```json ... ``` or ```html ... ```)
+ * that LLMs occasionally emit even when MIME/instructions request raw output.
+ */
+function stripCodeFence(rawText: string): string {
+  const cleaned = rawText.replace(/^\uFEFF/, '').trim();
+  const fencedMatch = cleaned.match(/^```(?:[a-zA-Z0-9_-]+)?\s*\n?([\s\S]*?)\n?```$/);
+  return fencedMatch ? fencedMatch[1].trim() : cleaned;
+}
+
+/**
+ * Parses LLM structured JSON output defensively: removes BOM/fences first, then
+ * falls back to extracting the outermost `{...}` JSON slice if prose wrapped it.
+ */
+function parseStructuredJson<T>(rawText: string, providerLabel: string): T {
+  const unwrapped = stripCodeFence(rawText);
+  try {
+    return JSON.parse(unwrapped) as T;
+  } catch (directError) {
+    const firstBrace = unwrapped.indexOf('{');
+    const lastBrace = unwrapped.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      try {
+        return JSON.parse(unwrapped.slice(firstBrace, lastBrace + 1)) as T;
+      } catch {
+        // Ignore slice parse failure and surface the primary parse diagnostic below.
+      }
+    }
+    const detail = directError instanceof Error ? directError.message : String(directError);
+    throw new Error(`${providerLabel} returned invalid JSON (len=${rawText.length}): ${detail}`);
+  }
+}
+
+/**
  * Production Qwen 30B Provider using self-hosted endpoint.
  * Configured dynamically via environment variables.
  */
@@ -21,20 +54,26 @@ export class QwenLlmProvider implements LlmProvider {
     this.timeoutMs = Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 60000;
   }
 
-  async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
+  private async request<T>(options: LlmGenerateOptions): Promise<T> {
     if (!this.apiUrl) {
       throw new Error('AI_OPERATOR_API_URL is not configured. Unable to connect to Qwen 30B.');
     }
 
-    const payload = {
+    const isText = options.responseFormat === 'text';
+    const payload: Record<string, unknown> = {
       model: this.modelName,
       temperature: options.temperature ?? 0.2,
-      response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: options.systemPrompt },
         { role: 'user', content: options.userPrompt },
       ],
     };
+    if (!isText) {
+      payload.response_format = { type: 'json_object' };
+    }
+    if (options.maxTokens) {
+      payload.max_tokens = options.maxTokens;
+    }
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -66,48 +105,68 @@ export class QwenLlmProvider implements LlmProvider {
         throw new Error('Qwen 30B returned empty content response.');
       }
 
-      return JSON.parse(content) as T;
+      return isText
+        ? (stripCodeFence(String(content)) as unknown as T)
+        : parseStructuredJson<T>(String(content), 'Qwen 30B');
     } catch (err: unknown) {
       const errorMsg = err instanceof Error && err.name === 'AbortError'
         ? `Qwen 30B request timed out after ${this.timeoutMs / 1000}s`
         : err instanceof Error ? err.message : String(err);
 
+      if (options.allowStubFallback === false) {
+        throw new Error(`Không thể kết nối dịch vụ AI (${errorMsg}).`);
+      }
+
       console.warn(`[AI-Operator] Qwen 30B endpoint unavailable (${errorMsg}). Falling back to deterministic grounded provider...`);
       const fallback = new DevStubLlmProvider();
-      return fallback.generateStructured<T>(options);
+      return isText
+        ? ((await fallback.generateText(options)) as unknown as T)
+        : fallback.generateStructured<T>(options);
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
+    return this.request<T>({ ...options, responseFormat: 'json' });
+  }
+
+  async generateText(options: LlmGenerateOptions): Promise<string> {
+    return this.request<string>({ ...options, responseFormat: 'text' });
   }
 }
 
 /**
  * Deterministic Dev / Contract Testing Provider.
- * Used when AI_OPERATOR_API_URL is unset to allow UI development & pipeline verification.
- * Follows strict grounding rules: Does NOT invent SKU, does NOT invent price or false specs.
+ * Used when AI_PROVIDER=dev or non-critical offline fallbacks.
  */
 export class DevStubLlmProvider implements LlmProvider {
   public readonly name = 'dev-stub-provider';
 
+  async generateText(options: LlmGenerateOptions): Promise<string> {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    return options.userPrompt;
+  }
+
   async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
-    // Artificial small delay to simulate processing step in dev
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await new Promise((resolve) => setTimeout(resolve, 400));
 
     try {
       const parsedPrompt = JSON.parse(options.userPrompt);
+      if (parsedPrompt && typeof parsedPrompt === 'object' && 'fieldsToTranslate' in parsedPrompt) {
+        return { translations: { ...parsedPrompt.fieldsToTranslate } } as unknown as T;
+      }
+
       const rawInput = String(parsedPrompt.input || '').trim();
       const availableBrands: Array<{ id: number; name: string }> = parsedPrompt.taxonomy?.brands || [];
       const availableCategories: Array<{ id: number; name: string }> = parsedPrompt.taxonomy?.categories || [];
 
-      // Detect brand from raw input or default to first matching
       const matchedBrand = availableBrands.find((b) =>
         rawInput.toLowerCase().includes(b.name.toLowerCase())
       ) || null;
 
-      // Extract cleaned title
       const title = rawInput.split('\n')[0].replace(/[#*]/g, '').trim() || 'Sản phẩm mới';
 
-      // Safe deterministic slug
       const slug = title
         .toLowerCase()
         .normalize('NFD')
@@ -118,11 +177,9 @@ export class DevStubLlmProvider implements LlmProvider {
         .replace(/-+/g, '-')
         .replace(/^-+|-+$/g, '');
 
-      // Check if user input provided a SKU/Code explicitly (e.g. SKU: XYZ or CODE: ABC)
       const skuMatch = rawInput.match(/\b(?:SKU|Code|Mã)[:\s]+([A-Za-z0-9-_]+)/i);
-      const code = skuMatch ? skuMatch[1] : ''; // DO NOT invent SKU if not in input!
+      const code = skuMatch ? skuMatch[1] : '';
 
-      // Check if user input provided specific notes for summary
       const summary = rawInput.length > title.length + 10
         ? rawInput.substring(title.length).trim().replace(/\n+/g, ' ').substring(0, 200)
         : `Giải pháp phần mềm kỹ thuật ${title} chính hãng, phục vụ công tác thiết kế và phân tích chuyên nghiệp.`;
@@ -130,14 +187,14 @@ export class DevStubLlmProvider implements LlmProvider {
       const responsePayload = {
         name: title,
         alias: slug,
-        code, // empty string if not in input
+        code,
         manufactoryId: matchedBrand ? matchedBrand.id : null,
         categoryIds: availableCategories.length > 0 ? [availableCategories[0].id] : [],
         applicationIds: [],
         typeId: null,
         summary,
         description: `<p>${summary}</p><p>Liên hệ Trung tâm Công nghệ Thông tin và Tư vấn Xây dựng (CIC) để nhận tư vấn kỹ thuật và chuyển giao công nghệ.</p>`,
-        feature_details: '', // Leave empty if user provided no specs, do NOT invent!
+        feature_details: '',
         tags: [matchedBrand?.name, 'Phần mềm kỹ thuật', 'Bản quyền CIC'].filter(Boolean) as string[],
         seo_title: `${title} — Bản quyền chính hãng CIC`,
         seo_description: `${summary.substring(0, 150)}... Nhận tư vấn và báo giá tại CIC.`,
@@ -148,7 +205,6 @@ export class DevStubLlmProvider implements LlmProvider {
 
       return responsePayload as unknown as T;
     } catch {
-      // If userPrompt is not JSON, check for SEO or Translation prompts
       const text = options.userPrompt;
       if (text.includes('seo_title') || text.includes('chuyên gia SEO')) {
         const nameMatch = text.match(/Tên:\s*"([^"]+)"/);
@@ -172,7 +228,6 @@ export class DevStubLlmProvider implements LlmProvider {
         } as unknown as T;
       }
 
-      // Default fallback object
       return {
         name: 'Sản phẩm mới',
         alias: 'san-pham-moi',
@@ -195,7 +250,7 @@ export class DevStubLlmProvider implements LlmProvider {
 
 /**
  * Production Google Gemini Provider using Generative Language REST API.
- * Supports structured JSON output mode and automatic fallback.
+ * Supports both structured JSON mode and plain/HTML text output with fallback model retry.
  */
 export class GeminiLlmProvider implements LlmProvider {
   public readonly name = 'gemini-flash';
@@ -208,13 +263,22 @@ export class GeminiLlmProvider implements LlmProvider {
   constructor() {
     this.apiKey = (process.env.GEMINI_API_KEY || '').trim();
     this.modelName = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest').trim();
-    this.fallbackModelName = (process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash').trim();
+    this.fallbackModelName = (process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash').trim();
     const timeoutParsed = Number(process.env.AI_OPERATOR_TIMEOUT_MS);
-    this.timeoutMs = Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 30000;
+    this.timeoutMs = Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 55000;
   }
 
   private async callGeminiApi<T>(model: string, options: LlmGenerateOptions): Promise<T> {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`;
+    const isText = options.responseFormat === 'text';
+
+    const generationConfig: Record<string, unknown> = {
+      temperature: options.temperature ?? 0.2,
+      maxOutputTokens: options.maxTokens ?? 32768,
+    };
+    if (!isText) {
+      generationConfig.responseMimeType = 'application/json';
+    }
 
     const body: Record<string, unknown> = {
       contents: [
@@ -223,10 +287,7 @@ export class GeminiLlmProvider implements LlmProvider {
           parts: [{ text: options.userPrompt }],
         },
       ],
-      generationConfig: {
-        temperature: options.temperature ?? 0.2,
-        responseMimeType: 'application/json',
-      },
+      generationConfig,
     };
 
     if (options.systemPrompt) {
@@ -252,26 +313,39 @@ export class GeminiLlmProvider implements LlmProvider {
       }
 
       const data = await response.json();
-      const textContent = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const candidate = data?.candidates?.[0];
+      const textContent = candidate?.content?.parts?.[0]?.text;
       if (!textContent) {
         throw new Error(`Gemini (${model}) returned empty candidates.`);
       }
 
-      return JSON.parse(textContent) as T;
+      if (isText) {
+        return stripCodeFence(String(textContent)) as unknown as T;
+      }
+
+      try {
+        return parseStructuredJson<T>(String(textContent), `Gemini (${model})`);
+      } catch (parseErr) {
+        if (candidate?.finishReason === 'MAX_TOKENS') {
+          throw new Error(`Gemini (${model}) output exceeded MAX_TOKENS (${String(textContent).length} chars).`);
+        }
+        throw parseErr;
+      }
     } finally {
       clearTimeout(timer);
     }
   }
 
-  async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
+  private async generateWithFallback<T>(options: LlmGenerateOptions): Promise<T> {
     if (!this.apiKey) {
       throw new Error('GEMINI_API_KEY is not configured in environment variables.');
     }
 
+    let lastError: unknown;
     try {
-      // Primary model attempt
       return await this.callGeminiApi<T>(this.modelName, options);
     } catch (primaryErr: unknown) {
+      lastError = primaryErr;
       const errMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
       console.warn(`[AI-Operator] Gemini primary model (${this.modelName}) failed: ${errMsg}. Trying fallback model (${this.fallbackModelName})...`);
 
@@ -279,22 +353,37 @@ export class GeminiLlmProvider implements LlmProvider {
         try {
           return await this.callGeminiApi<T>(this.fallbackModelName, options);
         } catch (fallbackErr: unknown) {
+          lastError = fallbackErr;
           const fbMsg = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
-          console.warn(`[AI-Operator] Gemini fallback model (${this.fallbackModelName}) also failed: ${fbMsg}. Falling back to deterministic grounded provider...`);
+          console.warn(`[AI-Operator] Gemini fallback model (${this.fallbackModelName}) also failed: ${fbMsg}.`);
         }
       }
 
-      // Safe deterministic fallback
+      if (options.allowStubFallback === false) {
+        const detail = lastError instanceof Error ? lastError.message : String(lastError);
+        throw new Error(`Dịch vụ AI tạm thời không phản hồi (${detail.slice(0, 120)}). Vui lòng thử lại sau.`);
+      }
+
       const devFallback = new DevStubLlmProvider();
-      return devFallback.generateStructured<T>(options);
+      return options.responseFormat === 'text'
+        ? ((await devFallback.generateText(options)) as unknown as T)
+        : devFallback.generateStructured<T>(options);
     }
+  }
+
+  async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
+    return this.generateWithFallback<T>({ ...options, responseFormat: 'json' });
+  }
+
+  async generateText(options: LlmGenerateOptions): Promise<string> {
+    return this.generateWithFallback<string>({ ...options, responseFormat: 'text' });
   }
 }
 
 /**
  * Production Supabase Edge Function AI Gateway Provider.
  * Calls Supabase Edge Function `gemini-proxy` which securely holds the GEMINI_API_KEY.
- * Falls back to local GeminiLlmProvider or DevStubLlmProvider if gateway is not reachable.
+ * Falls back to local GeminiLlmProvider (or DevStubLlmProvider if permitted) if gateway is not reachable.
  */
 export class SupabaseAiGatewayProvider implements LlmProvider {
   public readonly name = 'supabase-gemini-gateway';
@@ -316,14 +405,19 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
     this.timeoutMs = Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 60000;
   }
 
-  async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
+  private async invokeGateway<T>(options: LlmGenerateOptions): Promise<T> {
     if (!this.supabaseUrl) {
-      console.warn('[AI-Operator] NEXT_PUBLIC_SUPABASE_URL is not configured. Falling back to local provider...');
       return this.fallback<T>(options);
     }
 
     if (Date.now() < SupabaseAiGatewayProvider.gatewayNotFoundUntil && process.env.GEMINI_API_KEY) {
       return this.fallback<T>(options);
+    }
+
+    // Text/HTML direct mode calls Gemini directly when GEMINI_API_KEY is configured to avoid edge proxy schema mismatches
+    if (options.responseFormat === 'text' && process.env.GEMINI_API_KEY) {
+      const gemini = new GeminiLlmProvider();
+      return (await gemini.generateText(options)) as unknown as T;
     }
 
     const endpoint = `${this.supabaseUrl}/functions/v1/gemini-proxy`;
@@ -354,7 +448,6 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
 
       if (!response.ok) {
         if (response.status === 404) {
-          // Cache missing Edge Function for 10 minutes so env GEMINI_API_KEY is used immediately without extra latency
           SupabaseAiGatewayProvider.gatewayNotFoundUntil = Date.now() + 10 * 60 * 1000;
         }
         const errorText = await response.text().catch(() => '');
@@ -376,29 +469,37 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
     }
   }
 
+  async generateStructured<T>(options: LlmGenerateOptions): Promise<T> {
+    return this.invokeGateway<T>({ ...options, responseFormat: 'json' });
+  }
+
+  async generateText(options: LlmGenerateOptions): Promise<string> {
+    return this.invokeGateway<string>({ ...options, responseFormat: 'text' });
+  }
+
   private async fallback<T>(options: LlmGenerateOptions): Promise<T> {
     if (process.env.GEMINI_API_KEY) {
       const gemini = new GeminiLlmProvider();
-      return gemini.generateStructured<T>(options);
+      return options.responseFormat === 'text'
+        ? ((await gemini.generateText(options)) as unknown as T)
+        : gemini.generateStructured<T>(options);
+    }
+    if (options.allowStubFallback === false) {
+      throw new Error('Dịch vụ AI chưa được cấu hình (thiếu GEMINI_API_KEY).');
     }
     const devFallback = new DevStubLlmProvider();
-    return devFallback.generateStructured<T>(options);
+    return options.responseFormat === 'text'
+      ? ((await devFallback.generateText(options)) as unknown as T)
+      : devFallback.generateStructured<T>(options);
   }
 }
 
 /**
  * Returns the configured LLM provider based on AI_PROVIDER environment variable.
- * Priority:
- * 1. Explicit AI_PROVIDER ('supabase' | 'gemini' | 'qwen' | 'dev')
- * 2. Supabase Gateway (if NEXT_PUBLIC_SUPABASE_URL is available) with automatic local fallback
- * 3. Local Gemini (if GEMINI_API_KEY is available)
- * 4. Qwen (if AI_OPERATOR_API_URL is available)
- * 5. DevStubLlmProvider (deterministic safe fallback)
  */
 export function getLlmProvider(): LlmProvider {
   const provider = (process.env.AI_PROVIDER || '').toLowerCase().trim();
 
-  // Explicit selections
   if (provider === 'supabase' || provider === 'supabase-gateway') {
     return new SupabaseAiGatewayProvider();
   }
@@ -415,7 +516,6 @@ export function getLlmProvider(): LlmProvider {
     return new DevStubLlmProvider();
   }
 
-  // Auto-detection
   if (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL) {
     return new SupabaseAiGatewayProvider();
   }

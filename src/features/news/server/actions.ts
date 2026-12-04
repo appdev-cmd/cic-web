@@ -8,8 +8,9 @@ import { getCmsNewsContent, getCmsNewsDetailFields, invalidateCmsNewsCache } fro
 import { invalidatePublicNewsCache } from './queries';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 import { getPostgresClient } from '@/server/db/postgres';
-import { getLlmProvider } from '@/features/ai-operator/server/llm-provider';
+import { translateStructuredContentFields } from '@/features/ai-operator/server/translation-service';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const refresh = () => {
   invalidateCmsNewsCache();
@@ -71,38 +72,11 @@ export async function translateAndCreateEnNewsAction(input: TranslateAndCreateEn
   if (input.seo_description?.trim()) fieldsToTranslate.seo_description = input.seo_description.trim();
   if (input.seo_keyword?.trim()) fieldsToTranslate.seo_keyword = input.seo_keyword.trim();
 
-  const llm = getLlmProvider();
-  const systemPrompt = `You are a professional technical translator and technology journalist for CIC Technology (a leading AEC & engineering technology corporation in Vietnam).
-Translate the provided key-value fields from Vietnamese into professional, engaging English for a B2B engineering audience.
-CRITICAL RULES:
-1. Preserve all HTML tags, classes, and attributes completely intact (e.g. <h2>, <h3>, <p>, <b>, <ul>, <li>, <a>, <table>, <tr>, <td>, <img>). Do NOT remove or modify HTML structure.
-2. Use precise AEC, software engineering, and BIM terminology (e.g. Building Information Modeling, Structural Engineering, Geotechnical, Smart City, Digital Twin, Infrastructure Lifecycle).
-3. Return a JSON object with the exact same keys containing the translated values:
-{
-  "title": "...",
-  "summary": "...",
-  "content": "...",
-  "seo_title": "...",
-  "seo_description": "...",
-  "seo_keyword": "..."
-}`;
-
-  const raw = await llm.generateStructured<Record<string, string>>({
-    systemPrompt,
-    userPrompt: JSON.stringify(fieldsToTranslate),
-    temperature: 0.2,
+  const translated = await translateStructuredContentFields({
+    fields: fieldsToTranslate,
+    targetLang: 'en',
+    domainContext: 'a B2B AEC, BIM, construction, and engineering technology news article',
   });
-
-  const translated =
-    raw &&
-    typeof raw === 'object' &&
-    'translations' in raw &&
-    typeof (raw as Record<string, unknown>).translations === 'object' &&
-    (raw as Record<string, unknown>).translations !== null
-      ? ((raw as Record<string, unknown>).translations as Record<string, string>)
-      : raw && typeof raw === 'object'
-      ? raw
-      : {};
 
   const enTitle = String(translated.title || title).trim();
   const baseEnAlias = slugify(enTitle) || slugify(title);
@@ -202,11 +176,18 @@ export async function saveNewsAction(
 ): Promise<{ ok: true; id: string; error?: string } | { ok: false; error: string; id?: string }> {
   try {
     const actor = await requirePermission('news', id ? 'edit' : 'create');
+    const parsedLocale = newsLocaleSchema.parse(locale);
+    const parsedInput = newsInputSchema.parse(payload);
     const result = await saveNews(
-      newsLocaleSchema.parse(locale),
+      parsedLocale,
       id ? newsIdSchema.parse(id) : null,
-      newsInputSchema.parse(payload),
+      parsedInput,
       actor
+    );
+    await assignUncategorizedMediaToFolder(
+      [parsedInput.image, parsedInput.content, parsedInput.content_en],
+      'news',
+      parsedLocale
     );
     refresh();
     return { ok: true, id: result.id };
