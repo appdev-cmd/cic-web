@@ -143,7 +143,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                     {locale === 'en' ? 'Event Overview' : 'Giới thiệu chương trình'}
                   </h2>
                   <div className="text-slate-600 text-sm leading-relaxed font-medium space-y-4 whitespace-pre-line select-text">
-                    {event.longDesc}
+                    {event.longDesc || event.shortDesc}
                   </div>
                 </>
               )}

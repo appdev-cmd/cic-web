@@ -60,6 +60,8 @@ export default async function EventDetailPage({
     ),
   ];
   const products = await getPublishedEventProducts('vi', relatedProductIds);
+  // Replace list projection (which omits content) with the full detail event record
+  const mergedEvents = [event, ...allEvents.filter((item) => item.id !== event.id)];
 
   return (
     <>
@@ -81,7 +83,7 @@ export default async function EventDetailPage({
         ]}
       />
       <EventsRuntimeView
-        events={allEvents}
+        events={mergedEvents}
         products={products}
         initialEventId={event.id}
       />
