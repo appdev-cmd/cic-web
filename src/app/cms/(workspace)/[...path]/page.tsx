@@ -18,6 +18,8 @@ import {
 } from '@/cms/routing';
 import { renderCmsModuleContent } from '../../CmsFoundationRoute';
 
+export const maxDuration = 30;
+
 interface CmsCatchAllPageProps {
   params: Promise<{ path: string[] }>;
 }

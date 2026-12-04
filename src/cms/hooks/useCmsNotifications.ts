@@ -60,6 +60,7 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
 
   const prevLatestIdRef = useRef<string | null>(null);
   const isMountedRef = useRef<boolean>(false);
+  const consecutiveFailuresRef = useRef<number>(0);
 
   // Initialize sound preference safely after mount
   useEffect(() => {
@@ -87,9 +88,13 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
   }, []);
 
   const fetchNotifications = useCallback(async (isBackground = false, force = false) => {
+    if (isBackground && consecutiveFailuresRef.current >= 3) {
+      return;
+    }
     if (!isBackground) setIsLoading(true);
     try {
       const res = await fetchNotificationsShared(force);
+      consecutiveFailuresRef.current = 0;
       setNotifications(res.notifications);
       setUnreadCount(res.unreadCount);
 
@@ -110,7 +115,11 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
         prevLatestIdRef.current = latestId;
       }
     } catch (error) {
-      console.error('[useCmsNotifications Error]:', error);
+      consecutiveFailuresRef.current += 1;
+      // Avoid noisy console errors when a long-idle tab encounters a transient timeout or deployment skew
+      if (!isBackground || consecutiveFailuresRef.current === 1) {
+        console.warn('[useCmsNotifications] Tạm thời không thể đồng bộ thông báo:', error instanceof Error ? error.message : error);
+      }
     } finally {
       if (!isBackground) setIsLoading(false);
     }

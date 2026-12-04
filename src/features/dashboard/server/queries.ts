@@ -2,8 +2,7 @@ import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { decodeHtmlEntities } from '@/shared/lib/content';
-import { getPublicSitemapUrls } from '@/features/function-seo/server/queries';
-import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
+import { getPublicSitemapUrlCount } from '@/features/function-seo/server/queries';
 import type { CmsDashboardData, CmsLocale } from '@/cms/data/CmsDataSource';
 import type {
   KpiStats,
@@ -200,25 +199,21 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
   const eTable = 'cic_event';
   const cTable = 'cic_contact';
   const nTitleCol = isEn ? `COALESCE(NULLIF(btrim(title_en), ''), title)` : 'title';
-  const nAliasCol = isEn ? `COALESCE(NULLIF(btrim(alias_en), ''), alias)` : 'alias';
   const pNameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name)` : 'name';
 
   const tStart = performance.now();
 
   const [
-    kpiRow,
-    operationalHealthRow,
+    summaryRow,
     recentRequests,
     pendingNews,
     pendingProducts,
     recentLogs,
     weeklyStats,
-    topNewsRows,
-    dailyOpsRows,
     operationsMetrics,
-    sitemapUrls,
+    sitemapUrlCount,
   ] = await Promise.all([
-    // 1. All KPIs combined into a single query to eliminate connection pool starvation
+    // 1. Combined KPI + Operational Health metrics in 1 single SQL round-trip
     sql.unsafe<[{
       published_products: number;
       published_news: number;
@@ -226,18 +221,6 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
       upcoming_events: number;
       unprocessed_contacts: number;
       unprocessed_registrations: number;
-    }]>(`
-      SELECT
-        (SELECT count(*)::int FROM ${pTable} WHERE published = true) AS published_products,
-        (SELECT count(*)::int FROM ${nTable} WHERE published = true) AS published_news,
-        (SELECT count(*)::int FROM cic_content_pages WHERE ${isEn ? "workspace = 'en'" : "workspace = 'vi' OR workspace IS NULL"}) AS static_pages,
-        (SELECT count(*)::int FROM ${eTable} WHERE published = true AND time_event >= now()) AS upcoming_events,
-        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')}) AS unprocessed_contacts,
-        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')}) AS unprocessed_registrations
-    `),
-
-    // 2. Operational Health & Daily Activity Metrics
-    sql.unsafe<[{
       prod_missing_seo: number;
       news_missing_seo: number;
       prod_missing_img: number;
@@ -246,6 +229,12 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
       total_news_views: string | null;
     }]>(`
       SELECT
+        (SELECT count(*)::int FROM ${pTable} WHERE published = true) AS published_products,
+        (SELECT count(*)::int FROM ${nTable} WHERE published = true) AS published_news,
+        (SELECT count(*)::int FROM cic_content_pages WHERE ${isEn ? "workspace = 'en'" : "workspace = 'vi' OR workspace IS NULL"}) AS static_pages,
+        (SELECT count(*)::int FROM ${eTable} WHERE published = true AND time_event >= now()) AS upcoming_events,
+        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')}) AS unprocessed_contacts,
+        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')}) AS unprocessed_registrations,
         (SELECT count(*)::int FROM ${pTable} WHERE published = true AND (seo_title IS NULL OR btrim(seo_title)='' OR seo_description IS NULL OR btrim(seo_description)='')) AS prod_missing_seo,
         (SELECT count(*)::int FROM ${nTable} WHERE published = true AND (seo_title IS NULL OR btrim(seo_title)='' OR seo_description IS NULL OR btrim(seo_description)='')) AS news_missing_seo,
         (SELECT count(*)::int FROM ${pTable} WHERE published = true AND (image IS NULL OR btrim(image)='')) AS prod_missing_img,
@@ -254,36 +243,36 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
         (SELECT sum(hits)::bigint FROM ${nTable} WHERE published = true) AS total_news_views
     `),
 
-    // 3 & 4. Recent Contacts & Product Registrations joined with cic_customer_request_states
+    // 2. Recent Contacts & Product Registrations joined with cic_customer_request_states
     getRecentDashboardRequests(locale),
 
-    // 5. Pending News: 5 most recent drafts
+    // 3. Pending News: 5 most recent drafts
     sql.unsafe<Array<{
       id: number;
       title: string | null;
       created_time: Date;
     }>>(`
-      SELECT id, ${nTitleCol} as title, created_time 
-      FROM ${nTable} 
-      WHERE published = false 
-      ORDER BY created_time DESC 
+      SELECT id, ${nTitleCol} as title, created_time
+      FROM ${nTable}
+      WHERE published = false
+      ORDER BY created_time DESC
       LIMIT 5
     `),
 
-    // 6. Pending Products: 5 most recent drafts
+    // 4. Pending Products: 5 most recent drafts
     sql.unsafe<Array<{
       id: number;
       name: string | null;
       created_time: Date;
     }>>(`
-      SELECT id, ${pNameCol} as name, created_time 
-      FROM ${pTable} 
+      SELECT id, ${pNameCol} as name, created_time
+      FROM ${pTable}
       WHERE published = false AND name NOT ILIKE '[Du lieu da bi xoa%'
-      ORDER BY created_time DESC 
+      ORDER BY created_time DESC
       LIMIT 5
     `),
 
-    // 7. Activity Logs: 10 most recent
+    // 5. Activity Logs: 10 most recent
     sql<Array<{
       id: string;
       actor_label: string | null;
@@ -295,11 +284,11 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
       SELECT a.id, a.actor_label, a.action_code, a.entity_title, a.occurred_at, u.image as user_avatar
       FROM cic_activity_logs a
       LEFT JOIN cic_users u ON u.id = a.actor_id
-      ORDER BY a.occurred_at DESC 
+      ORDER BY a.occurred_at DESC
       LIMIT 10
     `,
 
-    // 8. Weekly Content Stats for the last 4 weeks
+    // 6. Weekly Content Stats for the last 4 weeks (single-pass GROUP BY CTE)
     sql.unsafe<Array<{
       week_index: number;
       news_count: number;
@@ -307,82 +296,68 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
       event_count: number;
     }>>(`
       WITH weeks AS (
-        SELECT 
-          i AS week_index,
-          now() - (i * interval '7 days') AS week_end,
-          now() - ((i + 1) * interval '7 days') AS week_start
-        FROM generate_series(0, 3) AS i
+        SELECT i AS week_index FROM generate_series(0, 3) AS i
+      ),
+      news_w AS (
+        SELECT LEAST(3, GREATEST(0, floor(extract(epoch FROM (now() - created_time)) / 604800)::int)) AS week_index, count(*)::int AS cnt
+        FROM ${nTable}
+        WHERE created_time >= now() - interval '28 days' AND created_time < now()
+        GROUP BY 1
+      ),
+      prod_w AS (
+        SELECT LEAST(3, GREATEST(0, floor(extract(epoch FROM (now() - created_time)) / 604800)::int)) AS week_index, count(*)::int AS cnt
+        FROM ${pTable}
+        WHERE created_time >= now() - interval '28 days' AND created_time < now()
+        GROUP BY 1
+      ),
+      event_w AS (
+        SELECT LEAST(3, GREATEST(0, floor(extract(epoch FROM (now() - created_time)) / 604800)::int)) AS week_index, count(*)::int AS cnt
+        FROM ${eTable}
+        WHERE created_time >= now() - interval '28 days' AND created_time < now()
+        GROUP BY 1
       )
-      SELECT 
+      SELECT
         w.week_index,
-        (SELECT count(*)::int FROM ${nTable} WHERE created_time >= w.week_start AND created_time < w.week_end) AS news_count,
-        (SELECT count(*)::int FROM ${pTable} WHERE created_time >= w.week_start AND created_time < w.week_end) AS product_count,
-        (SELECT count(*)::int FROM ${eTable} WHERE created_time >= w.week_start AND created_time < w.week_end) AS event_count
+        COALESCE(n.cnt, 0) AS news_count,
+        COALESCE(p.cnt, 0) AS product_count,
+        COALESCE(e.cnt, 0) AS event_count
       FROM weeks w
+      LEFT JOIN news_w n ON n.week_index = w.week_index
+      LEFT JOIN prod_w p ON p.week_index = w.week_index
+      LEFT JOIN event_w e ON e.week_index = w.week_index
       ORDER BY w.week_index DESC
     `),
 
-    // 9. Popular News by actual hits
-    sql.unsafe<Array<{
-      id: number;
-      title: string;
-      hits: number | null;
-      alias: string;
-    }>>(`
-      SELECT id, ${nTitleCol} as title, coalesce(hits, 0)::int as hits, ${nAliasCol} as alias
-      FROM ${nTable}
-      WHERE published = true
-      ORDER BY hits DESC NULLS LAST
-      LIMIT 5
-    `),
-
-    // 10. Operations Trend (Daily requests and content updates for last 7 days)
-    sql.unsafe<Array<{
-      date_label: string;
-      requests_count: number;
-      content_updates_count: number;
-    }>>(`
-      SELECT 
-        to_char(d.day, 'DD/MM') as date_label,
-        ((SELECT count(*)::int FROM cic_product_contact pc WHERE pc.created_time::date = d.day) +
-         (SELECT count(*)::int FROM ${cTable} c WHERE c.created_time::date = d.day)) as requests_count,
-        ((SELECT count(*)::int FROM ${nTable} n WHERE n.created_time::date = d.day) +
-         (SELECT count(*)::int FROM ${pTable} p WHERE p.created_time::date = d.day)) as content_updates_count
-      FROM (
-        SELECT (CURRENT_DATE - (i * interval '1 day'))::date as day
-        FROM generate_series(6, 0, -1) as i
-      ) d
-      ORDER BY d.day ASC
-    `),
+    // 7. Operations metrics (7d) — also supplies popularContent & 7d trend series (eliminating duplicate queries)
     getDashboardOperationsMetrics({
       filterType: '7d',
       locale,
     }),
-    getPublicSitemapUrls(CANONICAL_SITE_URL).catch(() => []),
+
+    // 8. Lightweight 1-query sitemap URL count
+    getPublicSitemapUrlCount().catch(() => 0),
   ]);
 
   const dbLatencyMs = Math.max(1, Math.round(performance.now() - tStart));
   const formatDate = formatDashboardTimestamp;
-  const sitemapUrlCount = sitemapUrls.length;
   const formattedSitemapCount = new Intl.NumberFormat(isEn ? 'en-US' : 'vi-VN').format(sitemapUrlCount);
 
-  const kpiData = kpiRow[0];
+  const summary = summaryRow[0];
   const kpi: KpiStats = {
-    published_products: kpiData?.published_products ?? 0,
-    published_news: kpiData?.published_news ?? 0,
-    static_pages: kpiData?.static_pages ?? 0,
-    upcoming_events: kpiData?.upcoming_events ?? 0,
-    unprocessed_contacts: kpiData?.unprocessed_contacts ?? 0,
-    unprocessed_registrations: kpiData?.unprocessed_registrations ?? 0,
+    published_products: summary?.published_products ?? 0,
+    published_news: summary?.published_news ?? 0,
+    static_pages: summary?.static_pages ?? 0,
+    upcoming_events: summary?.upcoming_events ?? 0,
+    unprocessed_contacts: summary?.unprocessed_contacts ?? 0,
+    unprocessed_registrations: summary?.unprocessed_registrations ?? 0,
   };
 
-  const healthData = operationalHealthRow[0];
-  const prodMissingSeo = healthData?.prod_missing_seo ?? 0;
-  const newsMissingSeo = healthData?.news_missing_seo ?? 0;
-  const prodMissingImg = healthData?.prod_missing_img ?? 0;
-  const leadsToday = healthData?.leads_today ?? 0;
-  const contactsToday = healthData?.contacts_today ?? 0;
-  const totalNewsViews = Number(healthData?.total_news_views ?? 0);
+  const prodMissingSeo = summary?.prod_missing_seo ?? 0;
+  const newsMissingSeo = summary?.news_missing_seo ?? 0;
+  const prodMissingImg = summary?.prod_missing_img ?? 0;
+  const leadsToday = summary?.leads_today ?? 0;
+  const contactsToday = summary?.contacts_today ?? 0;
+  const totalNewsViews = Number(summary?.total_news_views ?? 0);
   const totalUnprocessedRequests = kpi.unprocessed_contacts + kpi.unprocessed_registrations;
 
   // Real, Deterministic Website Health Evaluation
@@ -486,18 +461,12 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     items: healthCheckItems,
   };
 
-  const popularContent: PopularContentItem[] = topNewsRows.map((n) => ({
-    id: String(n.id),
-    title: n.title,
-    views: n.hits ?? 0,
-    alias: n.alias,
-    contentType: 'news',
-  }));
+  const popularContent: PopularContentItem[] = operationsMetrics.popularContentCumulative ?? [];
 
-  const operationsTrend: OperationsTrendItem[] = dailyOpsRows.map((r) => ({
-    date_label: r.date_label,
-    requests_count: Number(r.requests_count ?? 0),
-    content_updates_count: Number(r.content_updates_count ?? 0),
+  const operationsTrend: OperationsTrendItem[] = (operationsMetrics.trendSeries ?? []).map((r) => ({
+    date_label: r.date,
+    requests_count: Number(r.requests ?? 0),
+    content_updates_count: Number(r.contentUpdates ?? 0),
   }));
 
   const { contacts, productRegistrations } = recentRequests;
@@ -651,7 +620,6 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
   const cTable = 'cic_contact';
   const nTitleCol = isEn ? `COALESCE(NULLIF(btrim(title_en), ''), title)` : 'title';
   const nAliasCol = isEn ? `COALESCE(NULLIF(btrim(alias_en), ''), alias)` : 'alias';
-  const pNameCol = isEn ? `COALESCE(NULLIF(btrim(name_en), ''), name)` : 'name';
 
   const now = new Date();
   let startTime: Date;

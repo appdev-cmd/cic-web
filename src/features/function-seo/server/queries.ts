@@ -395,15 +395,59 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
     }
   }
 
+  // 2–7. Fetch all dynamic sitemap sources in parallel instead of 6 sequential DB round-trips
+  const [pages, products, newsRows, services, projects, events] = await Promise.all([
+    sql<{ slug: string; code: string; updated_at: Date }[]>`
+      SELECT slug, code, updated_at
+      FROM cic_content_pages
+      WHERE published_revision_id IS NOT NULL
+        AND slug IS NOT NULL AND slug != ''
+        AND lower(btrim(code)) NOT LIKE '%test%'
+        AND lower(btrim(slug, '/')) != 'test'
+    `,
+    sql<{
+      alias: string;
+      alias_en: string | null;
+      has_en: boolean;
+      edited_time: Date | null;
+      created_time: Date | null;
+    }[]>`
+      SELECT alias,
+             alias_en,
+             (NULLIF(btrim(name_en), '') IS NOT NULL
+              AND (NULLIF(btrim(summary_en), '') IS NOT NULL OR NULLIF(btrim(description_en), '') IS NOT NULL)) AS has_en,
+             edited_time,
+             created_time
+      FROM cic_products
+      WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+    `,
+    sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
+      SELECT n.alias, n.alias_en, n.title_en, n.updated_time, n.created_time
+      FROM cic_news n
+      JOIN cic_news_categories c ON c.id = n.category_id AND c.published = true
+      WHERE n.published = true
+        AND (n.start_time IS NULL OR n.start_time <= NOW())
+        AND n.alias IS NOT NULL
+        AND btrim(n.alias) != ''
+    `,
+    sql<{ alias: string; alias_en: string | null; title_en: string | null; created_time: Date | null }[]>`
+      SELECT alias, alias_en, title_en, created_time
+      FROM cic_services
+      WHERE published::int = 1 AND alias IS NOT NULL AND btrim(alias) != ''
+    `,
+    sql<{ alias: string; alias_en: string | null; title_en: string | null; created_time: Date | null }[]>`
+      SELECT alias, alias_en, title_en, created_time
+      FROM cic_projects
+      WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+    `,
+    sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
+      SELECT alias, alias_en, title_en, updated_time, created_time
+      FROM cic_event
+      WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+    `,
+  ]);
+
   // 2. Published Static Pages (exclude test pages and redirecting aliases)
-  const pages = await sql<{ slug: string; code: string; updated_at: Date }[]>`
-    SELECT slug, code, updated_at 
-    FROM cic_content_pages 
-    WHERE published_revision_id IS NOT NULL 
-      AND slug IS NOT NULL AND slug != ''
-      AND lower(btrim(code)) NOT LIKE '%test%'
-      AND lower(btrim(slug, '/')) != 'test'
-  `;
   for (const p of pages) {
     if (p.code !== 'home') {
       const path = p.slug.startsWith('/') ? p.slug : `/${p.slug}`;
@@ -418,23 +462,6 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   // 3. Published Products (VI & translated EN only, matching getPublishedProductBySlugForReference('en'))
-  const products = await sql<{
-    alias: string;
-    alias_en: string | null;
-    has_en: boolean;
-    edited_time: Date | null;
-    created_time: Date | null;
-  }[]>`
-    SELECT alias,
-           alias_en,
-           (NULLIF(btrim(name_en), '') IS NOT NULL
-            AND (NULLIF(btrim(summary_en), '') IS NOT NULL OR NULLIF(btrim(description_en), '') IS NOT NULL)) AS has_en,
-           edited_time,
-           created_time
-    FROM cic_products 
-    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
-  `;
-
   for (const prod of products) {
     const lm = prod.edited_time ? new Date(prod.edited_time) : prod.created_time ? new Date(prod.created_time) : undefined;
     const viPath = `/products/${prod.alias}`;
@@ -460,16 +487,6 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   // 4. Published News (VI & translated EN only)
-  const newsRows = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
-    SELECT n.alias, n.alias_en, n.title_en, n.updated_time, n.created_time
-    FROM cic_news n
-    JOIN cic_news_categories c ON c.id = n.category_id AND c.published = true
-    WHERE n.published = true
-      AND (n.start_time IS NULL OR n.start_time <= NOW())
-      AND n.alias IS NOT NULL
-      AND btrim(n.alias) != ''
-  `;
-
   for (const n of newsRows) {
     const lm = n.updated_time ? new Date(n.updated_time) : n.created_time ? new Date(n.created_time) : undefined;
     const viPath = `/news/${n.alias}`;
@@ -495,11 +512,6 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   // 5. Published Services (VI & translated EN only)
-  const services = await sql<{ alias: string; alias_en: string | null; title_en: string | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, title_en, created_time 
-    FROM cic_services 
-    WHERE published::int = 1 AND alias IS NOT NULL AND btrim(alias) != '' 
-  `;
   for (const s of services) {
     const lm = s.created_time ? new Date(s.created_time) : undefined;
     const viPath = `/services/${s.alias}`;
@@ -525,11 +537,6 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   // 6. Published Projects (VI & translated EN only)
-  const projects = await sql<{ alias: string; alias_en: string | null; title_en: string | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, title_en, created_time 
-    FROM cic_projects 
-    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != '' 
-  `;
   for (const proj of projects) {
     const lm = proj.created_time ? new Date(proj.created_time) : undefined;
     const viPath = `/projects/${proj.alias}`;
@@ -555,11 +562,6 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   // 7. Published Events (VI & translated EN only)
-  const events = await sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
-    SELECT alias, alias_en, title_en, updated_time, created_time 
-    FROM cic_event 
-    WHERE published = true AND alias IS NOT NULL AND btrim(alias) != '' 
-  `;
   for (const ev of events) {
     const lm = ev.updated_time ? new Date(ev.updated_time) : ev.created_time ? new Date(ev.created_time) : undefined;
     const viPath = `/events/${ev.alias}`;
@@ -595,4 +597,63 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
   }
 
   return deduplicated;
+}
+
+/**
+ * Lightweight 1-query count of public sitemap URLs for CMS Dashboard health summary.
+ * Avoids transferring thousands of full rows across 6 sequential queries.
+ */
+export async function getPublicSitemapUrlCount(): Promise<number> {
+  const sql = getPostgresClient();
+  const [row] = await sql<[{ total: number }]>`
+    SELECT (
+      22
+      + (
+        SELECT count(*)::int FROM cic_content_pages
+        WHERE published_revision_id IS NOT NULL
+          AND slug IS NOT NULL AND slug != ''
+          AND code != 'home'
+          AND lower(btrim(code)) NOT LIKE '%test%'
+          AND lower(btrim(slug, '/')) != 'test'
+      )
+      + (
+        SELECT (
+          count(*)
+          + count(*) FILTER (
+              WHERE NULLIF(btrim(name_en), '') IS NOT NULL
+                AND (NULLIF(btrim(summary_en), '') IS NOT NULL OR NULLIF(btrim(description_en), '') IS NOT NULL)
+            )
+        )::int
+        FROM cic_products
+        WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+      )
+      + (
+        SELECT (
+          count(*)
+          + count(*) FILTER (WHERE NULLIF(btrim(n.title_en), '') IS NOT NULL)
+        )::int
+        FROM cic_news n
+        JOIN cic_news_categories c ON c.id = n.category_id AND c.published = true
+        WHERE n.published = true
+          AND (n.start_time IS NULL OR n.start_time <= NOW())
+          AND n.alias IS NOT NULL AND btrim(n.alias) != ''
+      )
+      + (
+        SELECT (count(*) + count(*) FILTER (WHERE NULLIF(btrim(title_en), '') IS NOT NULL))::int
+        FROM cic_services
+        WHERE published::int = 1 AND alias IS NOT NULL AND btrim(alias) != ''
+      )
+      + (
+        SELECT (count(*) + count(*) FILTER (WHERE NULLIF(btrim(title_en), '') IS NOT NULL))::int
+        FROM cic_projects
+        WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+      )
+      + (
+        SELECT (count(*) + count(*) FILTER (WHERE NULLIF(btrim(title_en), '') IS NOT NULL))::int
+        FROM cic_event
+        WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+      )
+    )::int AS total
+  `;
+  return Number(row?.total ?? 0);
 }

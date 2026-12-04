@@ -2,28 +2,55 @@ import 'server-only';
 import postgres, { type Sql } from 'postgres';
 import { getServerEnv } from '@/server/config/env';
 
+const VERCEL_POOL_STALE_RECYCLE_MS = 45_000;
+
 declare global {
   var __postgresClient: Sql | undefined;
   var __cicPostgresClientV2: Sql | undefined;
   var __cicPostgresClientV3: Sql | undefined;
+  var __cicPostgresClientV4: Sql | undefined;
+  var __cicPostgresLastUsedAt: number | undefined;
+}
+
+function disposeOldClient(client: Sql | undefined): void {
+  if (!client) return;
+  void client.end({ timeout: 1 }).catch(() => undefined);
 }
 
 export function getPostgresClient(): Sql {
   if (globalThis.__postgresClient) {
-    const oldClient = globalThis.__postgresClient;
+    disposeOldClient(globalThis.__postgresClient);
     globalThis.__postgresClient = undefined;
-    void oldClient.end({ timeout: 5 }).catch(() => undefined);
   }
   if (globalThis.__cicPostgresClientV2) {
-    const oldClient = globalThis.__cicPostgresClientV2;
+    disposeOldClient(globalThis.__cicPostgresClientV2);
     globalThis.__cicPostgresClientV2 = undefined;
-    void oldClient.end({ timeout: 5 }).catch(() => undefined);
   }
-  if (globalThis.__cicPostgresClientV3) return globalThis.__cicPostgresClientV3;
+  if (globalThis.__cicPostgresClientV3) {
+    disposeOldClient(globalThis.__cicPostgresClientV3);
+    globalThis.__cicPostgresClientV3 = undefined;
+  }
+
+  const isVercel = Boolean(process.env.VERCEL);
+  const now = Date.now();
+
+  // On Vercel serverless, frozen containers pause Node timers while Supavisor/NAT silently drops idle TCP sockets.
+  // If a warm lambda wakes up after >45s idle, recycle the client proactively so queries never hang on zombie sockets (504).
+  if (
+    isVercel &&
+    globalThis.__cicPostgresClientV4 &&
+    globalThis.__cicPostgresLastUsedAt !== undefined &&
+    now - globalThis.__cicPostgresLastUsedAt > VERCEL_POOL_STALE_RECYCLE_MS
+  ) {
+    disposeOldClient(globalThis.__cicPostgresClientV4);
+    globalThis.__cicPostgresClientV4 = undefined;
+  }
+
+  globalThis.__cicPostgresLastUsedAt = now;
+  if (globalThis.__cicPostgresClientV4) return globalThis.__cicPostgresClientV4;
 
   const rawUrl = getServerEnv().DATABASE_URL;
   if (!rawUrl) throw new Error('DATABASE_URL is required for PostgreSQL transactions.');
-  const isVercel = Boolean(process.env.VERCEL);
   const explicitMode = process.env.DB_POOL_MODE?.trim().toLowerCase();
   const isSupabasePooler = /\.pooler\.supabase\.com/i.test(rawUrl);
   const useTransactionPooler =
@@ -31,9 +58,9 @@ export function getPostgresClient(): Sql {
     (explicitMode !== 'session' && isVercel);
 
   // On Vercel serverless, route Supabase pooler URLs through Transaction Mode (:6543, prepare: false, fetch_types: false)
-  // so concurrent lambdas never exhaust the Session Mode limit (EMAXCONNSESSION).
+  // with short idle_timeout (5s) and fast connect/statement timeouts so stale sockets never stall until 504.
   // On long-lived local/Node processes, default to Session Mode (:5432) with warm idle_timeout (300s)
-  // to avoid repeated ~2.5s WAN TLS reconnect handshakes between clicks.
+  // to avoid repeated WAN TLS reconnect handshakes between clicks.
   const url =
     useTransactionPooler && isSupabasePooler
       ? rawUrl.replace(':5432/', ':6543/')
@@ -42,20 +69,20 @@ export function getPostgresClient(): Sql {
         : rawUrl;
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
   const client = postgres(url, {
-    max: useTransactionPooler ? 10 : 10,
+    max: isVercel ? 5 : 10,
     prepare: !useTransactionPooler,
     fetch_types: !useTransactionPooler,
     ssl: 'require',
-    connect_timeout: 10,
-    idle_timeout: isVercel ? 20 : 300,
-    max_lifetime: isVercel ? 60 * 2 : 60 * 30,
-    keep_alive: 30,
+    connect_timeout: isVercel ? 5 : 10,
+    idle_timeout: isVercel ? 5 : 300,
+    max_lifetime: isVercel ? 60 : 60 * 30,
+    keep_alive: isVercel ? 5 : 30,
     connection: {
       search_path: `${dbSchema},public`,
-      statement_timeout: 25000,
+      statement_timeout: isVercel ? 12000 : 25000,
     },
   });
-  globalThis.__cicPostgresClientV3 = client;
+  globalThis.__cicPostgresClientV4 = client;
   return client;
 }
 
