@@ -57,9 +57,15 @@ export const CmsLocaleDataTabs: React.FC<CmsLocaleDataTabsProps> = ({
   onChange,
   className = '',
 }) => (
-  <div className={`inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900 ${className}`}>
+  <div
+    role="tablist"
+    aria-label="Ngôn ngữ dữ liệu"
+    className={`inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100/80 p-1 dark:border-slate-800 dark:bg-slate-900 ${className}`}
+  >
     <button
       type="button"
+      role="tab"
+      aria-selected={value === 'vi'}
       onClick={() => onChange('vi')}
       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
         value === 'vi'
@@ -71,6 +77,8 @@ export const CmsLocaleDataTabs: React.FC<CmsLocaleDataTabsProps> = ({
     </button>
     <button
       type="button"
+      role="tab"
+      aria-selected={value === 'en'}
       onClick={() => onChange('en')}
       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
         value === 'en'

@@ -69,7 +69,7 @@ export const EcosystemDrawerTab: React.FC<CollectionEditorProps> = ({
               key={String(item?.id ?? idx)}
               className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950"
             >
-              <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg bg-slate-900">
+              <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
                 <img src={imgSrc} alt="" className="h-full w-full object-cover" />
                 <button
                   type="button"
@@ -219,7 +219,7 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
                   onClick={() =>
                     onPickImage(awardsSection.id, ['items', idx, 'imageId'], rawImg)
                   }
-                  className="absolute bottom-1.5 right-1.5 rounded-md bg-slate-900/85 px-2 py-1 text-[10px] font-bold text-white hover:bg-orange-600 cursor-pointer"
+                  className="absolute bottom-1.5 right-1.5 rounded-md border border-slate-200 bg-white/95 px-2 py-1 text-[10px] font-bold text-slate-800 shadow-xs transition-colors hover:border-orange-600 hover:bg-orange-600 hover:text-white dark:border-slate-700 dark:bg-slate-800/95 dark:text-slate-100 cursor-pointer"
                 >
                   Đổi ảnh
                 </button>

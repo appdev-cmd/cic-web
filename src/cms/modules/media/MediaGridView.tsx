@@ -140,7 +140,7 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
                     <Video className="w-5 h-5 fill-current ml-0.5" />
                   </div>
                   {asset.duration_sec && (
-                    <span className="absolute bottom-2 right-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md">
+                    <span className="absolute bottom-2 right-2 rounded-md border border-slate-200/80 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-800 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100">
                       {Math.floor(asset.duration_sec / 60)}:
                       {String(asset.duration_sec % 60).padStart(2, '0')}
                     </span>

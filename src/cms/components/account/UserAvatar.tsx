@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface UserAvatarProps {
   src?: string | null;
@@ -29,6 +29,14 @@ function getInitials(name?: string | null): string {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
+function isUsableAvatarUrl(src?: string | null): boolean {
+  const trimmed = (src || '').trim();
+  if (!trimmed) return false;
+  // Legacy 2016 PHP CMS avatar paths redirect off-origin and fail with 404/ORB.
+  if (/^\/?images\/users\//i.test(trimmed)) return false;
+  return /^https?:\/\//i.test(trimmed) || trimmed.startsWith('/') || trimmed.startsWith('data:image/');
+}
+
 export const UserAvatar: React.FC<UserAvatarProps> = ({
   src,
   name,
@@ -38,14 +46,24 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 }) => {
   const trimmedSrc = (src || '').trim();
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const canShowImage = Boolean(trimmedSrc) && failedSrc !== trimmedSrc;
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const canShowImage = isUsableAvatarUrl(trimmedSrc) && failedSrc !== trimmedSrc;
   const shapeClass = SHAPE_CLASSES[shape];
   const sizeClass = SIZE_CLASSES[size];
+
+  // Handle images that already errored before React hydrated onError.
+  useEffect(() => {
+    const img = imgRef.current;
+    if (canShowImage && img && img.complete && img.naturalWidth === 0) {
+      setFailedSrc(trimmedSrc);
+    }
+  }, [canShowImage, trimmedSrc]);
 
   if (canShowImage) {
     return (
       /* eslint-disable-next-line @next/next/no-img-element */
       <img
+        ref={imgRef}
         src={trimmedSrc}
         alt={name || 'Ảnh đại diện tài khoản'}
         onError={() => setFailedSrc(trimmedSrc)}

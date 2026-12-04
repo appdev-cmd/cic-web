@@ -461,7 +461,9 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
   const save = async (nextPublished: boolean) => {
     setFormError('');
     if (!title.trim() || !categoryId) {
-      setFormError('Vui lòng nhập tiêu đề và chọn danh mục.');
+      const msg = 'Vui lòng nhập tiêu đề và chọn danh mục.';
+      setFormError(msg);
+      onMessage?.(msg, 'error');
       return;
     }
     try {
@@ -549,10 +551,12 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="rounded-xl bg-slate-100 p-2 dark:bg-slate-800 disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 disabled:opacity-50 cursor-pointer"
             aria-label="Quay lại danh sách"
+            title="Quay lại danh sách"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4" />
+            <span className="hidden sm:inline">Quay lại</span>
           </button>
           <div>
             <p className="text-xs font-bold text-orange-600">TIN TỨC</p>

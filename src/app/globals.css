@@ -472,6 +472,46 @@ body::-webkit-scrollbar-corner,
 }
 
 /* ── CKEditor 5 CMS styling ── */
+:root {
+  --ck-color-tooltip-background: #ffffff;
+  --ck-color-tooltip-text: #334155;
+}
+
+.ck.ck-tooltip .ck-tooltip__text {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  font-weight: 600;
+}
+
+.ck.ck-tooltip.ck-tooltip_s .ck-tooltip__text::after {
+  border-bottom-color: #ffffff !important;
+}
+
+.ck.ck-tooltip.ck-tooltip_n .ck-tooltip__text::after {
+  border-top-color: #ffffff !important;
+}
+
+.dark {
+  --ck-color-tooltip-background: #1e293b;
+  --ck-color-tooltip-text: #f1f5f9;
+}
+
+.dark .ck.ck-tooltip .ck-tooltip__text {
+  background: #1e293b !important;
+  color: #f1f5f9 !important;
+  border-color: #334155;
+}
+
+.dark .ck.ck-tooltip.ck-tooltip_s .ck-tooltip__text::after {
+  border-bottom-color: #1e293b !important;
+}
+
+.dark .ck.ck-tooltip.ck-tooltip_n .ck-tooltip__text::after {
+  border-top-color: #1e293b !important;
+}
+
 .cms-ckeditor {
   --ck-border-radius: 0;
   --ck-color-base-border: transparent;

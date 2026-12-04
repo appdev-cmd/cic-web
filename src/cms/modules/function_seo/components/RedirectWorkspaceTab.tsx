@@ -65,6 +65,12 @@ export function RedirectWorkspaceTab({
           note: note || undefined,
         });
 
+        if (!res.ok) {
+          setError(res.error);
+          toast.error(res.error);
+          return;
+        }
+
         if (editingId) {
           setRedirects((curr) =>
             curr.map((r) =>

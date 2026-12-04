@@ -60,12 +60,18 @@ export const CmsDeleteConfirmModal: React.FC<CmsDeleteConfirmModalProps> = ({
         }
       }}
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative">
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="cms-delete-confirm-title"
+        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-5 relative"
+      >
         {/* Close Button */}
         <button
           type="button"
           onClick={onClose}
           disabled={isPending}
+          aria-label="Đóng"
           className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50"
         >
           <X className="size-4" />
@@ -77,7 +83,7 @@ export const CmsDeleteConfirmModal: React.FC<CmsDeleteConfirmModalProps> = ({
             <AlertTriangle className="size-6" />
           </div>
           <div className="space-y-1 pr-6">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">
+            <h3 id="cms-delete-confirm-title" className="text-base font-bold text-slate-900 dark:text-white leading-snug">
               {computedTitle}
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">

@@ -380,6 +380,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
 
   const [loadingContentId, setLoadingContentId] = useState<string | null>(null);
   const loadedDetailIdsRef = React.useRef<Set<string>>(new Set());
+  const editRequestSeqRef = React.useRef(0);
 
   const ensureArticleContent = async (article: NewsArticle): Promise<NewsArticle> => {
     if (loadedDetailIdsRef.current.has(article.id)) return article;
@@ -391,25 +392,40 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       setArticles((prev) => prev.map((a) => (a.id === article.id ? updated : a)));
       return updated;
     } catch {
-      showToast('Không thể tải nội dung chi tiết bài viết.');
+      showToast('Không thể tải nội dung chi tiết bài viết.', 'error');
       return article;
     }
   };
 
   // Form Handlers
   const handleOpenCreateForm = () => {
+    editRequestSeqRef.current += 1;
     setEditingArticle(null);
     setViewMode('form');
   };
 
   const handleOpenEditForm = async (article: NewsArticle) => {
+    const seq = ++editRequestSeqRef.current;
     setLoadingContentId(article.id);
     try {
       const full = await ensureArticleContent(article);
+      if (editRequestSeqRef.current !== seq) return;
       setEditingArticle(full);
       setViewMode('form');
     } finally {
-      setLoadingContentId(null);
+      if (editRequestSeqRef.current === seq) {
+        setLoadingContentId(null);
+      }
+    }
+  };
+
+  const handleCancelForm = () => {
+    editRequestSeqRef.current += 1;
+    setLoadingContentId(null);
+    setViewMode('list');
+    setEditingArticle(null);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -518,7 +534,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       startTransition(() => { router.refresh(); });
     } catch(error) {
       const sanitized = sanitizeCmsErrorMessage(error, 'Không thể lưu bài viết. Vui lòng kiểm tra lại thông tin.');
-      showToast(sanitized);
+      showToast(sanitized, 'error');
       throw new Error(sanitized);
     }
   };
@@ -554,10 +570,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
           }}
           locale={workspaceLocale}
           onSave={handleSaveArticleFromForm}
-          onCancel={() => {
-            setViewMode('list');
-            setEditingArticle(null);
-          }}
+          onCancel={handleCancelForm}
           onMessage={showToast}
           onOpenFeaturedModal={() => {
             setQuickPinArticleId(editingArticle?.id ?? null);

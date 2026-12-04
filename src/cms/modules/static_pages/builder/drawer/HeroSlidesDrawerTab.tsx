@@ -85,16 +85,18 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                   : 'border-slate-200 hover:border-orange-300 dark:border-slate-800'
               }`}
             >
-              <div className="group relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
+              <div className="group relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
                 <img
                   src={imgSrc}
                   alt={`Slide ${idx + 1}`}
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/30" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900/45 via-transparent to-transparent" />
                 <span
-                  className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-extrabold text-white ${
-                    isActiveSlide ? 'bg-orange-600' : 'bg-slate-900/80'
+                  className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-extrabold shadow-xs ${
+                    isActiveSlide
+                      ? 'bg-orange-600 text-white'
+                      : 'border border-slate-200/80 bg-white/95 text-slate-700 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100'
                   }`}
                 >
                   Slide {idx + 1} {isActiveSlide ? '• Đang xem' : ''}
@@ -111,7 +113,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                       onUpdateSectionConfig(heroSection.id, ['slides'], next);
                       onActiveHeroSlideChange(idx - 1);
                     }}
-                    className="rounded bg-slate-900/75 p-1 text-white hover:bg-orange-600 disabled:opacity-30 cursor-pointer"
+                    className="rounded border border-slate-200/80 bg-white/95 p-1 text-slate-700 shadow-xs transition-colors hover:border-orange-600 hover:bg-orange-600 hover:text-white disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 cursor-pointer"
                     title="Đưa lên trước"
                   >
                     <ArrowUp className="h-3 w-3" />
@@ -126,7 +128,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                       onUpdateSectionConfig(heroSection.id, ['slides'], next);
                       onActiveHeroSlideChange(idx + 1);
                     }}
-                    className="rounded bg-slate-900/75 p-1 text-white hover:bg-orange-600 disabled:opacity-30 cursor-pointer"
+                    className="rounded border border-slate-200/80 bg-white/95 p-1 text-slate-700 shadow-xs transition-colors hover:border-orange-600 hover:bg-orange-600 hover:text-white disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 cursor-pointer"
                     title="Đưa ra sau"
                   >
                     <ArrowDown className="h-3 w-3" />

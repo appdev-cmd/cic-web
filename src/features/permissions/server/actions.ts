@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { can, getCurrentCmsPrincipal, invalidateCmsPrincipalCache } from '@/server/auth/guards';
 import { AppError } from '@/server/errors';
 import { assignmentInputSchema, roleIdSchema, roleInputSchema } from '../schemas/roleInput';
+import { getCmsPermissionsData } from './queries';
 import { assignRoleRecord, createRoleRecord, revokeRoleAssignment, setRoleStatus, trashRoleRecord, updateRoleRecord } from './repository';
 
 async function requireRolePermission(action: string) {
@@ -15,6 +16,10 @@ const refresh = () => {
   invalidateCmsPrincipalCache();
   revalidatePath('/cms', 'layout');
 };
+export async function refreshCmsPermissionsDataAction() {
+  await requireRolePermission('view');
+  return getCmsPermissionsData();
+}
 export async function createCmsRoleAction(payload: unknown) { const actor = await requireRolePermission('create'); const id = await createRoleRecord(roleInputSchema.parse(payload), actor); refresh(); return { id: String(id) }; }
 export async function updateCmsRoleAction(id: string, payload: unknown) { const actor = await requireRolePermission('edit'); await updateRoleRecord(roleIdSchema.parse(id), roleInputSchema.parse(payload), actor); refresh(); }
 export async function updateCmsRoleStatusAction(id: string, status: unknown) { const actor = await requireRolePermission('edit'); await setRoleStatus(roleIdSchema.parse(id), z.enum(['active', 'inactive']).parse(status), actor); refresh(); }

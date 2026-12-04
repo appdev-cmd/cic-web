@@ -28,6 +28,7 @@ import {
   MessageSquareText,
 } from 'lucide-react';
 import type { CmsRole, MatrixAction, ModulePermissionMatrix, PermissionTask } from './types';
+import { MATRIX_ACTIONS, countRoleSupportedPermissions, parseSupportedActions } from './permissionMatrixUtils';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { cmsMenuGroups } from '../../config/navigation';
 
@@ -41,15 +42,7 @@ interface Props {
   isSaving?: boolean;
 }
 
-const matrixActions: { code: MatrixAction; label: string }[] = [
-  { code: 'view', label: 'Xem' },
-  { code: 'create', label: 'Tạo' },
-  { code: 'edit', label: 'Sửa' },
-  { code: 'publish', label: 'Xuất bản' },
-  { code: 'delete', label: 'Xóa' },
-  { code: 'export', label: 'Xuất file' },
-  { code: 'configure', label: 'Cấu hình' },
-];
+const matrixActions = MATRIX_ACTIONS;
 
 const renderMenuIcon = (iconName: string, className = 'size-4 text-orange-600 dark:text-orange-400') => {
   switch (iconName) {
@@ -140,9 +133,7 @@ export const RoleEditorModal: React.FC<Props> = ({
         }
 
         if (matchedTask) {
-          const supported = matchedTask.listFunction
-            ? new Set(matchedTask.listFunction.split(',').map((s) => s.trim().toLowerCase()) as MatrixAction[])
-            : new Set<MatrixAction>(['view', 'create', 'edit', 'publish', 'delete', 'export', 'configure']);
+          const supported = parseSupportedActions(matchedTask.listFunction);
 
           items.push({
             menuTitle: item.title,
@@ -173,9 +164,7 @@ export const RoleEditorModal: React.FC<Props> = ({
           menuTitle: t.view || t.description || t.task,
           iconName: 'Menu',
           task: t,
-          allowedActions: t.listFunction
-            ? new Set(t.listFunction.split(',').map((s) => s.trim().toLowerCase()) as MatrixAction[])
-            : new Set<MatrixAction>(['view', 'create', 'edit', 'publish', 'delete', 'export', 'configure']),
+          allowedActions: parseSupportedActions(t.listFunction),
         })),
       });
     }
@@ -201,21 +190,11 @@ export const RoleEditorModal: React.FC<Props> = ({
       .filter((group) => group.items.length > 0);
   }, [groupedMenuTasks, permissionQuery]);
 
-  // Count active permissions
-  const totalAvailableCount = useMemo(() => {
-    return groupedMenuTasks.reduce(
-      (acc, g) => acc + g.items.reduce((itemAcc, item) => itemAcc + item.allowedActions.size, 0),
-      0
-    );
-  }, [groupedMenuTasks]);
-
-  const currentGrantedCount = useMemo(() => {
-    return Object.values(matrix).reduce(
-      (count, taskActions) =>
-        count + Object.values(taskActions ?? {}).filter((state) => state === 'allowed').length,
-      0
-    );
-  }, [matrix]);
+  // Count active permissions strictly against supported matrix task actions (prevents >100% counts like 182/104)
+  const { granted: currentGrantedCount, total: totalAvailableCount } = useMemo(() => {
+    const uniqueTasks = groupedMenuTasks.flatMap((group) => group.items.map((item) => item.task));
+    return countRoleSupportedPermissions(matrix, uniqueTasks);
+  }, [groupedMenuTasks, matrix]);
 
   useEffect(() => {
     if (!isOpen) return;
