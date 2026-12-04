@@ -64,18 +64,24 @@ function mapAsset(row: Row, urls: Map<string,string>, usageRefs: ScopeUsageRef[]
   };
 }
 
-export async function getCmsMediaData(locale: MediaLocale): Promise<MediaModuleData> {
+export async function getCmsMediaData(
+  locale: MediaLocale,
+  options: { includeUsage?: boolean } = {}
+): Promise<MediaModuleData> {
   await requirePermission('media','view');
+  const includeUsage = options.includeUsage !== false;
   const [assetRows,folderRows,albumRows]=await queryMediaRows(locale);
   const [urls, usageMap] = await Promise.all([
     createMediaSignedUrls(collectPaths(assetRows)),
-    resolveMediaUsageMap(
-      assetRows.map((row) => ({
-        id: str(row.id),
-        storagePath: str(row.storage_path),
-        variantPaths: rows(row.variants).map((v) => str(v.storage_path)).filter(Boolean),
-      }))
-    ),
+    includeUsage
+      ? resolveMediaUsageMap(
+          assetRows.map((row) => ({
+            id: str(row.id),
+            storagePath: str(row.storage_path),
+            variantPaths: rows(row.variants).map((v) => str(v.storage_path)).filter(Boolean),
+          }))
+        )
+      : Promise.resolve(new Map<string, ScopeUsageRef[]>()),
   ]);
   const assets=assetRows.map((row)=>mapAsset(row,urls,usageMap.get(str(row.id)) ?? [])); const assetsById=new Map(assets.map((asset)=>[asset.id,asset]));
   const folders:MediaFolder[]=[{id:'f_all',name:'Tất cả thư mục',code_alias:'all',icon:'Folder',count:assets.length},...folderRows.map((r)=>({id:str(r.id),name:str(r.name),code_alias:str(r.alias),icon:str(r.icon)||'Folder',count:Number(r.asset_count)}))];
@@ -85,7 +91,7 @@ export async function getCmsMediaData(locale: MediaLocale): Promise<MediaModuleD
 }
 
 export async function getCmsMediaPickerItems(locale: MediaLocale): Promise<CmsMediaPickerItem[]> {
-  const data=await getCmsMediaData(locale); return data.assets.filter((a)=>a.type==='image'&&a.workflow_status==='ready').map(({id,filename,title,url,thumbnail_url})=>({id,filename,title,url,thumbnail_url}));
+  const data=await getCmsMediaData(locale, { includeUsage: false }); return data.assets.filter((a)=>a.type==='image'&&a.workflow_status==='ready').map(({id,filename,title,url,thumbnail_url})=>({id,filename,title,url,thumbnail_url}));
 }
 
 export interface CmsMediaPickerWorkspace {
@@ -94,7 +100,7 @@ export interface CmsMediaPickerWorkspace {
 }
 
 export async function getCmsMediaPickerWorkspace(locale: MediaLocale): Promise<CmsMediaPickerWorkspace> {
-  const data = await getCmsMediaData(locale);
+  const data = await getCmsMediaData(locale, { includeUsage: false });
   const imageAssets = data.assets.filter((a) => a.type === 'image' && a.workflow_status === 'ready');
   const folderCounts = new Map<string, number>();
   for (const asset of imageAssets) {

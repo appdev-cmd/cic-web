@@ -1,6 +1,6 @@
 import { can } from '@/server/auth/guards';
 import { requireCmsPageAccess } from '@/server/auth/page-guards';
-import { listEmailTemplates } from '@/features/email-templates/server/queries';
+import { listEmailTemplatesByWorkspaces } from '@/features/email-templates/server/queries';
 import { EmailTemplatesScreen } from './EmailTemplatesScreen';
 
 export async function EmailTemplatesRoute() {
@@ -17,14 +17,11 @@ export async function EmailTemplatesRoute() {
     );
   }
 
-  const [vi, en] = await Promise.all([
-    listEmailTemplates({ workspace: 'vi' }),
-    listEmailTemplates({ workspace: 'en' }),
-  ]);
+  const initialData = await listEmailTemplatesByWorkspaces();
 
   return (
     <EmailTemplatesScreen
-      initialData={{ vi, en }}
+      initialData={initialData}
       capabilities={{
         create: can(principal, 'email_templates', 'create') || can(principal, 'contents', 'create') || principal.isAdministrator,
         edit: can(principal, 'email_templates', 'edit') || can(principal, 'contents', 'edit') || principal.isAdministrator,

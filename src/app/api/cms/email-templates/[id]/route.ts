@@ -60,8 +60,9 @@ export async function PUT(
       },
       principal
     );
+    const template = await getEmailTemplateDetail(id);
 
-    return NextResponse.json({ success: true, ...result });
+    return NextResponse.json({ success: true, ...result, template });
   } catch (err) {
     return errorResponse(err);
   }

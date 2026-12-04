@@ -142,11 +142,18 @@ export async function getCmsSystemSettingsData(): Promise<CmsSettingsData> {
   };
 }
 
-const settingsCache: {
+type SettingsCacheStore = {
   vi?: { data: PublicSystemSettings; exp: number };
   en?: { data: PublicSystemSettings; exp: number };
-} = {};
-let settingsInFlight: Promise<void> | null = null;
+  inFlight?: Promise<void> | null;
+};
+
+declare global {
+  var __cicPublicSettingsCache: SettingsCacheStore | undefined;
+}
+
+const settingsStore: SettingsCacheStore =
+  globalThis.__cicPublicSettingsCache ?? (globalThis.__cicPublicSettingsCache = {});
 
 const FALLBACK_PUBLIC_SETTINGS: PublicSystemSettings = {
   values: {
@@ -160,8 +167,8 @@ const FALLBACK_PUBLIC_SETTINGS: PublicSystemSettings = {
 };
 
 export function invalidatePublicSystemSettingsCache() {
-  delete settingsCache.vi;
-  delete settingsCache.en;
+  delete settingsStore.vi;
+  delete settingsStore.en;
   try {
     revalidateTag('public-system-settings', 'max');
   } catch {
@@ -213,28 +220,28 @@ const fetchBothPublicSystemSettings = unstable_cache(
 
 const loadBothPublicSystemSettings = async (): Promise<void> => {
   const result = await fetchBothPublicSystemSettings();
-  const exp = Date.now() + 60_000;
-  settingsCache.vi = { data: result.vi, exp };
-  settingsCache.en = { data: result.en, exp };
+  const exp = Date.now() + 120_000;
+  settingsStore.vi = { data: result.vi, exp };
+  settingsStore.en = { data: result.en, exp };
 };
 
 const queryPublicSystemSettings = async (locale: SettingsLocale): Promise<PublicSystemSettings> => {
   const now = Date.now();
-  const cached = settingsCache[locale];
+  const cached = settingsStore[locale];
   if (cached && cached.exp > now) {
     return cached.data;
   }
   try {
-    if (!settingsInFlight) {
-      settingsInFlight = loadBothPublicSystemSettings().finally(() => {
-        settingsInFlight = null;
+    if (!settingsStore.inFlight) {
+      settingsStore.inFlight = loadBothPublicSystemSettings().finally(() => {
+        settingsStore.inFlight = null;
       });
     }
-    await settingsInFlight;
-    return settingsCache[locale]?.data ?? FALLBACK_PUBLIC_SETTINGS;
+    await settingsStore.inFlight;
+    return settingsStore[locale]?.data ?? FALLBACK_PUBLIC_SETTINGS;
   } catch (err) {
     console.error('[getPublicSystemSettings fallback]:', err);
-    return settingsCache[locale]?.data ?? FALLBACK_PUBLIC_SETTINGS;
+    return settingsStore[locale]?.data ?? FALLBACK_PUBLIC_SETTINGS;
   }
 };
 

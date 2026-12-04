@@ -9,12 +9,61 @@ import { AppError } from '@/server/errors';
 import { cookies } from 'next/headers';
 
 export type CmsPermission = Readonly<{ module: string; action: string }>;
-export type CmsPrincipal = Readonly<{ authUser: User; legacyUserId: number; email: string; username: string; fullName: string; roleCodes: readonly string[]; permissions: readonly CmsPermission[]; isAdministrator: boolean }>;
+export type CmsPrincipal = Readonly<{
+  authUser: User;
+  legacyUserId: number;
+  email: string;
+  username: string;
+  fullName: string;
+  avatar: string;
+  lastVisitTime: string | null;
+  roleCodes: readonly string[];
+  permissions: readonly CmsPermission[];
+  isAdministrator: boolean;
+}>;
 const normalize = (value: string) => value.trim().toLowerCase();
 
 const CMS_RBAC_CACHE_TAG = 'cms-rbac';
-const userAuthCache = new Map<string, { user: User; expiresAt: number }>();
-const USER_CACHE_TTL_MS = 30_000;
+const MAX_AUTH_CACHE_ENTRIES = 500;
+const USER_CACHE_TTL_MS = 60_000;
+const PRINCIPAL_CACHE_TTL_MS = 120_000;
+
+type CachedPrincipalData = Readonly<{
+  legacyUserId: number;
+  email: string;
+  username: string;
+  fullName: string;
+  avatar: string;
+  lastVisitTime: string | null;
+  roleCodes: readonly string[];
+  permissions: readonly CmsPermission[];
+  isAdministrator: boolean;
+}>;
+
+declare global {
+  var __cicUserAuthCache: Map<string, { user: User; expiresAt: number }> | undefined;
+  var __cicPrincipalCache: Map<string, { data: CachedPrincipalData; expiresAt: number }> | undefined;
+}
+
+const userAuthCache =
+  globalThis.__cicUserAuthCache ?? (globalThis.__cicUserAuthCache = new Map());
+const principalCache =
+  globalThis.__cicPrincipalCache ?? (globalThis.__cicPrincipalCache = new Map());
+
+function setBoundedCache<T>(map: Map<string, T>, key: string, value: T): void {
+  if (map.size >= MAX_AUTH_CACHE_ENTRIES && !map.has(key)) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
+
+function toIsoDateOrNull(value: unknown): string | null {
+  if (!value) return null;
+  const parsed = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(parsed.getTime()) || parsed.getUTCFullYear() <= 1971) return null;
+  return parsed.toISOString();
+}
 
 function revalidateCmsRbacTag(): void {
   try {
@@ -52,26 +101,13 @@ export const requireAuthenticatedUser = cache(async function requireAuthenticate
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) throw new AppError('Authentication required.', 'UNAUTHENTICATED', error);
 
-  userAuthCache.set(authKey, {
+  setBoundedCache(userAuthCache, authKey, {
     user: data.user,
     expiresAt: Date.now() + USER_CACHE_TTL_MS,
   });
 
   return data.user;
 });
-
-type CachedPrincipalData = Readonly<{
-  legacyUserId: number;
-  email: string;
-  username: string;
-  fullName: string;
-  roleCodes: readonly string[];
-  permissions: readonly CmsPermission[];
-  isAdministrator: boolean;
-}>;
-
-const principalCache = new Map<string, { data: CachedPrincipalData; expiresAt: number }>();
-const PRINCIPAL_CACHE_TTL_MS = 30_000;
 
 export function invalidateCmsPrincipalCache(authUserId?: string): void {
   if (authUserId) {
@@ -84,7 +120,7 @@ export function invalidateCmsPrincipalCache(authUserId?: string): void {
 
 const loadCachedPrincipalData = unstable_cache(
   async (authUserId: string, fallbackEmail: string): Promise<CachedPrincipalData | null> => {
-    // Single-query RBAC projection (profile + active roles + permissions) in 1 DB round-trip.
+    // Single-query RBAC + shell profile projection in 1 DB round-trip.
     const sql = getPostgresClient();
     const [row] = await sql<
       Array<{
@@ -92,6 +128,8 @@ const loadCachedPrincipalData = unstable_cache(
         email: string | null;
         username: string | null;
         full_name: string | null;
+        image: string | null;
+        last_visit_time: Date | string | null;
         account_status: string | null;
         published: boolean | null;
         role_codes: string[] | null;
@@ -99,7 +137,7 @@ const loadCachedPrincipalData = unstable_cache(
       }>
     >`
       WITH target_user AS (
-        SELECT id, email, username, full_name, account_status, published
+        SELECT id, email, username, full_name, image, last_visit_time, account_status, published
         FROM cic_users
         WHERE auth_user_id = ${authUserId}::uuid
         LIMIT 1
@@ -116,6 +154,8 @@ const loadCachedPrincipalData = unstable_cache(
         u.email,
         u.username,
         u.full_name,
+        u.image,
+        u.last_visit_time,
         u.account_status,
         u.published,
         COALESCE((SELECT array_agg(ar.code) FROM active_roles ar), ARRAY[]::text[]) AS role_codes,
@@ -159,13 +199,15 @@ const loadCachedPrincipalData = unstable_cache(
       email: String(row.email ?? fallbackEmail ?? ''),
       username: String(row.username ?? ''),
       fullName: String(row.full_name ?? row.username ?? fallbackEmail ?? ''),
+      avatar: typeof row.image === 'string' ? row.image.trim() : '',
+      lastVisitTime: toIsoDateOrNull(row.last_visit_time),
       roleCodes,
       permissions,
       isAdministrator,
     };
   },
-  ['cms-principal-v1'],
-  { revalidate: 60, tags: [CMS_RBAC_CACHE_TAG] }
+  ['cms-principal-v2'],
+  { revalidate: 120, tags: [CMS_RBAC_CACHE_TAG] }
 );
 
 /** Resolves the request session to the active CMS profile and effective RBAC projection. */
@@ -182,7 +224,7 @@ export const getCurrentCmsPrincipal = cache(async function getCurrentCmsPrincipa
     throw new AppError('CMS access denied.', 'FORBIDDEN');
   }
 
-  principalCache.set(authUser.id, {
+  setBoundedCache(principalCache, authUser.id, {
     data: principalData,
     expiresAt: Date.now() + PRINCIPAL_CACHE_TTL_MS,
   });

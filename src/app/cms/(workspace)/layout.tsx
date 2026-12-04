@@ -5,7 +5,6 @@ import type { CmsUser } from '@/cms/types';
 import type { CmsLocale } from '@/cms/data/CmsDataSource';
 import { getPermittedCmsMenuGroups } from '@/cms/config/navigation';
 import { getPublicSystemSettings } from '@/features/system-settings/server/queries';
-import { getShellUserSummary } from '@/features/users/server/self-account-queries';
 import { CmsShellClient } from '../CmsShellClient';
 
 export default async function CmsWorkspaceLayout({ children }: Readonly<{ children: ReactNode }>) {
@@ -15,7 +14,6 @@ export default async function CmsWorkspaceLayout({ children }: Readonly<{ childr
     requireCmsPageAccess(),
     getPublicSystemSettings('vi'),
   ]);
-  const shellUserSummary = await getShellUserSummary(access.legacyUserId);
   const brandLogoUrl = (publicSettings.values.logo || publicSettings.values.logo_white || '').trim();
   const userRole: CmsUser['role'] = access.roleCodes.includes('superadmin')
     ? 'superadmin'
@@ -32,8 +30,8 @@ export default async function CmsWorkspaceLayout({ children }: Readonly<{ childr
     full_name: access.fullName,
     email: access.email,
     role: userRole,
-    user_avatar: shellUserSummary.avatar || undefined,
-    last_login_time: shellUserSummary.lastVisitTime || undefined,
+    user_avatar: access.avatar || undefined,
+    last_login_time: access.lastVisitTime || undefined,
     status: 'active',
   };
   const menuGroups = getPermittedCmsMenuGroups(allowedModules);

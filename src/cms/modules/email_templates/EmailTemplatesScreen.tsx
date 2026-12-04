@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { useCmsWorkspaceLocale } from '@/cms/context/CmsWorkspaceLocaleContext';
+import { Loader2 } from 'lucide-react';
 import { EmailTemplatesManager } from './EmailTemplatesManager';
 import type { EmailTemplate } from '@/features/email-templates/types';
-import { Loader2 } from 'lucide-react';
 
 interface Props {
   initialData: Record<'vi' | 'en', EmailTemplate[]>;
@@ -18,10 +17,8 @@ interface Props {
 
 export function EmailTemplatesScreen({ initialData, capabilities }: Props) {
   const router = useRouter();
-  const locale = useCmsWorkspaceLocale();
+  const [activeLocale, setActiveLocale] = useState<'vi' | 'en'>('vi');
   const [isPending, startTransition] = useTransition();
-
-  const currentTemplates = initialData[locale] || [];
 
   const handleRefresh = () => {
     startTransition(() => {
@@ -39,9 +36,9 @@ export function EmailTemplatesScreen({ initialData, capabilities }: Props) {
       )}
 
       <EmailTemplatesManager
-        key={locale}
-        workspaceLocale={locale}
-        initialTemplates={currentTemplates}
+        workspaceLocale={activeLocale}
+        onWorkspaceLocaleChange={setActiveLocale}
+        initialDataByLocale={initialData}
         onRefresh={handleRefresh}
         capabilities={capabilities}
       />

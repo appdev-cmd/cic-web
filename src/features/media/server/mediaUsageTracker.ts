@@ -10,6 +10,13 @@ export interface MediaAssetUsageTarget {
 
 const API_MEDIA_ID_REGEX = /\/api\/media\/(\d+)(?=$|[^0-9])/g;
 const MEDIA_TEXT_FILTER_PATTERN = '/api/media/|cic-media|supabase\\.co/storage/';
+const MEDIA_USAGE_CACHE_TTL_MS = 30_000;
+
+declare global {
+  var __cicMediaUsageCache:
+    | { key: string; data: Map<string, ScopeUsageRef[]>; expiresAt: number }
+    | undefined;
+}
 
 function extractMatchedAssetIds(
   text: string,
@@ -74,6 +81,15 @@ export async function resolveMediaUsageMap(
 ): Promise<Map<string, ScopeUsageRef[]>> {
   const usageMap = new Map<string, ScopeUsageRef[]>();
   if (targets.length === 0) return usageMap;
+
+  const cacheKey = targets
+    .map((t) => t.id)
+    .sort()
+    .join(',');
+  const cached = globalThis.__cicMediaUsageCache;
+  if (cached && cached.key === cacheKey && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
 
   const validAssetIds = new Set(targets.map((t) => t.id));
   const numericIds = targets
@@ -300,6 +316,12 @@ export async function resolveMediaUsageMap(
       updated_at: String(row.updated_at ?? ''),
     });
   }
+
+  globalThis.__cicMediaUsageCache = {
+    key: cacheKey,
+    data: usageMap,
+    expiresAt: Date.now() + MEDIA_USAGE_CACHE_TTL_MS,
+  };
 
   return usageMap;
 }

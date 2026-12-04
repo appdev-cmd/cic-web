@@ -3,6 +3,68 @@ import { getPostgresClient } from '@/server/db/postgres';
 import { AppError } from '@/server/errors';
 import type { EmailTemplate, EmailTemplateDetail, EmailTemplateFilter, EmailTemplateVersion, EmailUsageItem } from '../types';
 
+function mapEmailTemplateRow(r: Record<string, unknown>): EmailTemplate {
+  return {
+    id: String(r.id),
+    workspace: r.workspace === 'en' ? 'en' : 'vi',
+    name: String(r.name ?? ''),
+    event: String(r.event ?? ''),
+    audience: r.audience === 'internal' ? 'internal' : 'customer',
+    status: r.status === 'active' ? 'active' : 'draft',
+    isSystem: Boolean(r.isSystem),
+    draftVersionId: r.draftVersionId ? String(r.draftVersionId) : null,
+    activeVersionId: r.activeVersionId ? String(r.activeVersionId) : null,
+    updatedAt: r.updatedAt ? new Date(String(r.updatedAt)).toISOString() : new Date().toISOString(),
+    updatedBy: r.updatedBy != null ? Number(r.updatedBy) : null,
+    activatedAt: r.activatedAt ? new Date(String(r.activatedAt)).toISOString() : null,
+    activatedBy: r.activatedBy != null ? Number(r.activatedBy) : null,
+    subject: String(r.subject ?? ''),
+    content: String(r.content ?? ''),
+    version: Number(r.version) || 1,
+    versionsCount: Number(r.versionsCount) || 1,
+  };
+}
+
+export async function listEmailTemplatesByWorkspaces(): Promise<Record<'vi' | 'en', EmailTemplate[]>> {
+  const sql = getPostgresClient();
+  const rows = await sql`
+    SELECT
+      t.id::text,
+      t.workspace,
+      t.name,
+      t.event_key as "event",
+      t.audience,
+      t.status,
+      COALESCE(t.is_system, false) as "isSystem",
+      t.draft_version_id::text as "draftVersionId",
+      t.active_version_id::text as "activeVersionId",
+      t.updated_at as "updatedAt",
+      t.updated_by as "updatedBy",
+      t.activated_at as "activatedAt",
+      t.activated_by as "activatedBy",
+      COALESCE(v.subject, '') as subject,
+      COALESCE(v.content, '') as content,
+      COALESCE(v.version_number, 1) as version,
+      COALESCE(vc.cnt, 1)::int as "versionsCount"
+    FROM cic_email_templates t
+    LEFT JOIN cic_email_template_versions v ON v.id = COALESCE(t.active_version_id, t.draft_version_id)
+    LEFT JOIN (
+      SELECT template_id, count(*)::int AS cnt
+      FROM cic_email_template_versions
+      GROUP BY template_id
+    ) vc ON vc.template_id = t.id
+    WHERE t.workspace IN ('vi', 'en')
+    ORDER BY t.updated_at DESC, t.id DESC
+  `;
+
+  const grouped: Record<'vi' | 'en', EmailTemplate[]> = { vi: [], en: [] };
+  for (const row of rows) {
+    const mapped = mapEmailTemplateRow(row as Record<string, unknown>);
+    grouped[mapped.workspace].push(mapped);
+  }
+  return grouped;
+}
+
 export async function listEmailTemplates(filters: EmailTemplateFilter = {}): Promise<EmailTemplate[]> {
   const sql = getPostgresClient();
   const { workspace = 'vi', event, audience, status, search } = filters;
@@ -43,32 +105,19 @@ export async function listEmailTemplates(filters: EmailTemplateFilter = {}): Pro
       COALESCE(v.subject, '') as subject,
       COALESCE(v.content, '') as content,
       COALESCE(v.version_number, 1) as version,
-      (SELECT count(*)::int FROM cic_email_template_versions vcount WHERE vcount.template_id = t.id) as "versionsCount"
+      COALESCE(vc.cnt, 1)::int as "versionsCount"
     FROM cic_email_templates t
     LEFT JOIN cic_email_template_versions v ON v.id = COALESCE(t.active_version_id, t.draft_version_id)
+    LEFT JOIN (
+      SELECT template_id, count(*)::int AS cnt
+      FROM cic_email_template_versions
+      GROUP BY template_id
+    ) vc ON vc.template_id = t.id
     WHERE ${whereClause}
-    ORDER BY t.updated_at DESC
+    ORDER BY t.updated_at DESC, t.id DESC
   `;
 
-  return rows.map((r: any) => ({
-    id: String(r.id),
-    workspace: r.workspace,
-    name: r.name,
-    event: r.event,
-    audience: r.audience,
-    status: r.status,
-    isSystem: Boolean(r.isSystem),
-    draftVersionId: r.draftVersionId,
-    activeVersionId: r.activeVersionId,
-    updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : new Date().toISOString(),
-    updatedBy: r.updatedBy,
-    activatedAt: r.activatedAt ? new Date(r.activatedAt).toISOString() : null,
-    activatedBy: r.activatedBy,
-    subject: r.subject,
-    content: r.content,
-    version: Number(r.version) || 1,
-    versionsCount: Number(r.versionsCount) || 1,
-  }));
+  return rows.map((r) => mapEmailTemplateRow(r as Record<string, unknown>));
 }
 
 export async function getEmailTemplateDetail(id: string): Promise<EmailTemplateDetail | null> {
@@ -188,7 +237,7 @@ export async function getActiveEmailTemplateContent(
       v.content
     FROM cic_email_templates t
     JOIN cic_email_template_versions v ON v.id = COALESCE(t.active_version_id, t.draft_version_id)
-    WHERE t.id = ${idStr}::bigint AND t.deleted_at IS NULL
+    WHERE t.id = ${idStr}::bigint
     LIMIT 1
   `;
 

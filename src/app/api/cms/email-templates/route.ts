@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
 import { normalizeServerError } from '@/server/errors';
-import { listEmailTemplates } from '@/features/email-templates/server/queries';
+import { listEmailTemplates, getEmailTemplateDetail } from '@/features/email-templates/server/queries';
 import { createEmailTemplate } from '@/features/email-templates/server/mutations';
 import type { EmailAudience, EmailTemplateStatus, EmailWorkspace } from '@/features/email-templates/types';
 
@@ -46,9 +46,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required fields (name, event, audience, subject, content).' }, { status: 400 });
     }
 
+    const workspace: EmailWorkspace = body.workspace === 'en' ? 'en' : 'vi';
     const result = await createEmailTemplate(
       {
-        workspace: body.workspace || 'vi',
+        workspace,
         name: body.name,
         event: body.event,
         audience: body.audience,
@@ -59,8 +60,9 @@ export async function POST(request: NextRequest) {
       },
       principal
     );
+    const template = await getEmailTemplateDetail(result.id);
 
-    return NextResponse.json({ success: true, ...result }, { status: 201 });
+    return NextResponse.json({ success: true, ...result, template }, { status: 201 });
   } catch (err) {
     return errorResponse(err);
   }

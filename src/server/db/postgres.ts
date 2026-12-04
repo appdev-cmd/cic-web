@@ -5,6 +5,7 @@ import { getServerEnv } from '@/server/config/env';
 declare global {
   var __postgresClient: Sql | undefined;
   var __cicPostgresClientV2: Sql | undefined;
+  var __cicPostgresClientV3: Sql | undefined;
 }
 
 export function getPostgresClient(): Sql {
@@ -13,7 +14,13 @@ export function getPostgresClient(): Sql {
     globalThis.__postgresClient = undefined;
     void oldClient.end({ timeout: 5 }).catch(() => undefined);
   }
-  if (globalThis.__cicPostgresClientV2) return globalThis.__cicPostgresClientV2;
+  if (globalThis.__cicPostgresClientV2) {
+    const oldClient = globalThis.__cicPostgresClientV2;
+    globalThis.__cicPostgresClientV2 = undefined;
+    void oldClient.end({ timeout: 5 }).catch(() => undefined);
+  }
+  if (globalThis.__cicPostgresClientV3) return globalThis.__cicPostgresClientV3;
+
   const rawUrl = getServerEnv().DATABASE_URL;
   if (!rawUrl) throw new Error('DATABASE_URL is required for PostgreSQL transactions.');
   const isVercel = Boolean(process.env.VERCEL);
@@ -23,9 +30,10 @@ export function getPostgresClient(): Sql {
     explicitMode === 'transaction' ||
     (explicitMode !== 'session' && isVercel);
 
-  // On Vercel serverless, automatically route Supabase pooler URLs through Transaction Mode (:6543, prepare: false, fetch_types: false)
-  // so concurrent lambdas never exhaust the 15-client Session Mode limit (EMAXCONNSESSION).
-  // On long-lived local/Node processes, default to Session Mode (:5432) to prevent Supavisor :6543 ClientRead pipeline stalls.
+  // On Vercel serverless, route Supabase pooler URLs through Transaction Mode (:6543, prepare: false, fetch_types: false)
+  // so concurrent lambdas never exhaust the Session Mode limit (EMAXCONNSESSION).
+  // On long-lived local/Node processes, default to Session Mode (:5432) with warm idle_timeout (300s)
+  // to avoid repeated ~2.5s WAN TLS reconnect handshakes between clicks.
   const url =
     useTransactionPooler && isSupabasePooler
       ? rawUrl.replace(':5432/', ':6543/')
@@ -34,20 +42,20 @@ export function getPostgresClient(): Sql {
         : rawUrl;
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
   const client = postgres(url, {
-    max: useTransactionPooler ? 10 : 6,
+    max: useTransactionPooler ? 10 : 10,
     prepare: !useTransactionPooler,
     fetch_types: !useTransactionPooler,
     ssl: 'require',
     connect_timeout: 10,
-    idle_timeout: 20,
-    max_lifetime: isVercel ? 60 * 2 : 60 * 5,
+    idle_timeout: isVercel ? 20 : 300,
+    max_lifetime: isVercel ? 60 * 2 : 60 * 30,
     keep_alive: 30,
     connection: {
       search_path: `${dbSchema},public`,
       statement_timeout: 25000,
     },
   });
-  globalThis.__cicPostgresClientV2 = client;
+  globalThis.__cicPostgresClientV3 = client;
   return client;
 }
 

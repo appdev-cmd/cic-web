@@ -29,7 +29,13 @@ const DEFAULT_MEDIA_FOLDERS: Record<MediaLocale, readonly DefaultMediaFolderSeed
   ],
 };
 
-const seededWorkspaces = new Set<MediaLocale>();
+declare global {
+  var __cicSeededMediaWorkspaces: Set<MediaLocale> | undefined;
+}
+
+const seededWorkspaces =
+  globalThis.__cicSeededMediaWorkspaces ??
+  (globalThis.__cicSeededMediaWorkspaces = new Set<MediaLocale>());
 
 /**
  * Seeds default Media folders once per empty workspace so editors start

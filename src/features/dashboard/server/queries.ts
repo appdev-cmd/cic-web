@@ -23,8 +23,14 @@ import type {
 } from '@/cms/types';
 
 const CMS_DASHBOARD_CACHE_TAG = 'cms-dashboard';
-const dashboardCache = new Map<string, { data: CmsDashboardData; expiresAt: number }>();
-const DASHBOARD_CACHE_TTL_MS = 20_000;
+const DASHBOARD_CACHE_TTL_MS = 60_000;
+
+declare global {
+  var __cicDashboardCache: Map<string, { data: CmsDashboardData; expiresAt: number }> | undefined;
+}
+
+const dashboardCache =
+  globalThis.__cicDashboardCache ?? (globalThis.__cicDashboardCache = new Map());
 
 /**
  * Unified SQL predicate matching `/cms/customer-requests` open-request states
@@ -798,18 +804,53 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
           content_updates_count: number;
           traffic_count: number;
         }>>(`
-          SELECT 
-            to_char(d.day, 'DD/MM') as date_label,
-            ((SELECT count(*)::int FROM cic_product_contact pc WHERE (pc.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day) +
-             (SELECT count(*)::int FROM ${cTable} c WHERE (c.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day)) as requests_count,
-            ((SELECT count(*)::int FROM ${nTable} n WHERE (n.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day) +
-             (SELECT count(*)::int FROM ${pTable} p WHERE (p.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day) +
-             (SELECT count(*)::int FROM ${eTable} e WHERE (e.created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day)) as content_updates_count,
-            COALESCE((SELECT sum(pv.views)::int FROM cic_page_views_hourly pv WHERE (pv.view_hour AT TIME ZONE 'Asia/Ho_Chi_Minh')::date = d.day), 0) as traffic_count
-          FROM (
-            SELECT (('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + i) as day
-            FROM generate_series(0, ${totalDays}) as i
-          ) d
+          WITH days AS (
+            SELECT (('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + i) AS day
+            FROM generate_series(0, ${totalDays}) AS i
+          ),
+          req_daily AS (
+            SELECT day, count(*)::int AS cnt FROM (
+              SELECT (created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day
+              FROM cic_product_contact
+              WHERE created_time >= '${startIso}' AND created_time <= '${endIso}'
+              UNION ALL
+              SELECT (created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day
+              FROM ${cTable}
+              WHERE created_time >= '${startIso}' AND created_time <= '${endIso}'
+            ) r
+            GROUP BY day
+          ),
+          content_daily AS (
+            SELECT day, count(*)::int AS cnt FROM (
+              SELECT (created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day
+              FROM ${nTable}
+              WHERE created_time >= '${startIso}' AND created_time <= '${endIso}'
+              UNION ALL
+              SELECT (created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day
+              FROM ${pTable}
+              WHERE created_time >= '${startIso}' AND created_time <= '${endIso}'
+              UNION ALL
+              SELECT (created_time AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day
+              FROM ${eTable}
+              WHERE created_time >= '${startIso}' AND created_time <= '${endIso}'
+            ) c
+            GROUP BY day
+          ),
+          traffic_daily AS (
+            SELECT (view_hour AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day, sum(views)::int AS cnt
+            FROM cic_page_views_hourly
+            WHERE view_hour >= '${startIso}'::timestamptz AND view_hour <= '${endIso}'::timestamptz
+            GROUP BY day
+          )
+          SELECT
+            to_char(d.day, 'DD/MM') AS date_label,
+            COALESCE(r.cnt, 0) AS requests_count,
+            COALESCE(c.cnt, 0) AS content_updates_count,
+            COALESCE(t.cnt, 0) AS traffic_count
+          FROM days d
+          LEFT JOIN req_daily r ON r.day = d.day
+          LEFT JOIN content_daily c ON c.day = d.day
+          LEFT JOIN traffic_daily t ON t.day = d.day
           ORDER BY d.day ASC
         `),
 

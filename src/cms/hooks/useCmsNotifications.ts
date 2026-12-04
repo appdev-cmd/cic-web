@@ -6,11 +6,40 @@ import {
   markNotificationAsReadAction,
   markAllNotificationsAsReadAction,
 } from '@/server/notifications/actions';
-import type { CmsNotificationItem } from '@/server/notifications/types';
+import type { CmsNotificationItem, GetNotificationsResult } from '@/server/notifications/types';
 import { playNotificationSound } from '../utils/soundAlert';
 
 const SOUND_STORAGE_KEY = 'cic_cms_notification_sound_enabled';
 const POLLING_INTERVAL_MS = 120_000;
+const CLIENT_DEDUPE_TTL_MS = 15_000;
+
+let sharedNotificationsInFlight: Promise<GetNotificationsResult> | null = null;
+let sharedNotificationsCache: { data: GetNotificationsResult; fetchedAt: number } | null = null;
+
+function fetchNotificationsShared(force = false): Promise<GetNotificationsResult> {
+  if (
+    !force &&
+    sharedNotificationsCache &&
+    Date.now() - sharedNotificationsCache.fetchedAt < CLIENT_DEDUPE_TTL_MS
+  ) {
+    return Promise.resolve(sharedNotificationsCache.data);
+  }
+  if (!force && sharedNotificationsInFlight) {
+    return sharedNotificationsInFlight;
+  }
+  const req = getCmsNotificationsAction({ limit: 15 })
+    .then((res) => {
+      sharedNotificationsCache = { data: res, fetchedAt: Date.now() };
+      return res;
+    })
+    .finally(() => {
+      if (sharedNotificationsInFlight === req) {
+        sharedNotificationsInFlight = null;
+      }
+    });
+  sharedNotificationsInFlight = req;
+  return req;
+}
 
 export interface UseCmsNotificationsReturn {
   notifications: CmsNotificationItem[];
@@ -57,10 +86,10 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
     });
   }, []);
 
-  const fetchNotifications = useCallback(async (isBackground = false) => {
+  const fetchNotifications = useCallback(async (isBackground = false, force = false) => {
     if (!isBackground) setIsLoading(true);
     try {
-      const res = await getCmsNotificationsAction({ limit: 15 });
+      const res = await fetchNotificationsShared(force);
       setNotifications(res.notifications);
       setUnreadCount(res.unreadCount);
 
@@ -94,7 +123,7 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
     const intervalTimer = setInterval(() => {
       // Only poll when tab is visible
       if (typeof document !== 'undefined' && !document.hidden) {
-        void fetchNotifications(true);
+        void fetchNotifications(true, true);
       }
     }, POLLING_INTERVAL_MS);
 
@@ -115,10 +144,11 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
 
     try {
       await markNotificationAsReadAction(numId);
+      sharedNotificationsCache = null;
     } catch (err) {
       console.error('[markAsRead Error]:', err);
       // Revert if error
-      void fetchNotifications(true);
+      void fetchNotifications(true, true);
     }
   }, [fetchNotifications]);
 
@@ -129,9 +159,10 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
 
     try {
       await markAllNotificationsAsReadAction();
+      sharedNotificationsCache = null;
     } catch (err) {
       console.error('[markAllAsRead Error]:', err);
-      void fetchNotifications(true);
+      void fetchNotifications(true, true);
     }
   }, [fetchNotifications]);
 
@@ -143,6 +174,6 @@ export function useCmsNotifications(): UseCmsNotificationsReturn {
     toggleSound,
     markAsRead,
     markAllAsRead,
-    refresh: () => fetchNotifications(false),
+    refresh: () => fetchNotifications(false, true),
   };
 }

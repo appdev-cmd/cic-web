@@ -120,3 +120,44 @@ export const SAMPLE_VALUES: Record<string, string> = {
   '{{order.payment_method}}': 'Chuyển khoản ngân hàng / VNPay',
   '{{order.items_table}}': 'Phần mềm EnjiCAD Pro (Số lượng: 1) - 15.500.000 đ',
 };
+
+export const SAMPLE_VALUES_EN: Record<string, string> = {
+  '{{brand.name}}': 'CIC Technology & Consultancy',
+  '{{brand.website_url}}': 'https://www.cic.com.vn/en',
+  '{{brand.support_email}}': 'support@cic.com.vn',
+  '{{brand.support_phone}}': '+84 24 3974 1436',
+  '{{request.reference}}': 'REQ-2026-000123',
+  '{{request.type_name}}': 'Quotation request',
+  '{{request.received_at}}': '14:30, 05 Aug 2026',
+  '{{request.message}}': 'We would like a consultation on the enterprise package.',
+  '{{customer.full_name}}': 'John Nguyen',
+  '{{customer.company_name}}': 'ABC Construction JSC',
+  '{{customer.email}}': 'john.nguyen@example.com',
+  '{{customer.phone}}': '+84 912 345 678',
+  '{{product.name}}': 'EnjiCAD Software',
+  '{{product.public_url}}': 'https://www.cic.com.vn/en/products/enjicad',
+  '{{document.name}}': 'Product Brochure & Technical Overview',
+  '{{document.download_url}}': 'https://www.cic.com.vn/download/product-brochure.pdf',
+  '{{document.expires_at}}': '23:59, 07 Aug 2026',
+  '{{document.download_instruction}}': 'Click the link above to download your document.',
+  '{{cms.request_url}}': 'https://cms.cic.com.vn/requests/REQ-2026-000123',
+  '{{auth.activation_url}}': 'https://www.cic.com.vn/en/auth/activate?token=sample_token',
+  '{{auth.otp_code}}': '849201',
+  '{{auth.reset_password_url}}': 'https://www.cic.com.vn/en/auth/reset-password?token=sample_token',
+  '{{auth.username}}': 'john.nguyen',
+  '{{auth.password}}': 'P@ssw0rd2026',
+  '{{auth.role_name}}': 'Administrator',
+  '{{auth.login_url}}': 'https://cms.cic.com.vn/cms/login',
+  '{{order.code}}': 'ORD2026-0089',
+  '{{order.total_amount}}': '15,500,000 VND',
+  '{{order.payment_method}}': 'Bank transfer / VNPay',
+  '{{order.items_table}}': 'EnjiCAD Pro License (Qty: 1) - 15,500,000 VND',
+};
+
+export function renderEmailSample(value: string, workspace: EmailWorkspace = 'vi'): string {
+  const sampleMap = workspace === 'en' ? SAMPLE_VALUES_EN : SAMPLE_VALUES;
+  return Object.entries(sampleMap).reduce(
+    (text, [token, sample]) => text.split(token).join(sample),
+    value
+  );
+}
