@@ -7,6 +7,10 @@ import type {
   CmsSmtpIntegrationsStatus,
 } from '@/features/system-settings/domain/integrations';
 import {
+  saveSmtpIntegrationSchema,
+  testSmtpEmailSchema,
+} from '@/features/system-settings/schemas/integrationsInput';
+import {
   resetCmsIntegrationToEnvAction,
   saveCmsSmtpIntegrationAction,
   testCmsSmtpIntegrationAction,
@@ -19,6 +23,13 @@ import { IntegrationStatusBadge } from './IntegrationStatusBadge';
 interface SmtpIntegrationCardProps {
   status: CmsSmtpIntegrationsStatus;
   onUpdated: (next: CmsIntegrationsViewData) => void;
+}
+
+function firstEmailFromList(raw: string): string {
+  return raw
+    .split(',')
+    .map((part) => part.trim())
+    .find(Boolean) ?? '';
 }
 
 export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
@@ -38,7 +49,7 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
     status.adminNotificationEmail.value
   );
   const [testRecipient, setTestRecipient] = useState(
-    status.adminNotificationEmail.value || status.adminNotificationEmail.envHint || ''
+    firstEmailFromList(status.adminNotificationEmail.value || status.adminNotificationEmail.envHint || '')
   );
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -54,24 +65,38 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
     setFromName(status.fromName.value);
     setFromAddress(status.fromAddress.value);
     setAdminNotificationEmail(status.adminNotificationEmail.value);
+    setTestRecipient(
+      firstEmailFromList(status.adminNotificationEmail.value || status.adminNotificationEmail.envHint || '')
+    );
   }, [status]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+
+    const payload = {
+      host: host.trim(),
+      port: port.trim(),
+      secure: secure as '' | 'auto' | 'true' | 'false',
+      user: user.trim(),
+      pass: passInput.trim() || undefined,
+      clearPass,
+      fromName: fromName.trim(),
+      fromAddress: fromAddress.trim(),
+      adminNotificationEmail: adminNotificationEmail.trim(),
+    };
+    const parsed = saveSmtpIntegrationSchema.safeParse(payload);
+    if (!parsed.success) {
+      showToast(
+        parsed.error.issues[0]?.message || 'Dữ liệu cấu hình Email SMTP không hợp lệ.',
+        'error'
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      const next = await saveCmsSmtpIntegrationAction({
-        host: host.trim(),
-        port: port.trim(),
-        secure: secure as '' | 'auto' | 'true' | 'false',
-        user: user.trim(),
-        pass: passInput.trim() || undefined,
-        clearPass,
-        fromName: fromName.trim(),
-        fromAddress: fromAddress.trim(),
-        adminNotificationEmail: adminNotificationEmail.trim(),
-      });
+      const next = await saveCmsSmtpIntegrationAction(parsed.data);
       onUpdated(next);
       setPassInput('');
       setClearPass(false);
@@ -102,14 +127,19 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
 
   const handleTestMail = async () => {
     if (testing) return;
-    if (!testRecipient.trim()) {
-      showToast('Vui lòng nhập địa chỉ email nhận để gửi thử.', 'error');
+    const parsed = testSmtpEmailSchema.safeParse({ recipientEmail: testRecipient.trim() });
+    if (!parsed.success) {
+      showToast(
+        parsed.error.issues[0]?.message || 'Vui lòng nhập địa chỉ email nhận hợp lệ.',
+        'error'
+      );
       return;
     }
+
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await testCmsSmtpIntegrationAction({ recipientEmail: testRecipient.trim() });
+      const res = await testCmsSmtpIntegrationAction(parsed.data);
       setTestResult({ ok: res.ok, message: res.message });
       showToast(res.message, res.ok ? 'success' : 'error');
     } catch (error) {
@@ -133,6 +163,7 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
 
   return (
     <form
+      noValidate
       onSubmit={handleSave}
       className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5"
     >

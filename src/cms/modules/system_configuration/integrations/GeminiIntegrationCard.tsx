@@ -6,6 +6,7 @@ import type {
   CmsGeminiIntegrationsStatus,
   CmsIntegrationsViewData,
 } from '@/features/system-settings/domain/integrations';
+import { saveGeminiIntegrationSchema } from '@/features/system-settings/schemas/integrationsInput';
 import {
   resetCmsIntegrationToEnvAction,
   saveCmsGeminiIntegrationAction,
@@ -51,14 +52,25 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (saving) return;
+
+    const payload = {
+      apiKey: apiKeyInput.trim() || undefined,
+      clearApiKey,
+      model: modelInput.trim(),
+      fallbackModel: fallbackModelInput.trim(),
+    };
+    const parsed = saveGeminiIntegrationSchema.safeParse(payload);
+    if (!parsed.success) {
+      showToast(
+        parsed.error.issues[0]?.message || 'Dữ liệu cấu hình Gemini AI không hợp lệ.',
+        'error'
+      );
+      return;
+    }
+
     setSaving(true);
     try {
-      const next = await saveCmsGeminiIntegrationAction({
-        apiKey: apiKeyInput.trim() || undefined,
-        clearApiKey,
-        model: modelInput.trim(),
-        fallbackModel: fallbackModelInput.trim(),
-      });
+      const next = await saveCmsGeminiIntegrationAction(parsed.data);
       onUpdated(next);
       setApiKeyInput('');
       setClearApiKey(false);
@@ -111,6 +123,7 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
 
   return (
     <form
+      noValidate
       onSubmit={handleSave}
       className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-5"
     >
