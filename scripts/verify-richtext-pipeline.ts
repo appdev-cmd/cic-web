@@ -4,14 +4,21 @@
  * nested tables, media embeds, CTA/Form shortcodes, TOC extraction, legacy cleaners, and XSS defense.
  */
 
+import fs from 'node:fs';
+import path from 'node:path';
 import { sanitizeHtmlContent } from '../src/shared/lib/sanitize';
 import {
+  ALLOWED_IFRAME_HOSTNAMES,
   buildSafeVideoFigureHtml,
+  resolveAllowedIframeEmbed,
   resolveAllowedVideoEmbedSrc,
   upgradeBareVideoIframesToMediaFigures,
 } from '../src/shared/lib/rich-text-embeds';
 import { normalizeHtmlContent, normalizeHtmlMediaSrc } from '../src/shared/lib/content';
-import { parseRichTextEmbeds } from '../src/shared/components/rich-text/parseRichTextEmbeds';
+import {
+  extractRichTextEmbedsForPortal,
+  parseRichTextEmbeds,
+} from '../src/shared/components/rich-text/parseRichTextEmbeds';
 import { cleanServiceHtml } from '../src/web/features/services/cleanServiceHtml';
 import { cleanEventHtml } from '../src/web/features/events/components/eventUtils';
 import { extractTocItems, injectHeadingIds } from '../src/web/features/news/utils/tocHelper';
@@ -190,6 +197,83 @@ function runSuite(): void {
   assert(!/position\s*:|z-index\s*:/i.test(cleanXss), 'XSS: strips UI-hijacking position:fixed and z-index');
   assert(!/evil\.com/i.test(cleanXss), 'XSS: blocks untrusted iframe hosts');
   assert(Boolean(normalizeHtmlContent('<h2>Safe</h2>')), 'normalizeHtmlContent runs end-to-end');
+
+  // 14. Trusted B2B iframes (Maps, Drive PDF, Docs/Slides/Forms, FB, Canva, Figma, Sketchfab, Loom, PowerBI) + untrusted rejection
+  const b2bIframes = [
+    { name: 'Google Maps', html: '<iframe src="https://www.google.com/maps/embed?pb=!1m18" height="400"></iframe>', kind: 'document', expectedHeight: 'height="400"' },
+    { name: 'Google Drive PDF', html: '<iframe src="https://drive.google.com/file/d/1AbCdEfGh/view" height="640"></iframe>', kind: 'document', expectedSubstr: '/preview' },
+    { name: 'Google Slides', html: '<iframe src="https://docs.google.com/presentation/d/e/2PACX-test/embed" height="520"></iframe>', kind: 'document', expectedHeight: 'height="520"' },
+    { name: 'Google Forms', html: '<iframe src="https://docs.google.com/forms/d/e/1FAIpQLTest/viewform?embedded=true" height="820"></iframe>', kind: 'document', expectedHeight: 'height="820"' },
+    { name: 'Facebook Video', html: '<iframe src="https://www.facebook.com/plugins/video.php?href=https%3A%2F%2Fwww.facebook.com%2Fcic"></iframe>', kind: 'video', expectedClass: 'aspect-video' },
+    { name: 'Facebook Post', html: '<iframe src="https://www.facebook.com/plugins/post.php?href=https%3A%2F%2Fwww.facebook.com%2Fcic" height="500"></iframe>', kind: 'document', expectedHeight: 'height="500"' },
+    { name: 'Canva', html: '<iframe src="https://www.canva.com/design/DAG123/view?embed" height="450"></iframe>', kind: 'document', expectedHeight: 'height="450"' },
+    { name: 'Figma', html: '<iframe src="https://www.figma.com/embed?embed_host=share&url=https://www.figma.com/file/abc" height="450"></iframe>', kind: 'document', expectedHeight: 'height="450"' },
+    { name: 'Sketchfab 3D', html: '<iframe src="https://sketchfab.com/models/abc123/embed" height="480"></iframe>', kind: 'document', expectedHeight: 'height="480"' },
+    { name: 'Loom', html: '<iframe src="https://www.loom.com/share/1234567890abcdef"></iframe>', kind: 'video', expectedSubstr: 'loom.com/embed/1234567890abcdef' },
+    { name: 'PowerBI', html: '<iframe src="https://app.powerbi.com/view?r=abc" height="600"></iframe>', kind: 'document', expectedHeight: 'height="600"' },
+  ];
+  for (const item of b2bIframes) {
+    const out = sanitizeHtmlContent(item.html);
+    assert(out.includes('<iframe '), `B2B Iframe (${item.name}): preserved cleanly`);
+    if (item.kind === 'document') {
+      assert(out.includes('cic-embed-frame'), `B2B Iframe (${item.name}): marked cic-embed-frame`);
+    } else {
+      assert(out.includes('aspect-video'), `B2B Iframe (${item.name}): uses 16:9 aspect-video`);
+    }
+    if (item.expectedHeight) {
+      assert(out.includes(item.expectedHeight), `B2B Iframe (${item.name}): preserves clamped height`);
+    }
+    if (item.expectedSubstr) {
+      assert(out.includes(item.expectedSubstr), `B2B Iframe (${item.name}): normalized src (${item.expectedSubstr})`);
+    }
+  }
+  assert(
+    resolveAllowedIframeEmbed('http://www.google.com/maps/embed?pb=1') === null &&
+      resolveAllowedIframeEmbed('https://www.google.com/search?q=test') === null &&
+      resolveAllowedIframeEmbed('https://untrusted.evil/embed') === null,
+    'Rejects HTTP or non-embed paths on trusted domains and untrusted hosts',
+  );
+
+  // 15. Advanced safe CSS longhands & nested CTA portal preservation
+  const advancedCssHtml =
+    '<div style="background-image: linear-gradient(135deg, #0f172a, #1e293b); gap: 16px 24px; opacity: 0.95; border-bottom-color: #ea580c; border-bottom-width: 2px; border-bottom-style: solid; border-top-left-radius: 16px; box-sizing: border-box; padding-inline: 20px; overflow-y: auto; max-height: 360px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); table-layout: fixed; aspect-ratio: 1;">Box</div>';
+  const cleanAdvancedCss = sanitizeHtmlContent(advancedCssHtml);
+  assert(
+    cleanAdvancedCss.includes('background-image:linear-gradient') &&
+      cleanAdvancedCss.includes('gap:16px 24px') &&
+      cleanAdvancedCss.includes('opacity:0.95') &&
+      cleanAdvancedCss.includes('border-bottom-color:#ea580c') &&
+      cleanAdvancedCss.includes('border-top-left-radius:16px') &&
+      cleanAdvancedCss.includes('padding-inline:20px') &&
+      cleanAdvancedCss.includes('text-shadow:0 1px 2px rgba(0, 0, 0, 0.2)') &&
+      cleanAdvancedCss.includes('table-layout:fixed') &&
+      cleanAdvancedCss.includes('aspect-ratio:1'),
+    'Preserves extended safe CSS longhands and layout properties',
+  );
+  const blockedAdvancedCss = sanitizeHtmlContent(
+    '<div style="background-image: url(https://evil.com/x.png); text-shadow: 0 0 5px expression(alert(1));">X</div>',
+  );
+  assert(!/url\(|expression\(/i.test(blockedAdvancedCss), 'Blocks url() in background-image and expression() in text-shadow');
+
+  const nestedCtaHtml =
+    '<div class="cta-host-card"><h3>Đăng ký</h3><div class="cms-rich-reference cms-rich-cta" data-cms-reference="cta" data-cta-id="cta-demo" data-reference-label="Nhận tư vấn"><div>Nhận tư vấn</div></div><p>Hỗ trợ 24/7</p></div>';
+  const portalResult = extractRichTextEmbedsForPortal(sanitizeHtmlContent(nestedCtaHtml));
+  assert(
+    portalResult.hasNestedEmbed === true &&
+      portalResult.embeds.length === 1 &&
+      portalResult.htmlWithSlots.includes('<div class="cta-host-card"><h3>Đăng ký</h3><div data-cic-embed-slot="cic-embed-slot-0" class="cic-embed-slot"></div><p>Hỗ trợ 24/7</p></div>'),
+    'extractRichTextEmbedsForPortal keeps enclosing .cta-host-card DOM balanced with slot inside card',
+  );
+
+  // 16. CSP parity check: every ALLOWED_IFRAME_HOSTNAMES host exists as https:// in next.config.ts frame-src
+  const nextConfigSource = fs.readFileSync(path.resolve('next.config.ts'), 'utf8');
+  const missingCspHosts = ALLOWED_IFRAME_HOSTNAMES.filter(
+    (host) => !nextConfigSource.includes(`https://${host}`),
+  );
+  assert(
+    missingCspHosts.length === 0,
+    `next.config.ts CSP frame-src covers all ALLOWED_IFRAME_HOSTNAMES (missing: ${missingCspHosts.join(', ') || 'none'})`,
+  );
 
   console.log(`\n🎉 ALL ${passed} RICH-TEXT PIPELINE ASSERTIONS PASSED!`);
 }

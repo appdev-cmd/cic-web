@@ -1,8 +1,14 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RuntimeCtaButton } from './RuntimeCtaButton';
-import { hasRichTextEmbeds, parseRichTextEmbeds, type RichTextEmbedAlignment } from './parseRichTextEmbeds';
+import {
+  extractRichTextEmbedsForPortal,
+  hasRichTextEmbeds,
+  parseRichTextEmbeds,
+  type RichTextEmbedAlignment,
+} from './parseRichTextEmbeds';
 import { RuntimeEmbeddedForm } from './RuntimeEmbeddedForm';
 import { RuntimeCtaFormModal } from './RuntimeCtaFormModal';
 
@@ -25,9 +31,35 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
   workspace = 'vi',
 }) => {
   const [modalForm, setModalForm] = useState<{ formId: string; title: string } | null>(null);
+  const portalHostRef = useRef<HTMLDivElement | null>(null);
+  const [slotElements, setSlotElements] = useState<Record<string, HTMLElement>>({});
 
   const hasEmbeds = useMemo(() => hasRichTextEmbeds(html), [html]);
-  const segments = useMemo(() => (hasEmbeds ? parseRichTextEmbeds(html) : []), [hasEmbeds, html]);
+  const portalData = useMemo(
+    () => (hasEmbeds ? extractRichTextEmbedsForPortal(html) : null),
+    [hasEmbeds, html],
+  );
+  const segments = useMemo(
+    () => (hasEmbeds && !portalData?.hasNestedEmbed ? parseRichTextEmbeds(html) : []),
+    [hasEmbeds, portalData?.hasNestedEmbed, html],
+  );
+
+  useEffect(() => {
+    if (!portalData?.hasNestedEmbed || !portalHostRef.current) {
+      setSlotElements({});
+      return;
+    }
+
+    const nextSlots: Record<string, HTMLElement> = {};
+    const nodes = portalHostRef.current.querySelectorAll<HTMLElement>('[data-cic-embed-slot]');
+    nodes.forEach((node) => {
+      const slotId = node.getAttribute('data-cic-embed-slot');
+      if (slotId) {
+        nextSlots[slotId] = node;
+      }
+    });
+    setSlotElements(nextSlots);
+  }, [portalData?.hasNestedEmbed, portalData?.htmlWithSlots]);
 
   const resolvedClassName = useMemo(() => {
     const tokens = new Set(className.split(/\s+/).filter(Boolean));
@@ -36,10 +68,75 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
     return Array.from(tokens).join(' ');
   }, [className]);
 
+  const renderEmbedNode = (embed: {
+    kind: 'cta' | 'form';
+    referenceId: string;
+    label: string;
+    alignment: RichTextEmbedAlignment;
+  }) => {
+    if (embed.kind === 'cta') {
+      return (
+        <div className={`my-5 ${ALIGN_WRAPPER_CLASS[embed.alignment]}`}>
+          <RuntimeCtaButton
+            code={embed.referenceId}
+            workspace={workspace}
+            fallbackLabel={embed.label}
+            className={embed.alignment === 'full' ? 'w-full' : ''}
+            onOpenForm={(formId, title) => setModalForm({ formId, title })}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={
+          embed.alignment === 'full'
+            ? 'my-6 w-full'
+            : `my-6 max-w-xl ${
+                embed.alignment === 'center'
+                  ? 'mx-auto'
+                  : embed.alignment === 'right'
+                  ? 'ml-auto'
+                  : 'mr-auto'
+              }`
+        }
+      >
+        <RuntimeEmbeddedForm formCodeOrId={embed.referenceId} workspace={workspace} />
+      </div>
+    );
+  };
+
   if (!html) return null;
 
   if (!hasEmbeds) {
     return <div className={resolvedClassName} dangerouslySetInnerHTML={{ __html: html }} />;
+  }
+
+  if (portalData?.hasNestedEmbed) {
+    return (
+      <>
+        <div
+          ref={portalHostRef}
+          className={resolvedClassName}
+          dangerouslySetInnerHTML={{ __html: portalData.htmlWithSlots }}
+        />
+        {portalData.embeds.map((embed) => {
+          const target = slotElements[embed.slotId];
+          if (!target) return null;
+          return createPortal(renderEmbedNode(embed), target, embed.slotId);
+        })}
+
+        {modalForm && (
+          <RuntimeCtaFormModal
+            formId={modalForm.formId}
+            title={modalForm.title}
+            workspace={workspace}
+            onClose={() => setModalForm(null)}
+          />
+        )}
+      </>
+    );
   }
 
   return (
@@ -55,37 +152,10 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
             );
           }
 
-          if (segment.kind === 'cta') {
-            return (
-              <div key={`cta-${segment.referenceId}-${index}`} className={`my-5 ${ALIGN_WRAPPER_CLASS[segment.alignment]}`}>
-                <RuntimeCtaButton
-                  code={segment.referenceId}
-                  workspace={workspace}
-                  fallbackLabel={segment.label}
-                  className={segment.alignment === 'full' ? 'w-full' : ''}
-                  onOpenForm={(formId, title) => setModalForm({ formId, title })}
-                />
-              </div>
-            );
-          }
-
           return (
-            <div
-              key={`form-${segment.referenceId}-${index}`}
-              className={
-                segment.alignment === 'full'
-                  ? 'my-6 w-full'
-                  : `my-6 max-w-xl ${
-                      segment.alignment === 'center'
-                        ? 'mx-auto'
-                        : segment.alignment === 'right'
-                        ? 'ml-auto'
-                        : 'mr-auto'
-                    }`
-              }
-            >
-              <RuntimeEmbeddedForm formCodeOrId={segment.referenceId} workspace={workspace} />
-            </div>
+            <React.Fragment key={`${segment.kind}-${segment.referenceId}-${index}`}>
+              {renderEmbedNode(segment)}
+            </React.Fragment>
           );
         })}
       </div>

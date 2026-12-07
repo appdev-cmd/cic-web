@@ -127,7 +127,8 @@ body {
   height: auto !important; 
   margin-inline: auto; 
 }
-.ck-content iframe, .cms-rich-content iframe, .legacy-html-content iframe { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.ck-content iframe:not(.cic-embed-frame), .cms-rich-content iframe:not(.cic-embed-frame), .legacy-html-content iframe:not(.cic-embed-frame) { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.ck-content iframe.cic-embed-frame, .cms-rich-content iframe.cic-embed-frame, .legacy-html-content iframe.cic-embed-frame { width: 100%; max-width: 100%; border-radius: 10px; display: block; }
 .ck-content a, .cms-rich-content a, .legacy-html-content a { overflow-wrap: anywhere; }
 
 h1, h2, h3, h4, h5, h6 {
@@ -614,14 +615,23 @@ body::-webkit-scrollbar-corner,
   resize: none !important;
 }
 
-.ck-content iframe,
-.legal-article-content iframe,
-.cms-ckeditor .ck-media__wrapper iframe {
+.ck-content iframe:not(.cic-embed-frame),
+.legal-article-content iframe:not(.cic-embed-frame),
+.cms-ckeditor .ck-media__wrapper iframe:not(.cic-embed-frame) {
   width: 100%;
   max-width: 100%;
   aspect-ratio: 16 / 9;
   height: auto;
   border: 0;
+  border-radius: 10px;
+  display: block;
+}
+
+.ck-content iframe.cic-embed-frame,
+.legal-article-content iframe.cic-embed-frame,
+.cms-ckeditor .ck-content iframe.cic-embed-frame {
+  width: 100%;
+  max-width: 100%;
   border-radius: 10px;
   display: block;
 }
@@ -997,15 +1007,14 @@ body::-webkit-scrollbar-corner,
   border-bottom-color: rgba(255, 255, 255, 0.16);
 }
 
-/* Prevent justified text from stretching short lines or lines containing <br> */
-.article-rich-content p[style*="justify"],
-.event-rich-content p[style*="justify"],
-.service-cms-content p[style*="justify"],
-.article-rich-content p:has(br),
-.event-rich-content p:has(br),
-.article-rich-content div[style*="justify"],
-.event-rich-content div[style*="justify"] {
-  text-align: left !important;
+/* Keep justified text neat on short last lines without breaking center/<br> or justify alignment */
+.article-rich-content [style*="text-align: justify"],
+.article-rich-content [style*="text-align:justify"],
+.event-rich-content [style*="text-align: justify"],
+.event-rich-content [style*="text-align:justify"],
+.service-cms-content [style*="text-align: justify"],
+.service-cms-content [style*="text-align:justify"] {
+  text-align-last: left;
 }
 
 /* Default block images & image figures: centered cleanly with subtle editorial frame */
@@ -1588,6 +1597,28 @@ body::-webkit-scrollbar-corner,
 .cms-ckeditor .ck-content sub {
   font-size: 0.75em;
   line-height: 0;
+}
+
+.article-rich-content video,
+.event-rich-content video,
+.service-cms-content video,
+.legal-article-content video,
+.cms-ckeditor .ck-content video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  display: block;
+  margin: 1.25rem auto;
+}
+
+.article-rich-content audio,
+.event-rich-content audio,
+.service-cms-content audio,
+.legal-article-content audio,
+.cms-ckeditor .ck-content audio {
+  width: 100%;
+  display: block;
+  margin: 1rem 0;
 }
 
 /* Dark mode inside CMS CKEditor only */

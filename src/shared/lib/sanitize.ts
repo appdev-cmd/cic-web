@@ -1,5 +1,9 @@
 import sanitizeHtml from 'sanitize-html';
-import { resolveAllowedIframeEmbedSrc, resolveAllowedVideoEmbedSrc } from './rich-text-embeds';
+import {
+  ALLOWED_IFRAME_HOSTNAMES,
+  resolveAllowedIframeEmbed,
+  resolveAllowedVideoEmbedSrc,
+} from './rich-text-embeds';
 
 const SAFE_COLOR_FRAGMENT =
   '(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\\(\\s*[0-9.%\\s,/+deg-]+\\s*\\)|transparent|currentcolor|[a-z]{1,24})';
@@ -15,6 +19,30 @@ const SAFE_BOX_SHADOW_RE = new RegExp(
   `^(?:none|${SINGLE_SHADOW_FRAGMENT}(?:\\s*,\\s*${SINGLE_SHADOW_FRAGMENT}){0,3})$`,
   'i',
 );
+const SINGLE_TEXT_SHADOW_FRAGMENT = `(?:(?:-?\\d+(?:\\.\\d+)?(?:px|rem|em)|0)\\s+){2,3}${SAFE_COLOR_FRAGMENT}`;
+const SAFE_TEXT_SHADOW_RE = new RegExp(
+  `^(?:none|${SINGLE_TEXT_SHADOW_FRAGMENT}(?:\\s*,\\s*${SINGLE_TEXT_SHADOW_FRAGMENT}){0,1})$`,
+  'i',
+);
+const SAFE_LENGTH_1_2_RE = /^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:0|\d+(?:\.\d+)?(?:px|em|rem|%)))?$/i;
+const SAFE_MARGIN_1_2_RE = /^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%)))?$/i;
+const SAFE_BORDER_WIDTH_RE = /^\d+(?:\.\d+)?(?:px|em|rem)(?:\s+\d+(?:\.\d+)?(?:px|em|rem)){0,3}$/i;
+const SAFE_BORDER_STYLE_RE = /^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i;
+const SAFE_BORDER_RADIUS_RE = /^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))){0,3}$/i;
+
+function resolveClampedIframeHeight(attribs: Record<string, string>): number {
+  const DEFAULT_HEIGHT = 480;
+  let candidate: number | null = null;
+  if (attribs.style) {
+    const m = attribs.style.match(/(?:^|;)\s*height\s*:\s*(\d{2,4})(?:px)?\s*(?:;|$)/i);
+    if (m?.[1]) candidate = Number.parseInt(m[1], 10);
+  }
+  if (candidate === null && attribs.height && /^\d{2,4}(?:px)?$/i.test(attribs.height.trim())) {
+    candidate = Number.parseInt(attribs.height, 10);
+  }
+  if (candidate === null || !Number.isFinite(candidate)) return DEFAULT_HEIGHT;
+  return Math.min(1400, Math.max(200, candidate));
+}
 
 export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript'],
@@ -65,9 +93,14 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       'color': [SAFE_COLOR_RE],
       '--cms-hover-color': [SAFE_COLOR_RE],
       'background': [SAFE_COLOR_RE, SAFE_GRADIENT_RE],
+      'background-image': [SAFE_GRADIENT_RE],
       'background-color': [SAFE_COLOR_RE],
+      'opacity': [/^(?:0|1|0?\.\d+|\d{1,3}%)$/],
+      'box-sizing': [/^(?:border-box|content-box)$/i],
       'text-align': [/^(?:left|right|center|justify)$/i],
       'text-transform': [/^(?:none|uppercase|lowercase|capitalize)$/i],
+      'text-indent': [/^(?:0|-?\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
+      'text-shadow': [SAFE_TEXT_SHADOW_RE],
       'font-size': [/^\d+(?:\.\d+)?(?:px|em|rem|%|pt)$/i],
       'font-weight': [/^(?:bold|bolder|lighter|normal|[1-9]00)$/i],
       'font-style': [/^(?:italic|normal|oblique)$/i],
@@ -78,20 +111,25 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       'white-space': [/^(?:normal|nowrap|pre|pre-wrap|pre-line|break-spaces)$/i],
       'word-break': [/^(?:normal|break-all|keep-all|break-word)$/i],
       'list-style-type': [/^(?:none|disc|circle|square|decimal|decimal-leading-zero|lower-roman|upper-roman|lower-alpha|upper-alpha|lower-latin|upper-latin)$/i],
-      'width': [/^(?:auto|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
-      'height': [/^(?:auto|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
-      'max-width': [/^(?:none|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
-      'max-height': [/^(?:none|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
-      'min-width': [/^(?:auto|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
-      'min-height': [/^(?:auto|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
-      'aspect-ratio': [/^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?$/],
+      'list-style-position': [/^(?:inside|outside)$/i],
+      'table-layout': [/^(?:auto|fixed)$/i],
+      'width': [/^(?:auto|fit-content|max-content|min-content|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
+      'height': [/^(?:auto|fit-content|max-content|min-content|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
+      'max-width': [/^(?:none|fit-content|max-content|min-content|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
+      'max-height': [/^(?:none|fit-content|max-content|min-content|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
+      'min-width': [/^(?:auto|fit-content|max-content|min-content|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
+      'min-height': [/^(?:auto|fit-content|max-content|min-content|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
+      'aspect-ratio': [/^\d+(?:\.\d+)?(?:\s*\/\s*\d+(?:\.\d+)?)?$/],
       'margin': [/^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))){0,3}$/i],
-      'margin-inline': [/^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%)))?$/i],
+      'margin-inline': [SAFE_MARGIN_1_2_RE],
+      'margin-block': [SAFE_MARGIN_1_2_RE],
       'margin-top': [/^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'margin-bottom': [/^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'margin-left': [/^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'margin-right': [/^(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'padding': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))){0,3}$/i],
+      'padding-inline': [SAFE_LENGTH_1_2_RE],
+      'padding-block': [SAFE_LENGTH_1_2_RE],
       'padding-top': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'padding-bottom': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'padding-left': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
@@ -101,10 +139,26 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       'border-right': [SAFE_BORDER_SIDE_RE],
       'border-bottom': [SAFE_BORDER_SIDE_RE],
       'border-left': [SAFE_BORDER_SIDE_RE],
-      'border-width': [/^\d+(?:\.\d+)?(?:px|em|rem)(?:\s+\d+(?:\.\d+)?(?:px|em|rem)){0,3}$/i],
-      'border-style': [/^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i],
+      'border-width': [SAFE_BORDER_WIDTH_RE],
+      'border-top-width': [SAFE_BORDER_WIDTH_RE],
+      'border-right-width': [SAFE_BORDER_WIDTH_RE],
+      'border-bottom-width': [SAFE_BORDER_WIDTH_RE],
+      'border-left-width': [SAFE_BORDER_WIDTH_RE],
+      'border-style': [SAFE_BORDER_STYLE_RE],
+      'border-top-style': [SAFE_BORDER_STYLE_RE],
+      'border-right-style': [SAFE_BORDER_STYLE_RE],
+      'border-bottom-style': [SAFE_BORDER_STYLE_RE],
+      'border-left-style': [SAFE_BORDER_STYLE_RE],
       'border-color': [SAFE_COLOR_RE],
-      'border-radius': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))){0,3}$/i],
+      'border-top-color': [SAFE_COLOR_RE],
+      'border-right-color': [SAFE_COLOR_RE],
+      'border-bottom-color': [SAFE_COLOR_RE],
+      'border-left-color': [SAFE_COLOR_RE],
+      'border-radius': [SAFE_BORDER_RADIUS_RE],
+      'border-top-left-radius': [SAFE_BORDER_RADIUS_RE],
+      'border-top-right-radius': [SAFE_BORDER_RADIUS_RE],
+      'border-bottom-left-radius': [SAFE_BORDER_RADIUS_RE],
+      'border-bottom-right-radius': [SAFE_BORDER_RADIUS_RE],
       'border-collapse': [/^(?:collapse|separate)$/i],
       'border-spacing': [/^\d+(?:\.\d+)?(?:px|em)(?:\s+\d+(?:\.\d+)?(?:px|em))?$/i],
       'box-shadow': [SAFE_BOX_SHADOW_RE],
@@ -116,27 +170,30 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       'flex-basis': [/^(?:auto|content|0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'flex-direction': [/^(?:row|row-reverse|column|column-reverse)$/i],
       'flex-wrap': [/^(?:nowrap|wrap|wrap-reverse)$/i],
+      'order': [/^-?\d+$/],
       'align-items': [/^(?:stretch|center|flex-start|flex-end|start|end|baseline)$/i],
+      'align-content': [/^(?:stretch|center|flex-start|flex-end|start|end|space-between|space-around|space-evenly)$/i],
+      'align-self': [/^(?:auto|stretch|center|flex-start|flex-end|start|end|baseline)$/i],
       'justify-content': [/^(?:center|flex-start|flex-end|start|end|space-between|space-around|space-evenly)$/i],
-      'gap': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/i],
+      'justify-items': [/^(?:stretch|center|start|end)$/i],
+      'justify-self': [/^(?:auto|stretch|center|start|end)$/i],
+      'place-items': [/^(?:stretch|center|start|end)(?:\s+(?:stretch|center|start|end))?$/i],
+      'place-content': [/^(?:stretch|center|start|end|space-between|space-around|space-evenly)(?:\s+(?:stretch|center|start|end))?$/i],
+      'gap': [SAFE_LENGTH_1_2_RE],
       'row-gap': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/i],
       'column-gap': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/i],
       'grid-template-columns': [/^[a-zA-Z0-9\s(),.%-]+$/],
+      'grid-template-rows': [/^[a-zA-Z0-9\s(),.%-]+$/],
       'grid-column': [/^(?:auto|span\s+\d+|\d+(?:\s*\/\s*(?:span\s+\d+|-?\d+))?)$/i],
       'grid-row': [/^(?:auto|span\s+\d+|\d+(?:\s*\/\s*(?:span\s+\d+|-?\d+))?)$/i],
       'overflow': [/^(?:visible|hidden|auto|scroll)$/i],
       'overflow-x': [/^(?:visible|hidden|auto|scroll)$/i],
+      'overflow-y': [/^(?:visible|hidden|auto|scroll)$/i],
       'object-fit': [/^(?:contain|cover|fill|none|scale-down)$/i],
       'float': [/^(?:left|right|none)$/i],
     },
   },
-  allowedIframeHostnames: [
-    'www.youtube.com',
-    'youtube.com',
-    'www.youtube-nocookie.com',
-    'youtube-nocookie.com',
-    'player.vimeo.com',
-  ],
+  allowedIframeHostnames: [...ALLOWED_IFRAME_HOSTNAMES],
   allowProtocolRelative: false,
   allowedSchemes: ['http', 'https', 'mailto', 'tel'],
   allowedSchemesByTag: {
@@ -166,25 +223,45 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       };
     },
     iframe: (_tagName, attribs) => {
-      const safeSrc = resolveAllowedIframeEmbedSrc(attribs.src || '');
-      if (!safeSrc) {
+      const resolved = resolveAllowedIframeEmbed(attribs.src || '');
+      if (!resolved) {
         return { tagName: 'iframe', attribs: {} };
       }
       const nextAttribs = { ...attribs };
       delete nextAttribs.style;
       delete nextAttribs.width;
       delete nextAttribs.height;
+
+      if (resolved.kind === 'video') {
+        return {
+          tagName: 'iframe',
+          attribs: {
+            ...nextAttribs,
+            src: resolved.src,
+            title: attribs.title?.trim() || 'Video giới thiệu CIC Technology',
+            allow: attribs.allow || 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
+            referrerpolicy: 'strict-origin-when-cross-origin',
+            allowfullscreen: 'allowfullscreen',
+            loading: attribs.loading || 'lazy',
+            class: attribs.class || 'w-full aspect-video rounded-[10px] border-0',
+          },
+        };
+      }
+
+      const clampedHeight = resolveClampedIframeHeight(attribs);
       return {
         tagName: 'iframe',
         attribs: {
           ...nextAttribs,
-          src: safeSrc,
-          title: attribs.title?.trim() || 'Video giới thiệu CIC Technology',
-          allow: attribs.allow || 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
-          referrerpolicy: 'strict-origin-when-cross-origin',
+          src: resolved.src,
+          width: '100%',
+          height: String(clampedHeight),
+          style: `width:100%;height:${clampedHeight}px;border:0`,
+          title: attribs.title?.trim() || 'Nội dung nhúng CIC Technology',
+          referrerpolicy: attribs.referrerpolicy || 'strict-origin-when-cross-origin',
           allowfullscreen: 'allowfullscreen',
           loading: attribs.loading || 'lazy',
-          class: attribs.class || 'w-full aspect-video rounded-[10px] border-0',
+          class: attribs.class || 'cic-embed-frame w-full rounded-[10px] border border-slate-200',
         },
       };
     },

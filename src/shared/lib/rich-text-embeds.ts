@@ -118,38 +118,142 @@ export function resolveAllowedVideoEmbedSrc(rawInput: string): string | null {
   return null;
 }
 
+export type AllowedIframeKind = 'video' | 'document';
+
+export interface ResolvedIframeEmbed {
+  src: string;
+  kind: AllowedIframeKind;
+}
+
+export const ALLOWED_IFRAME_HOSTNAMES: readonly string[] = [
+  'www.youtube.com',
+  'youtube.com',
+  'www.youtube-nocookie.com',
+  'youtube-nocookie.com',
+  'player.vimeo.com',
+  'www.loom.com',
+  'loom.com',
+  'www.facebook.com',
+  'web.facebook.com',
+  'www.google.com',
+  'maps.google.com',
+  'drive.google.com',
+  'docs.google.com',
+  'www.canva.com',
+  'canva.com',
+  'www.figma.com',
+  'embed.figma.com',
+  'sketchfab.com',
+  'www.sketchfab.com',
+  'app.powerbi.com',
+  'forms.office.com',
+  'forms.microsoft.com',
+  'onedrive.live.com',
+];
+
 /**
- * Strictly validates an iframe `src` attribute against HTTPS YouTube / Vimeo embed endpoints.
+ * Strictly validates an iframe `src` attribute against trusted HTTPS video & B2B document providers
+ * (YouTube, Vimeo, Loom, Facebook, Google Maps/Drive/Docs/Slides/Forms, Canva, Figma, Sketchfab, PowerBI, MS Forms, OneDrive).
  */
-export function resolveAllowedIframeEmbedSrc(rawSrc: string): string | null {
+export function resolveAllowedIframeEmbed(rawSrc: string): ResolvedIframeEmbed | null {
   const trimmed = rawSrc.trim();
   if (!trimmed) return null;
+
+  const videoSrc = resolveAllowedVideoEmbedSrc(trimmed);
+  if (videoSrc) {
+    return { src: videoSrc, kind: 'video' };
+  }
 
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol !== 'https:') return null;
     const host = parsed.hostname.toLowerCase();
+
+    if (host === 'www.loom.com' || host === 'loom.com') {
+      const loomMatch = parsed.pathname.match(/^\/(?:embed|share)\/([a-zA-Z0-9]+)/);
+      if (loomMatch?.[1]) {
+        return { src: `https://www.loom.com/embed/${loomMatch[1]}`, kind: 'video' };
+      }
+      return null;
+    }
+
+    if (host === 'www.facebook.com' || host === 'web.facebook.com') {
+      if (/^\/plugins\/video\.php$/i.test(parsed.pathname)) {
+        return { src: parsed.toString(), kind: 'video' };
+      }
+      if (/^\/plugins\/post\.php$/i.test(parsed.pathname)) {
+        return { src: parsed.toString(), kind: 'document' };
+      }
+      return null;
+    }
+
+    if (host === 'www.google.com' && /^\/maps\/embed/i.test(parsed.pathname)) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
     if (
-      (host === 'www.youtube.com' ||
-        host === 'youtube.com' ||
-        host === 'www.youtube-nocookie.com' ||
-        host === 'youtube-nocookie.com') &&
-      /^\/embed\/[a-zA-Z0-9_-]{6,}/.test(parsed.pathname)
+      host === 'maps.google.com' &&
+      /^\/maps/i.test(parsed.pathname) &&
+      parsed.searchParams.get('output') === 'embed'
     ) {
-      const ytId = parsed.pathname.replace(/^\/embed\//, '').split('/')[0]!;
-      const startSeconds = parseStartSeconds(parsed.searchParams.get('start'));
-      return startSeconds
-        ? `https://www.youtube.com/embed/${ytId}?start=${startSeconds}`
-        : `https://www.youtube.com/embed/${ytId}`;
+      return { src: parsed.toString(), kind: 'document' };
     }
-    if (host === 'player.vimeo.com' && /^\/video\/\d+/.test(parsed.pathname)) {
-      const vimeoId = parsed.pathname.replace(/^\/video\//, '').split('/')[0]!;
-      return `https://player.vimeo.com/video/${vimeoId}`;
+
+    if (host === 'drive.google.com') {
+      const driveMatch = parsed.pathname.match(/^\/file\/d\/([a-zA-Z0-9_-]+)\/(?:preview|view)/);
+      if (driveMatch?.[1]) {
+        return { src: `https://drive.google.com/file/d/${driveMatch[1]}/preview`, kind: 'document' };
+      }
+      return null;
     }
-    return resolveAllowedVideoEmbedSrc(trimmed);
+
+    if (
+      host === 'docs.google.com' &&
+      /^\/(?:document|presentation|spreadsheets|forms)\/d\/(?:e\/)?[a-zA-Z0-9_-]+(?:\/|$)/.test(parsed.pathname)
+    ) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    if ((host === 'www.canva.com' || host === 'canva.com') && /^\/design\/[a-zA-Z0-9_-]+/.test(parsed.pathname)) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    if (
+      (host === 'www.figma.com' && /^\/embed/i.test(parsed.pathname)) ||
+      (host === 'embed.figma.com' && /^\/(?:design|proto|file|board|slides)\//.test(parsed.pathname))
+    ) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    if (
+      (host === 'sketchfab.com' || host === 'www.sketchfab.com') &&
+      /^\/models\/[a-zA-Z0-9_-]+\/embed/.test(parsed.pathname)
+    ) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    if (host === 'app.powerbi.com' && /^\/view$/i.test(parsed.pathname)) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    if (host === 'forms.office.com' || host === 'forms.microsoft.com') {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    if (host === 'onedrive.live.com' && /^\/embed$/i.test(parsed.pathname)) {
+      return { src: parsed.toString(), kind: 'document' };
+    }
+
+    return null;
   } catch {
-    return resolveAllowedVideoEmbedSrc(trimmed);
+    return null;
   }
+}
+
+/**
+ * Strictly validates an iframe `src` attribute against trusted HTTPS embed endpoints.
+ */
+export function resolveAllowedIframeEmbedSrc(rawSrc: string): string | null {
+  return resolveAllowedIframeEmbed(rawSrc)?.src ?? null;
 }
 
 function escapeAttrText(val: string): string {
