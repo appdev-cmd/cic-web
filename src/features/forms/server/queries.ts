@@ -90,12 +90,58 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
   }
 
   const formIds = formRows.map((r) => Number(r.id));
-  const fieldRows = await sql<RawFieldRow[]>`
-    SELECT *
-    FROM cic_form_fields
-    WHERE form_id IN ${sql(formIds)}
-    ORDER BY form_id ASC, position ASC
-  `;
+  const [fieldRows, destRows] = await Promise.all([
+    sql<RawFieldRow[]>`
+      SELECT *
+      FROM cic_form_fields
+      WHERE form_id IN ${sql(formIds)}
+      ORDER BY form_id ASC, position ASC
+    `,
+    sql<Array<{
+      id: number | string;
+      form_id: number | string;
+      destination_type: string;
+      name: string;
+      is_enabled: boolean;
+      config: any;
+      created_at: string;
+      updated_at: string;
+    }>>`
+      SELECT id, form_id, destination_type, name, is_enabled, config, created_at, updated_at
+      FROM cic_form_destinations
+      WHERE form_id IN ${sql(formIds)} AND deleted_at IS NULL
+      ORDER BY id ASC
+    `,
+  ]);
+
+  const fieldIds = fieldRows.map((f) => Number(f.id));
+  const usedFieldIdSet = new Set<number>();
+  if (fieldIds.length > 0) {
+    const usedFieldRows = await sql<Array<{ field_id: number | string }>>`
+      SELECT DISTINCT field_id
+      FROM cic_form_submission_values
+      WHERE field_id IN ${sql(fieldIds)}
+    `;
+    for (const row of usedFieldRows) {
+      usedFieldIdSet.add(Number(row.field_id));
+    }
+  }
+
+  const destsByForm = new Map<string, FormEntity['destinations']>();
+  for (const d of destRows) {
+    const fId = String(d.form_id);
+    if (!destsByForm.has(fId)) destsByForm.set(fId, []);
+    destsByForm.get(fId)!.push({
+      id: String(d.id),
+      formId: fId,
+      destinationType: d.destination_type as any,
+      name: d.name || d.destination_type,
+      isEnabled: d.is_enabled,
+      config: d.config || {},
+      createdAt: new Date(d.created_at).toISOString(),
+      updatedAt: new Date(d.updated_at).toISOString(),
+    });
+  }
 
   const fieldsByForm = new Map<string, FormFieldDefinition[]>();
   for (const field of fieldRows) {
@@ -115,7 +161,7 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
       options: Array.isArray(field.options_config) ? field.options_config : [],
       position: field.position,
       isRequired: field.is_required,
-      isLocked: field.is_locked,
+      isLocked: Boolean(field.is_locked || usedFieldIdSet.has(Number(field.id))),
     });
   }
 
@@ -146,6 +192,7 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
         allowFileDownload: false,
         crmSyncEnabled: false,
       },
+      destinations: destsByForm.get(strId) || [],
       fields: fieldsByForm.get(strId) || [],
       createdBy: r.creator_name || undefined,
       createdAt: new Date(r.created_at).toISOString(),
@@ -177,34 +224,48 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
       ) AS submission_count
     FROM cic_forms f
     LEFT JOIN cic_users u ON u.id = f.created_by
-    WHERE f.id = ${numId}
+    WHERE f.id = ${numId} AND f.deleted_at IS NULL
     LIMIT 1
   `;
 
   if (!row) return null;
 
-  const fieldRows = await sql<RawFieldRow[]>`
-    SELECT *
-    FROM cic_form_fields
-    WHERE form_id = ${numId}
-    ORDER BY position ASC
-  `;
+  const [fieldRows, destRows] = await Promise.all([
+    sql<RawFieldRow[]>`
+      SELECT *
+      FROM cic_form_fields
+      WHERE form_id = ${numId}
+      ORDER BY position ASC
+    `,
+    sql<Array<{
+      id: number | string;
+      form_id: number | string;
+      destination_type: string;
+      name: string;
+      is_enabled: boolean;
+      config: any;
+      created_at: string;
+      updated_at: string;
+    }>>`
+      SELECT id, form_id, destination_type, name, is_enabled, config, created_at, updated_at
+      FROM cic_form_destinations
+      WHERE form_id = ${numId} AND deleted_at IS NULL
+      ORDER BY id ASC
+    `,
+  ]);
 
-  const destRows = await sql<Array<{
-    id: number | string;
-    form_id: number | string;
-    destination_type: string;
-    name: string;
-    is_enabled: boolean;
-    config: any;
-    created_at: string;
-    updated_at: string;
-  }>>`
-    SELECT id, form_id, destination_type, name, is_enabled, config, created_at, updated_at
-    FROM cic_form_destinations
-    WHERE form_id = ${numId} AND deleted_at IS NULL
-    ORDER BY id ASC
-  `;
+  const fieldIds = fieldRows.map((f) => Number(f.id));
+  const usedFieldIdSet = new Set<number>();
+  if (fieldIds.length > 0) {
+    const usedFieldRows = await sql<Array<{ field_id: number | string }>>`
+      SELECT DISTINCT field_id
+      FROM cic_form_submission_values
+      WHERE field_id IN ${sql(fieldIds)}
+    `;
+    for (const usedRow of usedFieldRows) {
+      usedFieldIdSet.add(Number(usedRow.field_id));
+    }
+  }
 
   const subCount = Number(row.submission_count || 0);
 
@@ -254,7 +315,7 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
       options: Array.isArray(f.options_config) ? f.options_config : [],
       position: f.position,
       isRequired: f.is_required,
-      isLocked: f.is_locked,
+      isLocked: Boolean(f.is_locked || usedFieldIdSet.has(Number(f.id))),
     })),
     createdBy: row.creator_name || undefined,
     createdAt: new Date(row.created_at).toISOString(),
@@ -304,11 +365,13 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
     media_asset_id: number | null;
     field_label?: string | null;
     field_type?: string | null;
+    role_type?: string | null;
   }>>`
     SELECT 
       v.*,
       f.label AS field_label,
-      f.field_type
+      f.field_type,
+      f.role_type
     FROM cic_form_submission_values v
     LEFT JOIN cic_form_fields f ON f.id = v.field_id
     WHERE v.submission_id IN ${sql(subIds)}
@@ -352,7 +415,7 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
     ORDER BY d.id ASC
   `;
 
-  const valuesBySub = new Map<number, FormSubmissionDetail['values']>();
+  const valuesBySub = new Map<number, Array<FormSubmissionDetail['values'][number] & { roleType?: string | null }>>();
   for (const v of valRows) {
     const vSubId = Number(v.submission_id);
     if (!valuesBySub.has(vSubId)) {
@@ -365,6 +428,7 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
       valueText: v.value_text || undefined,
       valueJson: v.value_json,
       mediaAssetId: v.media_asset_id ? String(v.media_asset_id) : undefined,
+      roleType: v.role_type,
     });
   }
 
@@ -394,11 +458,22 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
 
   return submissionRows.map((s) => {
     const sId = Number(s.id);
-    const vals = valuesBySub.get(sId) || [];
+    const rawVals = valuesBySub.get(sId) || [];
     const delivs = deliveriesBySub.get(sId) || [];
-    const nameVal = vals.find((v) => v.fieldKey === 'full_name' || v.fieldKey === 'name')?.valueText;
-    const emailVal = vals.find((v) => v.fieldKey === 'email')?.valueText;
-    const phoneVal = vals.find((v) => v.fieldKey === 'phone' || v.fieldKey === 'telephone')?.valueText;
+    const nameVal = rawVals.find(
+      (v) =>
+        v.roleType === 'customer_name' ||
+        ['full_name', 'fullname', 'name'].includes(v.fieldKey.toLowerCase())
+    )?.valueText;
+    const emailVal = rawVals.find(
+      (v) => v.roleType === 'email' || v.fieldKey.toLowerCase() === 'email'
+    )?.valueText;
+    const phoneVal = rawVals.find(
+      (v) =>
+        v.roleType === 'phone' ||
+        ['phone', 'telephone', 'mobile', 'sdt'].includes(v.fieldKey.toLowerCase())
+    )?.valueText;
+    const vals: FormSubmissionDetail['values'] = rawVals.map(({ roleType: _roleType, ...rest }) => rest);
 
     return {
       id: String(s.id),

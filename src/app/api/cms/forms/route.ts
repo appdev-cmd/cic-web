@@ -1,26 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
-import { normalizeServerError } from '@/server/errors';
+import { AppError, createSafeErrorResponse } from '@/server/errors';
 import { listForms } from '@/features/forms/server/queries';
 import { createForm } from '@/features/forms/server/mutations';
 import type { FormFilterParams, FormStatus, FormWorkspace } from '@/features/forms/types';
 
-function errorResponse(error: unknown) {
+function handleFormsApiError(error: unknown, fallback: string) {
   if (error instanceof ZodError) {
-    return NextResponse.json(
-      { error: error.issues[0]?.message || 'Dữ liệu biểu mẫu không hợp lệ.' },
-      { status: 400 }
+    return createSafeErrorResponse(
+      new AppError(error.issues[0]?.message || 'Dữ liệu biểu mẫu không hợp lệ.', 'VALIDATION_ERROR'),
+      fallback
     );
   }
-  const normalized = normalizeServerError(error);
-  if (normalized.code === 'UNAUTHENTICATED') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-  if (normalized.code === 'FORBIDDEN') return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-  if (normalized.code === 'VALIDATION_ERROR') return NextResponse.json({ error: normalized.message }, { status: 400 });
-  if (normalized.code === 'CONFLICT') return NextResponse.json({ error: normalized.message }, { status: 409 });
-  if (normalized.code === 'NOT_FOUND') return NextResponse.json({ error: normalized.message }, { status: 404 });
-  console.error('[API /api/cms/forms Error]', error);
-  return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal Server Error' }, { status: 500 });
+  return createSafeErrorResponse(error, fallback);
 }
 
 export async function GET(request: NextRequest) {
@@ -49,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ forms });
   } catch (err) {
-    return errorResponse(err);
+    return handleFormsApiError(err, 'Không thể tải danh sách biểu mẫu.');
   }
 }
 
@@ -85,6 +78,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ form }, { status: 201 });
   } catch (err) {
-    return errorResponse(err);
+    return handleFormsApiError(err, 'Không thể tạo biểu mẫu.');
   }
 }

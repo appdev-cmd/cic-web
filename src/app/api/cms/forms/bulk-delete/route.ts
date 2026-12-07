@@ -1,15 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
-import { normalizeServerError } from '@/server/errors';
+import { createSafeErrorResponse } from '@/server/errors';
 import { deleteForms } from '@/features/forms/server/mutations';
-
-function errorResponse(error: unknown) {
-  const normalized = normalizeServerError(error);
-  if (normalized.code === 'UNAUTHENTICATED') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-  if (normalized.code === 'FORBIDDEN') return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-  console.error('[API /api/cms/forms/bulk-delete Error]', error);
-  return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal Server Error' }, { status: 500 });
-}
 
 export async function POST(request: NextRequest) {
   try {
@@ -27,6 +19,6 @@ export async function POST(request: NextRequest) {
     const { count } = await deleteForms(ids, principal);
     return NextResponse.json({ ok: true, count });
   } catch (err) {
-    return errorResponse(err);
+    return createSafeErrorResponse(err, 'Không thể xóa danh sách biểu mẫu.');
   }
 }

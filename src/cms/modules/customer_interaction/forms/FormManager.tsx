@@ -205,7 +205,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể nhân bản: ${err.error || 'Lỗi hệ thống'}`);
+        showToast(`Không thể nhân bản: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -222,7 +222,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       showToast(`Đã nhân bản biểu mẫu "${newAdminName}" thành công!`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -230,7 +230,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
     const target = forms.find((f) => f.id === id);
     if (target) {
       if (target.governance.origin === 'system') {
-        showToast('Không thể xóa biểu mẫu hệ thống (System Form).');
+        showToast('Không thể xóa biểu mẫu hệ thống (System Form).', 'warning');
         return;
       }
       setTrashTargets([target]);
@@ -241,7 +241,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
     const targets = forms.filter((f) => selectedFormIds.includes(f.id));
     const nonSystemTargets = targets.filter((f) => f.governance.origin !== 'system');
     if (nonSystemTargets.length < targets.length) {
-      showToast('Một số biểu mẫu hệ thống đã được bỏ qua khỏi danh sách xóa.');
+      showToast('Một số biểu mẫu hệ thống đã được bỏ qua khỏi danh sách xóa.', 'warning');
     }
     if (nonSystemTargets.length > 0) {
       setTrashTargets(nonSystemTargets);
@@ -261,7 +261,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể xóa biểu mẫu: ${err.error || 'Lỗi hệ thống'}`);
+        showToast(`Không thể xóa biểu mẫu: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -278,7 +278,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       setTrashTargets(null);
       onRefresh?.();
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -295,7 +295,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể cập nhật trạng thái: ${err.error || 'Lỗi hệ thống'}`);
+        showToast(`Không thể cập nhật trạng thái: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -313,7 +313,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
       showToast(`Đã chuyển trạng thái sang "${nextStatus === 'active' ? 'Đang kích hoạt' : 'Ngưng hoạt động'}"`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -330,37 +330,6 @@ export const FormManager: React.FC<FormManagerProps> = ({
     const targetStatus = action === 'publish' ? 'active' : 'draft';
 
     if (editingForm) {
-      // 1. Optimistic transition: immediately switch back to list view
-      const prevForms = [...forms];
-      const nextVersion =
-        action === 'publish'
-          ? Number(editingForm.currentVersion || 1) + 1
-          : Number(editingForm.currentVersion || 1);
-
-      const optimisticUpdatedForm: FormItem = {
-        ...editingForm,
-        adminName: formData.adminName,
-        title: formData.title,
-        description: formData.description,
-        status: targetStatus,
-        currentVersion: nextVersion,
-        submitConfig: formData.submitConfig,
-        fields: formData.fields,
-        destinations: formData.destinations as any,
-        updatedAt: new Date().toISOString(),
-      };
-
-      setForms((prev) =>
-        prev.map((f) => (f.id === editingForm.id ? optimisticUpdatedForm : f))
-      );
-      setEditingForm(optimisticUpdatedForm);
-      showToast(
-        action === 'publish'
-          ? `Đã xuất bản "${formData.adminName}" (v${nextVersion}) thành công!`
-          : `Đã lưu bản nháp "${formData.adminName}" thành công!`
-      );
-
-      // 2. Perform background server update
       try {
         const res = await fetch(`/api/cms/forms/${editingForm.id}`, {
           method: 'PUT',
@@ -385,24 +354,40 @@ export const FormManager: React.FC<FormManagerProps> = ({
         const json = await res.json();
         const updatedForm = json.form;
 
-        if (updatedForm) {
-          setForms((prev) =>
-            prev.map((f) =>
-              f.id === editingForm.id
-                ? {
-                    ...f,
-                    ...updatedForm,
-                    governance: f.governance,
-                    analytics: f.analytics,
-                  }
-                : f
-            )
-          );
-        }
+        const nextForm: FormItem = updatedForm
+          ? {
+              ...editingForm,
+              ...updatedForm,
+              governance: editingForm.governance,
+              analytics: editingForm.analytics,
+            }
+          : {
+              ...editingForm,
+              adminName: formData.adminName,
+              title: formData.title,
+              description: formData.description,
+              status: targetStatus,
+              submitConfig: formData.submitConfig,
+              fields: formData.fields,
+              destinations: formData.destinations as any,
+              updatedAt: new Date().toISOString(),
+            };
+
+        setForms((prev) =>
+          prev.map((f) => (f.id === editingForm.id ? nextForm : f))
+        );
+        setEditingForm(nextForm);
+        showToast(
+          action === 'publish'
+            ? `Đã xuất bản "${formData.adminName}" (v${nextForm.currentVersion}) thành công!`
+            : `Đã lưu bản nháp "${formData.adminName}" thành công!`,
+          'success'
+        );
         onRefresh?.();
       } catch (e: any) {
-        setForms(prevForms);
-        showToast(sanitizeCmsErrorMessage(e, 'Không thể lưu biểu mẫu. Vui lòng kiểm tra lại thông tin.'));
+        const msg = sanitizeCmsErrorMessage(e, 'Không thể lưu biểu mẫu. Vui lòng kiểm tra lại thông tin.');
+        showToast(msg, 'error');
+        throw new Error(msg);
       }
     } else {
       // Create new form: wait for fast server response with button loading feedback
@@ -473,7 +458,7 @@ export const FormManager: React.FC<FormManagerProps> = ({
         icon={<FileCheck2 />}
         title={dict.modules.customerEngagement.forms.title}
         description={dict.modules.customerEngagement.forms.description}
-        meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{forms.length} {dict.modules.customerEngagement.forms.itemUnit}</span>}
+        meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{forms.filter((f) => !f.deletedAt).length} {dict.modules.customerEngagement.forms.itemUnit}</span>}
         actions={
           capabilities.create ? (
             <CmsButton variant="primary" size="sm" onClick={handleCreateNew} leadingIcon={<Plus />}>

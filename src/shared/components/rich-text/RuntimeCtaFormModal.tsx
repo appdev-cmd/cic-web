@@ -7,6 +7,7 @@ import { RuntimeEmbeddedForm } from './RuntimeEmbeddedForm';
 interface RuntimeCtaFormModalProps {
   formId: string;
   title: string;
+  ctaId?: string;
   workspace?: 'vi' | 'en';
   onClose: () => void;
 }
@@ -14,6 +15,7 @@ interface RuntimeCtaFormModalProps {
 export const RuntimeCtaFormModal: React.FC<RuntimeCtaFormModalProps> = ({
   formId,
   title,
+  ctaId,
   workspace = 'vi',
   onClose,
 }) => {
@@ -49,6 +51,7 @@ export const RuntimeCtaFormModal: React.FC<RuntimeCtaFormModalProps> = ({
           formCodeOrId={formId}
           workspace={workspace}
           sourceType="cta_modal_form"
+          ctaId={ctaId}
           compact
         />
       </div>

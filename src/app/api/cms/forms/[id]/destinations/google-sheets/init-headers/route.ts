@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
-import { normalizeServerError } from '@/server/errors';
+import { createSafeErrorResponse } from '@/server/errors';
 import { normalizeSpreadsheetId } from '@/features/forms/server/validation/destination-schemas';
 import { initializeGoogleSheetHeaders } from '@/lib/integrations/google-sheets/client';
 
@@ -29,6 +29,9 @@ export async function POST(
     }
 
     const spreadsheetId = normalizeSpreadsheetId(rawSpreadsheetId);
+    if (!spreadsheetId) {
+      return NextResponse.json({ error: 'Spreadsheet ID không hợp lệ.' }, { status: 400 });
+    }
     await initializeGoogleSheetHeaders(spreadsheetId, sheetName, headers);
 
     let fieldsToMatch = clientFields;
@@ -54,10 +57,6 @@ export async function POST(
       suggestedMapping,
     });
   } catch (err: unknown) {
-    const norm = normalizeServerError(err);
-    if (norm.code === 'UNAUTHENTICATED') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-    if (norm.code === 'FORBIDDEN') return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-    console.error('[API Init Sheet Headers Error]', err);
-    return NextResponse.json({ success: false, error: err instanceof Error ? err.message : 'Lỗi khởi tạo tiêu đề.' }, { status: 500 });
+    return createSafeErrorResponse(err, 'Lỗi khởi tạo tiêu đề cột Google Sheets.');
   }
 }

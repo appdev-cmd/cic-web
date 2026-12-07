@@ -46,6 +46,7 @@ function mapFormEntityToFormItem(entity: FormEntity): FormItem {
       webhookUrl: entity.submitConfig.webhookUrl,
       crmSyncEnabled: entity.submitConfig.crmSyncEnabled,
     },
+    destinations: entity.destinations ?? [],
     analytics: {
       impressions: 0,
       clicks: entity.stats?.submissions || 0,

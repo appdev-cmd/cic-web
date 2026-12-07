@@ -29,6 +29,7 @@ interface RuntimeEmbeddedFormProps {
   formCodeOrId: string;
   workspace?: 'vi' | 'en';
   sourceType?: string;
+  ctaId?: string;
   compact?: boolean;
   onSuccess?: () => void;
 }
@@ -37,6 +38,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
   formCodeOrId,
   workspace = 'vi',
   sourceType = 'rich_text_embed',
+  ctaId,
   compact = false,
   onSuccess,
 }) => {
@@ -44,7 +46,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
     key: '',
     data: null,
   });
-  const [values, setValues] = useState<Record<string, string | boolean>>({});
+  const [values, setValues] = useState<Record<string, string | boolean | string[]>>({});
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -90,9 +92,15 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
     setError('');
 
     for (const field of form.fields) {
+      const val = values[field.fieldKey];
+      const hasOptions = Array.isArray(field.options) && field.options.length > 0;
       if (field.isRequired) {
-        const val = values[field.fieldKey];
-        const empty = typeof val === 'boolean' ? !val : !String(val || '').trim();
+        const empty =
+          field.fieldType === 'consent' || (field.fieldType === 'checkbox' && !hasOptions)
+            ? val !== true
+            : Array.isArray(val)
+            ? val.length === 0
+            : !String(val || '').trim();
         if (empty) {
           setError(
             workspace === 'en'
@@ -102,10 +110,21 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
           return;
         }
       }
+      if (field.fieldType === 'email' && typeof val === 'string' && val.trim()) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim())) {
+          setError(
+            workspace === 'en'
+              ? `Invalid email format: ${field.label}`
+              : `Email không đúng định dạng: ${field.label}`
+          );
+          return;
+        }
+      }
     }
 
     setSubmitting(true);
     try {
+      const safeCtaId = ctaId && /^\d+$/.test(ctaId.trim()) ? ctaId.trim() : undefined;
       const res = await fetch('/api/forms/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -113,6 +132,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
           formId: form.id,
           sourceType,
           sourcePath: typeof window !== 'undefined' ? window.location.pathname : undefined,
+          ctaId: safeCtaId,
           honeypot,
           values,
         }),
@@ -124,8 +144,12 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
       setSubmittedMsg(json?.successMessage || form.successMessage);
       setValues({});
       onSuccess?.();
-      if (form.redirectUrl && /^(\/|https?:\/\/)/i.test(form.redirectUrl)) {
-        window.location.href = form.redirectUrl;
+      const targetRedirect = (json?.redirectUrl || form.redirectUrl || '').trim();
+      if (
+        targetRedirect &&
+        ((targetRedirect.startsWith('/') && !targetRedirect.startsWith('//')) || /^https?:\/\//i.test(targetRedirect))
+      ) {
+        window.location.href = targetRedirect;
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi gửi biểu mẫu.');
@@ -181,12 +205,13 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
 
           {form.fields.map((field) => {
             const val = values[field.fieldKey];
-            if (field.fieldType === 'checkbox') {
+            const hasOptions = Array.isArray(field.options) && field.options.length > 0;
+            if (field.fieldType === 'consent' || (field.fieldType === 'checkbox' && !hasOptions)) {
               return (
                 <label key={field.id} className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={Boolean(val)}
+                    checked={val === true}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.checked }))}
                     className="mt-0.5 h-4 w-4 rounded accent-orange-600"
                   />
@@ -195,6 +220,73 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                     {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
                   </span>
                 </label>
+              );
+            }
+
+            if (field.fieldType === 'checkbox' && hasOptions) {
+              const selectedItems = Array.isArray(val) ? val : [];
+              return (
+                <div key={field.id} className="space-y-1.5">
+                  <span className="block text-xs font-bold text-slate-700">
+                    {field.label}
+                    {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
+                  </span>
+                  <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    {(field.options || []).map((opt) => {
+                      const checked = selectedItems.includes(opt.value);
+                      return (
+                        <label key={opt.value} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              setValues((prev) => {
+                                const current = Array.isArray(prev[field.fieldKey])
+                                  ? (prev[field.fieldKey] as string[])
+                                  : [];
+                                const next = e.target.checked
+                                  ? Array.from(new Set([...current, opt.value]))
+                                  : current.filter((item) => item !== opt.value);
+                                return { ...prev, [field.fieldKey]: next };
+                              });
+                            }}
+                            className="h-4 w-4 rounded accent-orange-600"
+                          />
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {field.helpText && <p className="text-[11px] text-slate-400">{field.helpText}</p>}
+                </div>
+              );
+            }
+
+            if (field.fieldType === 'radio' && hasOptions) {
+              return (
+                <div key={field.id} className="space-y-1.5">
+                  <span className="block text-xs font-bold text-slate-700">
+                    {field.label}
+                    {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
+                  </span>
+                  <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                    {(field.options || []).map((opt) => (
+                      <label key={opt.value} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input
+                          type="radio"
+                          name={`rt_${form.id}_${field.fieldKey}`}
+                          value={opt.value}
+                          checked={val === opt.value}
+                          required={field.isRequired}
+                          onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }))}
+                          className="h-4 w-4 accent-orange-600"
+                        />
+                        <span>{opt.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  {field.helpText && <p className="text-[11px] text-slate-400">{field.helpText}</p>}
+                </div>
               );
             }
 

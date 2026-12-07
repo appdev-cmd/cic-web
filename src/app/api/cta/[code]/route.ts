@@ -10,7 +10,7 @@ export async function GET(
   try {
     const { code } = await params;
     const { searchParams } = new URL(req.url);
-    const workspace = (searchParams.get('workspace') || 'vi') as CtaWorkspace;
+    const workspace: CtaWorkspace = searchParams.get('workspace') === 'en' ? 'en' : 'vi';
 
     const cta = await getCtaByCode(workspace, code);
     if (!cta || cta.status !== 'active') {

@@ -115,7 +115,7 @@ export async function getCtaById(id: string | number): Promise<CtaEntity | null>
       COALESCE(u.full_name, u.username) AS creator_name
     FROM cic_ctas c
     LEFT JOIN cic_users u ON u.id = c.created_by
-    WHERE c.id = ${numId}
+    WHERE c.id = ${numId} AND c.deleted_at IS NULL
     LIMIT 1
   `;
 

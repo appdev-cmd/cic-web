@@ -38,6 +38,46 @@ export function formatUnifiedRequestId(sourceType: CustomerRequestSourceType, so
   return `${sourceType}:${sourceId}`;
 }
 
+async function loadFormSubmissionValuesMap(
+  sql: ReturnType<typeof getPostgresClient>,
+  submissionIds: number[]
+): Promise<Map<number, SubmissionValue[]>> {
+  const result = new Map<number, SubmissionValue[]>();
+  if (submissionIds.length === 0) return result;
+  const valRows = await sql<Array<{
+    submission_id: number;
+    field_key: string;
+    field_label: string | null;
+    field_type: string | null;
+    value_text: string | null;
+    value_json: any;
+  }>>`
+    SELECT
+      v.submission_id,
+      v.field_key,
+      f.label AS field_label,
+      f.field_type,
+      v.value_text,
+      v.value_json
+    FROM cic_form_submission_values v
+    LEFT JOIN cic_form_fields f ON f.id = v.field_id
+    WHERE v.submission_id IN ${sql(submissionIds)}
+    ORDER BY v.id ASC
+  `;
+  for (const v of valRows) {
+    const subId = Number(v.submission_id);
+    if (!result.has(subId)) result.set(subId, []);
+    const displayVal = v.value_text !== null ? v.value_text : v.value_json !== null ? JSON.stringify(v.value_json) : '';
+    result.get(subId)!.push({
+      fieldKey: v.field_key,
+      fieldLabel: v.field_label || v.field_key,
+      fieldType: v.field_type || 'text',
+      valueText: decodeHtmlEntities(displayVal),
+    });
+  }
+  return result;
+}
+
 export async function getCustomerRequestEventOptions(
   workspace: 'vi' | 'en'
 ): Promise<CustomerRequestEventOption[]> {
@@ -117,12 +157,19 @@ interface RawUnifiedRow {
   assigned_user_name: string | null;
   tags: string[] | null;
   updated_at: string | null;
+  form_id?: number | null;
+  form_code?: string | null;
+  source_path?: string | null;
+  cta_id?: number | null;
+  cta_name?: string | null;
+  placement_key?: string | null;
 }
 
 function mapRawRowToCustomerRequest(
   row: RawUnifiedRow,
   notesMap: Map<string, RequestNote[]> = new Map(),
-  logsMap: Map<string, RequestLog[]> = new Map()
+  logsMap: Map<string, RequestLog[]> = new Map(),
+  formSubmissionValuesMap: Map<number, SubmissionValue[]> = new Map()
 ): CustomerRequest {
   const unifiedId = row.unified_id;
   const submissionValues: SubmissionValue[] = [];
@@ -236,6 +283,20 @@ function mapRawRowToCustomerRequest(
     submissionValues.push({ fieldKey: 'event_title', fieldLabel: 'Sự kiện tham dự', fieldType: 'text', valueText: eventTitle });
     if (parsedJson.attendeesCount) submissionValues.push({ fieldKey: 'attendees_count', fieldLabel: 'Số người tham dự', fieldType: 'number', valueText: String(parsedJson.attendeesCount) });
     if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Chi tiết / Ghi chú', fieldType: 'textarea', valueText: decodeHtmlEntities(row.message) });
+  } else if (row.source_type === 'form_submission') {
+    const mappedValues = formSubmissionValuesMap.get(Number(row.source_id)) || [];
+    for (const valItem of mappedValues) {
+      submissionValues.push(valItem);
+    }
+    sourceConfig = {
+      formId: row.form_id ? String(row.form_id) : undefined,
+      formName: decodeHtmlEntities(row.subject) || (row.workspace === 'en' ? 'Dynamic Form' : 'Biểu mẫu động'),
+      ctaId: row.cta_id ? String(row.cta_id) : undefined,
+      ctaName: row.cta_name ? decodeHtmlEntities(row.cta_name) : undefined,
+      pageUrl: row.source_path || undefined,
+      placementKey: row.placement_key || undefined,
+      submittedAt: row.created_time ? new Date(row.created_time).toISOString() : new Date().toISOString(),
+    };
   } else {
     // Default contact source
     sourceConfig = {
@@ -304,7 +365,13 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
           NULL::varchar AS product_alias,
           NULL::varchar AS req_type,
           NULL::varchar AS version,
-          NULL::double precision AS total_amount
+          NULL::double precision AS total_amount,
+          NULL::bigint AS form_id,
+          NULL::varchar AS form_code,
+          NULL::text AS source_path,
+          NULL::bigint AS cta_id,
+          NULL::varchar AS cta_name,
+          NULL::varchar AS placement_key
         FROM cic_contact
 
         UNION ALL
@@ -327,7 +394,13 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
           products_alias AS product_alias,
           type AS req_type,
           version,
-          NULL::double precision AS total_amount
+          NULL::double precision AS total_amount,
+          NULL::bigint AS form_id,
+          NULL::varchar AS form_code,
+          NULL::text AS source_path,
+          NULL::bigint AS cta_id,
+          NULL::varchar AS cta_name,
+          NULL::varchar AS placement_key
         FROM cic_product_contact
 
         UNION ALL
@@ -350,7 +423,13 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
           NULL::varchar AS product_alias,
           'Đơn hàng' AS req_type,
           NULL::varchar AS version,
-          total_after_discount AS total_amount
+          total_after_discount AS total_amount,
+          NULL::bigint AS form_id,
+          NULL::varchar AS form_code,
+          NULL::text AS source_path,
+          NULL::bigint AS cta_id,
+          NULL::varchar AS cta_name,
+          NULL::varchar AS placement_key
         FROM cic_order
 
         UNION ALL
@@ -360,23 +439,60 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
           fs.id AS source_id,
           'vi'::varchar(5) AS workspace,
           fs.submitted_at AS created_time,
-          NULL::varchar AS name,
-          NULL::varchar AS email,
-          NULL::varchar AS phone,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'customer_name' OR LOWER(v.field_key) IN ('full_name', 'fullname', 'name'))
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS name,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'email' OR LOWER(v.field_key) = 'email')
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS email,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'phone' OR LOWER(v.field_key) IN ('phone', 'telephone', 'mobile', 'sdt'))
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS phone,
           NULL::varchar AS address,
-          NULL::varchar AS company,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'company' OR LOWER(v.field_key) IN ('company', 'organization'))
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS company,
           NULL::varchar AS country,
           f.title AS subject,
-          NULL::text AS message,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'message' OR LOWER(v.field_key) IN ('message', 'note', 'content'))
+            ORDER BY v.id ASC LIMIT 1
+          )::text AS message,
           NULL::varchar AS extra_json,
           NULL::varchar AS product_name,
           NULL::varchar AS product_alias,
           'Biểu mẫu' AS req_type,
           NULL::varchar AS version,
-          NULL::double precision AS total_amount
+          NULL::double precision AS total_amount,
+          fs.form_id,
+          f.code::varchar AS form_code,
+          fs.source_path,
+          fs.cta_id,
+          c.admin_name::varchar AS cta_name,
+          fs.placement_key::varchar AS placement_key
         FROM cic_form_submissions fs
         JOIN cic_forms f ON f.id = fs.form_id
-        WHERE f.workspace = 'vi'
+        LEFT JOIN cic_ctas c ON c.id = fs.cta_id
+        WHERE f.workspace = 'vi' AND f.create_customer_request = true
       )
     `;
   } else {
@@ -387,23 +503,60 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
           fs.id AS source_id,
           'en'::varchar(5) AS workspace,
           fs.submitted_at AS created_time,
-          NULL::varchar AS name,
-          NULL::varchar AS email,
-          NULL::varchar AS phone,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'customer_name' OR LOWER(v.field_key) IN ('full_name', 'fullname', 'name'))
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS name,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'email' OR LOWER(v.field_key) = 'email')
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS email,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'phone' OR LOWER(v.field_key) IN ('phone', 'telephone', 'mobile', 'sdt'))
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS phone,
           NULL::varchar AS address,
-          NULL::varchar AS company,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'company' OR LOWER(v.field_key) IN ('company', 'organization'))
+            ORDER BY v.id ASC LIMIT 1
+          )::varchar AS company,
           NULL::varchar AS country,
           f.title AS subject,
-          NULL::text AS message,
+          (
+            SELECT v.value_text FROM cic_form_submission_values v
+            LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+            WHERE v.submission_id = fs.id
+              AND (ff.role_type = 'message' OR LOWER(v.field_key) IN ('message', 'note', 'content'))
+            ORDER BY v.id ASC LIMIT 1
+          )::text AS message,
           NULL::varchar AS extra_json,
           NULL::varchar AS product_name,
           NULL::varchar AS product_alias,
           'Biểu mẫu' AS req_type,
           NULL::varchar AS version,
-          NULL::double precision AS total_amount
+          NULL::double precision AS total_amount,
+          fs.form_id,
+          f.code::varchar AS form_code,
+          fs.source_path,
+          fs.cta_id,
+          c.admin_name::varchar AS cta_name,
+          fs.placement_key::varchar AS placement_key
         FROM cic_form_submissions fs
         JOIN cic_forms f ON f.id = fs.form_id
-        WHERE f.workspace = 'en'
+        LEFT JOIN cic_ctas c ON c.id = fs.cta_id
+        WHERE f.workspace = 'en' AND f.create_customer_request = true
       )
     `;
   }
@@ -485,7 +638,7 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
     } else {
       const parsedNum = Number(params.formId);
       if (!isNaN(parsedNum)) {
-        formCondition = sql`(src.source_type = 'form_submission' AND src.source_id = ${parsedNum})`;
+        formCondition = sql`(src.source_type = 'form_submission' AND src.form_id = ${parsedNum})`;
       }
     }
   }
@@ -559,6 +712,12 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
         src.req_type,
         src.version,
         src.total_amount,
+        src.form_id,
+        src.form_code,
+        src.source_path,
+        src.cta_id,
+        src.cta_name,
+        src.placement_key,
         s.id::text AS state_id,
         s.status,
         s.priority,
@@ -654,10 +813,17 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
     }
   }
 
-  const requests = rows.map((r) => mapRawRowToCustomerRequest(r, notesMap, logsMap));
+  // Batch query submission values for form_submission rows in this page
+  const formSubmissionIds = rows
+    .filter((r) => r.source_type === 'form_submission')
+    .map((r) => Number(r.source_id));
+  const formSubmissionValuesMap = await loadFormSubmissionValuesMap(sql, formSubmissionIds);
+
+  const requests = rows.map((r) => mapRawRowToCustomerRequest(r, notesMap, logsMap, formSubmissionValuesMap));
 
   // Extract available form/CTA options from database
   const formOptions = [
+    { id: 'form_submission', name: workspace === 'en' ? 'Dynamic Form' : 'Biểu mẫu động' },
     { id: 'event_registration', name: workspace === 'en' ? 'Event Registration' : 'Đăng ký sự kiện' },
     { id: 'contact', name: workspace === 'en' ? 'Website Contact' : 'Liên hệ website' },
     { id: 'product_contact', name: workspace === 'en' ? 'Product Inquiry / Quote' : 'Đăng ký / Báo giá sản phẩm' },
@@ -696,12 +862,12 @@ export async function getCustomerRequestStats(workspace: 'vi' | 'en'): Promise<C
       SELECT 'order'::varchar(30) AS source_type, id AS source_id, 'vi'::varchar(5) AS workspace FROM cic_order
       UNION ALL
       SELECT 'form_submission'::varchar(30) AS source_type, fs.id AS source_id, 'vi'::varchar(5) AS workspace 
-      FROM cic_form_submissions fs JOIN cic_forms f ON f.id = fs.form_id WHERE f.workspace = 'vi'
+      FROM cic_form_submissions fs JOIN cic_forms f ON f.id = fs.form_id WHERE f.workspace = 'vi' AND f.create_customer_request = true
     `;
   } else {
     unionSource = sql`
       SELECT 'form_submission'::varchar(30) AS source_type, fs.id AS source_id, 'en'::varchar(5) AS workspace 
-      FROM cic_form_submissions fs JOIN cic_forms f ON f.id = fs.form_id WHERE f.workspace = 'en'
+      FROM cic_form_submissions fs JOIN cic_forms f ON f.id = fs.form_id WHERE f.workspace = 'en' AND f.create_customer_request = true
     `;
   }
 
@@ -858,9 +1024,87 @@ export async function getCustomerRequestDetail(unifiedId: string): Promise<Custo
       LIMIT 1
     `;
     rawRow = rows[0];
+  } else if (sourceType === 'form_submission') {
+    const rows = await sql<RawUnifiedRow[]>`
+      SELECT
+        ('form_submission:' || fs.id::text) AS unified_id,
+        'form_submission'::varchar(30) AS source_type,
+        fs.id AS source_id,
+        f.workspace::varchar(5) AS workspace,
+        fs.submitted_at::text AS created_time,
+        (
+          SELECT v.value_text FROM cic_form_submission_values v
+          LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+          WHERE v.submission_id = fs.id
+            AND (ff.role_type = 'customer_name' OR LOWER(v.field_key) IN ('full_name', 'fullname', 'name'))
+          ORDER BY v.id ASC LIMIT 1
+        )::varchar AS name,
+        (
+          SELECT v.value_text FROM cic_form_submission_values v
+          LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+          WHERE v.submission_id = fs.id
+            AND (ff.role_type = 'email' OR LOWER(v.field_key) = 'email')
+          ORDER BY v.id ASC LIMIT 1
+        )::varchar AS email,
+        (
+          SELECT v.value_text FROM cic_form_submission_values v
+          LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+          WHERE v.submission_id = fs.id
+            AND (ff.role_type = 'phone' OR LOWER(v.field_key) IN ('phone', 'telephone', 'mobile', 'sdt'))
+          ORDER BY v.id ASC LIMIT 1
+        )::varchar AS phone,
+        NULL::varchar AS address,
+        (
+          SELECT v.value_text FROM cic_form_submission_values v
+          LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+          WHERE v.submission_id = fs.id
+            AND (ff.role_type = 'company' OR LOWER(v.field_key) IN ('company', 'organization'))
+          ORDER BY v.id ASC LIMIT 1
+        )::varchar AS company,
+        NULL::varchar AS country,
+        f.title AS subject,
+        (
+          SELECT v.value_text FROM cic_form_submission_values v
+          LEFT JOIN cic_form_fields ff ON ff.id = v.field_id
+          WHERE v.submission_id = fs.id
+            AND (ff.role_type = 'message' OR LOWER(v.field_key) IN ('message', 'note', 'content'))
+          ORDER BY v.id ASC LIMIT 1
+        )::text AS message,
+        NULL::varchar AS extra_json,
+        NULL::varchar AS product_name,
+        NULL::varchar AS product_alias,
+        'Biểu mẫu'::varchar AS req_type,
+        NULL::varchar AS version,
+        NULL::double precision AS total_amount,
+        fs.form_id,
+        f.code::varchar AS form_code,
+        fs.source_path,
+        fs.cta_id,
+        c.admin_name::varchar AS cta_name,
+        fs.placement_key::varchar AS placement_key,
+        s.id::text AS state_id,
+        s.status,
+        s.priority,
+        s.assigned_user_id,
+        COALESCE(NULLIF(u.full_name, ''), u.username) AS assigned_user_name,
+        s.tags,
+        s.updated_at::text
+      FROM cic_form_submissions fs
+      JOIN cic_forms f ON f.id = fs.form_id
+      LEFT JOIN cic_ctas c ON c.id = fs.cta_id
+      LEFT JOIN cic_customer_request_states s
+        ON s.workspace = f.workspace AND s.source_type = 'form_submission' AND s.source_id = fs.id
+      LEFT JOIN cic_users u ON u.id = s.assigned_user_id
+      WHERE fs.id = ${sourceId}
+      LIMIT 1
+    `;
+    rawRow = rows[0];
   }
 
   if (!rawRow) return null;
+
+  const formSubmissionValuesMap =
+    sourceType === 'form_submission' ? await loadFormSubmissionValuesMap(sql, [sourceId]) : new Map<number, SubmissionValue[]>();
 
   // Query notes and events if state exists
   const notesMap = new Map<string, RequestNote[]>();
@@ -922,5 +1166,5 @@ export async function getCustomerRequestDetail(unifiedId: string): Promise<Custo
     );
   }
 
-  return mapRawRowToCustomerRequest(rawRow, notesMap, logsMap);
+  return mapRawRowToCustomerRequest(rawRow, notesMap, logsMap, formSubmissionValuesMap);
 }

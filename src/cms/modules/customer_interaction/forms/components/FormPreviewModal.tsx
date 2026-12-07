@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, Eye, Monitor, Smartphone, CheckCircle2, FileText } from 'lucide-react';
+import { X, Eye, Monitor, Smartphone, CheckCircle2 } from 'lucide-react';
 import { FormItem } from '../types';
+import { FormPreviewField } from './FormPreviewField';
 
 interface FormPreviewModalProps {
   isOpen: boolean;
@@ -93,25 +94,7 @@ export const FormPreviewModal: React.FC<FormPreviewModalProps> = ({
 
                 <div className="space-y-3">
                   {form.fields.map((f) => (
-                    <div key={f.id} className="space-y-1">
-                      <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        {f.label} {f.isRequired && <span className="text-red-500">*</span>}
-                      </label>
-                      {f.fieldType === 'textarea' ? (
-                        <textarea
-                          placeholder={f.placeholder}
-                          rows={3}
-                          className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      ) : (
-                        <input
-                          type={f.fieldType === 'phone' ? 'tel' : f.fieldType === 'email' ? 'email' : 'text'}
-                          placeholder={f.placeholder}
-                          className="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-slate-50 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                        />
-                      )}
-                      {f.helpText && <p className="text-[10px] text-slate-400">{f.helpText}</p>}
-                    </div>
+                    <FormPreviewField key={f.id} field={f} idPrefix={`preview_${form.id}`} />
                   ))}
 
                   <button
@@ -119,7 +102,7 @@ export const FormPreviewModal: React.FC<FormPreviewModalProps> = ({
                     onClick={() => setSubmitted(true)}
                     className="w-full py-2.5 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-bold shadow-md shadow-orange-600/20 mt-2 transition-all cursor-pointer"
                   >
-                    Gửi thông tin ngay
+                    {form.submitConfig.submitButtonText?.trim() || 'Gửi thông tin ngay'}
                   </button>
                 </div>
               </>

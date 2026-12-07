@@ -22,7 +22,7 @@ interface RuntimeCtaButtonProps {
   workspace?: 'vi' | 'en';
   fallbackLabel?: string;
   className?: string;
-  onOpenForm?: (formId: string, title: string) => void;
+  onOpenForm?: (formId: string, title: string, ctaId?: string) => void;
 }
 
 const VARIANT_STYLES: Record<string, string> = {
@@ -92,12 +92,13 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
     switch (cta.actionType) {
       case 'open_form': {
         const targetFormId = String(config.formId ?? cta.formId ?? '').trim();
+        const ctaIdStr = cta.id ? String(cta.id) : undefined;
         if (targetFormId && onOpenForm) {
-          onOpenForm(targetFormId, cta.displayText);
+          onOpenForm(targetFormId, cta.displayText, ctaIdStr);
         } else if (targetFormId) {
           window.dispatchEvent(
             new CustomEvent('open-cta-form', {
-              detail: { formId: targetFormId, title: cta.displayText },
+              detail: { formId: targetFormId, title: cta.displayText, ctaId: ctaIdStr },
             })
           );
         }

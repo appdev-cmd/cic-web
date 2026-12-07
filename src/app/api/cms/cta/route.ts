@@ -1,20 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
-import { normalizeServerError } from '@/server/errors';
+import { createSafeErrorResponse } from '@/server/errors';
 import { listCtas } from '@/features/cta/server/queries';
 import { createCta } from '@/features/cta/server/mutations';
 import type { ActionType, CtaFilterParams, CtaStatus, CtaWorkspace } from '@/features/cta/types';
-
-function errorResponse(error: unknown) {
-  const normalized = normalizeServerError(error);
-  if (normalized.code === 'UNAUTHENTICATED') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-  if (normalized.code === 'FORBIDDEN') return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-  if (normalized.code === 'VALIDATION_ERROR') return NextResponse.json({ error: normalized.message }, { status: 400 });
-  if (normalized.code === 'CONFLICT') return NextResponse.json({ error: normalized.message }, { status: 409 });
-  if (normalized.code === 'NOT_FOUND') return NextResponse.json({ error: normalized.message }, { status: 404 });
-  console.error('[API /api/cms/cta Error]', error);
-  return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal Server Error' }, { status: 500 });
-}
 
 export async function GET(request: NextRequest) {
   try {
@@ -44,7 +33,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ ctas });
   } catch (err) {
-    return errorResponse(err);
+    return createSafeErrorResponse(err, 'Không thể tải danh sách CTA.');
   }
 }
 
@@ -85,6 +74,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ cta: created }, { status: 201 });
   } catch (err) {
-    return errorResponse(err);
+    return createSafeErrorResponse(err, 'Không thể tạo CTA.');
   }
 }

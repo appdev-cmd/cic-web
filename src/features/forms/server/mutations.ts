@@ -5,16 +5,169 @@ import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { createCmsNotification } from '@/server/notifications/service';
 import type { CmsPrincipal } from '@/server/auth/guards';
-import type { CreateFormInput, UpdateFormInput, FormStatus, FormEntity, FormDestinationInput, EmailDestinationConfig } from '../types';
+import type { CreateFormInput, UpdateFormInput, FormStatus, FormEntity, FormDestinationInput, EmailDestinationConfig, FormFieldDefinition } from '../types';
 import { getFormById } from './queries';
 import { destinationDispatcher } from './dispatcher';
 import type { DeliveryResult, FormSubmissionFieldContext } from './dispatcher/types';
 import { validateDestinationConfig } from './validation/destination-schemas';
 
+const VALID_FORM_STATUSES = new Set<string>(['draft', 'active', 'inactive', 'archived']);
+const SAFE_CODE_REGEX = /^[a-z0-9][a-z0-9_-]*$/i;
+const SAFE_FIELD_KEY_REGEX = /^[a-z0-9_][a-z0-9_-]*$/i;
+const EMAIL_VALUE_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function assertValidFormStatus(status: string | undefined): void {
+  if (status !== undefined && !VALID_FORM_STATUSES.has(status)) {
+    throw new AppError('Trạng thái biểu mẫu không hợp lệ.', 'VALIDATION_ERROR');
+  }
+}
+
+function assertSafeRedirectUrl(url: string | undefined | null): string | null {
+  const trimmed = typeof url === 'string' ? url.trim() : '';
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/')) {
+    if (trimmed.startsWith('//')) {
+      throw new AppError('Đường dẫn chuyển hướng nội bộ không được bắt đầu bằng "//".', 'VALIDATION_ERROR');
+    }
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (!parsed.hostname || (parsed.hostname !== 'localhost' && !parsed.hostname.includes('.'))) {
+        throw new Error('invalid-host');
+      }
+      return trimmed;
+    } catch {
+      throw new AppError('Đường dẫn chuyển hướng ngoài không hợp lệ (ví dụ: https://cic.com.vn).', 'VALIDATION_ERROR');
+    }
+  }
+  throw new AppError('Đường dẫn chuyển hướng chỉ chấp nhận đường dẫn nội bộ (/) hoặc URL https:// / http://.', 'VALIDATION_ERROR');
+}
+
+function validateFormFieldsInput(fields: FormFieldDefinition[] | undefined): FormFieldDefinition[] {
+  if (!Array.isArray(fields) || fields.length === 0) {
+    throw new AppError('Biểu mẫu phải có ít nhất một trường dữ liệu.', 'VALIDATION_ERROR');
+  }
+  const seenKeys = new Set<string>();
+  return fields.map((field) => {
+    const fieldKey = (field.fieldKey || '').trim();
+    const label = (field.label || '').trim();
+    if (!fieldKey || !SAFE_FIELD_KEY_REGEX.test(fieldKey)) {
+      throw new AppError(
+        `Mã trường "${fieldKey || '(trống)'}" không hợp lệ (chỉ dùng chữ không dấu, số, "_" và "-").`,
+        'VALIDATION_ERROR'
+      );
+    }
+    if (!label) {
+      throw new AppError(`Trường "${fieldKey}" phải có nhãn hiển thị.`, 'VALIDATION_ERROR');
+    }
+    const lowerKey = fieldKey.toLowerCase();
+    if (seenKeys.has(lowerKey)) {
+      throw new AppError(`Mã trường "${fieldKey}" bị trùng lặp trong biểu mẫu.`, 'VALIDATION_ERROR');
+    }
+    seenKeys.add(lowerKey);
+    return { ...field, fieldKey, label };
+  });
+}
+
+function validateSubmittedFieldValue(
+  field: {
+    field_key: string;
+    field_type: string;
+    label: string;
+    is_required: boolean;
+    validation_config: Record<string, any> | null;
+    options_config: Array<{ value?: string; label?: string }> | null;
+  },
+  rawVal: unknown
+): void {
+  const isRequired = Boolean(field.is_required || field.validation_config?.required);
+  const hasOptions = Array.isArray(field.options_config) && field.options_config.length > 0;
+
+  if (field.field_type === 'consent' || (field.field_type === 'checkbox' && !hasOptions)) {
+    if (isRequired && rawVal !== true && rawVal !== 'true') {
+      throw new AppError(`Vui lòng xác nhận mục bắt buộc: ${field.label}.`, 'VALIDATION_ERROR');
+    }
+    return;
+  }
+
+  if (field.field_type === 'checkbox' && hasOptions) {
+    const items = Array.isArray(rawVal)
+      ? rawVal.map((item) => String(item).trim()).filter(Boolean)
+      : typeof rawVal === 'string' && rawVal.trim()
+      ? [rawVal.trim()]
+      : [];
+    if (isRequired && items.length === 0) {
+      throw new AppError(`Vui lòng chọn ít nhất một mục cho: ${field.label}.`, 'VALIDATION_ERROR');
+    }
+    const allowed = new Set(
+      (field.options_config || []).flatMap((opt) => [String(opt.value ?? ''), String(opt.label ?? '')].filter(Boolean))
+    );
+    for (const item of items) {
+      if (allowed.size > 0 && !allowed.has(item)) {
+        throw new AppError(`Lựa chọn "${item}" không hợp lệ cho trường ${field.label}.`, 'VALIDATION_ERROR');
+      }
+    }
+    return;
+  }
+
+  const strVal =
+    typeof rawVal === 'string'
+      ? rawVal.trim()
+      : rawVal !== undefined && rawVal !== null
+      ? String(rawVal).trim()
+      : '';
+
+  if (isRequired && !strVal) {
+    throw new AppError(`Vui lòng điền thông tin bắt buộc: ${field.label}.`, 'VALIDATION_ERROR');
+  }
+
+  if (!strVal) return;
+
+  if (field.field_type === 'email' && !EMAIL_VALUE_REGEX.test(strVal)) {
+    throw new AppError(`Địa chỉ email không hợp lệ ở trường "${field.label}".`, 'VALIDATION_ERROR');
+  }
+
+  if (field.field_type === 'phone') {
+    const digits = strVal.replace(/\D/g, '');
+    if (!/^[\d+\-\s().]{8,25}$/.test(strVal) || digits.length < 8 || digits.length > 15) {
+      throw new AppError(`Số điện thoại không hợp lệ ở trường "${field.label}" (cần 8-15 chữ số).`, 'VALIDATION_ERROR');
+    }
+  }
+
+  const minLen = Number(field.validation_config?.minLength);
+  if (Number.isFinite(minLen) && minLen > 0 && strVal.length < minLen) {
+    throw new AppError(`Trường "${field.label}" phải có tối thiểu ${minLen} ký tự.`, 'VALIDATION_ERROR');
+  }
+
+  const maxLen = Number(field.validation_config?.maxLength);
+  if (Number.isFinite(maxLen) && maxLen > 0 && strVal.length > maxLen) {
+    throw new AppError(`Trường "${field.label}" không được vượt quá ${maxLen} ký tự.`, 'VALIDATION_ERROR');
+  }
+
+  if ((field.field_type === 'select' || field.field_type === 'radio') && hasOptions) {
+    const allowed = new Set(
+      (field.options_config || []).flatMap((opt) => [String(opt.value ?? ''), String(opt.label ?? '')].filter(Boolean))
+    );
+    if (allowed.size > 0 && !allowed.has(strVal)) {
+      throw new AppError(`Giá trị "${strVal}" không nằm trong danh sách lựa chọn của "${field.label}".`, 'VALIDATION_ERROR');
+    }
+  }
+}
+
 function parseTemplateId(val: string | undefined): number | null {
   if (!val) return null;
   const n = Number(val);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+function parsePositiveBigInt(val: unknown): number | null {
+  if (val === undefined || val === null) return null;
+  const trimmed = String(val).trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const num = Number(trimmed);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
 }
 
 export async function saveFormDestinations(
@@ -119,16 +272,26 @@ export async function saveFormDestinations(
 }
 
 export async function createForm(input: CreateFormInput, actor: CmsPrincipal): Promise<FormEntity> {
+  const normalizedCode = (input.code || '').trim();
+  if (!normalizedCode || !SAFE_CODE_REGEX.test(normalizedCode)) {
+    throw new AppError('Mã biểu mẫu chỉ được chứa chữ không dấu, số, dấu gạch dưới (_) hoặc gạch ngang (-).', 'VALIDATION_ERROR');
+  }
+  assertValidFormStatus(input.status);
+  const validatedFields = validateFormFieldsInput(input.fields);
+  const safeRedirectUrl = assertSafeRedirectUrl(input.submitConfig.redirectUrl);
+
   const result = await withTransaction(async (sql) => {
-    // 1. Verify code uniqueness in workspace
+    // 1. Verify code uniqueness across workspace (including soft-deleted rows due to uq_cic_forms_workspace_code)
     const [existing] = await sql`
-      SELECT id FROM cic_forms 
-      WHERE workspace = ${input.workspace} AND code = ${input.code} AND deleted_at IS NULL
+      SELECT id, deleted_at FROM cic_forms 
+      WHERE workspace = ${input.workspace} AND LOWER(code) = LOWER(${normalizedCode})
       LIMIT 1
     `;
     if (existing) {
       throw new AppError(
-        `Mã biểu mẫu "${input.code}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`,
+        existing.deleted_at
+          ? `Mã biểu mẫu "${normalizedCode}" đang tồn tại trong Thùng rác (${input.workspace.toUpperCase()}). Vui lòng khôi phục hoặc xóa vĩnh viễn trước khi tái sử dụng mã.`
+          : `Mã biểu mẫu "${normalizedCode}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`,
         'CONFLICT'
       );
     }
@@ -161,7 +324,7 @@ export async function createForm(input: CreateFormInput, actor: CmsPrincipal): P
         updated_at
       ) VALUES (
         ${input.workspace},
-        ${input.code},
+        ${normalizedCode},
         false,
         ${input.adminName},
         ${input.title},
@@ -176,7 +339,7 @@ export async function createForm(input: CreateFormInput, actor: CmsPrincipal): P
         ${confirmationEmailTemplateId},
         ${input.submitConfig.submitButtonText || 'Gửi thông tin'},
         ${input.submitConfig.successMessage || 'Cảm ơn bạn đã gửi thông tin!'},
-        ${input.submitConfig.redirectUrl || null},
+        ${safeRedirectUrl},
         ${actor.legacyUserId || null},
         now(),
         now()
@@ -187,39 +350,37 @@ export async function createForm(input: CreateFormInput, actor: CmsPrincipal): P
     const formId = Number(formRow.id);
 
     // 3. Insert form fields
-    if (input.fields && input.fields.length > 0) {
-      for (let i = 0; i < input.fields.length; i++) {
-        const field = input.fields[i];
-        await sql`
-          INSERT INTO cic_form_fields (
-            form_id,
-            field_key,
-            field_type,
-            role_type,
-            label,
-            placeholder,
-            help_text,
-            is_required,
-            is_locked,
-            position,
-            validation_config,
-            options_config
-          ) VALUES (
-            ${formId},
-            ${field.fieldKey},
-            ${field.fieldType},
-            ${field.roleType || null},
-            ${field.label},
-            ${field.placeholder || null},
-            ${field.helpText || null},
-            ${Boolean(field.isRequired)},
-            ${Boolean(field.isLocked)},
-            ${i + 1},
-            ${sql.json((field.validation || {}) as any)},
-            ${sql.json((field.options || []) as any)}
-          )
-        `;
-      }
+    for (let i = 0; i < validatedFields.length; i++) {
+      const field = validatedFields[i];
+      await sql`
+        INSERT INTO cic_form_fields (
+          form_id,
+          field_key,
+          field_type,
+          role_type,
+          label,
+          placeholder,
+          help_text,
+          is_required,
+          is_locked,
+          position,
+          validation_config,
+          options_config
+        ) VALUES (
+          ${formId},
+          ${field.fieldKey},
+          ${field.fieldType},
+          ${field.roleType || null},
+          ${field.label},
+          ${field.placeholder || null},
+          ${field.helpText || null},
+          ${Boolean(field.isRequired)},
+          ${Boolean(field.isLocked)},
+          ${i + 1},
+          ${sql.json((field.validation || {}) as any)},
+          ${sql.json((field.options || []) as any)}
+        )
+      `;
     }
 
     // 3.5. Insert form destinations
@@ -261,8 +422,11 @@ export async function updateForm(
 ): Promise<FormEntity> {
   const numId = Number(id);
   if (!Number.isSafeInteger(numId) || numId <= 0) {
-    throw new Error('ID biểu mẫu không hợp lệ.');
+    throw new AppError('ID biểu mẫu không hợp lệ.', 'VALIDATION_ERROR');
   }
+  assertValidFormStatus(input.status);
+  const validatedFields = validateFormFieldsInput(input.fields);
+  const safeRedirectUrl = assertSafeRedirectUrl(input.submitConfig.redirectUrl);
 
   await withTransaction(async (sql) => {
     const [existing] = await sql`
@@ -271,7 +435,7 @@ export async function updateForm(
       FOR UPDATE
     `;
     if (!existing) {
-      throw new Error('Không tìm thấy biểu mẫu hoặc biểu mẫu đã bị xóa.');
+      throw new AppError('Không tìm thấy biểu mẫu hoặc biểu mẫu đã bị xóa.', 'NOT_FOUND');
     }
 
     const adminEmailTemplateId = parseTemplateId(input.submitConfig.adminEmailTemplate);
@@ -295,17 +459,109 @@ export async function updateForm(
         confirmation_email_template_id = ${confirmationEmailTemplateId},
         submit_button_text = ${input.submitConfig.submitButtonText || 'Gửi thông tin'},
         success_message = ${input.submitConfig.successMessage || 'Cảm ơn bạn đã gửi thông tin!'},
-        redirect_url = ${input.submitConfig.redirectUrl || null},
+        redirect_url = ${safeRedirectUrl},
         updated_at = now()
       WHERE id = ${numId}
     `;
 
-    // 2. Re-create / sync fields
-    await sql`DELETE FROM cic_form_fields WHERE form_id = ${numId}`;
+    // 2. Reconcile fields in-place so existing cic_form_submission_values FK references are preserved
+    const existingFieldRows = await sql<Array<{ id: number | string; field_key: string; label: string; is_locked: boolean }>>`
+      SELECT id, field_key, label, is_locked
+      FROM cic_form_fields
+      WHERE form_id = ${numId}
+      FOR UPDATE
+    `;
 
-    if (input.fields && input.fields.length > 0) {
-      for (let i = 0; i < input.fields.length; i++) {
-        const field = input.fields[i];
+    const byIdMap = new Map<number, { id: number; field_key: string; label: string; is_locked: boolean }>();
+    const byKeyMap = new Map<string, { id: number; field_key: string; label: string; is_locked: boolean }>();
+    for (const row of existingFieldRows) {
+      const rowId = Number(row.id);
+      const entry = { id: rowId, field_key: row.field_key, label: row.label, is_locked: Boolean(row.is_locked) };
+      byIdMap.set(rowId, entry);
+      byKeyMap.set(row.field_key.toLowerCase(), entry);
+    }
+
+    const matchedExistingIdByIndex = new Map<number, number>();
+    const keptExistingIds = new Set<number>();
+
+    for (let i = 0; i < validatedFields.length; i++) {
+      const field = validatedFields[i];
+      const numericId = field.id && /^\d+$/.test(String(field.id)) ? Number(field.id) : null;
+      let match = numericId && byIdMap.has(numericId) ? byIdMap.get(numericId) : undefined;
+      if (!match) {
+        const keyCandidate = byKeyMap.get(field.fieldKey.toLowerCase());
+        if (keyCandidate && !keptExistingIds.has(keyCandidate.id)) {
+          match = keyCandidate;
+        }
+      }
+      if (match && !keptExistingIds.has(match.id)) {
+        matchedExistingIdByIndex.set(i, match.id);
+        keptExistingIds.add(match.id);
+      }
+    }
+
+    const removedIds = existingFieldRows.map((r) => Number(r.id)).filter((fieldId) => !keptExistingIds.has(fieldId));
+    const usedFieldIdSet = new Set<number>();
+    const allExistingIds = existingFieldRows.map((r) => Number(r.id));
+    if (allExistingIds.length > 0) {
+      const usedRows = await sql<Array<{ field_id: number | string }>>`
+        SELECT DISTINCT field_id
+        FROM cic_form_submission_values
+        WHERE field_id IN ${sql(allExistingIds)}
+      `;
+      for (const row of usedRows) {
+        usedFieldIdSet.add(Number(row.field_id));
+      }
+    }
+
+    if (removedIds.length > 0) {
+      const blockingId = removedIds.find((fieldId) => usedFieldIdSet.has(fieldId));
+      if (blockingId) {
+        const blockingRow = byIdMap.get(blockingId);
+        throw new AppError(
+          `Không thể xóa trường "${blockingRow?.label || blockingId}" vì đã có dữ liệu khách hàng gửi trước đó.`,
+          'CONFLICT'
+        );
+      }
+      await sql`
+        DELETE FROM cic_form_fields
+        WHERE id IN ${sql(removedIds)} AND form_id = ${numId}
+      `;
+    }
+
+    if (keptExistingIds.size > 0) {
+      // Avoid transient unique key/position collisions when fields are reordered or swapped
+      await sql`
+        UPDATE cic_form_fields
+        SET
+          position = position + 10000,
+          field_key = '__tmp_' || id::text
+        WHERE form_id = ${numId} AND id IN ${sql(Array.from(keptExistingIds))}
+      `;
+    }
+
+    for (let i = 0; i < validatedFields.length; i++) {
+      const field = validatedFields[i];
+      const existingFieldId = matchedExistingIdByIndex.get(i);
+      if (existingFieldId) {
+        const preserveLock = Boolean(field.isLocked || usedFieldIdSet.has(existingFieldId));
+        await sql`
+          UPDATE cic_form_fields
+          SET
+            field_key = ${field.fieldKey},
+            field_type = ${field.fieldType},
+            role_type = ${field.roleType || null},
+            label = ${field.label},
+            placeholder = ${field.placeholder || null},
+            help_text = ${field.helpText || null},
+            is_required = ${Boolean(field.isRequired)},
+            is_locked = ${preserveLock},
+            position = ${i + 1},
+            validation_config = ${sql.json((field.validation || {}) as any)},
+            options_config = ${sql.json((field.options || []) as any)}
+          WHERE id = ${existingFieldId} AND form_id = ${numId}
+        `;
+      } else {
         await sql`
           INSERT INTO cic_form_fields (
             form_id,
@@ -382,8 +638,9 @@ export async function updateFormStatus(
 ): Promise<FormEntity> {
   const numId = Number(id);
   if (!Number.isSafeInteger(numId) || numId <= 0) {
-    throw new Error('ID biểu mẫu không hợp lệ.');
+    throw new AppError('ID biểu mẫu không hợp lệ.', 'VALIDATION_ERROR');
   }
+  assertValidFormStatus(status);
 
   await withTransaction(async (sql) => {
     const [existing] = await sql`
@@ -391,7 +648,7 @@ export async function updateFormStatus(
       WHERE id = ${numId} AND deleted_at IS NULL 
       FOR UPDATE
     `;
-    if (!existing) throw new Error('Biểu mẫu không tồn tại.');
+    if (!existing) throw new AppError('Biểu mẫu không tồn tại.', 'NOT_FOUND');
 
     await sql`
       UPDATE cic_forms 
@@ -435,7 +692,7 @@ export async function deleteForms(ids: Array<string | number>, actor: CmsPrincip
     // Prevent deleting system forms
     const systemForm = rows.find((r) => r.is_system);
     if (systemForm) {
-      throw new Error(`Không thể xóa biểu mẫu hệ thống: "${systemForm.title}".`);
+      throw new AppError(`Không thể xóa biểu mẫu hệ thống: "${systemForm.title}".`, 'FORBIDDEN');
     }
 
     if (rows.length === 0) return 0;
@@ -485,14 +742,18 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
   successMessage?: string;
   redirectUrl?: string | null;
 }> {
-  const formIdNum = Number(payload.formId);
-  if (!Number.isSafeInteger(formIdNum) || formIdNum <= 0) {
-    throw new Error('ID biểu mẫu không hợp lệ.');
+  const rawFormIdentifier = String(payload.formId ?? '').trim();
+  if (!rawFormIdentifier) {
+    throw new AppError('ID biểu mẫu không hợp lệ.', 'VALIDATION_ERROR');
   }
+  const numericFormId = parsePositiveBigInt(rawFormIdentifier);
 
-  const { submissionId, form, customerEmail, customerName, customerPhone, fieldContexts } = await withTransaction(
+  const safeSourceId = parsePositiveBigInt(payload.sourceId);
+  const candidateCtaId = parsePositiveBigInt(payload.ctaId);
+
+  const { submissionId, formIdNum, form, customerEmail, customerName, customerPhone, fieldContexts } = await withTransaction(
     async (sql) => {
-      // 1. Get form configuration
+      // 1. Get active form configuration by numeric ID or active form code
       const [formRow] = await sql`
         SELECT 
           id, workspace, code, title, admin_name, current_version,
@@ -500,22 +761,50 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
           admin_email_template_id, send_confirmation_email,
           confirmation_email_template_id, success_message, redirect_url
         FROM cic_forms
-        WHERE id = ${formIdNum} AND deleted_at IS NULL AND status = 'active'
+        WHERE deleted_at IS NULL
+          AND status = 'active'
+          AND (
+            ${numericFormId !== null ? sql`id = ${numericFormId} OR` : sql``}
+            LOWER(TRIM(code)) = LOWER(${rawFormIdentifier})
+          )
+        ORDER BY ${numericFormId !== null ? sql`CASE WHEN id = ${numericFormId} THEN 0 ELSE 1 END,` : sql``} id ASC
         LIMIT 1
       `;
       if (!formRow) {
-        throw new Error('Biểu mẫu không tồn tại hoặc đã ngừng tiếp nhận.');
+        throw new AppError('Biểu mẫu không tồn tại hoặc đã ngừng tiếp nhận.', 'NOT_FOUND');
       }
 
-      // 2. Get form fields to resolve roles
-      const fields = await sql`
-        SELECT id, field_key, role_type, label, field_type
+      const resolvedFormId = Number(formRow.id);
+
+      // Verify ctaId exists before referencing FK cic_form_submissions_cta_id_fkey
+      let verifiedCtaId: number | null = null;
+      if (candidateCtaId !== null) {
+        const [ctaRow] = await sql`
+          SELECT id FROM cic_ctas
+          WHERE id = ${candidateCtaId} AND deleted_at IS NULL
+          LIMIT 1
+        `;
+        if (ctaRow?.id) verifiedCtaId = Number(ctaRow.id);
+      }
+
+      // 2. Get form fields to validate and resolve roles
+      const fields = await sql<Array<{
+        id: number | string;
+        field_key: string;
+        role_type: string | null;
+        label: string;
+        field_type: string;
+        is_required: boolean;
+        validation_config: Record<string, any> | null;
+        options_config: Array<{ value?: string; label?: string }> | null;
+      }>>`
+        SELECT id, field_key, role_type, label, field_type, is_required, validation_config, options_config
         FROM cic_form_fields
-        WHERE form_id = ${formIdNum}
+        WHERE form_id = ${resolvedFormId}
         ORDER BY position ASC
       `;
 
-      // Identify special roles and build field contexts
+      // Validate submitted field values against schema & resolve customer identity
       let emailVal = '';
       let nameVal = '';
       let phoneVal = '';
@@ -524,6 +813,8 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
       for (const f of fields) {
         const key = f.field_key;
         const val = payload.values[key];
+        validateSubmittedFieldValue(f, val);
+
         const stringVal = typeof val === 'string' ? val.trim() : val !== undefined && val !== null ? JSON.stringify(val) : '';
 
         contexts[key] = {
@@ -534,11 +825,12 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
           value: val !== undefined ? val : '',
         };
 
-        if (f.role_type === 'email' || key === 'email') {
+        const lowerKey = key.toLowerCase();
+        if (f.role_type === 'email' || lowerKey === 'email') {
           if (!emailVal && stringVal) emailVal = stringVal;
-        } else if (f.role_type === 'customer_name' || key === 'fullName' || key === 'fullname' || key === 'name') {
+        } else if (f.role_type === 'customer_name' || ['full_name', 'fullname', 'name'].includes(lowerKey)) {
           if (!nameVal && stringVal) nameVal = stringVal;
-        } else if (f.role_type === 'phone' || key === 'phone' || key === 'telephone') {
+        } else if (f.role_type === 'phone' || ['phone', 'telephone', 'mobile', 'sdt'].includes(lowerKey)) {
           if (!phoneVal && stringVal) phoneVal = stringVal;
         }
       }
@@ -555,12 +847,12 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
           placement_key,
           submitted_at
         ) VALUES (
-          ${formIdNum},
+          ${resolvedFormId},
           ${formRow.current_version || 1},
           ${payload.sourceType || 'website'},
-          ${payload.sourceId || null},
+          ${safeSourceId},
           ${payload.sourcePath || null},
-          ${payload.ctaId ? Number(payload.ctaId) : null},
+          ${verifiedCtaId},
           ${payload.placementKey || null},
           now()
         )
@@ -613,7 +905,7 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
               request_state_id, event_type, old_value, new_value, actor_id, created_at
             ) VALUES (
               ${state.id}, 'created', NULL, ${sql.json({
-                formId: formIdNum,
+                formId: resolvedFormId,
                 formCode: formRow.code,
                 formTitle: formRow.title,
                 name: nameVal,
@@ -627,6 +919,7 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
 
       return {
         submissionId: subId,
+        formIdNum: resolvedFormId,
         form: formRow,
         customerEmail: emailVal,
         customerName: nameVal || 'Khách hàng',
@@ -651,9 +944,9 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
       ? `Khách hàng vừa gửi biểu mẫu (${contactBits})`
       : 'Khách hàng vừa gửi thông tin qua biểu mẫu website.',
     type: notificationType,
-    targetModule: 'customer_requests',
+    targetModule: form.create_customer_request ? 'customer_requests' : 'forms',
     targetAction: 'view',
-    linkUrl: '/cms/customer-requests?tab=new',
+    linkUrl: form.create_customer_request ? '/cms/customer-requests?tab=new' : '/cms/forms',
     metadata: {
       submissionId,
       formId: formIdNum,
@@ -677,7 +970,7 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
       submittedAt: new Date(),
       sourcePath: payload.sourcePath,
       sourceType: payload.sourceType,
-      ctaId: payload.ctaId ? Number(payload.ctaId) : null,
+      ctaId: candidateCtaId,
       placementKey: payload.placementKey,
       fields: fieldContexts,
       customerName,
@@ -704,7 +997,12 @@ export async function retrySubmissionDelivery(
   deliveryId: string | number,
   actor: CmsPrincipal
 ): Promise<DeliveryResult> {
-  const result = await destinationDispatcher.retryDelivery(submissionId, deliveryId);
+  const numFormId = Number(formId);
+  if (!Number.isSafeInteger(numFormId) || numFormId <= 0) {
+    throw new AppError('ID biểu mẫu không hợp lệ.', 'VALIDATION_ERROR');
+  }
+
+  const result = await destinationDispatcher.retryDelivery(submissionId, deliveryId, numFormId);
 
   const sql = getPostgresClient();
   const [formRow] = await sql`

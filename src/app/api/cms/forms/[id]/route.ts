@@ -1,26 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
-import { normalizeServerError } from '@/server/errors';
+import { AppError, createSafeErrorResponse } from '@/server/errors';
 import { getFormById } from '@/features/forms/server/queries';
 import { updateForm, updateFormStatus, deleteForms } from '@/features/forms/server/mutations';
 import type { FormStatus } from '@/features/forms/types';
 
-function errorResponse(error: unknown) {
+function handleFormItemError(error: unknown, fallback: string) {
   if (error instanceof ZodError) {
-    return NextResponse.json(
-      { error: error.issues[0]?.message || 'Dữ liệu biểu mẫu không hợp lệ.' },
-      { status: 400 }
+    return createSafeErrorResponse(
+      new AppError(error.issues[0]?.message || 'Dữ liệu biểu mẫu không hợp lệ.', 'VALIDATION_ERROR'),
+      fallback
     );
   }
-  const normalized = normalizeServerError(error);
-  if (normalized.code === 'UNAUTHENTICATED') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-  if (normalized.code === 'FORBIDDEN') return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-  if (normalized.code === 'VALIDATION_ERROR') return NextResponse.json({ error: normalized.message }, { status: 400 });
-  if (normalized.code === 'CONFLICT') return NextResponse.json({ error: normalized.message }, { status: 409 });
-  if (normalized.code === 'NOT_FOUND') return NextResponse.json({ error: normalized.message }, { status: 404 });
-  console.error('[API /api/cms/forms/[id] Error]', error);
-  return NextResponse.json({ error: error instanceof Error ? error.message : 'Internal Server Error' }, { status: 500 });
+  return createSafeErrorResponse(error, fallback);
 }
 
 export async function GET(
@@ -41,7 +34,7 @@ export async function GET(
 
     return NextResponse.json({ form });
   } catch (err) {
-    return errorResponse(err);
+    return handleFormItemError(err, 'Không thể tải thông tin biểu mẫu.');
   }
 }
 
@@ -82,7 +75,7 @@ export async function PUT(
 
     return NextResponse.json({ form });
   } catch (err) {
-    return errorResponse(err);
+    return handleFormItemError(err, 'Không thể cập nhật biểu mẫu.');
   }
 }
 
@@ -105,7 +98,7 @@ export async function PATCH(
     const form = await updateFormStatus(id, body.status as FormStatus, principal);
     return NextResponse.json({ form });
   } catch (err) {
-    return errorResponse(err);
+    return handleFormItemError(err, 'Không thể cập nhật trạng thái biểu mẫu.');
   }
 }
 
@@ -120,10 +113,13 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    await deleteForms([id], principal);
+    const { count } = await deleteForms([id], principal);
+    if (count === 0) {
+      return NextResponse.json({ error: 'Không tìm thấy biểu mẫu để xóa.' }, { status: 404 });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
-    return errorResponse(err);
+    return handleFormItemError(err, 'Không thể xóa biểu mẫu.');
   }
 }

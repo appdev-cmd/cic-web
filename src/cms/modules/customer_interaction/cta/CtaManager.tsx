@@ -211,7 +211,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể nhân bản: ${err.error || 'Lỗi hệ thống'}`);
+        showToast(`Không thể nhân bản: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -230,7 +230,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       showToast(`Đã nhân bản CTA "${newAdminName}" thành công!`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -238,7 +238,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
     const target = ctas.find((c) => c.id === id);
     if (target) {
       if (target.governance?.origin === 'system') {
-        showToast('Không thể xóa CTA hệ thống (System CTA).');
+        showToast('Không thể xóa CTA hệ thống (System CTA).', 'warning');
         return;
       }
       setTrashTargets([target]);
@@ -249,7 +249,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
     const targets = ctas.filter((c) => selectedCtaIds.includes(c.id));
     const nonSystemTargets = targets.filter((c) => c.governance?.origin !== 'system');
     if (nonSystemTargets.length < targets.length) {
-      showToast('Một số CTA hệ thống đã được bỏ qua khỏi danh sách xóa.');
+      showToast('Một số CTA hệ thống đã được bỏ qua khỏi danh sách xóa.', 'warning');
     }
     if (nonSystemTargets.length > 0) {
       setTrashTargets(nonSystemTargets);
@@ -269,7 +269,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể xóa CTA: ${err.error || 'Lỗi hệ thống'}`);
+        showToast(`Không thể xóa CTA: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -286,7 +286,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       setTrashTargets(null);
       onRefresh?.();
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     } finally {
       setIsDeleting(false);
     }
@@ -303,7 +303,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể cập nhật trạng thái: ${err.error || 'Lỗi hệ thống'}`);
+        showToast(`Không thể cập nhật trạng thái: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -321,7 +321,7 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
       showToast(`Đã chuyển trạng thái sang "${nextStatus === 'active' ? 'Đang kích hoạt' : 'Ngưng hoạt động'}"`);
       onRefresh?.();
     } catch (e: any) {
-      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'));
+      showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');
     }
   };
 
@@ -576,14 +576,6 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
         itemLabel={dict.modules.customerEngagement.cta.itemUnit}
         onClear={() => setSelectedCtaIds([])}
         actions={[
-          {
-            label: 'Đổi trạng thái',
-            onClick: () => showToast('Chức năng đổi trạng thái hàng loạt đang được cập nhật.'),
-          },
-          {
-            label: 'Lưu trữ',
-            onClick: () => showToast('Chức năng lưu trữ hàng loạt đang được cập nhật.'),
-          },
           ...(canDelete
             ? [
                 {

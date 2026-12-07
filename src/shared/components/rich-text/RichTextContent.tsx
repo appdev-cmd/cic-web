@@ -30,7 +30,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
   className = '',
   workspace = 'vi',
 }) => {
-  const [modalForm, setModalForm] = useState<{ formId: string; title: string } | null>(null);
+  const [modalForm, setModalForm] = useState<{ formId: string; title: string; ctaId?: string } | null>(null);
   const portalHostRef = useRef<HTMLDivElement | null>(null);
   const [slotElements, setSlotElements] = useState<Record<string, HTMLElement>>({});
 
@@ -82,7 +82,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
             workspace={workspace}
             fallbackLabel={embed.label}
             className={embed.alignment === 'full' ? 'w-full' : ''}
-            onOpenForm={(formId, title) => setModalForm({ formId, title })}
+            onOpenForm={(formId, title, ctaId) => setModalForm({ formId, title, ctaId })}
           />
         </div>
       );
@@ -131,6 +131,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
           <RuntimeCtaFormModal
             formId={modalForm.formId}
             title={modalForm.title}
+            ctaId={modalForm.ctaId}
             workspace={workspace}
             onClose={() => setModalForm(null)}
           />
@@ -164,6 +165,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
         <RuntimeCtaFormModal
           formId={modalForm.formId}
           title={modalForm.title}
+          ctaId={modalForm.ctaId}
           workspace={workspace}
           onClose={() => setModalForm(null)}
         />

@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ExternalLink, Upload, Eye } from 'lucide-react';
+import { ExternalLink, Upload, Eye, Loader2 } from 'lucide-react';
 import { CtaFormData } from '../types';
 import { ActionType, ACTION_TYPES } from '../../shared/constants/actionTypes';
 import { CmsButton } from '../../../../components/ui/CmsButton';
@@ -8,6 +8,8 @@ import type { EmailTemplate } from '../../../email_templates/types';
 import { EMAIL_EVENTS, TEMPLATE_STATUSES } from '../../../email_templates/types';
 import type { CtaDownloadFileOption } from '../../../../data/CustomerInteractionDataSource';
 import type { CmsLocale } from '../../../../data/CmsDataSource';
+import { uploadMediaAction } from '@/features/media/server/actions';
+import { useCmsToast } from '@/cms/context/CmsToastContext';
 
 interface CtaActionConfigCardProps {
   formData: CtaFormData;
@@ -99,6 +101,17 @@ export const CtaActionConfigCard: React.FC<CtaActionConfigCardProps> = ({
 }) => {
   const [customInternalMode, setCustomInternalMode] = useState(false);
   const customInternalInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingFile, setIsUploadingFile] = useState(false);
+  const [uploadedFileOptions, setUploadedFileOptions] = useState<CtaDownloadFileOption[]>([]);
+  const { showToast } = useCmsToast();
+
+  const mergedDownloadFiles = React.useMemo(() => {
+    const map = new Map<string, CtaDownloadFileOption>();
+    for (const f of [...uploadedFileOptions, ...downloadFiles]) {
+      if (!map.has(f.id)) map.set(f.id, f);
+    }
+    return Array.from(map.values());
+  }, [uploadedFileOptions, downloadFiles]);
 
   const selectedEmailTemplate = emailTemplates.find(
     (template) => template.id === formData.actionConfig.emailTemplateId
@@ -390,41 +403,60 @@ export const CtaActionConfigCard: React.FC<CtaActionConfigCardProps> = ({
               className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs font-medium cursor-pointer"
             >
               <option value="">Chọn tệp từ Thư viện Media</option>
-              {formData.actionConfig.fileId &&
-                !downloadFiles.some((file) => file.id === formData.actionConfig.fileId) && (
-                  <option value={formData.actionConfig.fileId}>
-                    {formData.actionConfig.fileId.replace(/^uploaded_\d+_/, '')}
-                  </option>
-                )}
-              {downloadFiles.map((file) => (
+              {mergedDownloadFiles.map((file) => (
                 <option key={file.id} value={file.id}>
                   {file.title} ({file.filename})
                 </option>
               ))}
             </select>
-            <label className="flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-orange-300 px-3 py-2 text-xs font-bold text-orange-600 transition-colors hover:border-orange-500 hover:bg-orange-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-orange-500 dark:hover:bg-orange-950/20">
-              <Upload className="size-4" />
-              Tải tệp mới từ máy
+            <label
+              className={`flex min-h-10 items-center justify-center gap-2 rounded-xl border border-dashed border-orange-300 px-3 py-2 text-xs font-bold text-orange-600 transition-colors hover:border-orange-500 hover:bg-orange-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-orange-500 dark:hover:bg-orange-950/20 ${
+                isUploadingFile ? 'cursor-wait opacity-70' : 'cursor-pointer'
+              }`}
+            >
+              {isUploadingFile ? <Loader2 className="size-4 animate-spin" /> : <Upload className="size-4" />}
+              {isUploadingFile ? 'Đang tải tệp lên Thư viện Media...' : 'Tải tệp mới từ máy'}
               <input
                 type="file"
-                onChange={(event) => {
+                disabled={isUploadingFile}
+                onChange={async (event) => {
                   const file = event.target.files?.[0];
                   event.target.value = '';
-                  if (file) {
-                    setFormData({
-                      ...formData,
+                  if (!file) return;
+                  setIsUploadingFile(true);
+                  try {
+                    const uploadFd = new FormData();
+                    uploadFd.append('file', file);
+                    uploadFd.append('locale', workspaceLocale === 'en' ? 'en' : 'vi');
+                    uploadFd.append('title', file.name);
+                    const uploaded = await uploadMediaAction(uploadFd);
+                    const assetId = String(uploaded.id);
+                    const newOption: CtaDownloadFileOption = {
+                      id: assetId,
+                      title: file.name,
+                      filename: file.name,
+                    };
+                    setUploadedFileOptions((prev) => [newOption, ...prev]);
+                    setFormData((prev) => ({
+                      ...prev,
                       actionConfig: {
-                        ...formData.actionConfig,
-                        fileId: `uploaded_${Date.now()}_${file.name}`,
+                        ...prev.actionConfig,
+                        fileId: assetId,
                       },
-                    });
+                    }));
+                    showToast(`Đã tải lên tệp "${file.name}" vào Thư viện Media.`, 'success');
+                  } catch (err: unknown) {
+                    const message = err instanceof Error ? err.message : 'Không thể tải tệp lên Thư viện Media.';
+                    showToast(message, 'error');
+                  } finally {
+                    setIsUploadingFile(false);
                   }
                 }}
                 className="sr-only"
               />
             </label>
             <p className="text-[11px] text-slate-500">
-              Tệp tải từ máy sẽ tự được thêm vào Thư viện Media khi lưu CTA.
+              Tệp tải lên sẽ được lưu trực tiếp vào Thư viện Media và gắn ID thật cho nút tải xuống.
             </p>
           </div>
         )}

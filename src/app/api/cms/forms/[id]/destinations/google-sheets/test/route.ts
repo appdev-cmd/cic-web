@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { can, getCurrentCmsPrincipal } from '@/server/auth/guards';
-import { normalizeServerError } from '@/server/errors';
+import { createSafeErrorResponse } from '@/server/errors';
 import { normalizeSpreadsheetId } from '@/features/forms/server/validation/destination-schemas';
 import { testGoogleSheetAccess } from '@/lib/integrations/google-sheets/client';
 import { matchSheetHeadersToFields } from '@/lib/integrations/google-sheets/matcher';
@@ -72,10 +72,6 @@ export async function POST(
       suggestedMapping,
     });
   } catch (err: unknown) {
-    const norm = normalizeServerError(err);
-    if (norm.code === 'UNAUTHENTICATED') return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
-    if (norm.code === 'FORBIDDEN') return NextResponse.json({ error: 'Permission denied.' }, { status: 403 });
-    console.error('[API Google Sheets Test Error]', err);
-    return NextResponse.json({ success: false, error: err instanceof Error ? err.message : 'Lỗi kiểm tra kết nối.' }, { status: 500 });
+    return createSafeErrorResponse(err, 'Lỗi kiểm tra kết nối Google Sheets.');
   }
 }

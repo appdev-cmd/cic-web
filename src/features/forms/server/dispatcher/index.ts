@@ -1,5 +1,6 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
+import { AppError } from '@/server/errors';
 import type { FormDestinationEntity } from '@/features/forms/types';
 import type { FormSubmissionContext, DeliveryResult, IDestinationAdapter } from './types';
 import { GoogleSheetsDestinationAdapter } from './adapters/google-sheets';
@@ -226,10 +227,17 @@ export class DestinationDispatcher {
   /**
    * Retry a single delivery attempt for a specific submission and destination.
    */
-  async retryDelivery(submissionId: string | number, deliveryId: string | number): Promise<DeliveryResult> {
+  async retryDelivery(
+    submissionId: string | number,
+    deliveryId: string | number,
+    expectedFormId?: number
+  ): Promise<DeliveryResult> {
     const sql = getPostgresClient();
     const subIdNum = Number(submissionId);
     const delIdNum = Number(deliveryId);
+    if (!Number.isSafeInteger(subIdNum) || subIdNum <= 0 || !Number.isSafeInteger(delIdNum) || delIdNum <= 0) {
+      throw new AppError('ID lượt gửi hoặc chuyển phát không hợp lệ.', 'VALIDATION_ERROR');
+    }
 
     const [delRow] = await sql<Array<{
       id: number;
@@ -246,7 +254,7 @@ export class DestinationDispatcher {
     `;
 
     if (!delRow) {
-      throw new Error('Không tìm thấy bản ghi chuyển phát để thử lại.');
+      throw new AppError('Không tìm thấy bản ghi chuyển phát để thử lại.', 'NOT_FOUND');
     }
 
     const [destRow] = await sql<Array<{
@@ -261,12 +269,12 @@ export class DestinationDispatcher {
     }>>`
       SELECT id, form_id, destination_type, name, is_enabled, config, created_at, updated_at
       FROM cic_form_destinations
-      WHERE id = ${delRow.destination_id}
+      WHERE id = ${delRow.destination_id} AND deleted_at IS NULL
       LIMIT 1
     `;
 
     if (!destRow) {
-      throw new Error('Cấu hình điểm đến tương ứng không tồn tại hoặc đã bị xóa.');
+      throw new AppError('Cấu hình điểm đến tương ứng không tồn tại hoặc đã bị xóa.', 'NOT_FOUND');
     }
 
     // Reconstruct FormSubmissionContext
@@ -284,7 +292,11 @@ export class DestinationDispatcher {
     `;
 
     if (!subRow) {
-      throw new Error('Lượt gửi biểu mẫu không tồn tại.');
+      throw new AppError('Lượt gửi biểu mẫu không tồn tại.', 'NOT_FOUND');
+    }
+
+    if (expectedFormId && Number(subRow.form_id) !== expectedFormId) {
+      throw new AppError('Bản ghi chuyển phát không thuộc biểu mẫu này.', 'NOT_FOUND');
     }
 
     const [formRow] = await sql<Array<{
@@ -331,9 +343,14 @@ export class DestinationDispatcher {
         value: rawVal,
       };
 
-      if (v.role_type === 'email' || v.field_key === 'email') customerEmail = String(rawVal || '');
-      if (v.role_type === 'customer_name' || v.field_key === 'fullname' || v.field_key === 'name') customerName = String(rawVal || '');
-      if (v.role_type === 'phone' || v.field_key === 'phone') customerPhone = String(rawVal || '');
+      const lowerKey = v.field_key.toLowerCase();
+      if (v.role_type === 'email' || lowerKey === 'email') customerEmail = String(rawVal || '');
+      if (v.role_type === 'customer_name' || ['full_name', 'fullname', 'name'].includes(lowerKey)) {
+        customerName = String(rawVal || '');
+      }
+      if (v.role_type === 'phone' || ['phone', 'telephone', 'mobile', 'sdt'].includes(lowerKey)) {
+        customerPhone = String(rawVal || '');
+      }
     }
 
     const context: FormSubmissionContext = {

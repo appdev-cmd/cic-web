@@ -67,6 +67,26 @@ export function validateFormBuilder(
     };
   }
 
+  const redirectUrl = (formData.submitConfig.redirectUrl || '').trim();
+  if (redirectUrl) {
+    const validInternal = redirectUrl.startsWith('/') && !redirectUrl.startsWith('//');
+    let validExternal = false;
+    if (/^https?:\/\//i.test(redirectUrl)) {
+      try {
+        const parsed = new URL(redirectUrl);
+        validExternal = Boolean(parsed.hostname && (parsed.hostname === 'localhost' || parsed.hostname.includes('.')));
+      } catch {
+        validExternal = false;
+      }
+    }
+    if (!validInternal && !validExternal) {
+      return {
+        error: 'URL chuyển hướng sau khi gửi không hợp lệ (chỉ dùng đường dẫn nội bộ /... hoặc https://tên-miền).',
+        focusTab: 'submit_actions',
+      };
+    }
+  }
+
   const activeSheetsDest = (formData.destinations || []).find(
     (dest) => dest.destinationType === 'google_sheets' && dest.isEnabled
   );

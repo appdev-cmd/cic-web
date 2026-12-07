@@ -14,6 +14,37 @@ function parseId(val: unknown): number | null {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
 
+const VALID_CTA_STATUSES = new Set<string>(['draft', 'active', 'inactive', 'archived']);
+const VALID_CTA_ACTION_TYPES = new Set<string>([
+  'open_form',
+  'redirect_internal',
+  'redirect_external',
+  'scroll_to_section',
+  'download_file',
+  'call_phone',
+  'send_email',
+]);
+const SAFE_CTA_CODE_REGEX = /^[a-z0-9][a-z0-9_-]*$/i;
+
+function assertValidCtaInputs(params: {
+  code?: string;
+  status?: string;
+  actionType?: string;
+}): void {
+  if (params.code !== undefined && !SAFE_CTA_CODE_REGEX.test(params.code.trim())) {
+    throw new AppError(
+      'Mã CTA chỉ được chứa chữ không dấu, số, dấu gạch dưới (_) hoặc gạch ngang (-).',
+      'VALIDATION_ERROR'
+    );
+  }
+  if (params.status !== undefined && !VALID_CTA_STATUSES.has(params.status)) {
+    throw new AppError('Trạng thái CTA không hợp lệ.', 'VALIDATION_ERROR');
+  }
+  if (params.actionType !== undefined && !VALID_CTA_ACTION_TYPES.has(params.actionType)) {
+    throw new AppError('Loại hành động CTA không hợp lệ.', 'VALIDATION_ERROR');
+  }
+}
+
 function assertSafeCtaActionConfig(actionType: string, config: Record<string, unknown> | undefined): void {
   if (!config) return;
   const rawUrl = typeof config.url === 'string' ? config.url.trim() : '';
@@ -53,16 +84,25 @@ function assertSafeCtaActionConfig(actionType: string, config: Record<string, un
 }
 
 export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Promise<CtaEntity> {
+  const normalizedCode = (input.code || '').trim();
+  assertValidCtaInputs({
+    code: normalizedCode,
+    status: input.status || 'draft',
+    actionType: input.actionType,
+  });
+
   const result = await withTransaction(async (sql) => {
-    // 1. Verify code uniqueness in workspace
+    // 1. Verify code uniqueness across workspace (including soft-deleted rows due to uq_cic_ctas_workspace_code)
     const [existing] = await sql`
-      SELECT id FROM cic_ctas 
-      WHERE workspace = ${input.workspace} AND code = ${input.code} AND deleted_at IS NULL
+      SELECT id, deleted_at FROM cic_ctas 
+      WHERE workspace = ${input.workspace} AND LOWER(code) = LOWER(${normalizedCode})
       LIMIT 1
     `;
     if (existing) {
       throw new AppError(
-        `Mã CTA "${input.code}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`,
+        existing.deleted_at
+          ? `Mã CTA "${normalizedCode}" đang tồn tại trong Thùng rác (${input.workspace.toUpperCase()}). Vui lòng khôi phục hoặc xóa vĩnh viễn trước khi tái sử dụng mã.`
+          : `Mã CTA "${normalizedCode}" đã tồn tại trong workspace ${input.workspace.toUpperCase()}.`,
         'CONFLICT'
       );
     }
@@ -99,7 +139,7 @@ export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Pro
         updated_at
       ) VALUES (
         ${input.workspace},
-        ${input.code},
+        ${normalizedCode},
         false,
         ${input.adminName},
         ${input.displayText},
@@ -133,7 +173,7 @@ export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Pro
         workspace: input.workspace,
         result: 'success',
         after: {
-          code: input.code,
+          code: normalizedCode,
           actionType: input.actionType,
           status: input.status || 'draft',
         },
@@ -156,6 +196,10 @@ export async function updateCta(id: string | number, input: UpdateCtaInput, acto
   if (!Number.isSafeInteger(numId) || numId <= 0) {
     throw new AppError('ID CTA không hợp lệ.', 'VALIDATION_ERROR');
   }
+  assertValidCtaInputs({
+    status: input.status,
+    actionType: input.actionType,
+  });
 
   const existing = await getCtaById(numId);
   if (!existing) {
@@ -228,6 +272,7 @@ export async function updateCtaStatus(id: string | number, status: CtaStatus, ac
   if (!Number.isSafeInteger(numId) || numId <= 0) {
     throw new AppError('ID CTA không hợp lệ.', 'VALIDATION_ERROR');
   }
+  assertValidCtaInputs({ status });
 
   const existing = await getCtaById(numId);
   if (!existing) {
@@ -283,7 +328,7 @@ export async function deleteCtas(ids: (string | number)[], actor: CmsPrincipal):
     `;
     if (systemRows.length > 0) {
       const names = systemRows.map((r) => r.admin_name).join(', ');
-      throw new Error(`Không được phép xóa CTA hệ thống: ${names}.`);
+      throw new AppError(`Không được phép xóa CTA hệ thống: ${names}.`, 'FORBIDDEN');
     }
 
     // 2. Fetch records for audit

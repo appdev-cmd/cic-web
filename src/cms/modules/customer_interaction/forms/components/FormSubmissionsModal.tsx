@@ -115,7 +115,7 @@ export const FormSubmissionsModal: React.FC<FormSubmissionsModalProps> = ({
         <div className="p-5 space-y-4 flex-1 overflow-y-auto custom-scrollbar">
           <div className="flex items-center justify-between p-3 bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/60 rounded-xl text-xs">
             <span className="text-orange-900 dark:text-orange-300">
-              Tổng số lượt gửi ghi nhận: <strong className="font-extrabold">{form.stats?.submissions ?? submissions.length} yêu cầu</strong>
+              Tổng số lượt gửi ghi nhận: <strong className="font-extrabold">{isLoading ? (form.stats?.submissions ?? 0) : Math.max(submissions.length, form.stats?.submissions ?? 0)} yêu cầu</strong>
             </span>
             <span className="text-[11px] text-orange-700 dark:text-orange-400">
               CSDL luôn lưu trữ · Kiểm tra trạng thái chuyển phát bên dưới
@@ -180,6 +180,28 @@ export const FormSubmissionsModal: React.FC<FormSubmissionsModalProps> = ({
                       </span>
                     </div>
                   </div>
+
+                  {/* Submitted Field Values */}
+                  {sub.values && sub.values.length > 0 && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+                      {sub.values.map((val, vIdx) => {
+                        const displayVal =
+                          val.valueText !== undefined && val.valueText !== ''
+                            ? val.valueText
+                            : val.valueJson !== undefined && val.valueJson !== null
+                            ? Array.isArray(val.valueJson)
+                              ? val.valueJson.join(', ')
+                              : JSON.stringify(val.valueJson)
+                            : '—';
+                        return (
+                          <div key={`${val.fieldKey}-${vIdx}`} className="text-[11px] text-slate-600 dark:text-slate-300 break-words">
+                            <span className="font-semibold text-slate-700 dark:text-slate-200">{val.fieldLabel || val.fieldKey}:</span>{' '}
+                            <span>{displayVal}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {/* Delivery Status Badges */}
                   <div className="pt-2 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center gap-2 flex-wrap">
