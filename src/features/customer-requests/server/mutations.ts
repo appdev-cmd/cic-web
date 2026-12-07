@@ -354,6 +354,13 @@ export async function trashCustomerRequests(
         WHERE id = ${state.id}
       `;
 
+      // Keep legacy `published` flag aligned with resolved/cancelled request state
+      if (sourceType === 'contact') {
+        await sql`UPDATE cic_contact SET published = true WHERE id = ${sourceId}`;
+      } else if (sourceType === 'product_contact') {
+        await sql`UPDATE cic_product_contact SET published = true WHERE id = ${sourceId}`;
+      }
+
       await sql`
         INSERT INTO cic_customer_request_events (
           request_state_id, event_type, old_value, new_value, actor_id, created_at
@@ -363,6 +370,7 @@ export async function trashCustomerRequests(
       `;
     }
 
+    invalidateCmsDashboardCache();
     return { success: true, count: unifiedIds.length };
   });
 }

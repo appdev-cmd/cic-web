@@ -128,6 +128,10 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
 
   const [trashTargets, setTrashTargets] = useState<CustomerRequest[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const filterStateRef = React.useRef({ filter, currentPage });
+  filterStateRef.current = { filter, currentPage };
+
   const { toast } = useCmsToast();
   const showToast = (msg: string, type: 'success' | 'error' | 'warning' = 'success') => {
     if (type === 'error') toast.error(msg);
@@ -135,9 +139,22 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     else toast.success(msg);
   };
 
-  // Sync when serverData updates (e.g. on route change or initial load)
+  // Sync when serverData updates (avoid overwriting active filtered/paged views on router.refresh())
   useEffect(() => {
-    if (serverData?.requests) {
+    const { filter: f, currentPage: p } = filterStateRef.current;
+    const isFilteredOrPaged = Boolean(
+      p > 1 ||
+        f.tab !== 'all' ||
+        f.searchQuery.trim() ||
+        f.status ||
+        f.formId ||
+        f.eventId ||
+        f.ctaId ||
+        f.assignedUserId ||
+        f.dateFrom ||
+        f.dateTo
+    );
+    if (serverData?.requests && !isFilteredOrPaged) {
       setRequests(serverData.requests);
       setTotalCount(serverData.totalCount ?? serverData.requests.length);
     }
@@ -234,6 +251,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     filter.assignedUserId,
     filter.dateFrom,
     filter.dateTo,
+    refreshTick,
   ]);
 
   // Handle URL-based navigation
@@ -758,7 +776,20 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
         return;
       }
 
-      setRequests((prev) => prev.filter((r) => !ids.includes(r.id)));
+      const staysVisible =
+        (filter.tab === 'all' || filter.tab === 'cancelled') &&
+        (!filter.status || filter.status === 'cancelled');
+
+      if (staysVisible) {
+        setRequests((prev) =>
+          prev.map((r) =>
+            ids.includes(r.id) ? { ...r, status: 'cancelled', updatedAt: new Date().toISOString() } : r
+          )
+        );
+      } else {
+        setRequests((prev) => prev.filter((r) => !ids.includes(r.id)));
+        setTotalCount((prev) => Math.max(0, prev - ids.length));
+      }
       setSelectedRequestIds((prev) => prev.filter((id) => !ids.includes(id)));
       showToast(
         trashTargets.length === 1
@@ -766,6 +797,9 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
           : `Đã chuyển ${trashTargets.length} yêu cầu vào Thùng rác!`
       );
       setTrashTargets(null);
+      if (hasActiveFilters || currentPage > 1) {
+        setRefreshTick((prev) => prev + 1);
+      }
       onRefresh?.();
     } catch (e: any) {
       showToast(sanitizeCmsErrorMessage(e, 'Không thể kết nối máy chủ. Vui lòng thử lại.'), 'error');

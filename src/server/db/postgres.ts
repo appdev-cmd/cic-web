@@ -95,5 +95,22 @@ export function getPostgresClient(): Sql {
 
 export async function withTransaction<T>(work: (tx: Sql) => Promise<T>): Promise<T> {
   const sql = getPostgresClient();
-  return sql.begin(async (tx) => work(tx as unknown as Sql)) as Promise<T>;
+  // Use sql.reserve() instead of sql.begin(): when max_pipeline: 0 is active on Supavisor :6543,
+  // postgres.js short-circuits onexecute and sql.begin() throws UNSAFE_TRANSACTION.
+  const reserved = await sql.reserve();
+  let started = false;
+  try {
+    await reserved`BEGIN`;
+    started = true;
+    const result = await work(reserved as unknown as Sql);
+    await reserved`COMMIT`;
+    return result;
+  } catch (error) {
+    if (started) {
+      await reserved`ROLLBACK`.catch(() => undefined);
+    }
+    throw error;
+  } finally {
+    reserved.release();
+  }
 }
