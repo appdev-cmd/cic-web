@@ -97,3 +97,51 @@ export function formatVietnamScheduleLabel(raw?: string | null): string {
   const parts = formatVietnamDateTimeParts(raw);
   return parts ? `${parts.time} ${parts.date}` : '';
 }
+
+/**
+ * Formats a Date or timestamp string as `YYYY-MM-DD HH:mm:ss` in Vietnam Standard Time (`UTC+7`),
+ * preserving deterministic chronological sorting and timezone-safe display across UTC servers and browsers.
+ */
+export function formatVietnamSqlDateTime(raw?: Date | string | null): string {
+  if (!raw) return '';
+  const ms = raw instanceof Date ? raw.getTime() : parseVietnamTimestampMs(raw);
+  if (ms === null || Number.isNaN(ms)) return String(raw);
+  const vn = new Date(ms + VN_OFFSET_MS);
+  return `${vn.getUTCFullYear()}-${pad2(vn.getUTCMonth() + 1)}-${pad2(vn.getUTCDate())} ${pad2(vn.getUTCHours())}:${pad2(vn.getUTCMinutes())}:${pad2(vn.getUTCSeconds())}`;
+}
+
+/**
+ * Formats a hydration-safe relative timestamp string.
+ * When `nowMs` is `null` (SSR & initial client hydration), returns deterministic `DD/MM HH:mm` in Vietnam time;
+ * after mount, passing `Date.now()` upgrades to relative phrases without UTC/GMT+7 drift.
+ */
+export function formatVietnamRelativeTime(
+  raw: string | undefined | null,
+  nowMs: number | null,
+  locale: 'vi' | 'en' = 'vi'
+): string {
+  if (!raw) return '';
+  const ms = parseVietnamTimestampMs(raw);
+  const parts = formatVietnamDateTimeParts(raw);
+  if (ms === null || !parts) return raw;
+
+  const isEn = locale === 'en';
+  const shortDate = `${parts.day}/${pad2(parts.monthIndex + 1)}`;
+  const shortDateTime = `${shortDate} ${parts.time}`;
+
+  if (nowMs === null) {
+    return shortDateTime;
+  }
+
+  const diffMs = Math.max(0, nowMs - ms);
+  const diffMinutes = Math.floor(diffMs / 60000);
+  const diffHours = Math.floor(diffMinutes / 60);
+  const diffDays = Math.floor(diffHours / 24);
+
+  if (diffMinutes < 1) return isEn ? 'Just now' : 'Vừa xong';
+  if (diffMinutes < 60) return isEn ? `${diffMinutes}m ago` : `${diffMinutes} phút trước`;
+  if (diffHours < 24) return isEn ? `${diffHours}h ago` : `${diffHours} giờ trước`;
+  if (diffDays === 1) return isEn ? 'Yesterday' : 'Hôm qua';
+  if (diffDays < 7) return isEn ? `${diffDays}d ago` : `${diffDays} ngày trước`;
+  return shortDate;
+}

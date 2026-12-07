@@ -2,6 +2,7 @@ import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { decodeHtmlEntities } from '@/shared/lib/content';
+import { formatVietnamSqlDateTime } from '@/shared/lib/vietnam-time';
 import { getPublicSitemapUrlCount } from '@/features/function-seo/server/queries';
 import type { CmsDashboardData, CmsLocale } from '@/cms/data/CmsDataSource';
 import type {
@@ -55,9 +56,7 @@ export function invalidateCmsDashboardCache(): void {
 }
 
 function formatDashboardTimestamp(d: Date | string | null | undefined): string {
-  if (!d) return '';
-  const date = new Date(d);
-  return Number.isNaN(date.getTime()) ? String(d) : date.toISOString().replace('T', ' ').substring(0, 19);
+  return formatVietnamSqlDateTime(d);
 }
 
 function mapContactStatus(
@@ -553,7 +552,7 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
 
 const getCachedCmsDashboardData = unstable_cache(
   async (locale: CmsLocale) => loadCmsDashboardData(locale),
-  ['cms-dashboard-v2'],
+  ['cms-dashboard-v3'],
   { revalidate: 30, tags: [CMS_DASHBOARD_CACHE_TAG] }
 );
 

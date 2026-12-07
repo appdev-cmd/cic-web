@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, Clock, UserCheck } from 'lucide-react';
+import { formatVietnamRelativeTime } from '@/shared/lib/vietnam-time';
 import type { ActivityLog } from '../../../types';
 import type { CmsLocale } from '../../../data/CmsDataSource';
 
@@ -19,28 +20,11 @@ export const DashboardActivityTimeline: React.FC<DashboardActivityTimelineProps>
   onOpenDrawerItem,
 }) => {
   const isEn = workspaceLocale === 'en';
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
-  // Format relative timestamp naturally
-  const formatRelativeTime = (timeStr?: string): string => {
-    if (!timeStr) return '';
-    try {
-      const date = new Date(timeStr);
-      if (isNaN(date.getTime())) return timeStr;
-      const diffMs = Date.now() - date.getTime();
-      const diffMinutes = Math.floor(diffMs / 60000);
-      const diffHours = Math.floor(diffMinutes / 60);
-      const diffDays = Math.floor(diffHours / 24);
-
-      if (diffMinutes < 1) return isEn ? 'Just now' : 'Vừa xong';
-      if (diffMinutes < 60) return isEn ? `${diffMinutes}m ago` : `${diffMinutes} phút trước`;
-      if (diffHours < 24) return isEn ? `${diffHours}h ago` : `${diffHours} giờ trước`;
-      if (diffDays === 1) return isEn ? 'Yesterday' : 'Hôm qua';
-      if (diffDays < 7) return isEn ? `${diffDays}d ago` : `${diffDays} ngày trước`;
-      return date.toLocaleDateString(isEn ? 'en-US' : 'vi-VN', { day: '2-digit', month: '2-digit' });
-    } catch {
-      return timeStr;
-    }
-  };
+  useEffect(() => {
+    setNowMs(Date.now());
+  }, []);
 
   // Convert technical audit description into natural sentence without technical codes or UUIDs
   const formatNaturalDescription = (log: ActivityLog): { user: string; text: string } => {
@@ -144,7 +128,7 @@ export const DashboardActivityTimeline: React.FC<DashboardActivityTimelineProps>
         ) : (
           recentLogs.map((log) => {
             const { user, text } = formatNaturalDescription(log);
-            const timeAgo = formatRelativeTime(log.created_time);
+            const timeAgo = formatVietnamRelativeTime(log.created_time, nowMs, workspaceLocale);
 
             return (
               <div

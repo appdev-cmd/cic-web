@@ -31,6 +31,7 @@ import { CmsUser, NotificationItem } from '../types';
 import type { CmsLocale } from '../data/CmsDataSource';
 import { getCmsDictionary } from '../i18n/cmsDictionary';
 import { useCmsNotifications } from '../hooks/useCmsNotifications';
+import { formatVietnamRelativeTime } from '@/shared/lib/vietnam-time';
 
 interface CmsHeaderProps {
   user: CmsUser;
@@ -50,23 +51,7 @@ interface CmsHeaderProps {
 }
 
 function formatRelativeTime(dateString: string, locale: string = 'vi'): string {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffSec = Math.floor((now.getTime() - date.getTime()) / 1000);
-  if (diffSec < 60) return locale === 'en' ? 'Just now' : 'Vừa xong';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return locale === 'en' ? `${diffMin}m ago` : `${diffMin} phút trước`;
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return locale === 'en' ? `${diffHour}h ago` : `${diffHour} giờ trước`;
-  const diffDay = Math.floor(diffHour / 24);
-  if (diffDay < 7) return locale === 'en' ? `${diffDay}d ago` : `${diffDay} ngày trước`;
-  return date.toLocaleDateString(locale === 'en' ? 'en-US' : 'vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  return formatVietnamRelativeTime(dateString, Date.now(), locale === 'en' ? 'en' : 'vi');
 }
 
 export const CmsHeader: React.FC<CmsHeaderProps> = ({

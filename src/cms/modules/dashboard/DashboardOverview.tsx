@@ -49,10 +49,11 @@ import {
 
 const STORAGE_KEY = 'cic_cms_dashboard_pref_v2';
 
-function formatShortVnDate(date: Date): string {
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  return `${day}/${month}/${date.getFullYear()}`;
+function vnDateToIsoInput(vnDate?: string): string {
+  if (!vnDate) return '';
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(vnDate.trim());
+  if (!match) return '';
+  return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 interface DashboardOverviewProps {
@@ -87,10 +88,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     data?.operationsMetrics?.timeFilter?.type ?? '7d'
   );
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const sevenDaysAgoStr = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
-  const [customFrom, setCustomFrom] = useState(sevenDaysAgoStr);
-  const [customTo, setCustomTo] = useState(todayStr);
+  const [customFrom, setCustomFrom] = useState(() =>
+    vnDateToIsoInput(data?.operationsMetrics?.timeFilter?.fromDate)
+  );
+  const [customTo, setCustomTo] = useState(() =>
+    vnDateToIsoInput(data?.operationsMetrics?.timeFilter?.toDate)
+  );
   const [isCustomOpen, setIsCustomOpen] = useState(false);
 
   // Synchronized Operations Metrics across the entire dashboard
@@ -103,19 +106,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     const unprocessedContacts = data?.kpi?.unprocessed_contacts ?? 0;
     const totalBacklog = unprocessedQuotes + unprocessedContacts;
 
-    const now = new Date();
-    const curStart = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
-    const prevEnd = new Date(curStart.getTime() - 24 * 60 * 60 * 1000);
-    const prevStart = new Date(prevEnd.getTime() - 6 * 24 * 60 * 60 * 1000);
-
     return {
       timeFilter: {
         type: '7d',
         label: isEn ? 'Past 7 Days' : '7 ngày qua',
-        fromDate: formatShortVnDate(curStart),
-        toDate: formatShortVnDate(now),
-        prevFromDate: formatShortVnDate(prevStart),
-        prevToDate: formatShortVnDate(prevEnd),
+        fromDate: '',
+        toDate: '',
+        prevFromDate: '',
+        prevToDate: '',
       },
       traffic: {
         current: 0,

@@ -49,20 +49,28 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
   initialWorkspaceLocale = 'vi',
   brandLogoUrl,
 }) => {
-  // Theme & Layout States (Persisted & Synced)
-  const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+  // Theme & Layout States (Default Light on SSR/initial render, then sync from localStorage on mount)
+  const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
+  const [hasHydratedTheme, setHasHydratedTheme] = useState<boolean>(false);
+
+  useEffect(() => {
+    let resolvedDark = false;
     try {
       const savedTheme = localStorage.getItem('cms_theme');
       if (savedTheme !== null) {
-        return savedTheme === 'dark';
+        resolvedDark = savedTheme === 'dark';
+      } else {
+        resolvedDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       }
-      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     } catch {
-      return false;
+      resolvedDark = false;
     }
-  });
+    setIsDarkMode(resolvedDark);
+    setHasHydratedTheme(true);
+  }, []);
 
   useEffect(() => {
+    if (!hasHydratedTheme) return;
     const root = document.documentElement;
     if (isDarkMode) {
       root.classList.add('dark');
@@ -76,7 +84,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
     } catch {
       // ignore
     }
-  }, [isDarkMode]);
+  }, [isDarkMode, hasHydratedTheme]);
 
   useEffect(() => {
     if (navigationPending) {
