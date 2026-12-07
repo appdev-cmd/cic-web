@@ -1,21 +1,41 @@
 import sanitizeHtml from 'sanitize-html';
 import { resolveAllowedIframeEmbedSrc, resolveAllowedVideoEmbedSrc } from './rich-text-embeds';
 
+const SAFE_COLOR_FRAGMENT =
+  '(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\\(\\s*[0-9.%\\s,/+deg-]+\\s*\\)|transparent|currentcolor|[a-z]{1,24})';
+const SAFE_COLOR_RE = new RegExp(`^${SAFE_COLOR_FRAGMENT}$`, 'i');
+const SAFE_GRADIENT_RE =
+  /^(?:repeating-)?(?:linear|radial|conic)-gradient\(\s*(?!.*(?:url\s*\(|expression\s*\(|var\s*\(|javascript:|@import))[a-zA-Z0-9\s,%.#/()+-]+\s*\)$/i;
+const SAFE_BORDER_SIDE_RE = new RegExp(
+  `^(?:none|hidden|0|(?:(?:0|\\d+(?:\\.\\d+)?(?:px|em|rem))(?:\\s+(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset))?|(?:dotted|dashed|solid|double|groove|ridge|inset|outset)(?:\\s+(?:0|\\d+(?:\\.\\d+)?(?:px|em|rem)))?)(?:\\s+${SAFE_COLOR_FRAGMENT})?)$`,
+  'i',
+);
+const SINGLE_SHADOW_FRAGMENT = `(?:inset\\s+)?(?:(?:-?\\d+(?:\\.\\d+)?(?:px|rem|em)|0)\\s+){2,4}${SAFE_COLOR_FRAGMENT}`;
+const SAFE_BOX_SHADOW_RE = new RegExp(
+  `^(?:none|${SINGLE_SHADOW_FRAGMENT}(?:\\s*,\\s*${SINGLE_SHADOW_FRAGMENT}){0,3})$`,
+  'i',
+);
+
 export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   nonTextTags: ['style', 'script', 'textarea', 'option', 'noscript'],
   allowedTags: [
     'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
     'p', 'b', 'i', 'strong', 'em', 'strike', 'code', 'pre', 'hr', 'br',
-    'u', 's', 'del', 'sub', 'sup', 'mark', 'small', 'kbd', 'abbr',
+    'u', 's', 'del', 'ins', 'sub', 'sup', 'mark', 'small', 'kbd', 'abbr', 'cite', 'q', 'samp', 'var', 'wbr', 'time',
     'ul', 'ol', 'li', 'dl', 'dt', 'dd',
     'blockquote', 'figure', 'figcaption', 'details', 'summary',
-    'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'colgroup', 'col',
+    'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'colgroup', 'col',
     'span', 'div', 'section', 'article', 'aside',
     'a', 'img', 'iframe', 'oembed', 'video', 'audio', 'source',
   ],
   allowedAttributes: {
-    '*': ['class', 'style', 'id', 'dir', 'lang', 'title', 'role'],
+    '*': ['class', 'style', 'id', 'dir', 'lang', 'title', 'role', 'aria-label', 'aria-hidden'],
     a: ['href', 'name', 'target', 'rel'],
+    ol: ['start', 'type', 'reversed'],
+    ul: ['type'],
+    time: ['datetime'],
+    blockquote: ['cite'],
+    q: ['cite'],
     div: [
       'data-cms-reference',
       'data-cta-id',
@@ -42,16 +62,22 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   },
   allowedStyles: {
     '*': {
-      'color': [/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|rgb\(\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*\)|rgba\(\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*(?:0|1|0?\.\d+)\s*\)|hsl\([^)]+\)|hsla\([^)]+\)|[a-z]+)$/i],
-      '--cms-hover-color': [/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|rgb\(\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*\)|rgba\(\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*(?:0|1|0?\.\d+)\s*\))$/i],
-      'background-color': [/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})|rgb\(\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*\)|rgba\(\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*\d{1,3}%?\s*,\s*(?:0|1|0?\.\d+)\s*\)|hsl\([^)]+\)|hsla\([^)]+\)|transparent|[a-z]+)$/i],
+      'color': [SAFE_COLOR_RE],
+      '--cms-hover-color': [SAFE_COLOR_RE],
+      'background': [SAFE_COLOR_RE, SAFE_GRADIENT_RE],
+      'background-color': [SAFE_COLOR_RE],
       'text-align': [/^(?:left|right|center|justify)$/i],
+      'text-transform': [/^(?:none|uppercase|lowercase|capitalize)$/i],
       'font-size': [/^\d+(?:\.\d+)?(?:px|em|rem|%|pt)$/i],
       'font-weight': [/^(?:bold|bolder|lighter|normal|[1-9]00)$/i],
       'font-style': [/^(?:italic|normal|oblique)$/i],
       'font-family': [/^[a-zA-Z0-9\s,"'-]+$/],
       'text-decoration': [/^(?:none|underline|line-through|overline)(?:\s+(?:solid|dashed|dotted|double))?$/i],
       'line-height': [/^(?:normal|\d+(?:\.\d+)?(?:px|em|rem|%)?)$/i],
+      'letter-spacing': [/^(?:normal|-?\d+(?:\.\d+)?(?:px|em|rem))$/i],
+      'white-space': [/^(?:normal|nowrap|pre|pre-wrap|pre-line|break-spaces)$/i],
+      'word-break': [/^(?:normal|break-all|keep-all|break-word)$/i],
+      'list-style-type': [/^(?:none|disc|circle|square|decimal|decimal-leading-zero|lower-roman|upper-roman|lower-alpha|upper-alpha|lower-latin|upper-latin)$/i],
       'width': [/^(?:auto|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
       'height': [/^(?:auto|\d+(?:\.\d+)?(?:px|em|rem|%|vh))$/i],
       'max-width': [/^(?:none|\d+(?:\.\d+)?(?:px|em|rem|%|vw))$/i],
@@ -70,21 +96,34 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       'padding-bottom': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'padding-left': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'padding-right': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
-      'border': [/^(?:none|hidden|0|dotted|dashed|solid|double|groove|ridge|inset|outset|\d+(?:\.\d+)?px(?:\s+(?:solid|dashed|dotted))?(?:\s+(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|[a-z]+))?)$/i],
+      'border': [SAFE_BORDER_SIDE_RE],
+      'border-top': [SAFE_BORDER_SIDE_RE],
+      'border-right': [SAFE_BORDER_SIDE_RE],
+      'border-bottom': [SAFE_BORDER_SIDE_RE],
+      'border-left': [SAFE_BORDER_SIDE_RE],
       'border-width': [/^\d+(?:\.\d+)?(?:px|em|rem)(?:\s+\d+(?:\.\d+)?(?:px|em|rem)){0,3}$/i],
       'border-style': [/^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i],
-      'border-color': [/^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|rgb\([^)]+\)|rgba\([^)]+\)|transparent|[a-z]+)$/i],
+      'border-color': [SAFE_COLOR_RE],
       'border-radius': [/^(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))(?:\s+(?:0|\d+(?:\.\d+)?(?:px|em|rem|%))){0,3}$/i],
       'border-collapse': [/^(?:collapse|separate)$/i],
       'border-spacing': [/^\d+(?:\.\d+)?(?:px|em)(?:\s+\d+(?:\.\d+)?(?:px|em))?$/i],
+      'box-shadow': [SAFE_BOX_SHADOW_RE],
       'vertical-align': [/^(?:baseline|sub|super|top|text-top|middle|bottom|text-bottom)$/i],
       'display': [/^(?:inline|block|inline-block|flex|inline-flex|grid|table|table-row|table-cell|none)$/i],
+      'flex': [/^(?:none|auto|\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?(?:\s+(?:auto|0|\d+(?:\.\d+)?(?:px|em|rem|%)))?)?)$/i],
+      'flex-grow': [/^\d+(?:\.\d+)?$/],
+      'flex-shrink': [/^\d+(?:\.\d+)?$/],
+      'flex-basis': [/^(?:auto|content|0|\d+(?:\.\d+)?(?:px|em|rem|%))$/i],
       'flex-direction': [/^(?:row|row-reverse|column|column-reverse)$/i],
       'flex-wrap': [/^(?:nowrap|wrap|wrap-reverse)$/i],
       'align-items': [/^(?:stretch|center|flex-start|flex-end|start|end|baseline)$/i],
       'justify-content': [/^(?:center|flex-start|flex-end|start|end|space-between|space-around|space-evenly)$/i],
       'gap': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/i],
+      'row-gap': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/i],
+      'column-gap': [/^\d+(?:\.\d+)?(?:px|em|rem|%)$/i],
       'grid-template-columns': [/^[a-zA-Z0-9\s(),.%-]+$/],
+      'grid-column': [/^(?:auto|span\s+\d+|\d+(?:\s*\/\s*(?:span\s+\d+|-?\d+))?)$/i],
+      'grid-row': [/^(?:auto|span\s+\d+|\d+(?:\s*\/\s*(?:span\s+\d+|-?\d+))?)$/i],
       'overflow': [/^(?:visible|hidden|auto|scroll)$/i],
       'overflow-x': [/^(?:visible|hidden|auto|scroll)$/i],
       'object-fit': [/^(?:contain|cover|fill|none|scale-down)$/i],
@@ -131,10 +170,14 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       if (!safeSrc) {
         return { tagName: 'iframe', attribs: {} };
       }
+      const nextAttribs = { ...attribs };
+      delete nextAttribs.style;
+      delete nextAttribs.width;
+      delete nextAttribs.height;
       return {
         tagName: 'iframe',
         attribs: {
-          ...attribs,
+          ...nextAttribs,
           src: safeSrc,
           title: attribs.title?.trim() || 'Video giới thiệu CIC Technology',
           allow: attribs.allow || 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share',
@@ -186,32 +229,69 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   },
 };
 
+/**
+ * Unwraps CKEditor `MediaEmbed` `previewsInData` spacer <div> (`padding-bottom: 56.2493%`)
+ * whose `position: relative/absolute` was stripped, so the clean 16:9 `aspect-video` iframe renders directly without extra vertical gap.
+ */
+function normalizeCKEditorMediaWrappers(html: string): string {
+  if (!/data-oembed-url=/i.test(html)) return html;
+  return html.replace(
+    /(<figure\b[^>]*\bclass=["'][^"']*\bmedia\b[^"']*["'][^>]*>\s*<div\b[^>]*\bdata-oembed-url=["'][^"']+["'][^>]*>)\s*<div\b[^>]*>\s*(<iframe\b[^>]*>[\s\S]*?<\/iframe>)\s*<\/div>\s*(<\/div>(?:\s*<figcaption\b[\s\S]*?<\/figcaption>)?\s*<\/figure>)/gi,
+    '$1$2$3',
+  );
+}
+
+/**
+ * Wraps only top-level `<table>...</table>` blocks using depth tracking so nested tables inside `<td>` are never truncated.
+ */
 function wrapResponsiveTables(html: string): string {
   if (!/<table\b/i.test(html)) return html;
-  const PROTECTED_WRAP_TOKEN = '___CIC_TABLE_WRAPPED_';
-  const kept: string[] = [];
-  let work = html.replace(
-    /<div\b[^>]*class=["'][^"']*overflow-x-auto[^"']*["'][^>]*>\s*<table\b[\s\S]*?<\/table>\s*<\/div>/gi,
-    (m) => {
-      const idx = kept.length;
-      kept.push(m);
-      return `${PROTECTED_WRAP_TOKEN}${idx}___`;
-    },
-  );
-  work = work.replace(
-    /<table\b[\s\S]*?<\/table>/gi,
-    (tableHtml) => `<div class="overflow-x-auto my-4 w-full">${tableHtml}</div>`,
-  );
-  for (let i = 0; i < kept.length; i++) {
-    work = work.replace(`${PROTECTED_WRAP_TOKEN}${i}___`, kept[i]!);
+
+  const TABLE_TOKEN_RE = /<\/?table\b[^>]*>/gi;
+  let result = '';
+  let cursor = 0;
+  let depth = 0;
+  let topTableStart = -1;
+  let match: RegExpExecArray | null;
+
+  TABLE_TOKEN_RE.lastIndex = 0;
+  while ((match = TABLE_TOKEN_RE.exec(html)) !== null) {
+    const token = match[0];
+    if (/^<\/table/i.test(token)) {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0 && topTableStart !== -1) {
+          const tableEnd = match.index + token.length;
+          const fullTable = html.slice(topTableStart, tableEnd);
+          const beforeContext = html.slice(Math.max(0, topTableStart - 200), topTableStart);
+          const alreadyWrapped =
+            /<div\b[^>]*class=["'][^"']*overflow-x-auto[^"']*["'][^>]*>\s*$/i.test(beforeContext) ||
+            /<figure\b[^>]*class=["'][^"']*\btable\b[^"']*["'][^>]*>\s*$/i.test(beforeContext);
+
+          result += html.slice(cursor, topTableStart);
+          result += alreadyWrapped
+            ? fullTable
+            : `<div class="overflow-x-auto my-4 w-full">${fullTable}</div>`;
+          cursor = tableEnd;
+          topTableStart = -1;
+        }
+      }
+    } else if (!/\/>$/.test(token)) {
+      if (depth === 0) {
+        topTableStart = match.index;
+      }
+      depth += 1;
+    }
   }
-  return work;
+
+  result += html.slice(cursor);
+  return result;
 }
 
 export function sanitizeHtmlContent(html: string | null | undefined): string {
   if (!html) return '';
   const sanitized = sanitizeHtml(html, SANITIZE_OPTIONS);
-  return wrapResponsiveTables(sanitized);
+  return wrapResponsiveTables(normalizeCKEditorMediaWrappers(sanitized));
 }
 
 export const prepareRichHtmlForRender = sanitizeHtmlContent;

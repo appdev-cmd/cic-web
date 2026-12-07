@@ -1,14 +1,10 @@
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 
 export const cleanEventHtml = (html: string) => {
   if (!html) return '';
-  const cleaned = html
-    // Prefix any relative /upload_images URLs to https://www.cic.com.vn/upload_images
-    .replace(/src="\/upload_images\//g, 'src="https://www.cic.com.vn/upload_images/')
-    // Ensure referrerpolicy="no-referrer" on all img tags
-    .replace(/<img\b(?![^>]*\breferrerpolicy=)/gi, '<img referrerpolicy="no-referrer"');
-  return sanitizeHtmlContent(cleaned);
+  return sanitizeHtmlContent(normalizeHtmlMediaSrc(html));
 };
 
 export const getDaysRemaining = (isoDateStr: string) => {

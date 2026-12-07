@@ -126,13 +126,8 @@ body {
   max-width: 100% !important; 
   height: auto !important; 
   margin-inline: auto; 
-  background-color: #f8fafc; 
-}
-.ck-content img:not([width]), .cms-rich-content img:not([width]), .legacy-html-content img:not([width]) {
-  min-height: 80px;
 }
 .ck-content iframe, .cms-rich-content iframe, .legacy-html-content iframe { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border: 0; }
-.ck-content table, .cms-rich-content table, .legacy-html-content table { display: block; max-width: 100%; overflow-x: auto; }
 .ck-content a, .cms-rich-content a, .legacy-html-content a { overflow-wrap: anywhere; }
 
 h1, h2, h3, h4, h5, h6 {
@@ -231,7 +226,7 @@ html.dark, body.dark, .dark { color-scheme: dark; }
   line-height: 1.5;
 }
 
-.cms-shell, .cms-shell * { font-family: var(--font-sans) !important; }
+.cms-shell { font-family: var(--font-sans); }
 
 .cms-shell .cms-data-table {
   width: 100%;
@@ -525,6 +520,11 @@ body::-webkit-scrollbar-corner,
   --ck-focus-ring: 1px solid #f97316;
 }
 
+.cms-ckeditor .ck.ck-sticky-panel .ck-sticky-panel__content_sticky,
+.ck.ck-balloon-panel.ck-powered-by-balloon {
+  z-index: 30 !important;
+}
+
 .cms-ckeditor .ck.ck-toolbar {
   border: 0;
   border-bottom: 1px solid #e2e8f0;
@@ -685,6 +685,8 @@ body::-webkit-scrollbar-corner,
 
 .dark .cms-ckeditor {
   --ck-color-base-background: #0f172a;
+  --ck-editor-editable-background: #0f172a;
+  --ck-color-surface-canvas: #0f172a;
   --ck-color-base-foreground: #1e293b;
   --ck-color-base-border: #334155;
   --ck-color-toolbar-background: #1e293b;
@@ -696,6 +698,7 @@ body::-webkit-scrollbar-corner,
   border-bottom-color: #334155;
 }
 
+.dark .cms-ckeditor .ck.ck-editor__main > .ck-editor__editable.ck-content,
 .dark .cms-ckeditor .ck-content,
 .dark .cms-ckeditor .ck-source-editing-area textarea {
   background: #0f172a;
@@ -870,7 +873,7 @@ body::-webkit-scrollbar-corner,
 }
 
 /* ==========================================================================
-   Unified Editorial Rich-Text Typography & CKEditor 5 Image Alignment
+   Unified Editorial Rich-Text Typography & CKEditor 5 Complex HTML Support
    Shared 1:1 across News, Projects, Events, Services, Products, Legal Pages,
    CMS Previews, and CMS CKEditor (.cms-ckeditor .ck-content)
    ========================================================================== */
@@ -880,7 +883,7 @@ body::-webkit-scrollbar-corner,
 .service-cms-content,
 .legal-article-content,
 .cms-ckeditor .ck-content {
-  font-family: var(--font-sans) !important;
+  font-family: var(--font-sans);
   font-size: 1rem;
   line-height: 1.8;
   color: #334155;
@@ -897,14 +900,27 @@ body::-webkit-scrollbar-corner,
   clear: both;
 }
 
-.article-rich-content *,
-.event-rich-content *,
-.service-cms-content *,
-.legal-article-content *,
-.cms-ckeditor .ck-content * {
-  font-family: var(--font-sans) !important;
-  letter-spacing: normal !important;
-  word-spacing: normal !important;
+.article-rich-content pre,
+.article-rich-content code,
+.article-rich-content kbd,
+.article-rich-content samp,
+.event-rich-content pre,
+.event-rich-content code,
+.event-rich-content kbd,
+.event-rich-content samp,
+.service-cms-content pre,
+.service-cms-content code,
+.service-cms-content kbd,
+.service-cms-content samp,
+.legal-article-content pre,
+.legal-article-content code,
+.legal-article-content kbd,
+.legal-article-content samp,
+.cms-ckeditor .ck-content pre,
+.cms-ckeditor .ck-content code,
+.cms-ckeditor .ck-content kbd,
+.cms-ckeditor .ck-content samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
 }
 
 .article-rich-content h1,
@@ -917,12 +933,12 @@ body::-webkit-scrollbar-corner,
 .legal-article-content h2,
 .cms-ckeditor .ck-content h1,
 .cms-ckeditor .ck-content h2 {
-  font-size: 1.35rem !important;
-  font-weight: 800 !important;
-  line-height: 1.4 !important;
-  color: #0f172a !important;
-  margin-top: 1.75rem !important;
-  margin-bottom: 0.75rem !important;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #0f172a;
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid #f1f5f9;
 }
@@ -932,12 +948,12 @@ body::-webkit-scrollbar-corner,
 .service-cms-content h3,
 .legal-article-content h3,
 .cms-ckeditor .ck-content h3 {
-  font-size: 1.125rem !important;
-  font-weight: 700 !important;
-  line-height: 1.45 !important;
-  color: #0f172a !important;
-  margin-top: 1.35rem !important;
-  margin-bottom: 0.5rem !important;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0f172a;
+  margin-top: 1.35rem;
+  margin-bottom: 0.5rem;
 }
 
 .article-rich-content h4,
@@ -945,12 +961,12 @@ body::-webkit-scrollbar-corner,
 .service-cms-content h4,
 .legal-article-content h4,
 .cms-ckeditor .ck-content h4 {
-  font-size: 1.025rem !important;
-  font-weight: 700 !important;
-  line-height: 1.5 !important;
-  color: #1e293b !important;
-  margin-top: 1.15rem !important;
-  margin-bottom: 0.45rem !important;
+  font-size: 1.025rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #1e293b;
+  margin-top: 1.15rem;
+  margin-bottom: 0.45rem;
 }
 
 .article-rich-content p,
@@ -958,11 +974,27 @@ body::-webkit-scrollbar-corner,
 .service-cms-content p,
 .legal-article-content p,
 .cms-ckeditor .ck-content p {
-  font-size: 1rem !important;
-  line-height: 1.8 !important;
-  margin-top: 0 !important;
-  margin-bottom: 1rem !important;
-  color: #334155;
+  font-size: 1rem;
+  line-height: 1.8;
+  margin-top: 0;
+  margin-bottom: 1rem;
+  color: inherit;
+}
+
+.article-rich-content .legal-contact-box h1,
+.article-rich-content .legal-contact-box h2,
+.article-rich-content .legal-contact-box h3,
+.article-rich-content .legal-contact-box h4,
+.legal-article-content .legal-contact-box h1,
+.legal-article-content .legal-contact-box h2,
+.legal-article-content .legal-contact-box h3,
+.legal-article-content .legal-contact-box h4,
+.cms-ckeditor .ck-content .legal-contact-box h1,
+.cms-ckeditor .ck-content .legal-contact-box h2,
+.cms-ckeditor .ck-content .legal-contact-box h3,
+.cms-ckeditor .ck-content .legal-contact-box h4 {
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.16);
 }
 
 /* Prevent justified text from stretching short lines or lines containing <br> */
@@ -976,7 +1008,7 @@ body::-webkit-scrollbar-corner,
   text-align: left !important;
 }
 
-/* Default block images & figures: centered cleanly with subtle editorial frame */
+/* Default block images & image figures: centered cleanly with subtle editorial frame */
 .article-rich-content p:has(> img),
 .event-rich-content p:has(> img),
 .service-cms-content p:has(> img),
@@ -986,15 +1018,52 @@ body::-webkit-scrollbar-corner,
   margin: 1.5rem 0 !important;
 }
 
-.article-rich-content figure,
-.event-rich-content figure,
-.service-cms-content figure,
-.legal-article-content figure,
-.cms-ckeditor .ck-content figure {
+.article-rich-content figure:not(.media):not(.table),
+.event-rich-content figure:not(.media):not(.table),
+.service-cms-content figure:not(.media):not(.table),
+.legal-article-content figure:not(.media):not(.table),
+.cms-ckeditor .ck-content figure:not(.media):not(.table) {
   display: table;
-  margin: 1.5rem auto !important;
+  margin: 1.5rem auto;
   text-align: center;
   max-width: 100%;
+  clear: both;
+}
+
+/* Full-width responsive containers for CKEditor Video Media & Table Figures */
+.article-rich-content figure.media,
+.event-rich-content figure.media,
+.service-cms-content figure.media,
+.legal-article-content figure.media,
+.cms-ckeditor .ck-content figure.media {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 1.5rem 0;
+  text-align: left;
+  clear: both;
+}
+
+.article-rich-content figure.media > div[data-oembed-url],
+.event-rich-content figure.media > div[data-oembed-url],
+.service-cms-content figure.media > div[data-oembed-url],
+.legal-article-content figure.media > div[data-oembed-url],
+.cms-ckeditor .ck-content figure.media > div[data-oembed-url] {
+  width: 100%;
+}
+
+.article-rich-content figure.table,
+.event-rich-content figure.table,
+.service-cms-content figure.table,
+.legal-article-content figure.table,
+.cms-ckeditor .ck-content figure.table,
+.cms-ckeditor .ck-content figure.table:not(.layout-table) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  text-align: left;
   clear: both;
 }
 
@@ -1026,13 +1095,21 @@ body::-webkit-scrollbar-corner,
 .cms-ckeditor .ck-content figcaption {
   display: table-caption;
   caption-side: bottom;
-  font-size: 0.8125rem !important;
-  line-height: 1.5 !important;
-  color: #64748b !important;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: #64748b;
   font-style: italic;
   text-align: center;
   margin-top: 0.5rem;
   padding: 0.25rem 0.5rem 0;
+}
+
+.article-rich-content figure.media > figcaption,
+.event-rich-content figure.media > figcaption,
+.service-cms-content figure.media > figcaption,
+.legal-article-content figure.media > figcaption,
+.cms-ckeditor .ck-content figure.media > figcaption {
+  display: block;
 }
 
 /* CKEditor 5 Resized Images: honor inline percentage/px width cleanly */
@@ -1197,14 +1274,32 @@ body::-webkit-scrollbar-corner,
   margin-right: 0;
 }
 
+/* Hierarchical & custom-styled lists (respects ListProperties styles/start) */
 .article-rich-content ul,
 .event-rich-content ul,
 .service-cms-content ul,
 .legal-article-content ul,
 .cms-ckeditor .ck-content ul {
-  list-style-type: disc !important;
-  padding-left: 1.5rem !important;
-  margin: 0.75rem 0 1.25rem !important;
+  list-style-type: disc;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.article-rich-content ul ul,
+.event-rich-content ul ul,
+.service-cms-content ul ul,
+.legal-article-content ul ul,
+.cms-ckeditor .ck-content ul ul {
+  list-style-type: circle;
+  margin: 0.35rem 0 0.5rem;
+}
+
+.article-rich-content ul ul ul,
+.event-rich-content ul ul ul,
+.service-cms-content ul ul ul,
+.legal-article-content ul ul ul,
+.cms-ckeditor .ck-content ul ul ul {
+  list-style-type: square;
 }
 
 .article-rich-content ol,
@@ -1212,9 +1307,17 @@ body::-webkit-scrollbar-corner,
 .service-cms-content ol,
 .legal-article-content ol,
 .cms-ckeditor .ck-content ol {
-  list-style-type: decimal !important;
-  padding-left: 1.5rem !important;
-  margin: 0.75rem 0 1.25rem !important;
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.article-rich-content ol ol,
+.event-rich-content ol ol,
+.service-cms-content ol ol,
+.legal-article-content ol ol,
+.cms-ckeditor .ck-content ol ol {
+  margin: 0.35rem 0 0.5rem;
 }
 
 .article-rich-content li,
@@ -1222,9 +1325,9 @@ body::-webkit-scrollbar-corner,
 .service-cms-content li,
 .legal-article-content li,
 .cms-ckeditor .ck-content li {
-  font-size: 1rem !important;
-  line-height: 1.75 !important;
-  margin-bottom: 0.45rem !important;
+  font-size: 1rem;
+  line-height: 1.75;
+  margin-bottom: 0.45rem;
 }
 
 .article-rich-content blockquote,
@@ -1250,6 +1353,20 @@ body::-webkit-scrollbar-corner,
   border-collapse: collapse;
   margin: 1.25rem 0;
   font-size: 0.9375rem;
+}
+
+.article-rich-content table caption,
+.event-rich-content table caption,
+.service-cms-content table caption,
+.legal-article-content table caption,
+.cms-ckeditor .ck-content table caption {
+  caption-side: top;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-style: italic;
+  color: #475569;
+  text-align: center;
 }
 
 .article-rich-content th,
@@ -1296,10 +1413,185 @@ body::-webkit-scrollbar-corner,
   color: #c2410c;
 }
 
+/* Technical & Semantic HTML5 Elements: code blocks, kbd, mark, details/summary, dl, hr, sup/sub */
+.ck-content.article-rich-content pre,
+.ck-content.event-rich-content pre,
+.ck-content.service-cms-content pre,
+.ck-content.legal-article-content pre,
+.article-rich-content pre,
+.event-rich-content pre,
+.service-cms-content pre,
+.legal-article-content pre,
+.cms-ckeditor .ck-content pre {
+  background-color: #0f172a;
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  border: 1px solid #1e293b;
+}
+
+.ck-content.article-rich-content pre code,
+.ck-content.event-rich-content pre code,
+.ck-content.service-cms-content pre code,
+.ck-content.legal-article-content pre code,
+.article-rich-content pre code,
+.event-rich-content pre code,
+.service-cms-content pre code,
+.legal-article-content pre code,
+.cms-ckeditor .ck-content pre code {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+.article-rich-content :not(pre) > code,
+.event-rich-content :not(pre) > code,
+.service-cms-content :not(pre) > code,
+.legal-article-content :not(pre) > code,
+.cms-ckeditor .ck-content :not(pre) > code {
+  background-color: #f1f5f9;
+  color: #c2410c;
+  border: 1px solid #e2e8f0;
+  border-radius: 5px;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.875em;
+  font-weight: 600;
+}
+
+.article-rich-content kbd,
+.event-rich-content kbd,
+.service-cms-content kbd,
+.legal-article-content kbd,
+.cms-ckeditor .ck-content kbd {
+  display: inline-block;
+  background-color: #f8fafc;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.8125em;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
+}
+
+.article-rich-content mark,
+.event-rich-content mark,
+.service-cms-content mark,
+.legal-article-content mark,
+.cms-ckeditor .ck-content mark {
+  background-color: #fef3c7;
+  color: #92400e;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+}
+
+.article-rich-content details,
+.event-rich-content details,
+.service-cms-content details,
+.legal-article-content details,
+.cms-ckeditor .ck-content details {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  padding: 0.85rem 1.15rem;
+  margin: 1.25rem 0;
+}
+
+.article-rich-content details > summary,
+.event-rich-content details > summary,
+.service-cms-content details > summary,
+.legal-article-content details > summary,
+.cms-ckeditor .ck-content details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #0f172a;
+  list-style-position: outside;
+}
+
+.article-rich-content details[open] > summary,
+.event-rich-content details[open] > summary,
+.service-cms-content details[open] > summary,
+.legal-article-content details[open] > summary,
+.cms-ckeditor .ck-content details[open] > summary {
+  margin-bottom: 0.65rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  color: #c2410c;
+}
+
+.article-rich-content details > :last-child,
+.event-rich-content details > :last-child,
+.service-cms-content details > :last-child,
+.legal-article-content details > :last-child,
+.cms-ckeditor .ck-content details > :last-child {
+  margin-bottom: 0;
+}
+
+.article-rich-content dl,
+.event-rich-content dl,
+.service-cms-content dl,
+.legal-article-content dl,
+.cms-ckeditor .ck-content dl {
+  margin: 1.25rem 0;
+  border-left: 3px solid #e2e8f0;
+  padding-left: 1rem;
+}
+
+.article-rich-content dt,
+.event-rich-content dt,
+.service-cms-content dt,
+.legal-article-content dt,
+.cms-ckeditor .ck-content dt {
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 0.65rem;
+}
+
+.article-rich-content dd,
+.event-rich-content dd,
+.service-cms-content dd,
+.legal-article-content dd,
+.cms-ckeditor .ck-content dd {
+  margin-left: 0;
+  margin-bottom: 0.5rem;
+  color: #475569;
+}
+
+.article-rich-content hr,
+.event-rich-content hr,
+.service-cms-content hr,
+.legal-article-content hr,
+.cms-ckeditor .ck-content hr {
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  margin: 1.75rem 0;
+}
+
+.article-rich-content sup,
+.article-rich-content sub,
+.event-rich-content sup,
+.event-rich-content sub,
+.service-cms-content sup,
+.service-cms-content sub,
+.legal-article-content sup,
+.legal-article-content sub,
+.cms-ckeditor .ck-content sup,
+.cms-ckeditor .ck-content sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
 /* Dark mode inside CMS CKEditor only */
-.dark .cms-ckeditor .ck-content,
-.dark .cms-ckeditor .ck-content p,
-.dark .cms-ckeditor .ck-content li {
+.dark .cms-ckeditor .ck-content {
   color: #e2e8f0;
 }
 
@@ -1307,12 +1599,13 @@ body::-webkit-scrollbar-corner,
 .dark .cms-ckeditor .ck-content h2,
 .dark .cms-ckeditor .ck-content h3,
 .dark .cms-ckeditor .ck-content h4 {
-  color: #f8fafc !important;
+  color: #f8fafc;
   border-bottom-color: #1e293b;
 }
 
-.dark .cms-ckeditor .ck-content figcaption {
-  color: #94a3b8 !important;
+.dark .cms-ckeditor .ck-content figcaption,
+.dark .cms-ckeditor .ck-content table caption {
+  color: #94a3b8;
 }
 
 .dark .cms-ckeditor .ck-content img {
@@ -1332,6 +1625,53 @@ body::-webkit-scrollbar-corner,
 .dark .cms-ckeditor .ck-content th {
   background-color: #1e293b;
   color: #f8fafc;
+}
+
+.dark .cms-ckeditor .ck-content :not(pre) > code {
+  background-color: #1e293b;
+  color: #fb923c;
+  border-color: #334155;
+}
+
+.dark .cms-ckeditor .ck-content kbd {
+  background-color: #1e293b;
+  color: #f1f5f9;
+  border-color: #475569;
+}
+
+.dark .cms-ckeditor .ck-content mark {
+  background-color: rgba(245, 158, 11, 0.25);
+  color: #fde68a;
+}
+
+.dark .cms-ckeditor .ck-content details {
+  background-color: #1e293b;
+  border-color: #334155;
+}
+
+.dark .cms-ckeditor .ck-content details > summary {
+  color: #f8fafc;
+}
+
+.dark .cms-ckeditor .ck-content details[open] > summary {
+  border-bottom-color: #334155;
+  color: #fb923c;
+}
+
+.dark .cms-ckeditor .ck-content dl {
+  border-left-color: #334155;
+}
+
+.dark .cms-ckeditor .ck-content dt {
+  color: #f8fafc;
+}
+
+.dark .cms-ckeditor .ck-content dd {
+  color: #cbd5e1;
+}
+
+.dark .cms-ckeditor .ck-content hr {
+  border-top-color: #334155;
 }
 
 @media (max-width: 640px) {

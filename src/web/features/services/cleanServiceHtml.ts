@@ -1,4 +1,5 @@
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
 
 const TITLE_HEAD_OPEN_REGEX = /<div\b[^>]*\bclass=["'][^"']*\btitle_head\b[^"']*["'][^>]*>/gi;
 const DIV_TAG_TOKEN_REGEX = /<\/?div\b[^>]*>/gi;
@@ -85,16 +86,8 @@ export function cleanServiceHtml(htmlString: string): string {
     return text.length > 90 ? `<p>${inner}</p>` : match;
   });
 
-  // Strip conflicting legacy inline typography/color styles & fix legacy relative image URLs.
-  cleaned = cleaned
-    .replace(/font-family\s*:\s*[^;"]+;?/gi, '')
-    .replace(/font-size\s*:\s*[^;"]+;?/gi, '')
-    .replace(/line-height\s*:\s*[^;"]+;?/gi, '')
-    .replace(/background-color\s*:\s*[^;"]+;?/gi, '')
-    .replace(/background\s*:\s*[^;"]+;?/gi, '')
-    .replace(/color\s*:\s*[^;"]+;?/gi, '')
-    .replace(/src="\/(upload_images|images)\//g, 'src="https://www.cic.com.vn/$1/')
-    .replace(/<img\b(?![^>]*\breferrerpolicy=)/gi, '<img referrerpolicy="no-referrer"');
+  // Normalize legacy relative media URLs cleanly without mutating prose text or CKEditor callout styles.
+  cleaned = normalizeHtmlMediaSrc(cleaned);
 
   return sanitizeHtmlContent(cleaned);
 }

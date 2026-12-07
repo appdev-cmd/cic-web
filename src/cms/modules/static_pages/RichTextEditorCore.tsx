@@ -13,6 +13,7 @@ import {
   ButtonView,
   ClassicEditor,
   Code,
+  CodeBlock,
   Essentials,
   FindAndReplace,
   FontBackgroundColor,
@@ -43,6 +44,8 @@ import {
   RemoveFormat,
   SourceEditing,
   Strikethrough,
+  Subscript,
+  Superscript,
   Table,
   TableCaption,
   TableCellProperties,
@@ -92,6 +95,14 @@ export interface RichTextEditorProps {
 
 export function toEmbedUrl(input: string): string {
   return resolveAllowedVideoEmbedSrc(input) ?? '';
+}
+
+function escapeHtmlAttr(val: string): string {
+  return val
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 type CmsReferenceType = 'cta' | 'form';
@@ -409,6 +420,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             `\n${htmlSnippet}\n` +
             textarea.value.slice(end);
           textarea.value = nextVal;
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
           textarea.focus();
           emitHtmlChange(nextVal);
           return;
@@ -497,7 +509,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
         Italic,
         Underline,
         Strikethrough,
+        Subscript,
+        Superscript,
         Code,
+        CodeBlock,
         RemoveFormat,
         FontFamily,
         FontSize,
@@ -553,6 +568,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           'italic',
           'underline',
           'strikethrough',
+          'subscript',
+          'superscript',
           'code',
           'removeFormat',
           '|',
@@ -568,10 +585,18 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           'cicYoutubeEmbed',
           'insertTable',
           'blockQuote',
+          'codeBlock',
           'horizontalLine',
           '|',
           'findAndReplace',
         ],
+      },
+      list: {
+        properties: {
+          styles: true,
+          startIndex: true,
+          reversed: true,
+        },
       },
       heading: {
         options: [
@@ -648,6 +673,23 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const insertReference = (attributes: CmsReferenceAttributes) => {
     const editor = editorRef.current;
     if (!editor) return;
+
+    const sourceEditing = editor.plugins.has('SourceEditing')
+      ? (editor.plugins.get('SourceEditing') as unknown as SourceEditingPluginLike)
+      : null;
+
+    if (sourceEditing?.isSourceEditingMode) {
+      const refType = attributes.referenceType;
+      const refId = escapeHtmlAttr(attributes.referenceId);
+      const refLabel = escapeHtmlAttr(attributes.label);
+      const refDesc = escapeHtmlAttr(attributes.description);
+      const refAlign = escapeHtmlAttr(attributes.alignment);
+      insertHtmlSnippet(
+        `<div class="cms-rich-reference cms-rich-${refType} cms-rich-align-${refAlign}" data-cms-reference="${refType}" data-${refType}-id="${refId}" data-reference-label="${refLabel}" data-reference-description="${refDesc}" data-reference-alignment="${refAlign}">${refLabel}</div>`,
+      );
+      return;
+    }
+
     try {
       editor.model.change((writer) => {
         const reference = writer.createElement('cmsReference', attributes);
@@ -705,6 +747,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   const stats = useMemo(() => {
     const plain = (value || '')
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
       .replace(/<[^>]+>/g, ' ')
       .replace(/&nbsp;/gi, ' ')
       .replace(/\s+/g, ' ')
@@ -904,7 +948,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   );
                 } else {
                   insertHtmlSnippet(
-                    `<figure class="image"><img src="${mediaUrl}" alt="Hình ảnh minh họa CIC" loading="lazy" decoding="async" /></figure>`,
+                    `<figure class="image"><img src="${escapeHtmlAttr(mediaUrl)}" alt="Hình ảnh minh họa CIC" loading="lazy" decoding="async" /></figure>`,
                   );
                 }
               }

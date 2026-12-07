@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from '@/shared/lib/content';
+
 export interface TocItem {
   id: string;
   title: string;
@@ -5,10 +7,11 @@ export interface TocItem {
 }
 
 /**
- * Xác định cấp tiêu đề HTML lớn nhất thực tế có trong bài viết (ưu tiên h2, rồi đến h3, h4).
- * Giúp mục lục chỉ tập trung vào các tiêu đề lớn nhất, loại bỏ hoàn toàn các tiêu đề con.
+ * Xác định cấp tiêu đề HTML lớn nhất thực tế có trong bài viết (ưu tiên h1 -> h2 -> h3 -> h4).
+ * Giúp mục lục bao quát cả bài soạn H1 (được sanitizer chuyển về H2) và bỏ qua tiêu đề con.
  */
 export function getHighestHtmlHeadingLevel(html: string): number | null {
+  if (/<h1\b[^>]*>/i.test(html)) return 1;
   if (/<h2\b[^>]*>/i.test(html)) return 2;
   if (/<h3\b[^>]*>/i.test(html)) return 3;
   if (/<h4\b[^>]*>/i.test(html)) return 4;
@@ -45,7 +48,7 @@ export function extractTocItems(content: string | null | undefined): TocItem[] {
     const headingMatches = content.matchAll(regex);
     let idx = 0;
     for (const match of headingMatches) {
-      const text = match[2].replace(/<[^>]+>/g, '').trim();
+      const text = decodeHtmlEntities(match[2].replace(/<[^>]+>/g, '')).trim();
       if (text) {
         const cleanTitle = text.replace(/^\d+\.\s*/, '').trim() || text;
         items.push({

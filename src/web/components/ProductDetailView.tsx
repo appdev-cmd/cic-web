@@ -6,6 +6,7 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { motion, AnimatePresence } from 'motion/react';
@@ -50,13 +51,7 @@ interface ProductDetailViewProps {
 
 const cleanProductHtml = (htmlString: string): string => {
   if (!htmlString) return '';
-
-  const cleaned = htmlString
-    .replace(/font-family\s*:\s*[^;\"]+;?/gi, '')
-    .replace(/font-size\s*:\s*[^;\"]+;?/gi, '')
-    .replace(/line-height\s*:\s*[^;\"]+;?/gi, '')
-    .replace(/(<font\b[^>]*?)\s+face=(['\"])[^'\"]*\2/gi, '$1');
-  return sanitizeHtmlContent(cleaned);
+  return sanitizeHtmlContent(normalizeHtmlMediaSrc(htmlString));
 };
 
 function CollapsibleContent({ 
