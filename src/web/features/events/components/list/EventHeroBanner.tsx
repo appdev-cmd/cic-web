@@ -77,12 +77,6 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
               )}
             </div>
 
-            {heroEvent.eventType && (
-              <div className="inline-flex items-center rounded-md border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-[11px] font-bold text-orange-700 line-clamp-1">
-                {heroEvent.eventType}
-              </div>
-            )}
-
             {/* Event Title */}
             <h2
               className="text-lg sm:text-xl lg:text-2xl font-bold text-slate-900 leading-snug tracking-tight hover:text-orange-600 transition-colors line-clamp-3"

@@ -80,11 +80,6 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect: _onSelect
 
         {/* Content */}
         <div className="pt-3 pb-1 flex flex-col">
-          {event.eventType && (
-            <span className="mb-1 text-[11px] font-bold text-orange-600 line-clamp-1">
-              {event.eventType}
-            </span>
-          )}
           <h2 className="text-sm font-semibold text-[#333] group-hover:text-[#FC5115] transition-colors leading-snug line-clamp-3 min-h-[3.75rem] mb-2">
             <Link href={eventHref} className="focus:outline-none after:absolute after:inset-0">
               {event.title}

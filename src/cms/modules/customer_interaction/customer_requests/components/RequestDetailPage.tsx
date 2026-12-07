@@ -18,21 +18,16 @@ import {
   Copy,
   Check,
   MessageSquare,
-  Sparkles,
-  ShieldCheck,
   Smartphone,
   Laptop,
   UserCheck,
   Plus,
   ChevronDown,
   FileText,
-  Loader2,
-  RotateCcw,
 } from 'lucide-react';
 import { CustomerRequest } from '../types';
-import { useCmsToast } from '@/cms/context/CmsToastContext';
-import { REQUEST_STATUS_LABELS, REQUEST_STATUS_COLORS, REQUEST_STATUSES } from '../../shared/constants/statusTypes';
-import { PRIORITY_LEVELS, PRIORITY_LABELS, PRIORITY_COLORS } from '../../shared/constants/statusTypes';
+import { REQUEST_STATUS_LABELS, REQUEST_STATUSES } from '../../shared/constants/statusTypes';
+import { PRIORITY_LEVELS, PRIORITY_LABELS } from '../../shared/constants/statusTypes';
 import type { PriorityLevel } from '../../shared/constants/statusTypes';
 
 const REQUEST_STATUS_BADGES: Record<string, string> = {
@@ -78,51 +73,6 @@ export const RequestDetailPage: React.FC<RequestDetailPageProps> = ({
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const [newTagInput, setNewTagInput] = useState('');
   const [localTags, setLocalTags] = useState<string[]>([]);
-  const { toast } = useCmsToast();
-  const [isTriaging, setIsTriaging] = useState(false);
-  const [liveAiResult, setLiveAiResult] = useState<{
-    category: 'enterprise' | 'qualified' | 'irrelevant';
-    confidence: number;
-    priority: PriorityLevel;
-    suggestedStatus: string;
-    summary: string;
-    reason: string;
-    suggestedAction: string;
-    identifiedProducts: string[];
-  } | null>(null);
-
-  const handleRunAiTriage = async () => {
-    if (!request) return;
-    setIsTriaging(true);
-    try {
-      const res = await fetch(`/api/cms/customer-requests/${encodeURIComponent(request.id)}/ai-triage`, {
-        method: 'POST',
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || 'Thẩm định AI thất bại');
-      }
-      const data = await res.json();
-      if (data.aiResult) {
-        setLiveAiResult(data.aiResult);
-        onUpdatePriority(request.id, data.aiResult.priority);
-        if (data.aiResult.suggestedStatus === 'not_suitable' && request.status === 'new') {
-          onUpdateStatus(request.id, 'not_suitable');
-        }
-        toast.success(
-          data.aiResult.category === 'enterprise'
-            ? '⭐ AI xác định: Doanh nghiệp lớn / Nhu cầu cao!'
-            : data.aiResult.category === 'irrelevant'
-            ? '🚫 AI xác định: Không liên quan / Nhầm vay tiền.'
-            : '💼 AI xác định: Khách tiềm năng chuẩn.'
-        );
-      }
-    } catch (err: any) {
-      toast.error(err.message || 'Lỗi khi gọi AI');
-    } finally {
-      setIsTriaging(false);
-    }
-  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -396,134 +346,6 @@ export const RequestDetailPage: React.FC<RequestDetailPageProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Professional Triage Assessment Panel */}
-      {(() => {
-        const aiNote = request.internalNotes?.find((n) => n.content?.startsWith('[AI Thẩm định]'));
-        const isEnterprise =
-          liveAiResult?.category === 'enterprise' ||
-          request.tags?.includes('ai:enterprise') ||
-          request.tags?.includes('doanh_nghiep_lon') ||
-          (request.tags?.includes('vip') && request.priority === 'urgent');
-        const isIrrelevant =
-          liveAiResult?.category === 'irrelevant' ||
-          request.tags?.includes('ai:irrelevant') ||
-          request.status === 'not_suitable';
-        const isQualified =
-          liveAiResult?.category === 'qualified' ||
-          request.tags?.includes('ai:qualified') ||
-          (!isEnterprise && !isIrrelevant);
-
-        const summaryText =
-          liveAiResult?.summary ||
-          (aiNote
-            ? aiNote.content.split('\n')[1]?.replace('- Tóm tắt: ', '') || aiNote.content.slice(0, 160)
-            : 'Chưa có dữ liệu thẩm định. Nhấn nút bên cạnh để kiểm tra thông tin và đối chiếu quy mô.');
-
-        const suggestionText =
-          liveAiResult?.suggestedAction ||
-          (aiNote && aiNote.content.includes('- Đề xuất: ')
-            ? aiNote.content.split('- Đề xuất: ')[1]?.split('\n')[0]
-            : undefined);
-
-        const identifiedProds =
-          liveAiResult?.identifiedProducts ||
-          (aiNote && aiNote.content.includes('- Phần mềm nhận diện: ')
-            ? aiNote.content
-                .split('- Phần mềm nhận diện: ')[1]
-                ?.split('\n')[0]
-                ?.split(',')
-                .map((s) => s.trim())
-                .filter((s) => s && s !== 'N/A')
-            : []);
-
-        return (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-2xl p-5 shadow-xs transition-colors">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-              <div className="space-y-2.5 flex-1 min-w-0">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <div className="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    <ShieldCheck className="w-4 h-4" />
-                  </div>
-                  <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                    Thẩm định Phân loại Yêu cầu
-                  </span>
-
-                  {isEnterprise && (
-                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800">
-                      Doanh nghiệp quy mô lớn / Ưu tiên cao
-                    </span>
-                  )}
-                  {isIrrelevant && (
-                    <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60">
-                      Không phù hợp / Nhầm thương hiệu
-                    </span>
-                  )}
-                  {isQualified && !isEnterprise && !isIrrelevant && (
-                    <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                      Khách tiềm năng chuẩn
-                    </span>
-                  )}
-
-                  {liveAiResult && (
-                    <span className="text-[11px] text-slate-400">
-                      (Xác thực: {liveAiResult.confidence}%)
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-normal">
-                  <strong className="font-semibold text-slate-800 dark:text-slate-200">Tóm tắt: </strong>
-                  {summaryText}
-                </p>
-
-                {identifiedProds && identifiedProds.length > 0 && (
-                  <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                    <span className="text-[11px] font-medium text-slate-400">Dòng giải pháp đề cập:</span>
-                    {identifiedProds.map((prod, idx) => (
-                      <span
-                        key={idx}
-                        className="px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60"
-                      >
-                        {prod}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
-                {suggestionText && (
-                  <div className="text-xs text-slate-600 dark:text-slate-400 pt-0.5 flex items-start gap-1.5">
-                    <span className="font-semibold text-slate-800 dark:text-slate-200 shrink-0">Đề xuất xử lý:</span>
-                    <span>{suggestionText}</span>
-                  </div>
-                )}
-              </div>
-
-              <div className="shrink-0 self-end sm:self-start">
-                <button
-                  type="button"
-                  onClick={handleRunAiTriage}
-                  disabled={isTriaging}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                  title="Thẩm định lại thông tin đối chiếu với hồ sơ phân loại"
-                >
-                  {isTriaging ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-slate-500" />
-                      <span>Đang kiểm tra...</span>
-                    </>
-                  ) : (
-                    <>
-                      <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Thẩm định lại</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
 
       {/* Main Grid Content */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

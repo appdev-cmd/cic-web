@@ -138,7 +138,7 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
           id="field-chu_de"
           className={EVENT_FORM_INPUT_CLASS}
           value={form.chuDe}
-          placeholder="Chủ đề chính hoặc thông điệp của sự kiện (hiển thị làm nhãn chủ đề trên trang sự kiện)"
+          placeholder="Chủ đề chính hoặc thông điệp của sự kiện (hiển thị trong trang chi tiết sự kiện)"
           onChange={(e) => onUpdateField('chuDe', e.target.value)}
         />
       </div>

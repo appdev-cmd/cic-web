@@ -186,20 +186,10 @@ export const RequestList: React.FC<RequestListProps> = ({
               const notesCount = request.internalNotes?.length || 0;
               const latestNote = notesCount > 0 ? request.internalNotes[notesCount - 1] : null;
 
-              const isEnterprise =
-                request.tags?.includes('ai:enterprise') ||
-                request.tags?.includes('vip') ||
-                request.priority === 'urgent';
-              const isIrrelevant =
-                request.tags?.includes('ai:irrelevant') ||
-                request.status === 'not_suitable';
-
               return (
                 <tr
                   key={request.id}
-                  className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors ${
-                    isEnterprise ? 'border-l-2 border-l-slate-900 dark:border-l-slate-100' : ''
-                  }`}
+                  className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors"
                 >
                   <td className="p-3 text-center align-middle">
                     <CmsSelectionCheckbox
@@ -220,16 +210,6 @@ export const RequestList: React.FC<RequestListProps> = ({
                         >
                           {name}
                         </button>
-                        {isEnterprise && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 shrink-0">
-                            Doanh nghiệp
-                          </span>
-                        )}
-                        {isIrrelevant && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700 shrink-0">
-                            Không phù hợp
-                          </span>
-                        )}
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500 font-mono">
                         {phone && (

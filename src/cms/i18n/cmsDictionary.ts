@@ -867,7 +867,7 @@ export const viCmsDictionary: CmsDictionary = {
     customerEngagement: {
       requests: {
         title: 'Yêu cầu khách hàng',
-        description: 'Tiếp nhận, phân loại và xử lý yêu cầu báo giá, tư vấn từ website.',
+        description: 'Tiếp nhận và xử lý yêu cầu báo giá, tư vấn từ website.',
         itemUnit: 'yêu cầu',
         tabs: {
           all: 'Tất cả',
@@ -1374,7 +1374,7 @@ export const enCmsDictionary: CmsDictionary = {
     customerEngagement: {
       requests: {
         title: 'Customer Requests',
-        description: 'Review, triage, and process quote requests and technical questions.',
+        description: 'Receive and process quote requests and technical inquiries.',
         itemUnit: 'requests',
         tabs: {
           all: 'All',

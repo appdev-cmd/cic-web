@@ -30,7 +30,7 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string 
     endDate: e.endTime || undefined,
     location: decodeHtmlEntities(e.place) || (isEn ? 'Online / CIC Office' : 'Trực tuyến / Trụ sở CIC'),
     address: decodeHtmlEntities(e.place),
-    eventType: decodeHtmlEntities(e.chuDe) || (isEn ? 'Webinar & Event' : 'Hội thảo'),
+    eventType: decodeHtmlEntities(e.chuDe) || undefined,
     isFeatured: e.isHot,
     ordering: e.ordering ?? 0,
     status: e.status,

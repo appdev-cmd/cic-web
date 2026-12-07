@@ -715,12 +715,6 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
                             {ev.title}
                           </button>
 
-                          {ev.chu_de?.trim() && (
-                            <p className="text-[11px] font-medium text-orange-600 dark:text-orange-400 truncate" title={ev.chu_de}>
-                              Chủ đề: {ev.chu_de}
-                            </p>
-                          )}
-
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
                             <span className="font-mono truncate max-w-[160px] xl:max-w-[220px]">/{ev.alias}</span>
                             {featuredRankById.has(ev.id) && (

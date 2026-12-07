@@ -49,13 +49,6 @@ function formatDate(isoDateString?: string | null): string {
   return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
 }
 
-function resolveAiClassification(tags: string[] = []): string {
-  if (tags.includes('ai:enterprise')) return 'Doanh nghiệp lớn / VIP';
-  if (tags.includes('ai:irrelevant')) return 'Không phù hợp / Nhầm thương hiệu';
-  if (tags.includes('ai:qualified')) return 'Khách tiềm năng chuẩn';
-  return 'Chưa thẩm định';
-}
-
 function buildFilterSummary(metadata: CsvExportMetadata): string {
   const parts: string[] = [];
   if (metadata.searchQuery) parts.push(`Từ khóa: "${metadata.searchQuery}"`);
@@ -125,10 +118,9 @@ export function buildCustomerRequestsWorkbook(
       'Sản phẩm quan tâm',
       'Trạng thái xử lý',
       'Độ ưu tiên',
-      'Phân loại AI',
       'Người phụ trách',
       'Thẻ phân loại (Tags)',
-      'Tóm tắt yêu cầu',
+      'Ghi chú nội bộ',
       'Nội dung tin nhắn',
     ],
   ];
@@ -151,20 +143,15 @@ export function buildCustomerRequestsWorkbook(
     const address = getVal(['address', 'dia_chi'], []);
     const message = getVal(['message', 'noi_dung', 'note', 'loi_nhan', 'yeu_cau'], ['textarea']).replace(/[\r\n]+/g, ' ');
 
-    const productField = getVal(['product', 'product_name', 'san_pham'], []);
-    const productTags = (r.tags || [])
-      .filter((t) => t.startsWith('sp:'))
-      .map((t) => t.replace(/^sp:/, '').replace(/_/g, ' '));
-    const productDisplay = productField || productTags.join(', ') || '';
+    const productDisplay = getVal(['product', 'product_name', 'san_pham'], []);
 
     const statusLabel = STATUS_LABELS_VI[r.status] || r.status;
     const priorityLabel = PRIORITY_LABELS_VI[r.priority] || r.priority;
-    const aiCategory = resolveAiClassification(r.tags);
     const tagsDisplay = (r.tags || []).join(', ');
 
     const rawDate = r.sourceConfig?.submittedAt || r.createdAt;
     const dateFormatted = formatDate(rawDate);
-    const summary = (r.internalNotes?.[r.internalNotes.length - 1]?.content || '').replace(/[\r\n]+/g, ' ');
+    const latestNote = (r.internalNotes?.[r.internalNotes.length - 1]?.content || '').replace(/[\r\n]+/g, ' ');
 
     aoaData.push([
       index + 1,
@@ -180,10 +167,9 @@ export function buildCustomerRequestsWorkbook(
       sanitizeSpreadsheetCell(productDisplay),
       sanitizeSpreadsheetCell(statusLabel),
       sanitizeSpreadsheetCell(priorityLabel),
-      sanitizeSpreadsheetCell(aiCategory),
       sanitizeSpreadsheetCell(r.assignedUserName || 'Chưa phân công'),
       sanitizeSpreadsheetCell(tagsDisplay),
-      sanitizeSpreadsheetCell(summary),
+      sanitizeSpreadsheetCell(latestNote),
       sanitizeSpreadsheetCell(message),
     ]);
   });
@@ -205,11 +191,10 @@ export function buildCustomerRequestsWorkbook(
     { wch: 24 }, // K: Sản phẩm quan tâm
     { wch: 18 }, // L: Trạng thái xử lý
     { wch: 15 }, // M: Độ ưu tiên
-    { wch: 26 }, // N: Phân loại AI
-    { wch: 22 }, // O: Người phụ trách
-    { wch: 28 }, // P: Thẻ phân loại (Tags)
-    { wch: 38 }, // Q: Tóm tắt yêu cầu
-    { wch: 48 }, // R: Nội dung tin nhắn
+    { wch: 22 }, // N: Người phụ trách
+    { wch: 28 }, // O: Thẻ phân loại (Tags)
+    { wch: 38 }, // P: Ghi chú nội bộ
+    { wch: 48 }, // Q: Nội dung tin nhắn
   ];
 
   // 2. Set row heights (pt)
@@ -223,10 +208,10 @@ export function buildCustomerRequestsWorkbook(
     { hpt: 32 }, // Row 7: Table column headers
   ];
 
-  // 3. Merged Banners (Row 1 & Row 2 across 18 columns)
+  // 3. Merged Banners (Row 1 & Row 2 across 17 columns)
   ws['!merges'] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: 17 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: 17 } },
+    { s: { r: 0, c: 0 }, e: { r: 0, c: 16 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: 16 } },
   ];
 
   // 4. Freeze row 7 so headers stay visible on scroll
@@ -282,9 +267,9 @@ export function buildCustomerRequestsWorkbook(
     };
   }
 
-  // Row 7: Table Column Headers (18 columns: A7 to R7)
+  // Row 7: Table Column Headers (17 columns: A7 to Q7)
   const colLetters = [
-    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R',
+    'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q',
   ];
 
   colLetters.forEach((col) => {
@@ -300,12 +285,12 @@ export function buildCustomerRequestsWorkbook(
   });
 
   // Rows 8+: Data Rows with Zebra Striping & Badges
-  const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:R1');
+  const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:Q1');
   for (let R = 7; R <= range.e.r; ++R) {
     const isOdd = (R - 7) % 2 === 1;
     const rowBgRgb = isOdd ? 'F8FAFC' : 'FFFFFF'; // Subtle zebra striping
 
-    for (let C = 0; C <= 17; ++C) {
+    for (let C = 0; C <= 16; ++C) {
       const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
       const cell = ws[cellAddress];
       if (!cell) continue;
@@ -378,26 +363,10 @@ export function buildCustomerRequestsWorkbook(
           cellStyle.font = { name: 'Segoe UI', sz: 10, color: { rgb: '94A3B8' } };
         }
       } else if (C === 13) {
-        // Col N: Phân loại AI (Badges)
-        const val = String(cell.v || '');
+        // Col N: Người phụ trách
         cellStyle.alignment = { vertical: 'center', horizontal: 'center' };
-        if (val.includes('VIP') || val.includes('Doanh nghiệp lớn')) {
-          cellStyle.fill = { fgColor: { rgb: 'FEF9C3' } }; // Light gold
-          cellStyle.font = { name: 'Segoe UI', sz: 10, bold: true, color: { rgb: 'A16207' } };
-        } else if (val.includes('tiềm năng chuẩn')) {
-          cellStyle.fill = { fgColor: { rgb: 'F0FDF4' } }; // Light emerald
-          cellStyle.font = { name: 'Segoe UI', sz: 10, bold: true, color: { rgb: '15803D' } };
-        } else if (val.includes('Không phù hợp')) {
-          cellStyle.fill = { fgColor: { rgb: 'F1F5F9' } };
-          cellStyle.font = { name: 'Segoe UI', sz: 10, color: { rgb: '64748B' } };
-        } else {
-          cellStyle.font = { name: 'Segoe UI', sz: 10, color: { rgb: '94A3B8' } };
-        }
-      } else if (C === 14) {
-        // Col O: Người phụ trách
-        cellStyle.alignment = { vertical: 'center', horizontal: 'center' };
-      } else if (C === 16 || C === 17) {
-        // Col Q (Tóm tắt) & Col R (Lời nhắn): Wrap text
+      } else if (C === 15 || C === 16) {
+        // Col P (Ghi chú) & Col Q (Lời nhắn): Wrap text
         cellStyle.alignment = { vertical: 'top', horizontal: 'left', wrapText: true };
       }
 

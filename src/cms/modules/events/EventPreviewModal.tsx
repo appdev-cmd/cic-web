@@ -21,7 +21,7 @@ export const EventPreviewModal: React.FC<Props> = ({ isOpen, event, onClose }) =
   const previewEvent: PublicEventItem = {
     id: `cms-preview-${event.id}`, title: event.title, shortDesc: event.summary, longDesc: event.content,
     img: event.image, date: formatVietnamDateTimeParts(event.time_event)?.date ?? '', startDate: event.time_event,
-    endDate: event.end_time, location: event.place, address: event.place, eventType: event.chu_de || 'Sự kiện CIC',
+    endDate: event.end_time, location: event.place, address: event.place, eventType: event.chu_de?.trim() || undefined,
     isFeatured: event.is_hot, status, isOpenRegistration: status !== 'past',
     registrationUrl: trimmedLink && isSafeUrl(trimmedLink) ? trimmedLink : undefined,
     media: { gallery: event.image ? [event.image] : [] }, documents: [],

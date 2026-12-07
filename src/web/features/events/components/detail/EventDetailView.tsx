@@ -60,16 +60,18 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
           <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden">
             {/* Title + Time/Location/Status Strip + Countdown */}
             <div className="p-6 sm:p-8 space-y-6">
-              {event.eventType && (
-                <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
-                  <span>{locale === 'en' ? 'Topic:' : 'Chủ đề:'}</span>
-                  <span>{event.eventType}</span>
-                </div>
-              )}
-
               <h1 className="text-2xl md:text-3xl font-extrabold text-slate-950 leading-tight tracking-tight">
                 {event.title}
               </h1>
+
+              {event.eventType && (
+                <p className="border-l-2 border-orange-500 pl-3.5 text-sm sm:text-base text-slate-700 leading-relaxed">
+                  <span className="font-bold text-slate-900 mr-1.5">
+                    {locale === 'en' ? 'Topic:' : 'Chủ đề:'}
+                  </span>
+                  <span className="font-medium">{event.eventType}</span>
+                </p>
+              )}
 
               {/* Meta 3-column strip matching robot-web */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-b border-slate-100 py-5">

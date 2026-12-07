@@ -10,7 +10,67 @@ import { sendEmail } from '@/lib/email/transporter';
 import { escapeHtml } from '@/lib/email/tokens';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 import { createCmsNotification } from '@/server/notifications/service';
-import { analyzeCustomerRequestWithAi, type AiTriageResult } from '@/features/customer-requests/server/ai-triage';
+
+interface ContactStateNotificationInput {
+  contactId: number;
+  eventPayload: Record<string, unknown>;
+  notificationTitle: string;
+  notificationDescription: string;
+  notificationType: 'contact' | 'quote';
+  notificationMetadata: Record<string, unknown>;
+}
+
+/**
+ * Initializes the operational request state in Postgres and dispatches a CMS notification
+ * for newly submitted public contact or consultation requests.
+ */
+async function initializeContactRequestAndNotify({
+  contactId,
+  eventPayload,
+  notificationTitle,
+  notificationDescription,
+  notificationType,
+  notificationMetadata,
+}: ContactStateNotificationInput) {
+  const sql = getPostgresClient();
+  try {
+    const [state] = await sql`
+      INSERT INTO cic_customer_request_states (
+        workspace, source_type, source_id, status, priority, tags, created_at, updated_at
+      ) VALUES (
+        'vi', 'contact', ${contactId}, 'new', 'medium', '{}', now(), now()
+      )
+      ON CONFLICT (workspace, source_type, source_id)
+      DO UPDATE SET
+        status = EXCLUDED.status,
+        priority = EXCLUDED.priority,
+        tags = EXCLUDED.tags,
+        updated_at = now()
+      RETURNING id
+    `;
+    if (state?.id) {
+      await sql`
+        INSERT INTO cic_customer_request_events (
+          request_state_id, event_type, old_value, new_value, actor_id, created_at
+        ) VALUES (
+          ${state.id}, 'created', NULL, ${sql.json(eventPayload as never)}, NULL, now()
+        )
+      `;
+    }
+  } catch (err) {
+    console.error('[initializeContactRequestAndNotify] Error initializing customer request state:', err);
+  }
+
+  await createCmsNotification({
+    title: notificationTitle,
+    description: notificationDescription,
+    type: notificationType,
+    targetModule: 'customer-requests',
+    targetAction: 'view',
+    linkUrl: `/cms/customer-requests/detail/contact:${contactId}`,
+    metadata: notificationMetadata,
+  });
+}
 
 
 export async function submitContactAction(payload: unknown) {
@@ -56,100 +116,20 @@ export async function submitContactAction(payload: unknown) {
     throw new Error('Unable to submit contact request.');
   }
 
-  // 1. Run AI Lead Triage
-  let aiResult: AiTriageResult;
-  try {
-    aiResult = await analyzeCustomerRequestWithAi({
-      fullname: input.fullname,
+  await initializeContactRequestAndNotify({
+    contactId: data.id,
+    eventPayload: { source: 'contact_form', formCode: 'form_lienhe', subject: input.subject || 'Liên hệ mới' },
+    notificationTitle: `Liên hệ mới: ${input.fullname || 'Khách hàng'}`,
+    notificationDescription: `${input.subject || input.message || 'Liên hệ từ website'} (SĐT: ${input.telephone || 'Chưa cung cấp'})`,
+    notificationType: 'contact',
+    notificationMetadata: {
+      contactId: data.id,
+      name: input.fullname,
       email: input.email,
       telephone: input.telephone,
       subject: input.subject,
-      message: input.message,
-      formName: 'Biểu mẫu liên hệ chính',
-    });
-  } catch (triageErr) {
-    console.error('[submitContactAction] AI triage error:', triageErr);
-    aiResult = {
-      category: 'qualified',
-      confidence: 50,
-      priority: 'medium',
-      suggestedStatus: 'new',
-      tags: ['ai:qualified'],
-      summary: `Liên hệ từ ${input.fullname || 'khách hàng'}`,
-      reason: 'Tiếp nhận thông thường.',
-      identifiedProducts: [],
-      suggestedAction: 'Liên hệ tư vấn.',
-    };
-  }
-
-  // 2. Initialize operational overlay with AI results
-  try {
-    const sql = getPostgresClient();
-    const [state] = await sql`
-      INSERT INTO cic_customer_request_states (
-        workspace, source_type, source_id, status, priority, tags, created_at, updated_at
-      ) VALUES (
-        'vi', 'contact', ${data.id}, ${aiResult.suggestedStatus}, ${aiResult.priority}, ${aiResult.tags}, now(), now()
-      )
-      ON CONFLICT (workspace, source_type, source_id) 
-      DO UPDATE SET 
-        status = EXCLUDED.status,
-        priority = EXCLUDED.priority,
-        tags = EXCLUDED.tags,
-        updated_at = now()
-      RETURNING id
-    `;
-    if (state?.id) {
-      await sql`
-        INSERT INTO cic_customer_request_events (
-          request_state_id, event_type, old_value, new_value, actor_id, created_at
-        ) VALUES (
-          ${state.id}, 'created', NULL, ${sql.json({ source: 'contact_form', formCode: 'form_lienhe', subject: input.subject || 'Liên hệ mới', ai: aiResult } as never)}, NULL, now()
-        )
-      `;
-
-      // Insert AI analysis note into cic_customer_request_notes
-      const noteContent =
-        aiResult.category === 'enterprise'
-          ? `[AI Thẩm định] ⭐ KHÁCH HÀNG DOANH NGHIỆP LỚN / VIP (Độ tin cậy: ${aiResult.confidence}%)\n- Tóm tắt: ${aiResult.summary}\n- Phần mềm nhận diện: ${aiResult.identifiedProducts.join(', ') || 'N/A'}\n- Đề xuất: ${aiResult.suggestedAction}`
-          : aiResult.category === 'irrelevant'
-          ? `[AI Thẩm định] 🚫 KHÔNG LIÊN QUAN / RÁC (Độ tin cậy: ${aiResult.confidence}%)\n- Lý do: ${aiResult.reason}\n- Tóm tắt: ${aiResult.summary}\n- Hệ thống đã tự động chuyển sang trạng thái: Không phù hợp (not_suitable).`
-          : `[AI Thẩm định] 💼 KHÁCH TIỀM NĂNG CHUẨN (Độ tin cậy: ${aiResult.confidence}%)\n- Tóm tắt: ${aiResult.summary}\n- Phần mềm nhận diện: ${aiResult.identifiedProducts.join(', ') || 'N/A'}\n- Đề xuất: ${aiResult.suggestedAction}`;
-
-      await sql`
-        INSERT INTO cic_customer_request_notes (
-          request_state_id, content, created_by, created_at
-        ) VALUES (
-          ${state.id}, ${noteContent}, NULL, now()
-        )
-      `;
-    }
-  } catch (err) {
-    console.error('[submitContactAction] Error initializing customer request state:', err);
-  }
-
-  // 3. Trigger CMS Notification (Skip notification for irrelevant/spam to avoid noise)
-  if (aiResult.category !== 'irrelevant') {
-    const isEnterprise = aiResult.category === 'enterprise';
-    await createCmsNotification({
-      title: `${isEnterprise ? '[⭐ VIP] ' : ''}Liên hệ mới: ${input.fullname || 'Khách hàng'}`,
-      description: `${aiResult.summary} (SĐT: ${input.telephone || 'Chưa cung cấp'})`,
-      type: 'contact',
-      targetModule: 'customer_requests',
-      targetAction: 'view',
-      linkUrl: `/cms/customer-requests?search=${encodeURIComponent(input.email || input.fullname || '')}`,
-      metadata: {
-        contactId: data.id,
-        name: input.fullname,
-        email: input.email,
-        telephone: input.telephone,
-        subject: input.subject,
-        aiCategory: aiResult.category,
-        aiScore: aiResult.confidence,
-        priority: isEnterprise ? 'urgent' : 'normal',
-      },
-    });
-  }
+    },
+  });
 
   // Send automatic email notifications
   try {
@@ -289,109 +269,28 @@ export async function submitCustomerInteractionAction(payload: unknown) {
     throw new Error('Unable to submit customer request: ' + (dbErr?.message || 'db error'));
   }
 
-  // 1. Run AI Lead Triage
-  let aiResult: AiTriageResult;
-  try {
-    aiResult = await analyzeCustomerRequestWithAi({
-      fullname,
+  const isQuoteRequest =
+    input.source?.ctaName?.toLowerCase().includes('báo giá') ||
+    input.source?.pageTitle?.toLowerCase().includes('báo giá') ||
+    input.formName?.toLowerCase().includes('báo giá') ||
+    Boolean(subject?.toLowerCase().includes('báo giá'));
+
+  await initializeContactRequestAndNotify({
+    contactId: data.id,
+    eventPayload: { formId: input.formId, source: input.source, subject },
+    notificationTitle: `${isQuoteRequest ? 'Yêu cầu báo giá mới' : 'Yêu cầu tư vấn mới'}: ${fullname || 'Khách hàng'}`,
+    notificationDescription: `${subject || message || 'Yêu cầu từ website'} (SĐT: ${telephone || 'Chưa cung cấp'})`,
+    notificationType: isQuoteRequest ? 'quote' : 'contact',
+    notificationMetadata: {
+      contactId: data.id,
+      name: fullname,
       email,
       telephone,
-      subject,
-      message,
       formName: input.formName,
-      values: input.values,
-    });
-  } catch (triageErr) {
-    console.error('[submitCustomerInteractionAction] AI triage error:', triageErr);
-    aiResult = {
-      category: 'qualified',
-      confidence: 50,
-      priority: 'medium',
-      suggestedStatus: 'new',
-      tags: ['ai:qualified'],
-      summary: `Yêu cầu từ ${fullname || 'khách hàng'}: ${subject || 'Tư vấn'}`,
-      reason: 'Tiếp nhận thông thường.',
-      identifiedProducts: [],
-      suggestedAction: 'Liên hệ tư vấn.',
-    };
-  }
-
-  // 2. Initialize operational overlay with AI results
-  try {
-    const sql = getPostgresClient();
-    const [state] = await sql`
-      INSERT INTO cic_customer_request_states (
-        workspace, source_type, source_id, status, priority, tags, created_at, updated_at
-      ) VALUES (
-        'vi', 'contact', ${data.id}, ${aiResult.suggestedStatus}, ${aiResult.priority}, ${aiResult.tags}, now(), now()
-      )
-      ON CONFLICT (workspace, source_type, source_id) 
-      DO UPDATE SET 
-        status = EXCLUDED.status,
-        priority = EXCLUDED.priority,
-        tags = EXCLUDED.tags,
-        updated_at = now()
-      RETURNING id
-    `;
-    if (state?.id) {
-      await sql`
-        INSERT INTO cic_customer_request_events (
-          request_state_id, event_type, old_value, new_value, actor_id, created_at
-        ) VALUES (
-          ${state.id}, 'created', NULL, ${sql.json({ formId: input.formId, source: input.source, subject, ai: aiResult } as never)}, NULL, now()
-        )
-      `;
-
-      // Insert AI analysis note into cic_customer_request_notes
-      const noteContent =
-        aiResult.category === 'enterprise'
-          ? `[AI Thẩm định] ⭐ KHÁCH HÀNG DOANH NGHIỆP LỚN / VIP (Độ tin cậy: ${aiResult.confidence}%)\n- Tóm tắt: ${aiResult.summary}\n- Phần mềm nhận diện: ${aiResult.identifiedProducts.join(', ') || 'N/A'}\n- Đề xuất: ${aiResult.suggestedAction}`
-          : aiResult.category === 'irrelevant'
-          ? `[AI Thẩm định] 🚫 KHÔNG LIÊN QUAN / RÁC (Độ tin cậy: ${aiResult.confidence}%)\n- Lý do: ${aiResult.reason}\n- Tóm tắt: ${aiResult.summary}\n- Hệ thống đã tự động chuyển sang trạng thái: Không phù hợp (not_suitable).`
-          : `[AI Thẩm định] 💼 KHÁCH TIỀM NĂNG CHUẨN (Độ tin cậy: ${aiResult.confidence}%)\n- Tóm tắt: ${aiResult.summary}\n- Phần mềm nhận diện: ${aiResult.identifiedProducts.join(', ') || 'N/A'}\n- Đề xuất: ${aiResult.suggestedAction}`;
-
-      await sql`
-        INSERT INTO cic_customer_request_notes (
-          request_state_id, content, created_by, created_at
-        ) VALUES (
-          ${state.id}, ${noteContent}, NULL, now()
-        )
-      `;
-    }
-  } catch (err) {
-    console.error('[submitCustomerInteractionAction] Error initializing customer request state:', err);
-  }
-
-  // 3. Trigger CMS Notification (Skip notification for irrelevant/spam to avoid noise)
-  if (aiResult.category !== 'irrelevant') {
-    const isQuoteRequest =
-      input.source?.ctaName?.toLowerCase().includes('báo giá') ||
-      input.source?.pageTitle?.toLowerCase().includes('báo giá') ||
-      input.formName?.toLowerCase().includes('báo giá') ||
-      Boolean(subject?.toLowerCase().includes('báo giá'));
-    const isEnterprise = aiResult.category === 'enterprise';
-
-    await createCmsNotification({
-      title: `${isEnterprise ? '[⭐ VIP] ' : ''}${isQuoteRequest ? 'Yêu cầu báo giá mới' : 'Yêu cầu tư vấn mới'}: ${fullname || 'Khách hàng'}`,
-      description: `${aiResult.summary} (SĐT: ${telephone || 'Chưa cung cấp'})`,
-      type: isQuoteRequest ? 'quote' : 'contact',
-      targetModule: 'customer_requests',
-      targetAction: 'view',
-      linkUrl: `/cms/customer-requests?search=${encodeURIComponent(email || fullname || '')}`,
-      metadata: {
-        contactId: data.id,
-        name: fullname,
-        email,
-        telephone,
-        formName: input.formName,
-        source: input.source,
-        subject,
-        aiCategory: aiResult.category,
-        aiScore: aiResult.confidence,
-        priority: isEnterprise ? 'urgent' : 'normal',
-      },
-    });
-  }
+      source: input.source,
+      subject,
+    },
+  });
 
   // Send automatic email notifications for customer interaction
   try {
