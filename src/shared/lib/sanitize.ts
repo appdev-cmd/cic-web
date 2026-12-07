@@ -4,6 +4,7 @@ import {
   resolveAllowedIframeEmbed,
   resolveAllowedVideoEmbedSrc,
 } from './rich-text-embeds';
+import { normalizeRichTextHtml, stripHiddenImgStyles } from './rich-text-normalize';
 
 const SAFE_COLOR_FRAGMENT =
   '(?:#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})|(?:rgb|hsl)a?\\(\\s*[0-9.%\\s,/+deg-]+\\s*\\)|transparent|currentcolor|[a-z]{1,24})';
@@ -283,6 +284,20 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
           delete attribs.src;
         }
       }
+      if (attribs.width && /^0+(?:\.0+)?(?:px)?$/i.test(attribs.width.trim())) {
+        delete attribs.width;
+      }
+      if (attribs.height && /^0+(?:\.0+)?(?:px)?$/i.test(attribs.height.trim())) {
+        delete attribs.height;
+      }
+      if (attribs.style) {
+        const cleanedStyle = stripHiddenImgStyles(attribs.style);
+        if (cleanedStyle) {
+          attribs.style = cleanedStyle;
+        } else {
+          delete attribs.style;
+        }
+      }
       attribs.referrerpolicy = attribs.referrerpolicy || 'no-referrer';
       attribs.loading = attribs.loading || 'lazy';
       attribs.decoding = attribs.decoding || 'async';
@@ -367,7 +382,8 @@ function wrapResponsiveTables(html: string): string {
 
 export function sanitizeHtmlContent(html: string | null | undefined): string {
   if (!html) return '';
-  const sanitized = sanitizeHtml(html, SANITIZE_OPTIONS);
+  const normalized = normalizeRichTextHtml(html);
+  const sanitized = sanitizeHtml(normalized, SANITIZE_OPTIONS);
   return wrapResponsiveTables(normalizeCKEditorMediaWrappers(sanitized));
 }
 

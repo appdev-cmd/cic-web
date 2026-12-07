@@ -67,7 +67,10 @@ import {
   resolveAllowedVideoEmbedSrc,
   upgradeBareVideoIframesToMediaFigures,
 } from '@/shared/lib/rich-text-embeds';
-import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
+import {
+  convertPlainTextMarkdownBoldToHtml,
+  normalizeRichTextHtml,
+} from '@/shared/lib/rich-text-normalize';
 import { CIC_CKEDITOR_HTML_SUPPORT } from './richTextGhs';
 import {
   createUploadAdapterPlugin,
@@ -262,7 +265,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   mediaFolderRef.current = mediaFolder;
 
   // Preserve initial HTML reference so <CKEditor> never resets cursor while user is typing
-  const initialNormalizedHtml = normalizeHtmlMediaSrc(value || '');
+  const initialNormalizedHtml = normalizeRichTextHtml(value || '');
   const initialHtmlRef = useRef<string>(initialNormalizedHtml);
   const lastEmittedHtmlRef = useRef<string>(initialNormalizedHtml);
   const [externalSyncState, setExternalSyncState] = useState<{ html: string; version: number }>(() => ({
@@ -355,14 +358,14 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   // Only push external `value` updates into CKEditor when `value` changes from outside (record switch, reset, AI translation)
   useEffect(() => {
-    const normalized = normalizeHtmlMediaSrc(value || '');
-    if (normalized !== lastEmittedHtmlRef.current) {
-      lastEmittedHtmlRef.current = normalized;
-      setExternalSyncState((prev) => ({
-        html: normalized,
-        version: prev.version + 1,
-      }));
-    }
+    const rawIncoming = value || '';
+    if (rawIncoming === lastEmittedHtmlRef.current) return;
+    const normalized = normalizeRichTextHtml(rawIncoming);
+    lastEmittedHtmlRef.current = normalized;
+    setExternalSyncState((prev) => ({
+      html: normalized,
+      version: prev.version + 1,
+    }));
   }, [value]);
 
   useEffect(() => {
@@ -785,6 +788,52 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           onReady={(editor) => {
             editorRef.current = editor;
 
+            const viewDocument = editor.editing.view.document as unknown as {
+              on: (
+                evt: string,
+                cb: (
+                  _evt: unknown,
+                  data: {
+                    dataTransfer?: { getData: (type: string) => string };
+                    content?: unknown;
+                  },
+                ) => void,
+                options?: { priority?: 'highest' | 'high' | 'normal' | 'low' | 'lowest' },
+              ) => void;
+            };
+
+            viewDocument.on(
+              'clipboardInput',
+              (_evt, data) => {
+                const transfer = data?.dataTransfer;
+                if (!transfer) return;
+                const rawHtml = transfer.getData('text/html') || '';
+                const rawPlain = transfer.getData('text/plain') || '';
+                const htmlProcessor = (
+                  editor.data as unknown as {
+                    htmlProcessor?: { toView: (s: string) => unknown };
+                  }
+                ).htmlProcessor;
+
+                if (rawHtml) {
+                  const cleanedHtml = normalizeRichTextHtml(rawHtml);
+                  if (cleanedHtml !== rawHtml) {
+                    data.content = htmlProcessor
+                      ? htmlProcessor.toView(cleanedHtml)
+                      : editor.data.processor.toView(cleanedHtml);
+                  }
+                } else if (rawPlain && rawPlain.includes('**')) {
+                  const converted = convertPlainTextMarkdownBoldToHtml(rawPlain);
+                  if (converted.includes('<strong>')) {
+                    data.content = htmlProcessor
+                      ? htmlProcessor.toView(converted)
+                      : editor.data.processor.toView(converted);
+                  }
+                }
+              },
+              { priority: 'high' },
+            );
+
             const sourceEditing = editor.plugins.has('SourceEditing')
               ? (editor.plugins.get('SourceEditing') as unknown as SourceEditingPluginLike)
               : null;
@@ -829,10 +878,12 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   });
                 } else {
                   const currentRaw = editor.getData();
-                  const upgraded = upgradeBareVideoIframesToMediaFigures(currentRaw);
-                  if (upgraded !== currentRaw) {
-                    editor.setData(upgraded);
-                    emitHtmlChange(upgraded);
+                  const normalized = normalizeRichTextHtml(
+                    upgradeBareVideoIframesToMediaFigures(currentRaw),
+                  );
+                  if (normalized !== currentRaw) {
+                    editor.setData(normalized);
+                    emitHtmlChange(normalized);
                   } else {
                     emitHtmlChange(currentRaw);
                   }

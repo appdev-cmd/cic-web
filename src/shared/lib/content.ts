@@ -1,7 +1,11 @@
 import { sanitizeHtmlContent } from './sanitize';
+import {
+  CIC_ORIGIN,
+  normalizeHtmlMediaAndImages,
+  normalizeMediaUrl,
+} from './rich-text-normalize';
 
-/** Canonical origin for legacy CIC uploads and HTML content. */
-export const CIC_ORIGIN = 'https://www.cic.com.vn';
+export { CIC_ORIGIN, normalizeMediaUrl };
 
 const NAMED_HTML_ENTITIES: Record<string, string> = {
   quot: '"',
@@ -49,45 +53,22 @@ export function decodeHtmlEntities(value: string | null | undefined): string {
   return decoded.replace(/\u00a0/g, ' ').trim();
 }
 
-export function normalizeMediaUrl(value: string | null | undefined): string {
-  if (!value) return '';
-  const raw = String(value).trim();
-  if (!raw) return '';
-  // Recover local Next.js media/static routes if previously prefixed with legacy CIC origin
-  const mangledLocal = raw.match(
-    /^https?:\/\/(?:www\.)?cic\.com\.vn(\/(?:api\/media|uploads|banner_hero|logo|assets)\/.*)$/i
-  );
-  if (mangledLocal?.[1]) return mangledLocal[1];
-  // Preserve local Next.js API media routes and local public assets as root-relative URLs
-  if (/^\/?(?:api\/media|uploads|banner_hero|logo|assets)\//i.test(raw)) {
-    return `/${raw.replace(/^\/+/, '')}`;
-  }
-  if (/^(https?:|data:|blob:|\/\/)/i.test(raw)) return raw.startsWith('//') ? `https:${raw}` : raw;
-  return `${CIC_ORIGIN}/${raw.replace(/^\/+/, '')}`;
-}
-
 /**
- * Normalize relative legacy CIC media `src` URLs inside HTML (e.g. `images/...`, `/images/...`, `upload_images/...`)
- * while preserving CKEditor markup, widgets, and local `/api/media/...` URLs.
+ * Normalize relative legacy CIC media `src` URLs inside HTML (e.g. `images/...`, `/images/...`, `upload_images/...`),
+ * promote lazy-loaded `data-src` / `<picture>` images, and clean hidden lazy styles.
  */
 export function normalizeHtmlMediaSrc(html: string | null | undefined): string {
-  if (!html) return '';
-  return html.replace(
-    /(<(?:img|source|video|audio)\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])/gi,
-    (_m, prefix, url, suffix) => `${prefix}${normalizeMediaUrl(url)}${suffix}`
-  );
+  return normalizeHtmlMediaAndImages(html);
 }
 
-/** Resolve legacy relative image URLs and sanitize dynamic HTML content. */
+/** Resolve legacy relative image URLs, recover lazy/nested images, and sanitize dynamic HTML content. */
 export function normalizeHtmlContent(html: string | null | undefined): string {
   if (!html) return '';
   let headingIndex = 0;
-  const normalized = html.replace(/(\s(?:src|href)\s*=\s*["'])([^"']+)(["'])/gi, (_m, prefix, url, suffix) => {
-    if (/^src$/i.test(prefix.trim().split('=')[0])) return `${prefix}${normalizeMediaUrl(url)}${suffix}`;
-    return `${prefix}${url}${suffix}`;
-  }).replace(/<h([2-4])([^>]*)>/gi, (_m, level, attrs) => {
+  const mediaNormalized = normalizeHtmlMediaAndImages(html);
+  const withHeadings = mediaNormalized.replace(/<h([2-4])([^>]*)>/gi, (_m, level, attrs) => {
     headingIndex += 1;
     return attrs.includes('id=') ? `<h${level}${attrs}>` : `<h${level}${attrs} id="article-heading-${headingIndex}">`;
   });
-  return sanitizeHtmlContent(normalized);
+  return sanitizeHtmlContent(withHeadings);
 }

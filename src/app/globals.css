@@ -1339,6 +1339,30 @@ body::-webkit-scrollbar-corner,
   margin-bottom: 0.45rem;
 }
 
+.article-rich-content li figure:not(.media):not(.table),
+.event-rich-content li figure:not(.media):not(.table),
+.service-cms-content li figure:not(.media):not(.table),
+.legal-article-content li figure:not(.media):not(.table),
+.cms-ckeditor .ck-content li figure:not(.media):not(.table) {
+  margin: 0.75rem auto;
+  max-width: 100%;
+}
+
+.article-rich-content li [style*="display: flex"] img,
+.article-rich-content li [style*="display:flex"] img,
+.event-rich-content li [style*="display: flex"] img,
+.event-rich-content li [style*="display:flex"] img,
+.service-cms-content li [style*="display: flex"] img,
+.service-cms-content li [style*="display:flex"] img,
+.legal-article-content li [style*="display: flex"] img,
+.legal-article-content li [style*="display:flex"] img,
+.cms-ckeditor .ck-content li [style*="display: flex"] img,
+.cms-ckeditor .ck-content li [style*="display:flex"] img {
+  min-width: 0;
+  max-width: 100% !important;
+  height: auto !important;
+}
+
 .article-rich-content blockquote,
 .event-rich-content blockquote,
 .service-cms-content blockquote,

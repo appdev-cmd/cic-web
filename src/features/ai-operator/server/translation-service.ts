@@ -1,4 +1,5 @@
 import 'server-only';
+import { convertInlineMarkdownBoldInHtml } from '@/shared/lib/rich-text-normalize';
 import { getLlmProvider } from './llm-provider';
 
 const HTML_BLOCK_TAG_REGEX = /<(?:p|div|h[1-6]|ul|ol|li|table|section|article|blockquote)\b/i;
@@ -132,7 +133,8 @@ Domain context: ${domainContext}.
 Translate the user-supplied HTML/rich-text content accurately into ${targetLanguageName}.
 CRITICAL RULES:
 1. Preserve ALL HTML tags, attributes, inline styles, classes, image URLs, links, tables, and embed shortcodes (e.g. [CTA:...], [FORM:...], [VIDEO:...]) completely intact.
-2. Output ONLY the translated HTML content — do NOT wrap in Markdown fences or JSON.`;
+2. Output ONLY the translated HTML content — do NOT wrap in Markdown fences or JSON.
+3. NEVER use Markdown formatting such as **bold**, *italic*, or ### headings inside HTML — always use proper HTML tags (<strong>, <em>, <h2>, <h3>).`;
 
     const chunks = splitHtmlIntoChunks(htmlValue);
     tasks.push(
@@ -159,7 +161,9 @@ CRITICAL RULES:
         )
       ).then((translatedChunks): [string, string] => [
         key,
-        translatedChunks.map((part) => part.trim()).filter(Boolean).join('\n'),
+        convertInlineMarkdownBoldInHtml(
+          translatedChunks.map((part) => part.trim()).filter(Boolean).join('\n'),
+        ),
       ])
     );
   }

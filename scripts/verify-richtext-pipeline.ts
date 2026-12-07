@@ -21,7 +21,16 @@ import {
 } from '../src/shared/components/rich-text/parseRichTextEmbeds';
 import { cleanServiceHtml } from '../src/web/features/services/cleanServiceHtml';
 import { cleanEventHtml } from '../src/web/features/events/components/eventUtils';
-import { extractTocItems, injectHeadingIds } from '../src/web/features/news/utils/tocHelper';
+import {
+  extractTocItems,
+  injectHeadingIds,
+} from '../src/web/features/news/utils/tocHelper';
+import {
+  convertInlineMarkdownBoldInHtml,
+  convertPlainTextMarkdownBoldToHtml,
+  normalizeHtmlMediaAndImages,
+  normalizeMediaUrl,
+} from '../src/shared/lib/rich-text-normalize';
 
 let passed = 0;
 
@@ -273,6 +282,131 @@ function runSuite(): void {
   assert(
     missingCspHosts.length === 0,
     `next.config.ts CSP frame-src covers all ALLOWED_IFRAME_HOSTNAMES (missing: ${missingCspHosts.join(', ') || 'none'})`,
+  );
+
+  // 17. Stray inline Markdown **bold** & ***bold italic*** conversion without corrupting code, phones, or math
+  const mdHtmlInput = `
+    <p>**Autodesk® Revit® 2027** hỗ trợ ***BIM & CDE*** chuẩn quốc tế.</p>
+    <ul>
+      <li>**Bước 1:** Cài đặt và kiểm tra <span>**mục con**</span></li>
+      <li>**<strong>Trùng thẻ strong</strong>** và **<em>In đậm nghiêng</em>**</li>
+    </ul>
+    <p>Hotline: 0975****39 · CPU : 2 / 4 / 8 cores hoặc cao hơn**</p>
+    <p>Phép tính inline 2**3 + 4**5 và inline code \`const x = 2 ** 3;\`</p>
+    <pre><code>const pow = 2 ** 3; // **not bold**</code></pre>
+  `;
+  const cleanMdHtml = sanitizeHtmlContent(mdHtmlInput);
+  assert(
+    cleanMdHtml.includes('<strong>Autodesk® Revit® 2027</strong>') &&
+      cleanMdHtml.includes('<strong><em>BIM &amp; CDE</em></strong>') &&
+      cleanMdHtml.includes('<strong>Bước 1:</strong>') &&
+      cleanMdHtml.includes('<strong>mục con</strong>'),
+    'Converts stray inline **bold** and ***bold italic*** in <p>, <li>, and <span> to semantic <strong>/<em>',
+  );
+  assert(
+    cleanMdHtml.includes('<strong>Trùng thẻ strong</strong>') &&
+      !cleanMdHtml.includes('<strong><strong>') &&
+      cleanMdHtml.includes('<strong><em>In đậm nghiêng</em></strong>'),
+    'Collapses redundant ** around <strong> and upgrades **<em>...</em>** cleanly',
+  );
+  assert(
+    cleanMdHtml.includes('0975****39') &&
+      cleanMdHtml.includes('hoặc cao hơn**') &&
+      cleanMdHtml.includes('2**3 + 4**5') &&
+      cleanMdHtml.includes('`const x = 2 ** 3;`') &&
+      cleanMdHtml.includes('const pow = 2 ** 3; // **not bold**'),
+    'Never corrupts masked phone numbers, unpaired trailing footnotes, digit exponents, inline backticks, or <pre>/<code> blocks',
+  );
+  const plainMdPaste = convertPlainTextMarkdownBoldToHtml(
+    'Bước 1: **Cài đặt** và ***Chạy thử***.\nGiữ nguyên `2 ** 3` và 2**3 + 4**5',
+  );
+  assert(
+    plainMdPaste.includes('<strong>Cài đặt</strong>') &&
+      plainMdPaste.includes('<strong><em>Chạy thử</em></strong>') &&
+      plainMdPaste.includes('`2 ** 3`') &&
+      plainMdPaste.includes('2**3 + 4**5'),
+    'convertPlainTextMarkdownBoldToHtml handles pasted plain Markdown safely',
+  );
+
+  // 18. Deeply nested <img> inside <li>, lazy image placeholders, <picture>, <noscript>, hidden styles & bare domains
+  const nestedLazyHtml = `
+    <ul>
+      <li><div class="l1"><section><article><div><p><span><a href="https://www.cic.com.vn"><img src="/banner_hero/a.png" alt="deep-7"></a></span></p></div></article></section></div></li>
+      <li><ol><li><ul><li><div><figure class="image"><img src="../upload_images/a b.jpg" alt="rel-space"></figure></div></li></ul></li></ol></li>
+      <li><div><table><tbody><tr><td><a href="https://www.cic.com.vn"><img src="http://cic.com.vn/images/a.png" alt="http-cic"></a></td></tr></tbody></table></div></li>
+      <li><details open><summary>Chi tiết</summary><div><figure><img src="dutoancic.vn/sanpham/anh/2020/tt10.jpeg" alt="bare-domain"></figure></div></details></li>
+      <li><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E" data-src="/banner_hero/svg-lazy.png" alt="svg-lazy"></li>
+      <li><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="/banner_hero/gif-lazy.png" width="1" height="1" alt="gif-lazy"></li>
+      <li><img data-lazy-src="/banner_hero/data-lazy.png" alt="only-lazy"></li>
+      <li><img data-original="/banner_hero/data-orig.png" alt="only-orig"></li>
+      <li><img srcset="/banner_hero/srcset-only.png 1x, https://cdn.example.com/w_800,q_auto/pic.jpg 2x" alt="only-srcset"></li>
+      <li><picture><source srcset="/banner_hero/pic-source.png" type="image/png"><img src="" alt="picture-tag"></picture></li>
+      <li><img src="data:image/svg+xml,%3Csvg/%3E" data-src="/banner_hero/dedup.png" alt="lazy-with-ns"><noscript><img src="/banner_hero/dedup.png" alt="ns-dup"></noscript></li>
+      <li><noscript><img src="/banner_hero/unique-noscript.png" alt="unique-ns"></noscript></li>
+      <li><img src="/banner_hero/hidden.png" width="0" height="0" style="display: none; opacity: 0; visibility: hidden; border-radius: 8px;" alt="hidden-lazy"></li>
+    </ul>
+  `;
+  const cleanNestedLazy = sanitizeHtmlContent(nestedLazyHtml);
+  assert(cleanNestedLazy.includes('src="/banner_hero/a.png"'), 'Preserves 7-level nested <img> inside <li>');
+  assert(
+    cleanNestedLazy.includes('src="https://www.cic.com.vn/upload_images/a%20b.jpg"'),
+    'Normalizes relative ../ path and spaces inside deep nested list <img>',
+  );
+  assert(
+    cleanNestedLazy.includes('src="https://www.cic.com.vn/images/a.png"'),
+    'Upgrades http://cic.com.vn/ to https://www.cic.com.vn/ inside <li><table><img>',
+  );
+  assert(
+    cleanNestedLazy.includes('src="https://dutoancic.vn/sanpham/anh/2020/tt10.jpeg"'),
+    'Preserves bare domain URL with https:// instead of prefixing www.cic.com.vn',
+  );
+  assert(
+    cleanNestedLazy.includes('src="/banner_hero/svg-lazy.png"') &&
+      cleanNestedLazy.includes('src="/banner_hero/gif-lazy.png"') &&
+      !cleanNestedLazy.includes('R0lGODlhAQAB') &&
+      !cleanNestedLazy.includes('width="1"'),
+    'Promotes data-src over SVG and 1x1 GIF placeholders and drops 1x1 spacer dimensions',
+  );
+  assert(
+    cleanNestedLazy.includes('src="/banner_hero/data-lazy.png"') &&
+      cleanNestedLazy.includes('src="/banner_hero/data-orig.png"') &&
+      cleanNestedLazy.includes('src="/banner_hero/srcset-only.png"'),
+    'Recovers data-lazy-src, data-original, and srcset-only <img> tags',
+  );
+  assert(
+    cleanNestedLazy.includes('src="/banner_hero/pic-source.png"') && !cleanNestedLazy.includes('<picture'),
+    'Unwraps <picture><source srcset> into visible <img>',
+  );
+  assert(
+    cleanNestedLazy.includes('src="/banner_hero/dedup.png"') &&
+      !cleanNestedLazy.includes('ns-dup') &&
+      cleanNestedLazy.includes('src="/banner_hero/unique-noscript.png"'),
+    'Unwraps unique <noscript> fallback <img> without duplicating immediately preceding lazy <img>',
+  );
+  assert(
+    cleanNestedLazy.includes('src="/banner_hero/hidden.png"') &&
+      !/display\s*:\s*none|opacity\s*:\s*0|visibility\s*:\s*hidden|width="0"|height="0"/i.test(cleanNestedLazy) &&
+      cleanNestedLazy.includes('border-radius:8px'),
+    'Strips lazy-hiding inline styles and zero dimensions on <img> while keeping border-radius',
+  );
+
+  // 19. Security check on lazy <img> attributes: javascript:/svg+xml XSS inside data-src MUST still be blocked!
+  const maliciousLazy = sanitizeHtmlContent(
+    '<img src="data:image/svg+xml,%3Csvg/%3E" data-src="javascript:alert(1)" alt="bad-js">' +
+      '<img data-src="data:image/svg+xml,<svg onload=alert(1)>" alt="bad-svg">' +
+      convertInlineMarkdownBoldInHtml('<code>2 ** 3</code>') +
+      normalizeMediaUrl('dutoancic.vn/sanpham/anh/2020/tt10.jpeg'),
+  );
+  assert(
+    !maliciousLazy.includes('javascript:') &&
+      !maliciousLazy.includes('bad-js') &&
+      !maliciousLazy.includes('onload') &&
+      !maliciousLazy.includes('bad-svg'),
+    'XSS: blocks javascript: and SVG data URI promoted from data-src',
+  );
+  assert(
+    normalizeHtmlMediaAndImages('<img data-src="/banner_hero/x.png">').includes('src="/banner_hero/x.png"'),
+    'normalizeHtmlMediaAndImages promotes lazy data-src consistently',
   );
 
   console.log(`\n🎉 ALL ${passed} RICH-TEXT PIPELINE ASSERTIONS PASSED!`);
