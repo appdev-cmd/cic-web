@@ -6,7 +6,7 @@ import { getDatabaseClient } from '@/server/db/foundation';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { getPostgresClient } from '@/server/db/postgres';
 import { customerInteractionInputSchema } from '../schemas/customerInteractionInput';
-import { sendEmail } from '@/lib/email/transporter';
+import { getResolvedAdminNotificationEmail, sendEmail } from '@/lib/email/transporter';
 import { escapeHtml } from '@/lib/email/tokens';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 import { createCmsNotification } from '@/server/notifications/service';
@@ -133,7 +133,7 @@ export async function submitContactAction(payload: unknown) {
 
   // Send automatic email notifications
   try {
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.MAIL_FROM_ADDRESS || 'nampt@cic.com.vn';
+    const adminEmail = await getResolvedAdminNotificationEmail();
     const customerName = escapeHtml(input.fullname || 'Khách hàng');
     const contactSubject = escapeHtml(input.subject || 'Yêu cầu liên hệ mới');
     const safeEmail = escapeHtml(input.email);
@@ -294,7 +294,7 @@ export async function submitCustomerInteractionAction(payload: unknown) {
 
   // Send automatic email notifications for customer interaction
   try {
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.MAIL_FROM_ADDRESS || 'nampt@cic.com.vn';
+    const adminEmail = await getResolvedAdminNotificationEmail();
     const customerName = escapeHtml(fullname || 'Khách hàng');
     const formTitle = escapeHtml(input.formName || 'Đăng ký tư vấn');
     const safeEmail = escapeHtml(email || 'Chưa cung cấp');

@@ -308,7 +308,6 @@ export async function registerEventAction(payload: unknown) {
   const input = eventRegistrationInputSchema.parse(payload);
   const now = new Date().toISOString();
   const { getPostgresClient } = await import('@/server/db/postgres');
-  const { sendEmail } = await import('@/lib/email/transporter');
 
   const detailsNote = [
     input.company ? `Đơn vị: ${input.company}` : null,
@@ -392,7 +391,8 @@ export async function registerEventAction(payload: unknown) {
 
   // Send Emails
   try {
-    const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.MAIL_FROM_ADDRESS || 'nampt@cic.com.vn';
+    const { getResolvedAdminNotificationEmail, sendEmail: sendEventMail } = await import('@/lib/email/transporter');
+    const adminEmail = await getResolvedAdminNotificationEmail();
     const safeTitle = escapeHtml(input.eventTitle);
     const safeFullName = escapeHtml(input.fullName);
     const safeCompany = escapeHtml(input.company || 'Chưa cung cấp');
@@ -404,7 +404,7 @@ export async function registerEventAction(payload: unknown) {
     const safeLocation = input.eventLocation ? escapeHtml(input.eventLocation) : '';
 
     // 1. Admin notification
-    await sendEmail({
+    await sendEventMail({
       to: adminEmail,
       subject: `[Sự kiện] Đăng ký mới: ${safeFullName} tham dự "${safeTitle}"`,
       html: `
@@ -427,7 +427,7 @@ export async function registerEventAction(payload: unknown) {
 
     // 2. Customer Confirmation Email
     if (input.email) {
-      await sendEmail({
+      await sendEventMail({
         to: input.email,
         subject: `[CIC Technology] Xác nhận đăng ký tham dự sự kiện "${safeTitle}"`,
         html: `

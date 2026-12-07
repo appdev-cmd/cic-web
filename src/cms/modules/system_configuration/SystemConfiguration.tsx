@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, Globe, Save, Settings, Sliders, Table as TableIcon } from 'lucide-react';
+import { Building2, Globe, Save, Settings, ShieldCheck, Sliders, Table as TableIcon } from 'lucide-react';
 import type { CmsSettingsData, SettingsGroupId, SettingsLocale } from '@/features/system-settings/domain/model';
+import type { CmsIntegrationsViewData } from '@/features/system-settings/domain/integrations';
 import { saveCmsSystemSettingsAction } from '@/features/system-settings/server/actions';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
@@ -12,13 +13,15 @@ import { BranchesSettingsEditor, type BranchSetting } from './BranchesSettingsEd
 import { OverviewTab } from './OverviewTab';
 import { SettingsEditorTab } from './SettingsEditorTab';
 import { SettingsTableView } from './SettingsTableView';
+import { IntegrationsTab } from './integrations/IntegrationsTab';
 
 type Props = {
   websiteData: CmsSettingsData;
-  capabilities: { edit: boolean };
+  integrationsData?: CmsIntegrationsViewData | null;
+  capabilities: { edit: boolean; manageIntegrations?: boolean };
 };
 
-type TabId = 'editor' | 'branches' | 'table' | 'overview';
+type TabId = 'editor' | 'branches' | 'integrations' | 'table' | 'overview';
 
 function buildDraftVi(data: CmsSettingsData): Record<string, string> {
   return Object.fromEntries(data.settings.map((item) => [item.key, item.value]));
@@ -35,7 +38,8 @@ function cloneBranches(data: CmsSettingsData): Record<SettingsLocale, BranchSett
   };
 }
 
-export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
+export const SystemConfiguration = ({ websiteData, integrationsData, capabilities }: Props) => {
+  const canManageIntegrations = Boolean(capabilities.manageIntegrations && integrationsData);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { showToast } = useCmsToast();
@@ -192,6 +196,17 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
           )}
         </button>
 
+        {canManageIntegrations && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('integrations')}
+            className={tabClass(activeTab === 'integrations')}
+          >
+            <ShieldCheck className="w-4 h-4" />
+            <span>Tích hợp AI &amp; Email</span>
+          </button>
+        )}
+
         <button type="button" onClick={() => setActiveTab('table')} className={tabClass(activeTab === 'table')}>
           <TableIcon className="w-4 h-4" />
           <span>Danh sách chi tiết</span>
@@ -223,6 +238,8 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
           onSave={handleSave}
           onReset={handleReset}
           onGoToBranches={() => setActiveTab('branches')}
+          canManageIntegrations={canManageIntegrations}
+          onGoToIntegrations={() => setActiveTab('integrations')}
           pending={pending}
           canEdit={capabilities.edit}
         />
@@ -302,6 +319,11 @@ export const SystemConfiguration = ({ websiteData, capabilities }: Props) => {
             }
           />
         </div>
+      )}
+
+      {/* TAB: INTEGRATIONS (GEMINI AI & SMTP) */}
+      {activeTab === 'integrations' && integrationsData && canManageIntegrations && (
+        <IntegrationsTab initialData={integrationsData} />
       )}
 
       {/* TAB 3: TABLE VIEW */}

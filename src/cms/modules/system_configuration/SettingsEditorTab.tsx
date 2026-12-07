@@ -26,6 +26,8 @@ interface SettingsEditorTabProps {
   onSave: () => void;
   onReset: () => void;
   onGoToBranches: () => void;
+  canManageIntegrations?: boolean;
+  onGoToIntegrations?: () => void;
   pending: boolean;
   canEdit: boolean;
 }
@@ -48,6 +50,8 @@ export const SettingsEditorTab: React.FC<SettingsEditorTabProps> = ({
   onSave,
   onReset,
   onGoToBranches,
+  canManageIntegrations,
+  onGoToIntegrations,
   pending,
   canEdit,
 }) => {
@@ -264,11 +268,22 @@ export const SettingsEditorTab: React.FC<SettingsEditorTabProps> = ({
           <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-2 text-xs">
             <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
               <LockKeyhole className="w-4 h-4 text-slate-500" />
-              <span>Bảo mật hệ thống</span>
+              <span>Bảo mật hệ thống &amp; Tích hợp</span>
             </div>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed">
-              Mật khẩu SMTP, khóa API và bí mật hệ thống luôn được bảo vệ bằng biến môi trường máy chủ, không lộ trên CMS.
+              Khóa API Gemini và mật khẩu SMTP được mã hóa AES-256-GCM trong bảng riêng (cô lập khỏi <code className="font-mono text-[11px]">cic_config</code>), không bao giờ gửi khóa gốc về trình duyệt và tự động dùng ENV khi để trống.
             </p>
+            {canManageIntegrations && onGoToIntegrations && (
+              <CmsButton
+                type="button"
+                size="sm"
+                variant="secondary"
+                className="w-full mt-2"
+                onClick={onGoToIntegrations}
+              >
+                Cấu hình AI &amp; Email
+              </CmsButton>
+            )}
           </div>
         </div>
       </div>

@@ -263,3 +263,28 @@ export async function requirePermission(module: string, action: string): Promise
   }
   return principal;
 }
+
+export async function requireAdministrator(contextLabel = 'system.integrations'): Promise<CmsPrincipal> {
+  const principal = await getCurrentCmsPrincipal();
+  if (!principal.isAdministrator) {
+    try {
+      const { writeAuditEvent } = await import('@/server/audit/writer');
+      const { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } = await import('@/server/audit/registry');
+      await writeAuditEvent(principal, {
+        action: AUDIT_ACTIONS.SECURITY_ACCESS_DENIED,
+        entityType: AUDIT_ENTITY_TYPES.SYSTEM_SETTINGS,
+        entityId: contextLabel,
+        entityTitle: `Từ chối truy cập quyền quản trị [${contextLabel}]`,
+        module: 'settings',
+        workspace: 'global',
+        result: 'denied',
+        resultMessage: `Tài khoản ${principal.fullName || principal.username} (ID: ${principal.legacyUserId}) không có quyền Quản trị viên để truy cập [${contextLabel}].`,
+        metadata: { contextLabel, roleCodes: principal.roleCodes },
+      });
+    } catch {
+      // Do not allow audit recording failure to bypass the permission barrier
+    }
+    throw new AppError('Administrator privileges required.', 'FORBIDDEN');
+  }
+  return principal;
+}

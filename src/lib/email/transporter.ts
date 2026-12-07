@@ -1,4 +1,8 @@
 import nodemailer from 'nodemailer';
+import {
+  resolveMailRuntimeConfig,
+  type ResolvedMailRuntimeConfig,
+} from '@/features/system-settings/server/integrationsResolver';
 
 const isConfigured = Boolean(
   process.env.SMTP_HOST &&
@@ -36,12 +40,12 @@ export interface SendMailResult {
 }
 
 export function getMailTransporter() {
-  const isConfigured = Boolean(
+  const configured = Boolean(
     process.env.SMTP_HOST &&
     process.env.SMTP_USER &&
     process.env.SMTP_PASS
   );
-  if (!isConfigured) return null;
+  if (!configured) return null;
 
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
@@ -54,17 +58,86 @@ export function getMailTransporter() {
   });
 }
 
-export async function sendEmail({ to, subject, html, text, bcc, replyTo }: SendMailOptions): Promise<SendMailResult> {
-  const fromName = process.env.MAIL_FROM_NAME || 'CIC Technology & Consultancy';
-  const fromAddress = process.env.MAIL_FROM_ADDRESS || 'noreply@cic.com.vn';
-  const adminBcc = process.env.ADMIN_NOTIFICATION_EMAIL;
+function createTransporterFromConfig(cfg: ResolvedMailRuntimeConfig) {
+  if (!cfg.isConfigured) return null;
+  return nodemailer.createTransport({
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+    auth: {
+      user: cfg.user,
+      pass: cfg.pass,
+    },
+  });
+}
 
-  const transporter = getMailTransporter();
+export async function getResolvedAdminNotificationEmail(): Promise<string> {
+  const cfg = await resolveMailRuntimeConfig();
+  return cfg.adminNotificationEmail || cfg.fromAddress || 'nampt@cic.com.vn';
+}
+
+export async function verifyAndSendTestEmail(recipientEmail: string): Promise<SendMailResult> {
+  const cfg = await resolveMailRuntimeConfig();
+  const transporter = createTransporterFromConfig(cfg);
+  if (!transporter) {
+    return {
+      success: false,
+      simulated: true,
+      error: 'SMTP chưa được cấu hình đủ Host / Username / Password trong CMS hoặc ENV.',
+    };
+  }
+
+  try {
+    await transporter.verify();
+    const info = await transporter.sendMail({
+      from: `"${cfg.fromName}" <${cfg.fromAddress}>`,
+      to: recipientEmail,
+      subject: '[CIC CMS] Kiểm tra kết nối Email SMTP thành công',
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">
+          <h3 style="color: #ea580c; margin-top: 0;">Kiểm tra cấu hình Email SMTP — CIC CMS</h3>
+          <p>Email này được gửi thử nghiệm thành công từ trang <strong>Cấu hình Hệ thống (/cms/settings)</strong>.</p>
+          <p style="font-size: 13px; color: #475569;">Máy chủ SMTP: <code>${cfg.host}:${cfg.port}</code> (${cfg.secure ? 'SSL/TLS' : 'STARTTLS / Plain'})</p>
+        </div>
+      `,
+      text: `Kiem tra cau hinh Email SMTP thanh cong tu CIC CMS (${cfg.host}:${cfg.port}).`,
+      replyTo: cfg.fromAddress,
+    });
+    return {
+      success: true,
+      simulated: false,
+      messageId: info.messageId,
+      previewUrl: nodemailer.getTestMessageUrl(info),
+    };
+  } catch (error: unknown) {
+    const rawMsg = error instanceof Error ? error.message : 'Không thể kết nối máy chủ SMTP';
+    return {
+      success: false,
+      simulated: false,
+      error: rawMsg.slice(0, 240),
+    };
+  }
+}
+
+export async function sendEmail({ to, subject, html, text, bcc, replyTo }: SendMailOptions): Promise<SendMailResult> {
+  const cfg = await resolveMailRuntimeConfig();
+  const fromName = cfg.fromName || 'CIC Technology & Consultancy';
+  const fromAddress = cfg.fromAddress || 'noreply@cic.com.vn';
+  const hasExplicitAdminBcc =
+    cfg.sources.adminNotificationEmail === 'cms' || Boolean(process.env.ADMIN_NOTIFICATION_EMAIL?.trim());
+  const configuredAdminBcc = hasExplicitAdminBcc ? cfg.adminNotificationEmail : undefined;
+  const effectiveBcc =
+    bcc ?? (configuredAdminBcc && !Array.isArray(to) && to !== configuredAdminBcc ? configuredAdminBcc : undefined);
+
+  const transporter = createTransporterFromConfig(cfg);
 
   // If SMTP is not configured, simulate safely
   if (!transporter) {
     console.info(
-      `[Email Transporter (Simulated)]\nTo: ${Array.isArray(to) ? to.join(', ') : to}\nSubject: ${subject}\nBCC: ${bcc || adminBcc || 'none'}\nLength: ${(html || text || '').length} chars`
+      `[Email Transporter (Simulated)]\nTo: ${Array.isArray(to) ? to.join(', ') : to}\nSubject: ${subject}\nBCC: ${effectiveBcc || 'none'}\nLength: ${(html || text || '').length} chars`
     );
     return {
       success: true,
@@ -80,7 +153,7 @@ export async function sendEmail({ to, subject, html, text, bcc, replyTo }: SendM
       subject,
       html: html || (text ? `<pre>${text}</pre>` : ''),
       text: text || (html ? html.replace(/<[^>]+>/g, ' ') : ''),
-      bcc: bcc || adminBcc,
+      bcc: effectiveBcc,
       replyTo: replyTo || fromAddress,
     });
 

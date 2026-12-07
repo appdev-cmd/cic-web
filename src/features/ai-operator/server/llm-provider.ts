@@ -1,5 +1,6 @@
 import 'server-only';
 import type { LlmProvider, LlmGenerateOptions } from '../types';
+import { resolveGeminiRuntimeConfig } from '@/features/system-settings/server/integrationsResolver';
 
 /**
  * Strips leading/trailing Markdown code fences (e.g. ```json ... ``` or ```html ... ```)
@@ -255,21 +256,19 @@ export class DevStubLlmProvider implements LlmProvider {
 export class GeminiLlmProvider implements LlmProvider {
   public readonly name = 'gemini-flash';
 
-  private readonly apiKey: string;
-  private readonly modelName: string;
-  private readonly fallbackModelName: string;
   private readonly timeoutMs: number;
 
   constructor() {
-    this.apiKey = (process.env.GEMINI_API_KEY || '').trim();
-    this.modelName = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest').trim();
-    this.fallbackModelName = (process.env.GEMINI_FALLBACK_MODEL || 'gemini-2.5-flash').trim();
     const timeoutParsed = Number(process.env.AI_OPERATOR_TIMEOUT_MS);
     this.timeoutMs = Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 55000;
   }
 
-  private async callGeminiApi<T>(model: string, options: LlmGenerateOptions): Promise<T> {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`;
+  private async callGeminiApi<T>(
+    model: string,
+    apiKey: string,
+    options: LlmGenerateOptions
+  ): Promise<T> {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
     const isText = options.responseFormat === 'text';
 
     const generationConfig: Record<string, unknown> = {
@@ -302,7 +301,10 @@ export class GeminiLlmProvider implements LlmProvider {
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': apiKey,
+        },
         body: JSON.stringify(body),
         signal: controller.signal,
       });
@@ -337,25 +339,26 @@ export class GeminiLlmProvider implements LlmProvider {
   }
 
   private async generateWithFallback<T>(options: LlmGenerateOptions): Promise<T> {
-    if (!this.apiKey) {
-      throw new Error('GEMINI_API_KEY is not configured in environment variables.');
+    const runtime = await resolveGeminiRuntimeConfig();
+    if (!runtime.apiKey) {
+      throw new Error('GEMINI_API_KEY chưa được cấu hình trong CMS Settings hoặc biến môi trường.');
     }
 
     let lastError: unknown;
     try {
-      return await this.callGeminiApi<T>(this.modelName, options);
+      return await this.callGeminiApi<T>(runtime.model, runtime.apiKey, options);
     } catch (primaryErr: unknown) {
       lastError = primaryErr;
       const errMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-      console.warn(`[AI-Operator] Gemini primary model (${this.modelName}) failed: ${errMsg}. Trying fallback model (${this.fallbackModelName})...`);
+      console.warn(`[AI-Operator] Gemini primary model (${runtime.model}) failed: ${errMsg}. Trying fallback model (${runtime.fallbackModel})...`);
 
-      if (this.fallbackModelName && this.fallbackModelName !== this.modelName) {
+      if (runtime.fallbackModel && runtime.fallbackModel !== runtime.model) {
         try {
-          return await this.callGeminiApi<T>(this.fallbackModelName, options);
+          return await this.callGeminiApi<T>(runtime.fallbackModel, runtime.apiKey, options);
         } catch (fallbackErr: unknown) {
           lastError = fallbackErr;
           const fbMsg = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
-          console.warn(`[AI-Operator] Gemini fallback model (${this.fallbackModelName}) also failed: ${fbMsg}.`);
+          console.warn(`[AI-Operator] Gemini fallback model (${runtime.fallbackModel}) also failed: ${fbMsg}.`);
         }
       }
 
@@ -406,16 +409,28 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
   }
 
   private async invokeGateway<T>(options: LlmGenerateOptions): Promise<T> {
+    const geminiCfg = await resolveGeminiRuntimeConfig();
+
+    // Respect CMS-level Gemini overrides immediately ahead of Supabase Edge Proxy ENV
+    if (
+      (geminiCfg.sources.apiKey === 'cms' ||
+        geminiCfg.sources.model === 'cms' ||
+        geminiCfg.sources.fallbackModel === 'cms') &&
+      geminiCfg.apiKey
+    ) {
+      return this.fallback<T>(options);
+    }
+
     if (!this.supabaseUrl) {
       return this.fallback<T>(options);
     }
 
-    if (Date.now() < SupabaseAiGatewayProvider.gatewayNotFoundUntil && process.env.GEMINI_API_KEY) {
+    if (Date.now() < SupabaseAiGatewayProvider.gatewayNotFoundUntil && geminiCfg.apiKey) {
       return this.fallback<T>(options);
     }
 
     // Text/HTML direct mode calls Gemini directly when GEMINI_API_KEY is configured to avoid edge proxy schema mismatches
-    if (options.responseFormat === 'text' && process.env.GEMINI_API_KEY) {
+    if (options.responseFormat === 'text' && geminiCfg.apiKey) {
       const gemini = new GeminiLlmProvider();
       return (await gemini.generateText(options)) as unknown as T;
     }
@@ -478,7 +493,8 @@ export class SupabaseAiGatewayProvider implements LlmProvider {
   }
 
   private async fallback<T>(options: LlmGenerateOptions): Promise<T> {
-    if (process.env.GEMINI_API_KEY) {
+    const geminiCfg = await resolveGeminiRuntimeConfig();
+    if (geminiCfg.apiKey) {
       const gemini = new GeminiLlmProvider();
       return options.responseFormat === 'text'
         ? ((await gemini.generateText(options)) as unknown as T)

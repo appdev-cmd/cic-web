@@ -2,7 +2,7 @@ import 'server-only';
 import type { FormDestinationEntity, EmailDestinationConfig } from '@/features/forms/types';
 import type { IDestinationAdapter, FormSubmissionContext, DeliveryResult } from '../types';
 import { dispatchTemplatedEmail } from '@/lib/email/dispatcher';
-import { sendEmail } from '@/lib/email/transporter';
+import { getResolvedAdminNotificationEmail, sendEmail } from '@/lib/email/transporter';
 import { escapeHtml } from '@/lib/email/tokens';
 
 export class EmailDestinationAdapter implements IDestinationAdapter {
@@ -34,7 +34,7 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
         try {
           const adminRecipients = Array.isArray(config.adminEmails) && config.adminEmails.length > 0
             ? config.adminEmails
-            : [process.env.ADMIN_NOTIFICATION_EMAIL || process.env.MAIL_FROM_ADDRESS || 'nampt@cic.com.vn'];
+            : [await getResolvedAdminNotificationEmail()];
 
           const adminTemplateId = config.adminEmailTemplateId ? Number(config.adminEmailTemplateId) : null;
 
