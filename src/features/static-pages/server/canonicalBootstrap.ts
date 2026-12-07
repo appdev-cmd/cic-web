@@ -1,5 +1,6 @@
 import 'server-only';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
+import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
 
 interface SeedSectionDef {
   sectionKey: string;
@@ -578,25 +579,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                 config: {
                   title: isEn ? 'PRODUCTS & SERVICES' : 'SẢN PHẨM VÀ DỊCH VỤ CUNG CẤP',
                   subtitle: isEn ? 'Core engineering capabilities and technology solutions' : 'Khẳng định năng lực qua các giải pháp công nghệ cốt lõi',
-                  items: isEn
-                    ? [
-                        { title: 'Construction Software Development', desc: 'Developing specialized structural, planning, and cost software (KPW, Escon, RDW, VinaSAS…) and enjiCAD.' },
-                        { title: 'Official Global Software Distribution', desc: 'Authorized partner for Autodesk, Bentley, CSI, Cubicost, ANSYS, DHI, Hexagon, Prokon, Risa…' },
-                        { title: 'High-Tech Engineering Equipment', desc: 'Distributing precision testing and surveying systems from Piletest, Instantel, Radiodetection, DJI…' },
-                        { title: 'Construction Consulting', desc: 'Design consulting, structural verification, supervision, and construction project management.' },
-                        { title: 'BIM & Digital Twins', desc: 'Comprehensive BIM roadmap consulting, CDE deployment, and Digital Twin modeling.' },
-                        { title: 'Smart Technology Solutions', desc: 'AI, Big Data, and IoT solutions for smart infrastructure and facility management.' },
-                        { title: 'Sustainable Development & Net Zero', desc: 'GHG inventory, LCA, EPD, CBAM, and ESG consulting towards green construction.' },
-                      ]
-                    : [
-                        { title: 'Phát triển phần mềm xây dựng', desc: 'Phát triển các phần mềm chuyên ngành xây dựng, quản lý, quy hoạch làm nên thương hiệu CIC (KPW, Escon, RDW, VinaSAS…) và enjiCAD – phần mềm vẽ kỹ thuật chất lượng cao, giá cạnh tranh hơn nhiều so với CAD ngoại nhập.' },
-                        { title: 'Phân phối phần mềm nhập khẩu chính hãng', desc: 'Phân phối phần mềm bản quyền từ các hãng công nghệ hàng đầu thế giới như Microsoft, Autodesk, CSI, Cubicost, ANSYS, Bentley, DHI, Hexagon, DNV GL, Prokon, Risa…' },
-                        { title: 'Thiết bị công nghệ', desc: 'Phân phối các thiết bị công nghệ hàm lượng khoa học cao từ những hãng uy tín thế giới như Piletest, Tecknotrove, ZXLidars, A.P. van den Berg, AQ System, Sewer Robotics, Radiodetection, Pearpoint, DJI…' },
-                        { title: 'Tư vấn Xây dựng', desc: 'Tư vấn thiết kế, thẩm tra, giám sát, quản lý dự án công trình xây dựng, đảm bảo chất lượng và an toàn.' },
-                        { title: 'BIM & Digital Twins', desc: 'Đồng hành chuyển đổi số, triển khai BIM chuyên sâu, xây dựng bản sao số (Digital Twins) cho công trình.' },
-                        { title: 'Giải pháp Công nghệ thông minh', desc: 'Cung cấp và tư vấn ứng dụng các giải pháp công nghệ thông minh, AI, Big Data, IoT vào quản lý vận hành.' },
-                        { title: 'Giải pháp phát triển bền vững', desc: 'Tư vấn phát triển bền vững, Net Zero, EPD, ESG cho các doanh nghiệp xây dựng hướng tới tương lai xanh.' },
-                      ],
+                  items: getDefaultAboutOfferings(isEn ? 'en' : 'vi'),
                 },
               },
               {

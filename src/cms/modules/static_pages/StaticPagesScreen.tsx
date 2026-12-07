@@ -14,6 +14,7 @@ import { PageBuilderEditor } from './PageBuilderEditor';
 import { PageBuilderPreviewModal } from './PageBuilderPreviewModal';
 import { type PageInlineSeoValues } from './builder/PageInlineSeoPanel';
 import { PageDirectoryListView } from './builder/PageDirectoryListView';
+import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
 import { getMediaPickerItemsAction } from '@/features/media/server/actions';
 import type {
   CmsStaticPageListItem,
@@ -144,25 +145,6 @@ const defaultExperienceItems = [
   },
 ];
 
-const defaultOfferingsItems = [
-  {
-    title: 'Phần mềm và Giải pháp Kỹ thuật',
-    desc: 'Cung cấp bản quyền và giải pháp phần mềm chuyên ngành Xây dựng, Giao thông, Thủy lợi, Địa kỹ thuật từ các hãng hàng đầu thế giới.',
-  },
-  {
-    title: 'Tư vấn Chuyển đổi số & BIM',
-    desc: 'Tư vấn lộ trình chuyển đổi số, áp dụng Mô hình thông tin công trình (BIM), đào tạo và chuyển giao công nghệ cho doanh nghiệp.',
-  },
-  {
-    title: 'Giải pháp Công nghệ thông minh',
-    desc: 'Cung cấp và tư vấn ứng dụng các giải pháp công nghệ thông minh, AI, Big Data, IoT vào quản lý vận hành.',
-  },
-  {
-    title: 'Giải pháp phát triển bền vững',
-    desc: 'Tư vấn phát triển bền vững, Net Zero, EPD, ESG cho các doanh nghiệp xây dựng hướng tới tương lai xanh.',
-  },
-];
-
 const defaultGalleryImages = [
   '/banner_hero/doi_tac_cong_nghe_chien_luoc.png',
   '/banner_hero/dan_dau_chuyen_doi_so.png',
@@ -274,7 +256,7 @@ function enrichSectionConfig(
     if (!cfg.title) cfg.title = 'SẢN PHẨM VÀ DỊCH VỤ CUNG CẤP';
     if (!cfg.subtitle) cfg.subtitle = 'Khẳng định năng lực qua các giải pháp công nghệ cốt lõi';
     if (!cfg.items || !Array.isArray(cfg.items) || cfg.items.length === 0) {
-      cfg.items = defaultOfferingsItems;
+      cfg.items = getDefaultAboutOfferings('vi');
     }
   }
   if (sectionKey === 'about.awards') {

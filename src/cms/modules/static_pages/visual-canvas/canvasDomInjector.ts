@@ -729,13 +729,16 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
         'home.partners',
         'about.partners',
         'home.ecosystem',
+        'about.offerings',
       ].includes(section.sectionKey)
     ) {
       const targetTab: DataDrawerTab = section.sectionKey.endsWith('awards')
         ? 'awards'
         : section.sectionKey.endsWith('partners')
           ? 'partners'
-          : 'ecosystem';
+          : section.sectionKey === 'about.offerings'
+            ? 'offerings'
+            : 'ecosystem';
       const quickBtn = doc.createElement('button');
       quickBtn.type = 'button';
       quickBtn.dataset.pageBuilderAction = 'collection-pill';
@@ -875,6 +878,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
 
           Object.entries(rec).forEach(([fKey, fVal]) => {
             if (typeof fVal !== 'string' && typeof fVal !== 'number') return;
+            if (fKey === 'icon') return;
             if (/image|img|logo|media/i.test(fKey)) {
               const imgEl = card!.querySelector<HTMLImageElement>('img');
               if (imgEl && !claimed.has(imgEl)) {

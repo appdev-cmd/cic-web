@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award,
+  Briefcase,
   Database,
   Handshake,
   Layers,
@@ -29,6 +30,7 @@ import {
   SectionLayoutDrawerTab,
   SelectedSectionDrawerTab,
 } from './drawer/SectionStructureDrawerTabs';
+import { OfferingsDrawerTab } from './drawer/OfferingsDrawerTab';
 
 export type DataDrawerTab =
   | 'slides'
@@ -39,6 +41,7 @@ export type DataDrawerTab =
   | 'awards'
   | 'partners'
   | 'ecosystem'
+  | 'offerings'
   | 'layout'
   | 'section';
 
@@ -97,6 +100,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
     (s) => s.sectionKey === 'home.partners' || s.sectionKey === 'about.partners'
   );
   const ecosystemSection = page.draft.sections.find((s) => s.sectionKey === 'home.ecosystem');
+  const offeringsSection = page.draft.sections.find((s) => s.sectionKey === 'about.offerings');
 
   const referenceEntries = useMemo(() => {
     const entries: Array<{
@@ -157,6 +161,18 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
       });
     }
 
+    if (offeringsSection) {
+      const count = Array.isArray(offeringsSection.config.items)
+        ? offeringsSection.config.items.length
+        : 0;
+      list.push({
+        id: 'offerings',
+        label: 'Sản phẩm & Dịch vụ',
+        badge: count,
+        icon: Briefcase,
+      });
+    }
+
     if (awardsSection) {
       const count = Array.isArray(awardsSection.config.items) ? awardsSection.config.items.length : 0;
       list.push({ id: 'awards', label: 'Giải thưởng', badge: count, icon: Award });
@@ -183,6 +199,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
     awardsSection,
     ecosystemSection,
     heroSection,
+    offeringsSection,
     page.draft.sections,
     partnersSection,
     referenceEntries,
@@ -207,6 +224,8 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
       return 'partners';
     if (sec?.sectionKey === 'home.ecosystem' && availableTabs.some((t) => t.id === 'ecosystem'))
       return 'ecosystem';
+    if (sec?.sectionKey === 'about.offerings' && availableTabs.some((t) => t.id === 'offerings'))
+      return 'offerings';
     return availableTabs[0]?.id ?? 'layout';
   };
 
@@ -330,6 +349,13 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
               mediaImages={mediaImages}
               onUpdateSectionConfig={onUpdateSectionConfig}
               onPickImage={onPickImage}
+            />
+          )}
+
+          {activeTab === 'offerings' && offeringsSection && (
+            <OfferingsDrawerTab
+              section={offeringsSection}
+              onUpdateSectionConfig={onUpdateSectionConfig}
             />
           )}
 

@@ -12,6 +12,7 @@ import type { AboutCapacityModel, AboutPageModel, PageRenderPolicy } from '@shar
 import { productionRenderPolicy } from '@shared/page-content/models';
 import { getLegacyAboutCapacityContent, getLegacyAboutPageContent } from '@shared/page-content/legacyPageContent';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
+import { getDefaultAboutOfferings, type AboutOfferingIconKey, type AboutOfferingItem } from '@/shared/page-content/aboutOfferingsDefaults';
 import type { StoredPartnerMapLayout } from './CountryPartnerNetwork';
 import {
   AboutHeroBanner,
@@ -106,30 +107,13 @@ export const AboutView = ({
   const displayedOverviewParagraphs =
     overviewParagraphs.length > 0 ? overviewParagraphs.map(String) : defaultOverviewParagraphs;
 
-  const defaultOfferingsItems = isEn
-    ? [
-        { title: 'Construction Software Development', desc: 'Developing specialized software for construction, structural engineering, and planning that define CIC brand (KPW, Escon, RDW, VinaSAS…) and enjiCAD – high quality engineering CAD at competitive pricing.' },
-        { title: 'Official Imported Software Distribution', desc: 'Distributing genuine licensed software from leading global tech firms such as Microsoft, Autodesk, CSI, Cubicost, ANSYS, Bentley, DHI, Hexagon, DNV GL, Prokon, Risa…' },
-        { title: 'High-Tech Equipment', desc: 'Distributing advanced scientific tech equipment from renowned global brands like Piletest, Tecknotrove, ZXLidars, A.P. van den Berg, AQ System, Sewer Robotics, Radiodetection, Pearpoint, DJI…' },
-        { title: 'Construction Consulting', desc: 'Consulting on engineering design, structural appraisal, supervision, and construction project management, ensuring supreme quality and safety.' },
-        { title: 'BIM & Digital Twins', desc: 'Partnering in digital transformation, specialized BIM implementation, and building Digital Twins for engineering assets.' },
-        { title: 'Smart Technology Solutions', desc: 'Providing and consulting on the application of smart technology, AI, Big Data, and IoT in operations management.' },
-        { title: 'Sustainable Development Solutions', desc: 'Consulting on sustainable development, Net Zero, EPD, and ESG for construction enterprises heading towards a green future.' },
-      ]
-    : [
-        { title: 'Phát triển phần mềm xây dựng', desc: 'Phát triển các phần mềm chuyên ngành xây dựng, quản lý, quy hoạch làm nên thương hiệu CIC (KPW, Escon, RDW, VinaSAS…) và enjiCAD – phần mềm vẽ kỹ thuật chất lượng cao, giá cạnh tranh hơn nhiều so với CAD ngoại nhập.' },
-        { title: 'Phân phối phần mềm nhập khẩu chính hãng', desc: 'Phân phối phần mềm bản quyền từ các hãng công nghệ hàng đầu thế giới như Microsoft, Autodesk, CSI, Cubicost, ANSYS, Bentley, DHI, Hexagon, DNV GL, Prokon, Risa…' },
-        { title: 'Thiết bị công nghệ', desc: 'Phân phối các thiết bị công nghệ hàm lượng khoa học cao từ những hãng uy tín thế giới như Piletest, Tecknotrove, ZXLidars, A.P. van den Berg, AQ System, Sewer Robotics, Radiodetection, Pearpoint, DJI…' },
-        { title: 'Tư vấn Xây dựng', desc: 'Tư vấn thiết kế, thẩm tra, giám sát, quản lý dự án công trình xây dựng, đảm bảo chất lượng và an toàn.' },
-        { title: 'BIM & Digital Twins', desc: 'Đồng hành chuyển đổi số, triển khai BIM chuyên sâu, xây dựng bản sao số (Digital Twins) cho công trình.' },
-        { title: 'Giải pháp Công nghệ thông minh', desc: 'Cung cấp và tư vấn ứng dụng các giải pháp công nghệ thông minh, AI, Big Data, IoT vào quản lý vận hành.' },
-        { title: 'Giải pháp phát triển bền vững', desc: 'Tư vấn phát triển bền vững, Net Zero, EPD, ESG cho các doanh nghiệp xây dựng hướng tới tương lai xanh.' },
-      ];
-  const displayedOfferingsItems =
+  const defaultOfferingsItems = getDefaultAboutOfferings(isEn ? 'en' : 'vi');
+  const displayedOfferingsItems: AboutOfferingItem[] =
     Array.isArray(offeringsConfig.items) && offeringsConfig.items.length > 0
       ? (offeringsConfig.items as Array<Record<string, unknown>>).map((it, idx) => ({
           title: typeof it?.title === 'string' ? it.title : (defaultOfferingsItems[idx]?.title ?? ''),
           desc: typeof it?.desc === 'string' ? it.desc : (typeof it?.description === 'string' ? it.description : (defaultOfferingsItems[idx]?.desc ?? '')),
+          icon: typeof it?.icon === 'string' && it.icon ? (it.icon as AboutOfferingIconKey) : defaultOfferingsItems[idx]?.icon,
         }))
       : defaultOfferingsItems;
 

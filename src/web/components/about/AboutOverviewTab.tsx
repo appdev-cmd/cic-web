@@ -8,7 +8,13 @@ import {
   Box,
   Lightbulb,
   Leaf,
+  Compass,
 } from 'lucide-react';
+import {
+  ABOUT_OFFERING_ICON_ORDER,
+  type AboutOfferingIconKey,
+  type AboutOfferingItem,
+} from '@/shared/page-content/aboutOfferingsDefaults';
 import { SectionHeader } from '@shared/components/Typography';
 import { BIMIcon } from '@shared/components/Icons';
 import { AwardsSlider } from '../AwardsSlider';
@@ -40,7 +46,7 @@ interface AboutOverviewTabProps {
   displayedOverviewParagraphs: string[];
   displayedMilestones: readonly { id?: string; year?: string; description?: string; title?: string }[];
   displayedCoreValues: readonly ({ id?: string; value?: string } | string)[];
-  displayedOfferingsItems: Array<{ title: string; desc: string }>;
+  displayedOfferingsItems: Array<AboutOfferingItem>;
   displayedGalleryImages: string[];
   displayedPartnerActivities?: AboutPartnerActivityItem[];
   displayedAwards: Array<{ name: string; img: string }>;
@@ -424,8 +430,19 @@ export function AboutOverviewTab({
 
           <div data-page-collection="product service" className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {displayedOfferingsItems.map((item, i) => {
-              const icons = [<BIMIcon key="0" />, <ShieldCheck key="1" />, <Cpu key="2" />, <Building2 key="3" />, <Box key="4" />, <Lightbulb key="5" />, <Leaf key="6" />];
-              const icon = icons[i % icons.length];
+              const iconMap: Record<AboutOfferingIconKey, React.ReactNode> = {
+                bim: <BIMIcon />,
+                shield: <ShieldCheck />,
+                cpu: <Cpu />,
+                building: <Building2 />,
+                box: <Box />,
+                lightbulb: <Lightbulb />,
+                leaf: <Leaf />,
+                compass: <Compass />,
+              };
+              const fallbackKey = ABOUT_OFFERING_ICON_ORDER[i % ABOUT_OFFERING_ICON_ORDER.length];
+              const iconKey = item.icon && item.icon in iconMap ? item.icon : fallbackKey;
+              const icon = iconMap[iconKey];
               return (
                 <div
                   key={i}
