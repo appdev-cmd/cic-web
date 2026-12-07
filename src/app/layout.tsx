@@ -8,7 +8,6 @@ import './globals.css';
 
 const roboto = Roboto({
   subsets: ['latin', 'vietnamese'],
-  weight: ['300', '400', '500', '700', '900'],
   display: 'swap',
   variable: '--font-roboto',
 });

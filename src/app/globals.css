@@ -229,7 +229,16 @@ html.dark, body.dark, .dark { color-scheme: dark; }
   line-height: 1.5;
 }
 
-.cms-shell { font-family: var(--font-sans); }
+.cms-shell,
+body:has(.cms-shell) {
+  --font-mono: var(--font-sans);
+  --token-font-mono: var(--font-sans);
+  font-family: var(--font-sans);
+}
+
+body:has(.cms-shell) :is(code, kbd, samp, pre, button, input, select, textarea, .font-mono) {
+  font-family: var(--font-sans);
+}
 
 .cms-shell .cms-data-table {
   width: 100%;
@@ -604,7 +613,7 @@ body::-webkit-scrollbar-corner,
   width: 100% !important;
   background: #fafbfc;
   color: #1e293b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-family: var(--font-sans) !important;
   font-size: 0.8125rem !important;
   line-height: 1.6 !important;
   padding: 1rem 1.25rem !important;
@@ -937,12 +946,15 @@ body::-webkit-scrollbar-corner,
 .legal-article-content pre,
 .legal-article-content code,
 .legal-article-content kbd,
-.legal-article-content samp,
+.legal-article-content samp {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
+}
+
 .cms-ckeditor .ck-content pre,
 .cms-ckeditor .ck-content code,
 .cms-ckeditor .ck-content kbd,
 .cms-ckeditor .ck-content samp {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
+  font-family: var(--font-sans) !important;
 }
 
 .article-rich-content h1,
