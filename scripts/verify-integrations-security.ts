@@ -4,13 +4,16 @@ import {
   encryptSecret,
   maskSecretForDisplay,
 } from '../src/server/crypto/secretBox';
+import { redactSensitiveText } from '../src/server/crypto/redact';
+import { assertSafeSmtpHost } from '../src/server/security/smtpHostGuard';
+import { isPublicSmtpIp, validateSmtpHostFormat } from '../src/shared/security/smtpHostValidation';
 import {
   saveGeminiIntegrationSchema,
   saveSmtpIntegrationSchema,
   testSmtpEmailSchema,
 } from '../src/features/system-settings/schemas/integrationsInput';
 
-function main() {
+async function main() {
   if (!process.env.INTEGRATIONS_ENCRYPTION_KEY && !process.env.SUPABASE_SERVICE_ROLE_KEY && !process.env.DATABASE_URL) {
     process.env.INTEGRATIONS_ENCRYPTION_KEY = 'verify-only-test-key-material-32bytes!';
   }
@@ -35,42 +38,110 @@ function main() {
   assert.equal(maskSecretForDisplay('short'), '••••••••');
   assert.equal(maskSecretForDisplay('   '), '');
 
-  // 4. Schema security assertions: model path traversal, SSRF hosts, CR/LF injection
+  // 4. Redaction helper strips raw secrets, base64 secrets, Google keys, and query keys
+  const smtpSecret = 'UltraSecretPass#9988';
+  const b64Secret = Buffer.from(smtpSecret, 'utf8').toString('base64');
+  const rawErr = `AUTH failed for ${smtpSecret} (token ${b64Secret}) at https://generativelanguage.googleapis.com?key=AIzaSy1234567890abcdefg`;
+  const redacted = redactSensitiveText(rawErr, [smtpSecret]);
+  assert.equal(redacted.includes(smtpSecret), false);
+  assert.equal(redacted.includes(b64Secret), false);
+  assert.equal(redacted.includes('AIzaSy'), false);
+  assert.equal(redacted.includes('key=***'), true);
+
+  // 5. Gemini validation: path traversal, XSS, spaces, invisible Unicode/BOM
+  for (const badModel of ['../admin', '<script>alert(1)</script>', 'gemini\r\nmodel', 'bad model']) {
+    assert.equal(saveGeminiIntegrationSchema.safeParse({ model: badModel }).success, false, `Bad model ${badModel} must be rejected`);
+  }
+  for (const badKey of ['AIza bad key', 'AIza\u200BzeroWidth', 'AIza\uFEFFBomKey', 'AIza\nNewline']) {
+    assert.equal(saveGeminiIntegrationSchema.safeParse({ apiKey: badKey }).success, false, `Invisible/whitespace API key ${JSON.stringify(badKey)} must be rejected`);
+  }
   assert.equal(
-    saveGeminiIntegrationSchema.safeParse({ model: '../admin' }).success,
-    false,
-    'Model path traversal must fail validation'
-  );
-  assert.equal(
-    saveGeminiIntegrationSchema.safeParse({ model: 'gemini-2.5-flash', fallbackModel: 'gemini-flash-lite-latest' }).success,
+    saveGeminiIntegrationSchema.safeParse({ model: 'gemini-3.5-flash-lite', fallbackModel: 'gemini-3.5-flash' }).success,
     true
   );
 
-  for (const dangerousHost of ['169.254.169.254', 'localhost', '127.0.0.1', '[::1]', 'metadata.google.internal']) {
+  // 6. Comprehensive SSRF IP & obfuscated host validation
+  const ssrfHosts = [
+    'localhost',
+    'sub.localhost',
+    'localhost.localdomain',
+    '0.0.0.0',
+    '127.0.0.1',
+    '127.255.255.254',
+    '10.0.0.1',
+    '172.16.0.1',
+    '172.31.255.254',
+    '192.168.1.1',
+    '100.64.0.1',
+    '169.254.169.254',
+    'metadata.google.internal',
+    'metadata.goog',
+    'metadata.azure.internal',
+    'printer.local',
+    'redis.internal',
+    '2130706433', // Decimal 127.0.0.1
+    '2852039166', // Decimal 169.254.169.254
+    '0177.0.0.1', // Octal 127.0.0.1
+    '0x7f.0.0.1', // Hex 127.0.0.1
+    '127.1',      // Short IPv4
+    '::1',
+    '[::1]',
+    '::ffff:127.0.0.1',
+    '::ffff:169.254.169.254',
+    '::ffff:7f00:1',
+    'fc00::1',
+    'fd00:ec2::254', // AWS EC2 IMDSv2 IPv6
+    'fe80::1',
+  ];
+  for (const dangerousHost of ssrfHosts) {
     assert.equal(
       saveSmtpIntegrationSchema.safeParse({ host: dangerousHost }).success,
       false,
       `SSRF SMTP host ${dangerousHost} must be blocked`
     );
   }
+  assert.equal(validateSmtpHostFormat('smtp.gmail.com').ok, true);
+  assert.equal(isPublicSmtpIp('74.125.140.109'), true);
+  assert.equal(isPublicSmtpIp('fd00:ec2::254'), false);
+
+  // 7. DNS Rebinding Guard: mock resolver + live check
+  await assert.rejects(
+    () =>
+      assertSafeSmtpHost('rebind.attacker.example', {
+        requireDnsResolution: true,
+        lookupFn: async () => [{ address: '127.0.0.1', family: 4 }],
+      }),
+    /nội bộ\/loopback/
+  );
+  await assert.rejects(
+    () =>
+      assertSafeSmtpHost('rebind-aws.attacker.example', {
+        requireDnsResolution: true,
+        lookupFn: async () => [{ address: 'fd00:ec2::254', family: 6 }],
+      }),
+    /nội bộ\/loopback/
+  );
+  const resolvedGood = await assertSafeSmtpHost('smtp.gmail.com', {
+    requireDnsResolution: true,
+    lookupFn: async () => [{ address: '142.250.10.108', family: 4 }],
+  });
+  assert.equal(resolvedGood, 'smtp.gmail.com');
+
+  // 8. RFC 5322 Display-Name quote-breakout, CR/LF, ports & emails
+  assert.equal(saveSmtpIntegrationSchema.safeParse({ port: '0' }).success, false);
+  assert.equal(saveSmtpIntegrationSchema.safeParse({ port: '65536' }).success, false);
   assert.equal(saveSmtpIntegrationSchema.safeParse({ host: 'smtp.gmail.com', port: '587', secure: 'auto' }).success, true);
-  assert.equal(saveSmtpIntegrationSchema.safeParse({ port: '99999' }).success, false, 'Out-of-range port must fail');
+  for (const evilName of ['CIC\r\nBcc: evil@x.test', 'CIC" <evil@attacker.com>, "Fake', 'CIC\\Quote', 'Admin\x00Null']) {
+    assert.equal(saveSmtpIntegrationSchema.safeParse({ fromName: evilName }).success, false, `Evil fromName ${evilName} must fail`);
+  }
+  assert.equal(saveSmtpIntegrationSchema.safeParse({ fromName: 'CIC Technology & Consultancy' }).success, true);
+  assert.equal(testSmtpEmailSchema.safeParse({ recipientEmail: 'admin@cic.com.vn' }).success, true);
+  assert.equal(testSmtpEmailSchema.safeParse({ recipientEmail: 'bad\r\n@cic.com.vn' }).success, false);
 
-  assert.equal(
-    saveSmtpIntegrationSchema.safeParse({ fromName: 'CIC\r\nBcc: attacker@evil.test' }).success,
-    false,
-    'CR/LF header injection in fromName must be blocked'
-  );
-  assert.equal(
-    testSmtpEmailSchema.safeParse({ recipientEmail: 'admin@cic.com.vn' }).success,
-    true
-  );
-  assert.equal(
-    testSmtpEmailSchema.safeParse({ recipientEmail: 'bad\r\n@cic.com.vn' }).success,
-    false
-  );
-
-  console.log('ALL 15 INTEGRATIONS CRYPTO & VALIDATION SECURITY ASSERTIONS PASSED!');
+  console.log('ALL 55+ INTEGRATIONS ADVERSARIAL CRYPTO, SSRF, DNS-REBIND & HEADER INJECTION ASSERTIONS PASSED!');
 }
 
-main();
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

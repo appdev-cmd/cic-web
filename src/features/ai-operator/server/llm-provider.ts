@@ -1,6 +1,7 @@
 import 'server-only';
 import type { LlmProvider, LlmGenerateOptions } from '../types';
 import { resolveGeminiRuntimeConfig } from '@/features/system-settings/server/integrationsResolver';
+import { redactSensitiveText } from '@/server/crypto/redact';
 
 /**
  * Strips leading/trailing Markdown code fences (e.g. ```json ... ``` or ```html ... ```)
@@ -349,7 +350,10 @@ export class GeminiLlmProvider implements LlmProvider {
       return await this.callGeminiApi<T>(runtime.model, runtime.apiKey, options);
     } catch (primaryErr: unknown) {
       lastError = primaryErr;
-      const errMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
+      const errMsg = redactSensitiveText(
+        primaryErr instanceof Error ? primaryErr.message : String(primaryErr),
+        [runtime.apiKey]
+      );
       console.warn(`[AI-Operator] Gemini primary model (${runtime.model}) failed: ${errMsg}. Trying fallback model (${runtime.fallbackModel})...`);
 
       if (runtime.fallbackModel && runtime.fallbackModel !== runtime.model) {
@@ -357,13 +361,19 @@ export class GeminiLlmProvider implements LlmProvider {
           return await this.callGeminiApi<T>(runtime.fallbackModel, runtime.apiKey, options);
         } catch (fallbackErr: unknown) {
           lastError = fallbackErr;
-          const fbMsg = fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr);
+          const fbMsg = redactSensitiveText(
+            fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
+            [runtime.apiKey]
+          );
           console.warn(`[AI-Operator] Gemini fallback model (${runtime.fallbackModel}) also failed: ${fbMsg}.`);
         }
       }
 
       if (options.allowStubFallback === false) {
-        const detail = lastError instanceof Error ? lastError.message : String(lastError);
+        const detail = redactSensitiveText(
+          lastError instanceof Error ? lastError.message : String(lastError),
+          [runtime.apiKey]
+        );
         throw new Error(`Dịch vụ AI tạm thời không phản hồi (${detail.slice(0, 120)}). Vui lòng thử lại sau.`);
       }
 

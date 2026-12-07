@@ -24,8 +24,8 @@ interface GeminiIntegrationCardProps {
 
 const SUGGESTED_GEMINI_MODELS = [
   'gemini-flash-lite-latest',
-  'gemini-2.5-flash',
-  'gemini-2.5-flash-lite',
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
   'gemini-2.5-pro',
 ];
 
@@ -70,8 +70,12 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
 
     setSaving(true);
     try {
-      const next = await saveCmsGeminiIntegrationAction(parsed.data);
-      onUpdated(next);
+      const res = await saveCmsGeminiIntegrationAction(parsed.data);
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
+      onUpdated(res.data);
       setApiKeyInput('');
       setClearApiKey(false);
       showToast('Đã lưu cấu hình Gemini AI an toàn.', 'success');
@@ -86,8 +90,12 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
     if (saving) return;
     setSaving(true);
     try {
-      const next = await resetCmsIntegrationToEnvAction({ category: 'gemini' });
-      onUpdated(next);
+      const res = await resetCmsIntegrationToEnvAction({ category: 'gemini' });
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
+      onUpdated(res.data);
       setApiKeyInput('');
       setClearApiKey(false);
       setTestResult(null);
@@ -190,6 +198,16 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
             >
               <XCircle className="w-3.5 h-3.5" />
               <span>Gỡ key CMS (quay về ENV)</span>
+            </button>
+          )}
+          {clearApiKey && (
+            <button
+              type="button"
+              onClick={() => setClearApiKey(false)}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Hủy gỡ</span>
             </button>
           )}
         </div>

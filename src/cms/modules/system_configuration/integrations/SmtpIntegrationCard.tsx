@@ -96,8 +96,12 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
 
     setSaving(true);
     try {
-      const next = await saveCmsSmtpIntegrationAction(parsed.data);
-      onUpdated(next);
+      const res = await saveCmsSmtpIntegrationAction(parsed.data);
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
+      onUpdated(res.data);
       setPassInput('');
       setClearPass(false);
       showToast('Đã lưu cấu hình Email SMTP an toàn.', 'success');
@@ -112,8 +116,12 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
     if (saving) return;
     setSaving(true);
     try {
-      const next = await resetCmsIntegrationToEnvAction({ category: 'smtp' });
-      onUpdated(next);
+      const res = await resetCmsIntegrationToEnvAction({ category: 'smtp' });
+      if (!res.ok) {
+        showToast(res.error, 'error');
+        return;
+      }
+      onUpdated(res.data);
       setPassInput('');
       setClearPass(false);
       setTestResult(null);
@@ -297,6 +305,16 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
                 >
                   <XCircle className="w-3 h-3" />
                   <span>Gỡ MK CMS</span>
+                </button>
+              )}
+              {clearPass && (
+                <button
+                  type="button"
+                  onClick={() => setClearPass(false)}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-slate-800 cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>Hủy gỡ</span>
                 </button>
               )}
               <IntegrationStatusBadge source={status.pass.activeSource} />

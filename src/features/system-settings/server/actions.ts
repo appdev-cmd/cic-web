@@ -1,9 +1,13 @@
 'use server';
 import { revalidatePath } from 'next/cache';
-import { requireAdministrator, requirePermission } from '@/server/auth/guards';
+import { requireAdministrator, requirePermission, type CmsPrincipal } from '@/server/auth/guards';
+import { checkRateLimit } from '@/server/auth/rate-limit';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
+import { redactSensitiveText } from '@/server/crypto/redact';
 import { withTransaction } from '@/server/db/postgres';
+import { AppError } from '@/server/errors';
+import { assertSafeSmtpHost } from '@/server/security/smtpHostGuard';
 import { saveSettingsSchema } from '../schemas/settingsInput';
 import {
   clearIntegrationGroupSchema,
@@ -33,6 +37,42 @@ import {
 } from './integrationsRepository';
 import { verifyAndSendTestEmail } from '@/lib/email/transporter';
 import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
+
+export type CmsIntegrationActionResult =
+  | { ok: true; data: CmsIntegrationsViewData }
+  | { ok: false; error: string };
+
+async function enforceIntegrationRateLimit(
+  actor: CmsPrincipal,
+  bucket: string,
+  maxRequests: number,
+  windowSeconds: number,
+  entityId: string
+): Promise<string | null> {
+  const rl = checkRateLimit(`cms:integrations:${bucket}:u${actor.legacyUserId}`, {
+    maxRequests,
+    windowSeconds,
+  });
+  if (rl.success) return null;
+
+  const message = `Bạn thao tác quá nhanh. Vui lòng thử lại sau ${rl.resetSeconds} giây.`;
+  try {
+    await writeAuditEvent(actor, {
+      action: AUDIT_ACTIONS.SETTINGS_UPDATED,
+      entityType: AUDIT_ENTITY_TYPES.SYSTEM_SETTINGS,
+      entityId,
+      entityTitle: 'Giới hạn tần suất thao tác Tích hợp hệ thống',
+      module: 'settings',
+      workspace: 'global',
+      result: 'denied',
+      resultMessage: message,
+      metadata: { operation: 'rate_limited', bucket, resetSeconds: rl.resetSeconds },
+    });
+  } catch {
+    // Ignore secondary audit logging failure
+  }
+  return message;
+}
 
 export async function saveCmsSystemSettingsAction(payload: unknown) {
   const actor = await requirePermission('settings', 'edit');
@@ -75,9 +115,28 @@ export async function saveCmsSystemSettingsAction(payload: unknown) {
 
 export async function saveCmsGeminiIntegrationAction(
   payload: unknown
-): Promise<CmsIntegrationsViewData> {
+): Promise<CmsIntegrationActionResult> {
   const actor = await requireAdministrator('system.integrations.gemini.save');
-  const input = saveGeminiIntegrationSchema.parse(payload);
+
+  const rateLimitError = await enforceIntegrationRateLimit(
+    actor,
+    'save',
+    20,
+    300,
+    'integrations:gemini'
+  );
+  if (rateLimitError) {
+    return { ok: false, error: rateLimitError };
+  }
+
+  const parsed = saveGeminiIntegrationSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Dữ liệu cấu hình Gemini AI không hợp lệ.',
+    };
+  }
+  const input = parsed.data;
 
   const entries: IntegrationWriteEntry[] = [];
   if (input.clearApiKey) {
@@ -123,18 +182,49 @@ export async function saveCmsGeminiIntegrationAction(
 
   invalidateIntegrationsCache();
   revalidatePath('/cms', 'layout');
-  return getCmsIntegrationsViewData();
+  return { ok: true, data: await getCmsIntegrationsViewData() };
 }
 
 export async function saveCmsSmtpIntegrationAction(
   payload: unknown
-): Promise<CmsIntegrationsViewData> {
+): Promise<CmsIntegrationActionResult> {
   const actor = await requireAdministrator('system.integrations.smtp.save');
-  const input = saveSmtpIntegrationSchema.parse(payload);
+
+  const rateLimitError = await enforceIntegrationRateLimit(
+    actor,
+    'save',
+    20,
+    300,
+    'integrations:smtp'
+  );
+  if (rateLimitError) {
+    return { ok: false, error: rateLimitError };
+  }
+
+  const parsed = saveSmtpIntegrationSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message || 'Dữ liệu cấu hình Email SMTP không hợp lệ.',
+    };
+  }
+  const input = parsed.data;
+
+  let normalizedHost = input.host;
+  if (typeof input.host === 'string' && input.host.trim()) {
+    try {
+      normalizedHost = await assertSafeSmtpHost(input.host, { requireDnsResolution: false });
+    } catch (error: unknown) {
+      if (error instanceof AppError) {
+        return { ok: false, error: error.message };
+      }
+      throw error;
+    }
+  }
 
   const entries: IntegrationWriteEntry[] = [];
-  if (input.host !== undefined) {
-    entries.push({ key: 'smtp_host', category: 'smtp', isSecret: false, value: input.host });
+  if (normalizedHost !== undefined) {
+    entries.push({ key: 'smtp_host', category: 'smtp', isSecret: false, value: normalizedHost });
   }
   if (input.port !== undefined) {
     entries.push({ key: 'smtp_port', category: 'smtp', isSecret: false, value: input.port });
@@ -205,14 +295,30 @@ export async function saveCmsSmtpIntegrationAction(
 
   invalidateIntegrationsCache();
   revalidatePath('/cms', 'layout');
-  return getCmsIntegrationsViewData();
+  return { ok: true, data: await getCmsIntegrationsViewData() };
 }
 
 export async function resetCmsIntegrationToEnvAction(
   payload: unknown
-): Promise<CmsIntegrationsViewData> {
+): Promise<CmsIntegrationActionResult> {
   const actor = await requireAdministrator('system.integrations.reset');
-  const { category } = clearIntegrationGroupSchema.parse(payload);
+
+  const rateLimitError = await enforceIntegrationRateLimit(
+    actor,
+    'reset',
+    20,
+    300,
+    'integrations:reset'
+  );
+  if (rateLimitError) {
+    return { ok: false, error: rateLimitError };
+  }
+
+  const parsed = clearIntegrationGroupSchema.safeParse(payload);
+  if (!parsed.success) {
+    return { ok: false, error: 'Nhóm tích hợp cần khôi phục không hợp lệ.' };
+  }
+  const { category } = parsed.data;
   const keys = category === 'gemini' ? GEMINI_INTEGRATION_KEYS : SMTP_INTEGRATION_KEYS;
 
   await withTransaction(async (tx) => {
@@ -238,12 +344,29 @@ export async function resetCmsIntegrationToEnvAction(
 
   invalidateIntegrationsCache();
   revalidatePath('/cms', 'layout');
-  return getCmsIntegrationsViewData();
+  return { ok: true, data: await getCmsIntegrationsViewData() };
 }
 
 export async function testCmsGeminiIntegrationAction(): Promise<IntegrationTestGeminiResult> {
   const actor = await requireAdministrator('system.integrations.gemini.test');
   const cfg = await resolveGeminiRuntimeConfig();
+
+  const rateLimitError = await enforceIntegrationRateLimit(
+    actor,
+    'test-gemini',
+    10,
+    300,
+    'integrations:gemini'
+  );
+  if (rateLimitError) {
+    return {
+      ok: false,
+      model: cfg.model,
+      source: cfg.sources.apiKey,
+      latencyMs: 0,
+      message: rateLimitError,
+    };
+  }
 
   if (!cfg.apiKey) {
     await writeAuditEvent(actor, {
@@ -288,7 +411,7 @@ export async function testCmsGeminiIntegrationAction(): Promise<IntegrationTestG
 
     if (!response.ok) {
       const errText = await response.text().catch(() => '');
-      const cleanDetail = errText.replace(/AIza[0-9A-Za-z_-]+/g, '***').slice(0, 180);
+      const cleanDetail = redactSensitiveText(errText, [cfg.apiKey]).slice(0, 180);
       await writeAuditEvent(actor, {
         action: AUDIT_ACTIONS.SETTINGS_UPDATED,
         entityType: AUDIT_ENTITY_TYPES.SYSTEM_SETTINGS,
@@ -345,7 +468,7 @@ export async function testCmsGeminiIntegrationAction(): Promise<IntegrationTestG
     const rawMsg = error instanceof Error ? error.message : 'Lỗi kết nối Gemini';
     const message = rawMsg.includes('abort')
       ? 'Hết thời gian chờ (10s) khi kết nối tới Gemini API.'
-      : rawMsg.replace(/AIza[0-9A-Za-z_-]+/g, '***').slice(0, 200);
+      : redactSensitiveText(rawMsg, [cfg.apiKey]).slice(0, 200);
     await writeAuditEvent(actor, {
       action: AUDIT_ACTIONS.SETTINGS_UPDATED,
       entityType: AUDIT_ENTITY_TYPES.SYSTEM_SETTINGS,
@@ -379,7 +502,6 @@ export async function testCmsSmtpIntegrationAction(
   payload: unknown
 ): Promise<IntegrationTestSmtpResult> {
   const actor = await requireAdministrator('system.integrations.smtp.test');
-  const { recipientEmail } = testSmtpEmailSchema.parse(payload);
   const cfg = await resolveMailRuntimeConfig();
   const source: 'cms' | 'env' | 'none' =
     cfg.sources.host === 'cms' || cfg.sources.pass === 'cms' || cfg.sources.user === 'cms'
@@ -388,7 +510,39 @@ export async function testCmsSmtpIntegrationAction(
         ? 'env'
         : 'none';
 
+  const rateLimitError = await enforceIntegrationRateLimit(
+    actor,
+    'test-smtp',
+    5,
+    600,
+    'integrations:smtp'
+  );
+  if (rateLimitError) {
+    return {
+      ok: false,
+      simulated: false,
+      host: cfg.host,
+      source,
+      message: rateLimitError,
+    };
+  }
+
+  const parsed = testSmtpEmailSchema.safeParse(payload);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      simulated: false,
+      host: cfg.host,
+      source,
+      message: parsed.error.issues[0]?.message || 'Địa chỉ email thử nghiệm không hợp lệ.',
+    };
+  }
+  const { recipientEmail } = parsed.data;
+
   const result = await verifyAndSendTestEmail(recipientEmail);
+  const safeError = result.error
+    ? redactSensitiveText(result.error, [cfg.pass, cfg.user]).slice(0, 200)
+    : undefined;
 
   await writeAuditEvent(actor, {
     action: AUDIT_ACTIONS.SETTINGS_UPDATED,
@@ -398,7 +552,7 @@ export async function testCmsSmtpIntegrationAction(
     module: 'settings',
     workspace: 'global',
     result: result.success ? 'success' : 'failed',
-    resultMessage: result.error,
+    resultMessage: safeError,
     metadata: {
       operation: 'tested',
       ok: result.success,
@@ -424,6 +578,6 @@ export async function testCmsSmtpIntegrationAction(
     simulated: Boolean(result.simulated),
     host: cfg.host,
     source,
-    message: result.error || 'Không thể gửi email kiểm tra qua SMTP.',
+    message: safeError || 'Không thể gửi email kiểm tra qua SMTP.',
   };
 }

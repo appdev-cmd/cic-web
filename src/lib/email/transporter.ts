@@ -3,6 +3,9 @@ import {
   resolveMailRuntimeConfig,
   type ResolvedMailRuntimeConfig,
 } from '@/features/system-settings/server/integrationsResolver';
+import { assertSafeSmtpHost } from '@/server/security/smtpHostGuard';
+import { redactSensitiveText } from '@/server/crypto/redact';
+import { escapeHtml } from './tokens';
 
 const isConfigured = Boolean(
   process.env.SMTP_HOST &&
@@ -91,16 +94,18 @@ export async function verifyAndSendTestEmail(recipientEmail: string): Promise<Se
   }
 
   try {
+    await assertSafeSmtpHost(cfg.host, { requireDnsResolution: false });
     await transporter.verify();
+    const safeHost = escapeHtml(cfg.host);
     const info = await transporter.sendMail({
-      from: `"${cfg.fromName}" <${cfg.fromAddress}>`,
+      from: { name: cfg.fromName, address: cfg.fromAddress },
       to: recipientEmail,
       subject: '[CIC CMS] Kiểm tra kết nối Email SMTP thành công',
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">
           <h3 style="color: #ea580c; margin-top: 0;">Kiểm tra cấu hình Email SMTP — CIC CMS</h3>
           <p>Email này được gửi thử nghiệm thành công từ trang <strong>Cấu hình Hệ thống (/cms/settings)</strong>.</p>
-          <p style="font-size: 13px; color: #475569;">Máy chủ SMTP: <code>${cfg.host}:${cfg.port}</code> (${cfg.secure ? 'SSL/TLS' : 'STARTTLS / Plain'})</p>
+          <p style="font-size: 13px; color: #475569;">Máy chủ SMTP: <code>${safeHost}:${cfg.port}</code> (${cfg.secure ? 'SSL/TLS' : 'STARTTLS / Plain'})</p>
         </div>
       `,
       text: `Kiem tra cau hinh Email SMTP thanh cong tu CIC CMS (${cfg.host}:${cfg.port}).`,
@@ -117,7 +122,7 @@ export async function verifyAndSendTestEmail(recipientEmail: string): Promise<Se
     return {
       success: false,
       simulated: false,
-      error: rawMsg.slice(0, 240),
+      error: redactSensitiveText(rawMsg, [cfg.pass, cfg.user]).slice(0, 240),
     };
   }
 }
@@ -147,8 +152,9 @@ export async function sendEmail({ to, subject, html, text, bcc, replyTo }: SendM
   }
 
   try {
+    await assertSafeSmtpHost(cfg.host, { requireDnsResolution: false });
     const info = await transporter.sendMail({
-      from: `"${fromName}" <${fromAddress}>`,
+      from: { name: fromName, address: fromAddress },
       to,
       subject,
       html: html || (text ? `<pre>${text}</pre>` : ''),
@@ -166,10 +172,14 @@ export async function sendEmail({ to, subject, html, text, bcc, replyTo }: SendM
       previewUrl,
     };
   } catch (error: any) {
-    console.error('[Email Transporter Error]', error);
+    const safeMessage = redactSensitiveText(
+      error?.message || 'Failed to send email via SMTP transporter',
+      [cfg.pass, cfg.user]
+    );
+    console.error('[Email Transporter Error]', safeMessage);
     return {
       success: false,
-      error: error?.message || 'Failed to send email via SMTP transporter',
+      error: safeMessage,
     };
   }
 }
