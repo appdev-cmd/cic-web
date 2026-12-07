@@ -26,10 +26,14 @@ import {
   injectHeadingIds,
 } from '../src/web/features/news/utils/tocHelper';
 import {
+  cleanPastedWebHtml,
+  convertFakeBrListsToSemanticLists,
   convertInlineMarkdownBoldInHtml,
   convertPlainTextMarkdownBoldToHtml,
   normalizeHtmlMediaAndImages,
   normalizeMediaUrl,
+  normalizeProseNbspAndEmptySpacers,
+  stripBrowserExtensionAndSpacerJunk,
 } from '../src/shared/lib/rich-text-normalize';
 
 let passed = 0;
@@ -407,6 +411,99 @@ function runSuite(): void {
   assert(
     normalizeHtmlMediaAndImages('<img data-src="/banner_hero/x.png">').includes('src="/banner_hero/x.png"'),
     'normalizeHtmlMediaAndImages promotes lazy data-src consistently',
+  );
+
+  // 20. Browser extension junk (Monica 4966px mirror node, Grammarly, LanguageTool) & giant empty spacers
+  const extJunkHtml = `
+    <div class="btgrid"><div class="row row-1">
+      <div class="col col-md-6"><div class="content"><p>Nội dung giữ lại</p></div></div>
+      <div class="col col-md-6">
+        <div class="content"><img src="/upload_images/cic.jpg" alt="ok"></div>
+        <div class="_monica-theme-d2f2b383"><div class="_monica-theme-d2f2b383" style="position:absolute;top:0;"><div id="monica-writing-entry-btn-mirror-node" style="width:1543px;height:4965.95px;"><div class="monica-writing-entry-btn-wrapper" id="monica-writing-entry-btn"><div>&nbsp;</div></div></div></div></div>
+      </div>
+    </div></div>
+    <grammarly-extension data-grammarly-shadow-root="true"><div>junk</div></grammarly-extension>
+    <lt-mirror><div>lt</div></lt-mirror>
+    <div style="width:1200px;height:600px;"><div>&nbsp;</div></div>
+  `;
+  const cleanedJunk = sanitizeHtmlContent(extJunkHtml);
+  assert(
+    !cleanedJunk.includes('monica') &&
+      !cleanedJunk.includes('4965') &&
+      !cleanedJunk.includes('1543') &&
+      !cleanedJunk.includes('grammarly') &&
+      !cleanedJunk.includes('lt-mirror') &&
+      !cleanedJunk.includes('1200px'),
+    'Strips Monica 4966px/1543px mirror nodes, Grammarly/LanguageTool tags, and giant empty div spacers',
+  );
+  assert(
+    cleanedJunk.includes('Nội dung giữ lại') &&
+      cleanedJunk.includes('https://www.cic.com.vn/upload_images/cic.jpg') &&
+      cleanedJunk.includes('btgrid'),
+    'Preserves surrounding .btgrid two-column content intact when removing extension junk',
+  );
+  assert(
+    stripBrowserExtensionAndSpacerJunk('<div style="height:250px"><p>Real content</p></div>').includes('Real content'),
+    'Never removes tall divs containing real prose or media',
+  );
+
+  // 21. Chrome web-paste style bloat cleanup vs intentional callout preservation
+  const chromePasteHtml = `<!--StartFragment-->
+    <h2 style="box-sizing: border-box; font-family: Roboto, sans-serif; font-weight: 500; line-height: 1.1; color: rgb(51, 51, 51); font-size: 30px; orphans: 2; widows: 2; background-color: rgb(255, 255, 255); text-align: justify;">
+      <strong><span style="font-size: 18px;"><span style="font-family: &quot;Times New Roman&quot;, Times, serif;">Tiêu đề chính</span></span></strong>
+    </h2>
+    <div class="btgrid"><div class="row" style="margin-left: -15px;"><div class="col col-md-6" style="width: 450px; padding-left: 15px;"><p style="color: rgb(51, 51, 51); background-color: rgb(255, 255, 255); font-size: 14px; font-family: Roboto, sans-serif;">Cột&nbsp;trái</p></div></div></div>
+    <div style="background: linear-gradient(135deg, #0f172a, #1e293b); color: #ffffff; padding: 16px;"><p style="color: #ea580c;">Callout điểm nhấn</p></div>
+  <!--EndFragment-->`;
+  const cleanedPaste = cleanPastedWebHtml(chromePasteHtml);
+  assert(
+    !cleanedPaste.includes('StartFragment') &&
+      !cleanedPaste.includes('Times New Roman') &&
+      !cleanedPaste.includes('line-height: 1.1') &&
+      !cleanedPaste.includes('box-sizing') &&
+      !cleanedPaste.includes('450px') &&
+      !cleanedPaste.includes('-15px') &&
+      !cleanedPaste.includes('rgb(51, 51, 51)') &&
+      !cleanedPaste.includes('rgb(255, 255, 255)') &&
+      !cleanedPaste.includes('text-align: justify'),
+    'cleanPastedWebHtml strips Chrome computed bloat, Times New Roman, default colors, justify on heading, and fixed btgrid column widths',
+  );
+  assert(
+    cleanedPaste.includes('linear-gradient(135deg, #0f172a, #1e293b)') &&
+      cleanedPaste.includes('color: #ffffff') &&
+      cleanedPaste.includes('color: #ea580c') &&
+      cleanedPaste.includes('Cột trái'),
+    'cleanPastedWebHtml preserves intentional dark cards, gradients, and accent colors',
+  );
+
+  // 22. Fake <br> bullet/numbered lists & prose &nbsp; normalization
+  const fakeListsHtml = `
+    <p style="text-align: justify;"><span style="font-size:18px;">•&nbsp;&nbsp; &nbsp;Gia tăng minh bạch<br>•&nbsp;&nbsp; &nbsp;Nâng cao cạnh tranh</span></p>
+    <p style="text-align: justify;">1.&nbsp;&nbsp; &nbsp;Tiếp nhận<br>2.&nbsp;&nbsp; &nbsp;Phân tích</p>
+    <p style="text-align: center;">Dòng một thơ<br>Dòng hai căn giữa</p>
+    <h2 style="text-align: justify; color: #ea580c;">Tiêu đề căn đều&nbsp;bị&nbsp;giãn</h2>
+    <p>Với hơn 35&nbsp;năm&nbsp;kinh nghiệm</p><p>&nbsp;</p><p>&nbsp;</p>
+  `;
+  const convertedFake = normalizeProseNbspAndEmptySpacers(convertFakeBrListsToSemanticLists(fakeListsHtml));
+  assert(
+    convertedFake.includes('<ul><li>') &&
+      convertedFake.includes('Gia tăng minh bạch') &&
+      convertedFake.includes('Nâng cao cạnh tranh') &&
+      convertedFake.includes('<ol><li>') &&
+      convertedFake.includes('Tiếp nhận') &&
+      convertedFake.includes('Phân tích'),
+    'Converts <br>-separated bullet and sequential numbered paragraphs into semantic <ul>/<ol>',
+  );
+  assert(
+    convertedFake.includes('<p style="text-align: center;">Dòng một thơ<br>Dòng hai căn giữa</p>'),
+    'Preserves non-list <p> with <br> line breaks and center alignment untouched',
+  );
+  assert(
+    convertedFake.includes('35 năm kinh nghiệm') &&
+      !convertedFake.includes('text-align: justify') &&
+      convertedFake.includes('color: #ea580c') &&
+      !convertedFake.includes('<p>&nbsp;</p><p>&nbsp;</p>'),
+    'Normalizes prose &nbsp;, removes justify on headings while keeping accent colors, and collapses empty spacer <p>s',
   );
 
   console.log(`\n🎉 ALL ${passed} RICH-TEXT PIPELINE ASSERTIONS PASSED!`);

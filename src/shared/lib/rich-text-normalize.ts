@@ -24,6 +24,29 @@ const PROTECTED_TAG_RE = /^(?:pre|code|kbd|samp|script|style|textarea)$/i;
 const IMG_TAG_RE = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 const SOURCE_TAG_RE = /<source\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 
+const EXTENSION_CUSTOM_TAGS_RE =
+  /<(grammarly-extension|grammarly-desktop-integration|lt-mirror|lt-highlighter)\b[^>]*>[\s\S]*?<\/\1>/gi;
+const EXTENSION_MARKER_RE =
+  /(?:^|[\s_-])(?:_?monica(?:-theme|-writing|-root)?|grammarly|lt-mirror|lt-highlighter|quillbot|coccoc-dict|liner-highlighter|loom-companion)/i;
+const EXTENSION_WRAPPER_OPEN_RE =
+  /<(div|span|section|aside)\b([^>]*\b(?:id|class)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)[^>]*)>/gi;
+
+const DEFAULT_WHITE_BG_RE =
+  /^(?:#fff(?:fff)?|white|transparent|rgba?\(\s*255\s*,\s*255\s*,\s*255(?:\s*,\s*1(?:\.0+)?)?\s*\)|rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0(?:\.0+)?\s*\))$/i;
+const DEFAULT_DARK_TEXT_RE =
+  /^(?:#(?:000(?:000)?|111(?:111)?|222(?:222)?|333(?:333)?|1e293b|334155|0f172a|212529)|black|rgb\(\s*(?:0\s*,\s*0\s*,\s*0|51\s*,\s*51\s*,\s*51|33\s*,\s*37\s*,\s*41|30\s*,\s*41\s*,\s*59|51\s*,\s*65\s*,\s*85|15\s*,\s*23\s*,\s*42)\s*\))$/i;
+const WEB_LEGACY_FONT_FAMILY_RE =
+  /^(?:["']?(?:times new roman|times|serif|roboto|roboto fallback|arial|helvetica|helvetica neue|tahoma|verdana|segoe ui|sans-serif|system-ui|apple-system|blinkmacsystemfont|-apple-system)["']?(?:\s*,\s*)?)+$/i;
+const COMPUTED_NOISE_STYLE_PROPS = new Set([
+  'box-sizing',
+  'orphans',
+  'widows',
+  '-webkit-text-stroke-width',
+  'word-spacing',
+  'caret-color',
+  'tab-size',
+]);
+
 interface ParsedHtmlAttr {
   name: string;
   value: string | null;
@@ -570,11 +593,461 @@ export function convertPlainTextMarkdownBoldToHtml(plainText: string): string {
   return convertInlineMarkdownBoldInHtml(html);
 }
 
+function findMatchingTagClose(
+  html: string,
+  tagName: string,
+  contentStart: number,
+): { closeStart: number; closeEnd: number } | null {
+  const tokenRe = new RegExp(`<\\/?${tagName}\\b[^>]*>`, 'gi');
+  tokenRe.lastIndex = contentStart;
+  let depth = 1;
+  let token: RegExpExecArray | null;
+
+  while ((token = tokenRe.exec(html)) !== null) {
+    const raw = token[0];
+    if (raw.startsWith('</')) {
+      depth -= 1;
+      if (depth === 0) {
+        return { closeStart: token.index, closeEnd: token.index + raw.length };
+      }
+    } else if (!/\/>$/.test(raw)) {
+      depth += 1;
+    }
+  }
+  return null;
+}
+
 /**
- * Full safe normalization pass for rich-text HTML: normalizes media URLs, recovers nested/lazy `<img>`,
+ * Strips browser-extension injected DOM overlays (e.g. Monica `_monica-theme-*` 4966px mirror nodes,
+ * Grammarly, LanguageTool, QuillBot) and giant empty spacer `<div>` bombs without touching real content.
+ */
+export function stripBrowserExtensionAndSpacerJunk(html: string | null | undefined): string {
+  if (!html) return '';
+  let output = String(html).replace(EXTENSION_CUSTOM_TAGS_RE, '');
+
+  // Pass 1: Depth-tracked removal of extension containers by id/class
+  if (EXTENSION_MARKER_RE.test(output)) {
+    let result = '';
+    let cursor = 0;
+    EXTENSION_WRAPPER_OPEN_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = EXTENSION_WRAPPER_OPEN_RE.exec(output)) !== null) {
+      if (match.index < cursor) continue;
+      const tagName = match[1].toLowerCase();
+      const attrString = match[2];
+      const attrs = parseTagAttributes(attrString);
+      const idVal = resolveAttrValue(attrs, 'id') ?? '';
+      const clsVal = resolveAttrValue(attrs, 'class') ?? '';
+
+      if (!EXTENSION_MARKER_RE.test(`${idVal} ${clsVal}`)) continue;
+
+      const openEnd = match.index + match[0].length;
+      if (/\/>$/.test(match[0])) {
+        result += output.slice(cursor, match.index);
+        cursor = openEnd;
+        continue;
+      }
+
+      const closing = findMatchingTagClose(output, tagName, openEnd);
+      result += output.slice(cursor, match.index);
+      cursor = closing ? closing.closeEnd : openEnd;
+      EXTENSION_WRAPPER_OPEN_RE.lastIndex = cursor;
+    }
+
+    result += output.slice(cursor);
+    output = result;
+  }
+
+  // Pass 2: Depth-tracked removal of empty layout-bomb <div> spacers (height >= 200px or width >= 800px)
+  if (/<div\b[^>]*\bstyle\s*=/i.test(output)) {
+    const DIV_OPEN_STYLE_RE = /<div\b([^>]*\bstyle\s*=\s*(?:"[^"]*"|'[^']*')[^>]*)>/gi;
+    let result = '';
+    let cursor = 0;
+    DIV_OPEN_STYLE_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = DIV_OPEN_STYLE_RE.exec(output)) !== null) {
+      if (match.index < cursor) continue;
+      const attrs = parseTagAttributes(match[1]);
+      const styleVal = resolveAttrValue(attrs, 'style') ?? '';
+      const hMatch = styleVal.match(/(?:^|;)\s*height\s*:\s*(\d+(?:\.\d+)?)\s*px/i);
+      const wMatch = styleVal.match(/(?:^|;)\s*width\s*:\s*(\d+(?:\.\d+)?)\s*px/i);
+      const heightPx = hMatch ? Number.parseFloat(hMatch[1]) : 0;
+      const widthPx = wMatch ? Number.parseFloat(wMatch[1]) : 0;
+
+      if (heightPx < 200 && widthPx < 800) continue;
+
+      const openEnd = match.index + match[0].length;
+      const closing = findMatchingTagClose(output, 'div', openEnd);
+      if (!closing) continue;
+
+      const inner = output.slice(openEnd, closing.closeStart);
+      const hasMediaOrWidget =
+        /<(?:img|iframe|video|audio|table|hr|svg|canvas)\b|data-cms-reference=/i.test(inner);
+      const plainText = inner
+        .replace(/<[^>]+>/g, '')
+        .replace(/&nbsp;|\u00a0/gi, '')
+        .trim();
+
+      if (!hasMediaOrWidget && plainText.length === 0) {
+        result += output.slice(cursor, match.index);
+        cursor = closing.closeEnd;
+        DIV_OPEN_STYLE_RE.lastIndex = cursor;
+      }
+    }
+
+    result += output.slice(cursor);
+    output = result;
+  }
+
+  return output;
+}
+
+const INLINE_LIST_BALANCE_TAG_RE = /^<\/?(span|strong|b|em|i|u)\b[^>]*>$/i;
+
+function balanceInlineTagsAcrossLines(rawLines: string[]): string[] {
+  const openStack: Array<{ tag: string; openHtml: string }> = [];
+  const balanced: string[] = [];
+
+  for (const rawLine of rawLines) {
+    const prefix = openStack.map((item) => item.openHtml).join('');
+    const tokens = rawLine.match(/(<[^>]+>|[^<]+)/g) ?? [];
+    for (const token of tokens) {
+      if (!token.startsWith('<') || !INLINE_LIST_BALANCE_TAG_RE.test(token)) continue;
+      const closeMatch = token.match(/^<\/([a-z0-9-]+)\s*>$/i);
+      if (closeMatch) {
+        const tag = closeMatch[1].toLowerCase();
+        for (let i = openStack.length - 1; i >= 0; i--) {
+          if (openStack[i].tag === tag) {
+            openStack.splice(i, 1);
+            break;
+          }
+        }
+      } else if (!/\/>$/.test(token)) {
+        const openMatch = token.match(/^<([a-z0-9-]+)\b/i);
+        if (openMatch) {
+          openStack.push({ tag: openMatch[1].toLowerCase(), openHtml: token });
+        }
+      }
+    }
+    const suffix = [...openStack]
+      .reverse()
+      .map((item) => `</${item.tag}>`)
+      .join('');
+    balanced.push(`${prefix}${rawLine}${suffix}`);
+  }
+
+  return balanced;
+}
+
+function stripLeadingListMarker(lineHtml: string, isOrdered: boolean): string {
+  // Walk leading inline opening tags + whitespace so outer formatting stays balanced
+  const match = lineHtml.match(/^((?:\s*<(?:span|strong|b|em|i|u)\b[^>]*>)*)\s*([\s\S]*)$/i);
+  if (!match) return lineHtml;
+  const leadingTags = match[1];
+  const rest = match[2];
+  const markerRe = isOrdered
+    ? /^\d+\.(?:&nbsp;|\u00a0|\s)+/
+    : /^(?:•|▪|◦|●|–|-)(?:&nbsp;|\u00a0|\s)+/;
+  const strippedRest = rest.replace(markerRe, '');
+  return `${leadingTags}${strippedRest}`.trim();
+}
+
+function extractPlainTextForListCheck(htmlFragment: string): string {
+  return htmlFragment
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;|\u00a0/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Converts `<p>` blocks made of `<br>`-separated fake bullets (`• ...<br>• ...`) or
+ * sequential numbered lines (`1. ...<br>2. ...`) into semantic `<ul>`/`<ol>` lists.
+ */
+export function convertFakeBrListsToSemanticLists(html: string | null | undefined): string {
+  if (!html || !/<p\b/i.test(html) || !/<br\b/i.test(html)) return html ?? '';
+
+  return html.replace(/<p\b([^>]*)>([\s\S]*?)<\/p>/gi, (full, _attrs: string, inner: string) => {
+    if (!/<br\b/i.test(inner)) return full;
+    if (/<(?:div|table|img|figure|ul|ol|blockquote|pre)\b/i.test(inner)) return full;
+
+    const rawLines = inner.split(/<br\s*\/?>/i).map((part) => part.trim());
+    const balancedLines = balanceInlineTagsAcrossLines(rawLines).filter(
+      (line) => extractPlainTextForListCheck(line).length > 0,
+    );
+    if (balancedLines.length < 2) return full;
+
+    const plainLines = balancedLines.map(extractPlainTextForListCheck);
+    const isBulletList = plainLines.every((text) => /^(?:•|▪|◦|●|–|-)\s+\S/.test(text));
+    if (isBulletList) {
+      const items = balancedLines
+        .map((line) => `<li>${stripLeadingListMarker(line, false)}</li>`)
+        .join('');
+      return `<ul>${items}</ul>`;
+    }
+
+    const isOrderedList = plainLines.every((text, idx) => {
+      const m = text.match(/^(\d+)\.\s+\S/);
+      return Boolean(m && Number.parseInt(m[1], 10) === idx + 1);
+    });
+    if (isOrderedList) {
+      const items = balancedLines
+        .map((line) => `<li>${stripLeadingListMarker(line, true)}</li>`)
+        .join('');
+      return `<ol>${items}</ol>`;
+    }
+
+    return full;
+  });
+}
+
+function stripJustifyOnHeadingTag(tag: string): string {
+  return tag.replace(
+    /(\bstyle\s*=\s*)(?:"([^"]*)"|'([^']*)')/i,
+    (full, prefix: string, dq: string | undefined, sq: string | undefined) => {
+      const quote = dq !== undefined ? '"' : "'";
+      const rawStyle = dq !== undefined ? dq : (sq ?? '');
+      const kept = rawStyle
+        .split(';')
+        .map((d) => d.trim())
+        .filter((decl) => {
+          if (!decl) return false;
+          const colon = decl.indexOf(':');
+          if (colon <= 0) return false;
+          const prop = decl.slice(0, colon).trim().toLowerCase();
+          const val = decl.slice(colon + 1).trim().toLowerCase();
+          return !(prop === 'text-align' && val === 'justify');
+        });
+      if (kept.length === 0) return '';
+      return `${prefix}${quote}${kept.join('; ')}${quote}`;
+    },
+  );
+}
+
+/**
+ * Replaces isolated `&nbsp;` entities in prose text so lines wrap naturally,
+ * strips `text-align: justify` from headings, and collapses consecutive empty spacer `<p>` tags.
+ */
+export function normalizeProseNbspAndEmptySpacers(html: string | null | undefined): string {
+  if (!html) return '';
+
+  const tokens = String(html).match(/(<[^>]+>|[^<]+)/g);
+  if (!tokens) return html;
+
+  let protectedDepth = 0;
+  let output = tokens
+    .map((token) => {
+      if (token.startsWith('<')) {
+        const closeMatch = token.match(/^<\/([a-z0-9-]+)\s*>$/i);
+        const openMatch = token.match(/^<([a-z0-9-]+)\b[^>]*>$/i);
+        if (closeMatch && PROTECTED_TAG_RE.test(closeMatch[1])) {
+          protectedDepth = Math.max(0, protectedDepth - 1);
+        } else if (openMatch && PROTECTED_TAG_RE.test(openMatch[1]) && !/\/>$/.test(token)) {
+          protectedDepth += 1;
+        }
+        if (protectedDepth === 0 && /^<h[1-6]\b/i.test(token)) {
+          return stripJustifyOnHeadingTag(token).replace(/\s+>/, '>');
+        }
+        return token;
+      }
+
+      if (protectedDepth > 0) return token;
+      const nonSpace = token.replace(/&nbsp;|\u00a0/gi, '').trim();
+      if (!nonSpace) return token;
+      // Preserve intentional indentation only if text starts without normal prose words
+      return token
+        .replace(/(?:&nbsp;|\u00a0)+/gi, ' ')
+        .replace(/ {2,}/g, ' ');
+    })
+    .join('');
+
+  const EMPTY_P_RE =
+    /<p\b[^>]*>(?:\s|&nbsp;|\u00a0|<br\s*\/?>|<\/?(?:span|strong|b|em|i|u)\b[^>]*>)*<\/p>/gi;
+  // Collapse consecutive empty <p> spacers (2+ in a row)
+  output = output.replace(
+    new RegExp(`(?:${EMPTY_P_RE.source}\\s*){2,}`, 'gi'),
+    '',
+  );
+  // Drop stray empty <p> spacers inside .btgrid columns
+  output = output.replace(
+    /(<div\b[^>]*\bclass\s*=\s*["'][^"']*\b(?:btgrid|col-md-\d+|content)\b[^"']*["'][^>]*>[\s\S]*?)<\/div>/gi,
+    (block) => block.replace(EMPTY_P_RE, ''),
+  );
+  // Drop trailing single empty <p> directly after images/lists/btgrid blocks
+  output = output.replace(
+    new RegExp(`(<\\/(?:ul|ol|figure|div)>\\s*)${EMPTY_P_RE.source}`, 'gi'),
+    '$1',
+  );
+
+  return output;
+}
+
+function cleanPastedInlineStyle(
+  style: string,
+  tagName: string,
+  className: string,
+  hasWebClipboardNoise: boolean,
+): string {
+  const isLayoutContainer = /\b(?:btgrid|row|col|col-md-\d+|col-sm-\d+|col-lg-\d+)\b/i.test(className);
+  const isStandardProseOrLayout =
+    /^(?:p|h[1-6]|span|li|ul|ol|a|strong|b|em|i)$/.test(tagName) || isLayoutContainer;
+
+  const kept: string[] = [];
+  for (const decl of style.split(';')) {
+    const trimmed = decl.trim();
+    if (!trimmed) continue;
+    const colon = trimmed.indexOf(':');
+    if (colon <= 0) continue;
+    const prop = trimmed.slice(0, colon).trim().toLowerCase();
+    const rawVal = trimmed.slice(colon + 1).trim();
+    const val = rawVal.replace(/\s*!important$/i, '').trim().toLowerCase();
+
+    if (COMPUTED_NOISE_STYLE_PROPS.has(prop)) continue;
+    if (prop.startsWith('font-variant-') || prop.startsWith('text-decoration-') || prop.startsWith('mso-')) {
+      continue;
+    }
+    if (prop === 'letter-spacing' && val === 'normal') continue;
+    if (prop === 'font-style' && val === 'normal') continue;
+    if (prop === 'text-transform' && val === 'none') continue;
+    if (prop === 'text-indent' && /^0(?:px)?$/.test(val)) continue;
+    if (prop === 'white-space' && val === 'normal') continue;
+    if (prop === 'line-height' && val === 'normal') continue;
+
+    if (prop === 'background-color' && isStandardProseOrLayout && DEFAULT_WHITE_BG_RE.test(val)) {
+      continue;
+    }
+    if (prop === 'color' && isStandardProseOrLayout && DEFAULT_DARK_TEXT_RE.test(val)) {
+      continue;
+    }
+
+    if (hasWebClipboardNoise) {
+      if (prop === 'font-family' && WEB_LEGACY_FONT_FAMILY_RE.test(val)) continue;
+      if (prop === 'line-height') continue;
+      if (prop === 'font-weight') {
+        if (val === 'normal' || val === '400' || val === '500') continue;
+        if ((val === 'bold' || val === '700') && /^(?:strong|b|h[1-6])$/.test(tagName)) continue;
+      }
+      if (
+        prop === 'font-size' &&
+        (/^(?:h[1-6]|p|li|span|a|strong|b|em|i)$/.test(tagName) || isLayoutContainer)
+      ) {
+        continue;
+      }
+      if (
+        /^margin(?:-(?:top|right|bottom|left|inline|block))?$/.test(prop) &&
+        (/^(?:p|h[1-6]|ul|ol|li)$/.test(tagName) || /\b(?:row|col|col-md-\d+)\b/i.test(className))
+      ) {
+        continue;
+      }
+      if (
+        isLayoutContainer &&
+        /^(?:width|min-height|padding-left|padding-right)$/.test(prop)
+      ) {
+        continue;
+      }
+      if (tagName === 'a') {
+        if (prop === 'text-decoration' && val === 'none') continue;
+        if (prop === 'color' && val === 'rgb(51, 122, 183)') continue;
+      }
+      if (prop === 'text-align' && /^h[1-6]$/.test(tagName) && val === 'justify') {
+        continue;
+      }
+    }
+
+    kept.push(trimmed);
+  }
+
+  return kept.join('; ');
+}
+
+function unwrapEmptySpans(html: string): string {
+  let output = html;
+  for (let pass = 0; pass < 4; pass++) {
+    const next = output.replace(/<span\s*>([\s\S]*?)<\/span>/gi, '$1');
+    if (next === output) break;
+    output = next;
+  }
+  return output;
+}
+
+/**
+ * Cleans rich HTML pasted from Chrome/Edge/Word/legacy CIC pages in CKEditor:
+ * strips extension overlays (Monica/Grammarly/LanguageTool), removes computed inline style bloat
+ * while preserving intentional callouts/gradients/dark cards, converts `<br>` fake lists to `<ul>`/`<ol>`,
+ * fixes `&nbsp;` word glue, and recovers nested/lazy images.
+ */
+export function cleanPastedWebHtml(html: string | null | undefined): string {
+  if (!html) return '';
+  let output = String(html)
+    .replace(/<!--\s*(?:StartFragment|EndFragment)\s*-->/gi, '')
+    .replace(/^[\s\S]*?<body\b[^>]*>/i, '')
+    .replace(/<\/body>[\s\S]*$/i, '')
+    .trim();
+
+  const hasWebClipboardNoise =
+    /<!--StartFragment-->|(?:orphans|widows|-webkit-text-stroke-width|font-variant-ligatures|text-decoration-thickness|mso-)\s*:/i.test(
+      html,
+    ) || /\b(?:Times New Roman|btgrid|col-md-|_monica-theme)\b/i.test(html);
+
+  output = stripBrowserExtensionAndSpacerJunk(output);
+
+  // Strip junk legacy/browser attributes & clean bloated inline computed styles on opening tags
+  output = output.replace(
+    /<([a-z][a-z0-9-]*)(\s+(?:[^>"']|"[^"]*"|'[^']*')*)(\/?)>/gi,
+    (full, rawTag: string, rawAttrs: string, selfClose: string) => {
+      const tagName = rawTag.toLowerCase();
+      if (tagName === 'img' || tagName === 'script' || tagName === 'style' || tagName === 'pre' || tagName === 'code') {
+        return full;
+      }
+
+      const attrs = parseTagAttributes(rawAttrs);
+      const clsVal = resolveAttrValue(attrs, 'class') ?? '';
+      const nextAttrs: ParsedHtmlAttr[] = [];
+
+      for (const attr of attrs) {
+        if (attr.name === 'new' || attr.name === 'roman' || attr.name === 'times') continue;
+        if (attr.name.startsWith('data-listener-added_')) continue;
+        if (tagName === 'p' && attr.name === 'role' && attr.value === 'presentation') continue;
+
+        if (attr.name === 'style' && attr.value !== null) {
+          const cleanedStyle = cleanPastedInlineStyle(
+            attr.value,
+            tagName,
+            clsVal,
+            hasWebClipboardNoise,
+          );
+          if (cleanedStyle) {
+            nextAttrs.push({ name: 'style', value: cleanedStyle });
+          }
+          continue;
+        }
+
+        nextAttrs.push(attr);
+      }
+
+      const serialized = serializeTagAttributes(nextAttrs);
+      return serialized ? `<${rawTag} ${serialized}${selfClose}>` : `<${rawTag}${selfClose}>`;
+    },
+  );
+
+  output = unwrapEmptySpans(output);
+  output = convertFakeBrListsToSemanticLists(output);
+  output = normalizeProseNbspAndEmptySpacers(output);
+  return normalizeRichTextHtml(output);
+}
+
+/**
+ * Full safe normalization pass for rich-text HTML: strips extension junk & giant empty spacers,
+ * normalizes media URLs & recovers nested/lazy `<img>`, converts fake `<br>` lists, fixes `&nbsp;`,
  * and converts stray inline Markdown bold markers without altering code blocks or attributes.
  */
 export function normalizeRichTextHtml(html: string | null | undefined): string {
   if (!html) return '';
-  return convertInlineMarkdownBoldInHtml(normalizeHtmlMediaAndImages(html));
+  let output = stripBrowserExtensionAndSpacerJunk(html);
+  output = normalizeHtmlMediaAndImages(output);
+  output = convertFakeBrListsToSemanticLists(output);
+  output = normalizeProseNbspAndEmptySpacers(output);
+  return convertInlineMarkdownBoldInHtml(output);
 }

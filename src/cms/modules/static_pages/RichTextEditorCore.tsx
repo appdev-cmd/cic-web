@@ -68,6 +68,7 @@ import {
   upgradeBareVideoIframesToMediaFigures,
 } from '@/shared/lib/rich-text-embeds';
 import {
+  cleanPastedWebHtml,
   convertPlainTextMarkdownBoldToHtml,
   normalizeRichTextHtml,
 } from '@/shared/lib/rich-text-normalize';
@@ -816,7 +817,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                 ).htmlProcessor;
 
                 if (rawHtml) {
-                  const cleanedHtml = normalizeRichTextHtml(rawHtml);
+                  const cleanedHtml = cleanPastedWebHtml(rawHtml);
                   if (cleanedHtml !== rawHtml) {
                     data.content = htmlProcessor
                       ? htmlProcessor.toView(cleanedHtml)

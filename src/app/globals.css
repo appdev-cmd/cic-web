@@ -900,6 +900,16 @@ body::-webkit-scrollbar-corner,
   overflow-wrap: anywhere;
 }
 
+.article-rich-content,
+.event-rich-content,
+.service-cms-content,
+.legal-article-content {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
 .article-rich-content::after,
 .event-rich-content::after,
 .service-cms-content::after,
@@ -1015,6 +1025,260 @@ body::-webkit-scrollbar-corner,
 .service-cms-content [style*="text-align: justify"],
 .service-cms-content [style*="text-align:justify"] {
   text-align-last: left;
+}
+
+.article-rich-content p[style*="justify"]:has(br),
+.event-rich-content p[style*="justify"]:has(br),
+.service-cms-content p[style*="justify"]:has(br),
+.legal-article-content p[style*="justify"]:has(br),
+.cms-ckeditor .ck-content p[style*="justify"]:has(br) {
+  text-align: left !important;
+}
+
+.article-rich-content h1[style*="justify"],
+.article-rich-content h2[style*="justify"],
+.article-rich-content h3[style*="justify"],
+.article-rich-content h4[style*="justify"],
+.event-rich-content h1[style*="justify"],
+.event-rich-content h2[style*="justify"],
+.event-rich-content h3[style*="justify"],
+.event-rich-content h4[style*="justify"],
+.service-cms-content h1[style*="justify"],
+.service-cms-content h2[style*="justify"],
+.service-cms-content h3[style*="justify"],
+.service-cms-content h4[style*="justify"],
+.legal-article-content h1[style*="justify"],
+.legal-article-content h2[style*="justify"],
+.legal-article-content h3[style*="justify"],
+.legal-article-content h4[style*="justify"],
+.cms-ckeditor .ck-content h1[style*="justify"],
+.cms-ckeditor .ck-content h2[style*="justify"],
+.cms-ckeditor .ck-content h3[style*="justify"],
+.cms-ckeditor .ck-content h4[style*="justify"] {
+  text-align: left !important;
+}
+
+.article-rich-content h1 span,
+.article-rich-content h2 span,
+.article-rich-content h3 span,
+.article-rich-content h4 span,
+.event-rich-content h1 span,
+.event-rich-content h2 span,
+.event-rich-content h3 span,
+.event-rich-content h4 span,
+.service-cms-content h1 span,
+.service-cms-content h2 span,
+.service-cms-content h3 span,
+.service-cms-content h4 span,
+.legal-article-content h1 span,
+.legal-article-content h2 span,
+.legal-article-content h3 span,
+.legal-article-content h4 span,
+.cms-ckeditor .ck-content h1 span,
+.cms-ckeditor .ck-content h2 span,
+.cms-ckeditor .ck-content h3 span,
+.cms-ckeditor .ck-content h4 span {
+  font-size: inherit !important;
+  font-family: inherit !important;
+  line-height: inherit !important;
+}
+
+.article-rich-content span[style*="Times New Roman"],
+.event-rich-content span[style*="Times New Roman"],
+.service-cms-content span[style*="Times New Roman"],
+.legal-article-content span[style*="Times New Roman"] {
+  font-family: inherit !important;
+  font-size: inherit !important;
+}
+
+/* Legacy Bootstrap .btgrid 2-column & multi-column responsive grid layout */
+.article-rich-content .btgrid,
+.event-rich-content .btgrid,
+.service-cms-content .btgrid,
+.legal-article-content .btgrid,
+.cms-ckeditor .ck-content .btgrid {
+  margin: 1.5rem 0;
+  max-width: 100%;
+}
+
+.article-rich-content .btgrid .row,
+.event-rich-content .btgrid .row,
+.service-cms-content .btgrid .row,
+.legal-article-content .btgrid .row,
+.cms-ckeditor .ck-content .btgrid .row {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: center;
+  margin: 0 !important;
+}
+
+.article-rich-content .btgrid .col,
+.article-rich-content .btgrid [class*="col-"],
+.event-rich-content .btgrid .col,
+.event-rich-content .btgrid [class*="col-"],
+.service-cms-content .btgrid .col,
+.service-cms-content .btgrid [class*="col-"],
+.legal-article-content .btgrid .col,
+.legal-article-content .btgrid [class*="col-"],
+.cms-ckeditor .ck-content .btgrid .col,
+.cms-ckeditor .ck-content .btgrid [class*="col-"] {
+  grid-column: span 12 / span 12;
+  min-width: 0;
+  width: auto !important;
+  padding: 0 !important;
+}
+
+@media (min-width: 768px) {
+  .article-rich-content .btgrid .col-md-6,
+  .article-rich-content .btgrid .col-sm-6,
+  .article-rich-content .btgrid .col-lg-6,
+  .event-rich-content .btgrid .col-md-6,
+  .event-rich-content .btgrid .col-sm-6,
+  .event-rich-content .btgrid .col-lg-6,
+  .service-cms-content .btgrid .col-md-6,
+  .service-cms-content .btgrid .col-sm-6,
+  .service-cms-content .btgrid .col-lg-6,
+  .legal-article-content .btgrid .col-md-6,
+  .legal-article-content .btgrid .col-sm-6,
+  .legal-article-content .btgrid .col-lg-6,
+  .cms-ckeditor .ck-content .btgrid .col-md-6,
+  .cms-ckeditor .ck-content .btgrid .col-sm-6,
+  .cms-ckeditor .ck-content .btgrid .col-lg-6 {
+    grid-column: span 6 / span 6;
+  }
+
+  .article-rich-content .btgrid .col-md-4,
+  .article-rich-content .btgrid .col-sm-4,
+  .article-rich-content .btgrid .col-lg-4,
+  .event-rich-content .btgrid .col-md-4,
+  .event-rich-content .btgrid .col-sm-4,
+  .event-rich-content .btgrid .col-lg-4,
+  .service-cms-content .btgrid .col-md-4,
+  .service-cms-content .btgrid .col-sm-4,
+  .service-cms-content .btgrid .col-lg-4,
+  .legal-article-content .btgrid .col-md-4,
+  .legal-article-content .btgrid .col-sm-4,
+  .legal-article-content .btgrid .col-lg-4,
+  .cms-ckeditor .ck-content .btgrid .col-md-4,
+  .cms-ckeditor .ck-content .btgrid .col-sm-4,
+  .cms-ckeditor .ck-content .btgrid .col-lg-4 {
+    grid-column: span 4 / span 4;
+  }
+
+  .article-rich-content .btgrid .col-md-8,
+  .article-rich-content .btgrid .col-sm-8,
+  .article-rich-content .btgrid .col-lg-8,
+  .event-rich-content .btgrid .col-md-8,
+  .event-rich-content .btgrid .col-sm-8,
+  .event-rich-content .btgrid .col-lg-8,
+  .service-cms-content .btgrid .col-md-8,
+  .service-cms-content .btgrid .col-sm-8,
+  .service-cms-content .btgrid .col-lg-8,
+  .legal-article-content .btgrid .col-md-8,
+  .legal-article-content .btgrid .col-sm-8,
+  .legal-article-content .btgrid .col-lg-8,
+  .cms-ckeditor .ck-content .btgrid .col-md-8,
+  .cms-ckeditor .ck-content .btgrid .col-sm-8,
+  .cms-ckeditor .ck-content .btgrid .col-lg-8 {
+    grid-column: span 8 / span 8;
+  }
+
+  .article-rich-content .btgrid .col-md-3,
+  .article-rich-content .btgrid .col-sm-3,
+  .article-rich-content .btgrid .col-lg-3,
+  .event-rich-content .btgrid .col-md-3,
+  .event-rich-content .btgrid .col-sm-3,
+  .event-rich-content .btgrid .col-lg-3,
+  .service-cms-content .btgrid .col-md-3,
+  .service-cms-content .btgrid .col-sm-3,
+  .service-cms-content .btgrid .col-lg-3,
+  .legal-article-content .btgrid .col-md-3,
+  .legal-article-content .btgrid .col-sm-3,
+  .legal-article-content .btgrid .col-lg-3,
+  .cms-ckeditor .ck-content .btgrid .col-md-3,
+  .cms-ckeditor .ck-content .btgrid .col-sm-3,
+  .cms-ckeditor .ck-content .btgrid .col-lg-3 {
+    grid-column: span 3 / span 3;
+  }
+
+  .article-rich-content .btgrid .col-md-9,
+  .article-rich-content .btgrid .col-sm-9,
+  .article-rich-content .btgrid .col-lg-9,
+  .event-rich-content .btgrid .col-md-9,
+  .event-rich-content .btgrid .col-sm-9,
+  .event-rich-content .btgrid .col-lg-9,
+  .service-cms-content .btgrid .col-md-9,
+  .service-cms-content .btgrid .col-sm-9,
+  .service-cms-content .btgrid .col-lg-9,
+  .legal-article-content .btgrid .col-md-9,
+  .legal-article-content .btgrid .col-sm-9,
+  .legal-article-content .btgrid .col-lg-9,
+  .cms-ckeditor .ck-content .btgrid .col-md-9,
+  .cms-ckeditor .ck-content .btgrid .col-sm-9,
+  .cms-ckeditor .ck-content .btgrid .col-lg-9 {
+    grid-column: span 9 / span 9;
+  }
+
+  .article-rich-content .btgrid .col-md-5,
+  .article-rich-content .btgrid .col-sm-5,
+  .article-rich-content .btgrid .col-lg-5,
+  .event-rich-content .btgrid .col-md-5,
+  .event-rich-content .btgrid .col-sm-5,
+  .event-rich-content .btgrid .col-lg-5,
+  .service-cms-content .btgrid .col-md-5,
+  .service-cms-content .btgrid .col-sm-5,
+  .service-cms-content .btgrid .col-lg-5,
+  .legal-article-content .btgrid .col-md-5,
+  .legal-article-content .btgrid .col-sm-5,
+  .legal-article-content .btgrid .col-lg-5,
+  .cms-ckeditor .ck-content .btgrid .col-md-5,
+  .cms-ckeditor .ck-content .btgrid .col-sm-5,
+  .cms-ckeditor .ck-content .btgrid .col-lg-5 {
+    grid-column: span 5 / span 5;
+  }
+
+  .article-rich-content .btgrid .col-md-7,
+  .article-rich-content .btgrid .col-sm-7,
+  .article-rich-content .btgrid .col-lg-7,
+  .event-rich-content .btgrid .col-md-7,
+  .event-rich-content .btgrid .col-sm-7,
+  .event-rich-content .btgrid .col-lg-7,
+  .service-cms-content .btgrid .col-md-7,
+  .service-cms-content .btgrid .col-sm-7,
+  .service-cms-content .btgrid .col-lg-7,
+  .legal-article-content .btgrid .col-md-7,
+  .legal-article-content .btgrid .col-sm-7,
+  .legal-article-content .btgrid .col-lg-7,
+  .cms-ckeditor .ck-content .btgrid .col-md-7,
+  .cms-ckeditor .ck-content .btgrid .col-sm-7,
+  .cms-ckeditor .ck-content .btgrid .col-lg-7 {
+    grid-column: span 7 / span 7;
+  }
+}
+
+.article-rich-content .btgrid .content > :first-child,
+.event-rich-content .btgrid .content > :first-child,
+.service-cms-content .btgrid .content > :first-child,
+.legal-article-content .btgrid .content > :first-child,
+.cms-ckeditor .ck-content .btgrid .content > :first-child {
+  margin-top: 0;
+}
+
+.article-rich-content .btgrid .content > :last-child,
+.event-rich-content .btgrid .content > :last-child,
+.service-cms-content .btgrid .content > :last-child,
+.legal-article-content .btgrid .content > :last-child,
+.cms-ckeditor .ck-content .btgrid .content > :last-child {
+  margin-bottom: 0;
+}
+
+.article-rich-content .btgrid img,
+.event-rich-content .btgrid img,
+.service-cms-content .btgrid img,
+.legal-article-content .btgrid img,
+.cms-ckeditor .ck-content .btgrid img {
+  margin: 0 auto;
 }
 
 /* Default block images & image figures: centered cleanly with subtle editorial frame */
