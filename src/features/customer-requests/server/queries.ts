@@ -69,7 +69,7 @@ export async function getCustomerRequestEventOptions(
 
   return rows.map((r) => ({
     id: String(r.id),
-    name: String(r.title || `Sự kiện #${r.id}`),
+    name: decodeHtmlEntities(String(r.title ?? '')) || `Sự kiện #${r.id}`,
     count: Number(r.reg_count ?? 0),
   }));
 }
