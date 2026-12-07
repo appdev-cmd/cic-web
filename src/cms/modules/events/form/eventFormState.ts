@@ -1,4 +1,5 @@
 import type { EventItem } from '../types';
+import { toVietnamDateTimeLocalValue, toVietnamIsoTimestamp } from '@/shared/lib/vietnam-time';
 
 export interface EventFormValues {
   title: string;
@@ -68,8 +69,8 @@ export function createInitialEventFormValues(eventToEdit: EventItem | null): Eve
     chuDe: eventToEdit?.chu_de || '',
     alias: eventToEdit?.alias || '',
     place: eventToEdit?.place || '',
-    timeEvent: (eventToEdit?.time_event || new Date().toISOString()).slice(0, 16),
-    endTime: (eventToEdit?.end_time || '').slice(0, 16),
+    timeEvent: toVietnamDateTimeLocalValue(eventToEdit?.time_event),
+    endTime: eventToEdit?.end_time ? toVietnamDateTimeLocalValue(eventToEdit.end_time) : '',
     linkDangky: eventToEdit?.link_dangky || '',
     ordering: eventToEdit?.ordering || 1,
     image: eventToEdit?.image || '',
@@ -82,7 +83,7 @@ export function createInitialEventFormValues(eventToEdit: EventItem | null): Eve
       : eventToEdit?.tags || '',
     isHot: eventToEdit?.is_hot ?? false,
     showInHome: eventToEdit?.show_in_home ?? false,
-    createdTime: (eventToEdit?.created_time || new Date().toISOString()).slice(0, 16),
+    createdTime: toVietnamDateTimeLocalValue(eventToEdit?.created_time),
     summary: eventToEdit?.summary || '',
     seoTitle: eventToEdit?.seo_title || '',
     seoKeyword: eventToEdit?.seo_keyword || '',
@@ -108,8 +109,8 @@ export function buildEventPayload(
     chu_de: form.chuDe,
     alias: form.alias || slugifyEventAlias(form.title),
     place: form.place,
-    time_event: form.timeEvent,
-    end_time: form.endTime,
+    time_event: toVietnamIsoTimestamp(form.timeEvent),
+    end_time: form.endTime ? toVietnamIsoTimestamp(form.endTime) : '',
     specific_time: '',
     link_dangky: form.linkDangky,
     tawk_to: '',

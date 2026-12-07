@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { normalizeEventSlug } from '../domain/slug';
+import { parseVietnamTimestampMs } from '@/shared/lib/vietnam-time';
 
 export const eventInputSchema = z.object({
   title: z.string().trim().min(1, 'Tiêu đề sự kiện không được để trống').max(255),
@@ -37,9 +38,9 @@ export const eventInputSchema = z.object({
   seo_keyword_en: z.string().trim().max(255).optional().default(''),
   seo_description_en: z.string().optional().default(''),
 }).refine((data) => {
-  const start = new Date(data.timeEvent).getTime();
-  const end = new Date(data.endTime).getTime();
-  return Number.isFinite(start) && Number.isFinite(end) && end > start;
+  const start = parseVietnamTimestampMs(data.timeEvent);
+  const end = parseVietnamTimestampMs(data.endTime);
+  return start !== null && end !== null && end > start;
 }, {
   message: 'Thời gian kết thúc phải sau thời gian bắt đầu.',
   path: ['endTime'],

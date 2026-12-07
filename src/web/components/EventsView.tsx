@@ -112,6 +112,15 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return () => clearInterval(interval);
   }, [selectedEvent, heroEvent]);
 
+  const handleOpenRegistration = (evt: EventItem) => {
+    if (evt.registrationUrl) {
+      window.open(evt.registrationUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    setRegisterEvent(evt);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="pt-8 pb-10 sm:pb-12 relative min-h-screen bg-[#F5F6F8] text-slate-900 font-sans">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
@@ -147,10 +156,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              onOpenRegistration={(evt) => {
-                setRegisterEvent(evt);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onOpenRegistration={handleOpenRegistration}
               onNavigateToProduct={onNavigateToProduct}
             />
           ) : (
@@ -167,10 +173,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }
               }}
-              onOpenRegistration={(evt) => {
-                setRegisterEvent(evt);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
+              onOpenRegistration={handleOpenRegistration}
               onOpenConsultation={onOpenConsultation}
             />
           )}

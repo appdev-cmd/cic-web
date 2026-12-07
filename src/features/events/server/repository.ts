@@ -8,6 +8,7 @@ import { moveEventToTrash } from '@/features/trash/server/adapters/event';
 import type { EventInput } from '../schemas/eventInput';
 import type { EventLocale } from '../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { parseVietnamTimestampMs, toVietnamIsoTimestamp } from '@/shared/lib/vietnam-time';
 import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
 import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
 
@@ -41,10 +42,10 @@ async function validate(
     }
   }
 
-  // Ràng buộc thời gian kết thúc phải sau thời gian bắt đầu
-  const start = new Date(input.timeEvent).getTime();
-  const end = new Date(input.endTime).getTime();
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+  // Ràng buộc thời gian kết thúc phải sau thời gian bắt đầu (chuẩn hóa GMT+7)
+  const start = parseVietnamTimestampMs(input.timeEvent);
+  const end = parseVietnamTimestampMs(input.endTime);
+  if (start === null || end === null || end <= start) {
     throw new Error('Thời gian kết thúc phải sau thời gian bắt đầu.');
   }
 }
@@ -87,8 +88,8 @@ export async function saveEvent(
         input.alias_en?.trim() || input.alias,
         input.chu_de_en?.trim() || input.chuDe,
         input.place_en?.trim() || input.place,
-        new Date(input.timeEvent).toISOString(),
-        new Date(input.endTime).toISOString(),
+        new Date(toVietnamIsoTimestamp(input.timeEvent)).toISOString(),
+        new Date(toVietnamIsoTimestamp(input.endTime)).toISOString(),
         input.specificTime,
         input.linkDangky,
         input.summary_en?.trim() || input.summary,
@@ -146,8 +147,8 @@ export async function saveEvent(
         input.alias,
         input.chuDe,
         input.place,
-        new Date(input.timeEvent).toISOString(),
-        new Date(input.endTime).toISOString(),
+        new Date(toVietnamIsoTimestamp(input.timeEvent)).toISOString(),
+        new Date(toVietnamIsoTimestamp(input.endTime)).toISOString(),
         input.specificTime,
         input.linkDangky,
         input.summary,

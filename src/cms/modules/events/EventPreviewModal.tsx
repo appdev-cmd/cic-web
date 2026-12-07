@@ -5,6 +5,8 @@ import { EventsView } from '../../../web/components/EventsView';
 import { PublicSitePreviewFooter, PublicSitePreviewHeader } from '../../components/PublicSitePreviewChrome';
 import { ResponsiveWebsitePreviewFrame } from '../../components/ResponsiveWebsitePreviewFrame';
 import type { EventItem } from './types';
+import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
+import { isSafeUrl } from '@/shared/lib/sanitize';
 
 interface Props { isOpen: boolean; event: EventItem | null; onClose: () => void }
 
@@ -15,11 +17,14 @@ export const EventPreviewModal: React.FC<Props> = ({ isOpen, event, onClose }) =
   const start = new Date(event.time_event).getTime();
   const end = new Date(event.end_time).getTime();
   const status: PublicEventItem['status'] = now < start ? 'upcoming' : Number.isFinite(end) && now < end ? 'ongoing' : 'past';
+  const trimmedLink = event.link_dangky?.trim() || '';
   const previewEvent: PublicEventItem = {
     id: `cms-preview-${event.id}`, title: event.title, shortDesc: event.summary, longDesc: event.content,
-    img: event.image, date: new Date(event.time_event).toLocaleDateString('vi-VN'), startDate: event.time_event,
+    img: event.image, date: formatVietnamDateTimeParts(event.time_event)?.date ?? '', startDate: event.time_event,
     endDate: event.end_time, location: event.place, address: event.place, eventType: event.chu_de || 'Sự kiện CIC',
-    isFeatured: event.is_hot, status, isOpenRegistration: Boolean(event.link_dangky) && status !== 'past', media: { gallery: event.image ? [event.image] : [] }, documents: [],
+    isFeatured: event.is_hot, status, isOpenRegistration: status !== 'past',
+    registrationUrl: trimmedLink && isSafeUrl(trimmedLink) ? trimmedLink : undefined,
+    media: { gallery: event.image ? [event.image] : [] }, documents: [],
   };
   return (
     <div className="fixed inset-0 z-[90] flex flex-col bg-slate-950/85" role="dialog" aria-modal="true" aria-label="Xem trước sự kiện">

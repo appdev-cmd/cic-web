@@ -4,6 +4,7 @@ import { getPostgresClient } from '@/server/db/postgres';
 import { getPublicPublishedPage } from './repository';
 import { getLegacyHomePageContent } from '@/shared/page-content/legacyPageContent';
 import { parseLocaleNumber } from '@/shared/visual-editing/inlineTextEditing';
+import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 import type {
   HomePageModel,
   HomeHeroModel,
@@ -37,12 +38,8 @@ function normalizeImageUrl(url: unknown): string {
 
 function formatDate(date: Date | string | null | undefined): string {
   if (!date) return '';
-  const d = new Date(date);
-  if (isNaN(d.getTime())) return '';
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  const iso = date instanceof Date ? date.toISOString() : String(date);
+  return formatVietnamDateTimeParts(iso)?.date ?? '';
 }
 
 const homePageCache: { vi?: { data: HomePageModel; exp: number }; en?: { data: HomePageModel; exp: number } } = {};
@@ -210,8 +207,8 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     const eventSec = sectionMap.get('home.events');
     const { mode, limit } = getSectionSource(eventSec, 'event', 4);
     const selectCols = isEn
-      ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, time_event, NULLIF(btrim(place_en), '') AS place, link_dangky`
-      : sql`id, title, alias, image, summary, time_event, place, link_dangky`;
+      ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, time_event, end_time, NULLIF(btrim(place_en), '') AS place, link_dangky`
+      : sql`id, title, alias, image, summary, time_event, end_time, place, link_dangky`;
     const eventLocaleWhere = isEn ? sql`AND NULLIF(btrim(title_en), '') IS NOT NULL` : sql`AND NULLIF(btrim(title), '') IS NOT NULL`;
     try {
       if (mode === 'manual') {
@@ -484,12 +481,21 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
   if (eventRows.length > 0) {
     const mappedEvents: HomeEventItemModel[] = eventRows.map((e) => {
       const isPast = e.time_event ? new Date(e.time_event).getTime() < Date.now() : false;
+      const startIso = e.time_event instanceof Date ? e.time_event.toISOString() : e.time_event ? String(e.time_event) : '';
+      const endIso = e.end_time instanceof Date ? e.end_time.toISOString() : e.end_time ? String(e.end_time) : '';
+      const startParts = formatVietnamDateTimeParts(startIso);
+      const endParts = formatVietnamDateTimeParts(endIso);
+      const formattedTime = startParts
+        ? endParts && endParts.date === startParts.date && endParts.time !== startParts.time
+          ? `${startParts.time} - ${endParts.time}`
+          : startParts.time
+        : '08:30 - 16:30';
       return {
         id: Number(e.id),
         slug: e.alias ? String(e.alias) : String(e.id),
         title: e.title || '',
         date: formatDate(e.time_event),
-        time: '08:30 - 16:30',
+        time: formattedTime,
         loc: e.place || (isEn ? 'CIC Technology Convention Center' : 'Trung tâm Hội thảo CIC'),
         attendees: isPast
           ? isEn

@@ -59,7 +59,7 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
 
       <div>
         <label className={EVENT_FORM_LABEL_CLASS} htmlFor="field-time_event">
-          Thời gian bắt đầu *
+          Thời gian bắt đầu (Giờ VN GMT+7) *
         </label>
         <input
           id="field-time_event"
@@ -73,7 +73,7 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
 
       <div>
         <label className={EVENT_FORM_LABEL_CLASS} htmlFor="field-end_time">
-          Thời gian kết thúc *
+          Thời gian kết thúc (Giờ VN GMT+7) *
         </label>
         <input
           id="field-end_time"
@@ -101,18 +101,24 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
       </div>
 
       <div>
-        <label className={EVENT_FORM_LABEL_CLASS}>Link đăng ký tham dự</label>
+        <label className={EVENT_FORM_LABEL_CLASS} htmlFor="field-link_dangky">
+          Link đăng ký tham dự
+        </label>
         <input
+          id="field-link_dangky"
           className={EVENT_FORM_INPUT_CLASS}
           value={form.linkDangky}
-          placeholder="https://forms.gle/... hoặc liên kết landing page"
+          placeholder="Để trống để dùng form có sẵn hoặc dán link Google Forms..."
           onChange={(e) => onUpdateField('linkDangky', e.target.value)}
         />
+        <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+          Nếu để trống, nút Đăng ký trên website mở form sẵn của hệ thống (dữ liệu đổ về CMS → Yêu cầu khách hàng).
+        </p>
       </div>
 
       <div className="md:col-span-2">
         <div className="flex items-center justify-between mb-1.5">
-          <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+          <label className="text-xs font-bold text-slate-700 dark:text-slate-300" htmlFor="field-chu_de">
             Chủ đề sự kiện
           </label>
           <AiMagicWand
@@ -129,9 +135,10 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
           />
         </div>
         <input
+          id="field-chu_de"
           className={EVENT_FORM_INPUT_CLASS}
           value={form.chuDe}
-          placeholder="Chủ đề chính hoặc thông điệp của sự kiện"
+          placeholder="Chủ đề chính hoặc thông điệp của sự kiện (hiển thị làm nhãn chủ đề trên trang sự kiện)"
           onChange={(e) => onUpdateField('chuDe', e.target.value)}
         />
       </div>

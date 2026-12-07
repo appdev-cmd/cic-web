@@ -8,23 +8,16 @@ import { EventsView } from '@/web/components/EventsView';
 import { setRuntimeEventsData } from './eventsData';
 import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
+import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
+import { isSafeUrl } from '@/shared/lib/sanitize';
 
 function formatDisplayDate(dateStr: string): string {
-  if (!dateStr) return '';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
-  } catch {
-    return dateStr;
-  }
+  return formatVietnamDateTimeParts(dateStr)?.date ?? dateStr ?? '';
 }
 
 export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string = 'vi'): EventItem {
   const isEn = locale === 'en';
+  const rawRegLink = (e.linkDangky || '').trim();
   return {
     id: e.id,
     slug: e.slug || e.id,
@@ -42,6 +35,7 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string 
     ordering: e.ordering ?? 0,
     status: e.status,
     isOpenRegistration: e.isOpenRegistration,
+    registrationUrl: rawRegLink && isSafeUrl(rawRegLink) ? rawRegLink : undefined,
     targetAudience: e.tags,
     media: {
       gallery: e.image ? [e.image] : [],

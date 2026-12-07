@@ -18,6 +18,7 @@ import type { NewsArticle } from '../news/types';
 import type { EventItem, RelatedProductItem } from './types';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { parseVietnamTimestampMs } from '@/shared/lib/vietnam-time';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import {
   generateSeoAction,
@@ -242,7 +243,9 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (new Date(form.endTime).getTime() <= new Date(form.timeEvent).getTime()) {
+    const startMs = parseVietnamTimestampMs(form.timeEvent);
+    const endMs = parseVietnamTimestampMs(form.endTime);
+    if (startMs === null || endMs === null || endMs <= startMs) {
       const msg = 'Thời gian kết thúc phải sau thời gian bắt đầu.';
       setSubmitError(msg);
       onMessage?.(msg, 'error');

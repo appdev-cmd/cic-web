@@ -101,6 +101,7 @@ export interface EventItem {
   ordering?: number;
   status: 'upcoming' | 'ongoing' | 'past'; // upcoming = Sắp diễn ra, ongoing = Đang diễn ra, past = Đã diễn ra
   isOpenRegistration: boolean; // Đang mở đăng ký
+  registrationUrl?: string;
   targetAudience?: string[];
   agenda?: EventAgendaItem[];
   speakers?: EventSpeaker[];

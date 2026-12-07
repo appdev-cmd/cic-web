@@ -370,9 +370,9 @@ export async function registerEventAction(payload: unknown) {
     title: `Đăng ký sự kiện: ${input.fullName || 'Khách hàng'}`,
     description: `${input.eventTitle} (${input.attendeesCount} người) - SĐT: ${input.phone || ''} - Email: ${input.email}`,
     type: 'registration',
-    targetModule: 'events',
+    targetModule: 'customer-requests',
     targetAction: 'view',
-    linkUrl: `/cms/events?search=${encodeURIComponent(input.eventTitle)}`,
+    linkUrl: `/cms/customer-requests/detail/contact:${data.id}`,
     metadata: {
       eventId: input.eventId,
       eventTitle: input.eventTitle,

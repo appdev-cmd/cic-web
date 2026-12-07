@@ -180,6 +180,25 @@ function mapRawRowToCustomerRequest(
     if (row.address) submissionValues.push({ fieldKey: 'address', fieldLabel: 'Địa chỉ giao hàng', fieldType: 'text', valueText: decodeHtmlEntities(row.address) });
     if (row.total_amount) submissionValues.push({ fieldKey: 'total', fieldLabel: 'Tổng thanh toán', fieldType: 'text', valueText: `${row.total_amount.toLocaleString('vi-VN')} VNĐ` });
     if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Ghi chú đơn hàng', fieldType: 'textarea', valueText: decodeHtmlEntities(row.message) });
+  } else if (parsedJson && parsedJson.sourceType === 'event_registration') {
+    const eventTitle = decodeHtmlEntities(String(parsedJson.eventTitle || row.subject || 'Sự kiện CIC'));
+    sourceConfig = {
+      formId: 'event_registration',
+      formName: 'Đăng ký sự kiện',
+      pageType: 'event',
+      pageId: parsedJson.eventId ? String(parsedJson.eventId) : undefined,
+      pageUrl: parsedJson.eventId ? `/events` : '/events',
+      pageTitle: eventTitle,
+      submittedAt: row.created_time ? new Date(row.created_time).toISOString() : new Date().toISOString(),
+    };
+    if (row.name) submissionValues.push({ fieldKey: 'full_name', fieldLabel: 'Họ và tên', fieldType: 'text', valueText: decodeHtmlEntities(row.name) });
+    if (row.email) submissionValues.push({ fieldKey: 'email', fieldLabel: 'Email', fieldType: 'email', valueText: decodeHtmlEntities(row.email) });
+    if (row.phone) submissionValues.push({ fieldKey: 'phone', fieldLabel: 'Số điện thoại', fieldType: 'phone', valueText: decodeHtmlEntities(row.phone) });
+    if (parsedJson.company) submissionValues.push({ fieldKey: 'company', fieldLabel: 'Công ty / Đơn vị', fieldType: 'text', valueText: decodeHtmlEntities(String(parsedJson.company)) });
+    if (parsedJson.position) submissionValues.push({ fieldKey: 'position', fieldLabel: 'Chức vụ', fieldType: 'text', valueText: decodeHtmlEntities(String(parsedJson.position)) });
+    submissionValues.push({ fieldKey: 'event_title', fieldLabel: 'Sự kiện tham dự', fieldType: 'text', valueText: eventTitle });
+    if (parsedJson.attendeesCount) submissionValues.push({ fieldKey: 'attendees_count', fieldLabel: 'Số người tham dự', fieldType: 'number', valueText: String(parsedJson.attendeesCount) });
+    if (row.message) submissionValues.push({ fieldKey: 'message', fieldLabel: 'Chi tiết / Ghi chú', fieldType: 'textarea', valueText: decodeHtmlEntities(row.message) });
   } else {
     // Default contact source
     sourceConfig = {

@@ -1,11 +1,12 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Calendar, Clock, MapPin, Download, ArrowRight } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, MapPin, Download, ArrowRight, ExternalLink } from 'lucide-react';
 import type { EventItem, Product } from '@shared/types';
 import { cleanEventHtml, getStatusLabel } from '../eventUtils';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
+import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 
 interface EventDetailViewProps {
   event: EventItem;
@@ -29,6 +30,13 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
   onNavigateToProduct,
 }) => {
   const { locale } = useI18n();
+  const startParts = formatVietnamDateTimeParts(event.startDate);
+  const endParts = event.endDate ? formatVietnamDateTimeParts(event.endDate) : null;
+  const formattedTimeRange = startParts
+    ? endParts && endParts.date === startParts.date && endParts.time !== startParts.time
+      ? `${startParts.time} – ${endParts.time}`
+      : startParts.time
+    : '08:30';
 
   return (
     <motion.div
@@ -52,6 +60,13 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
           <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden">
             {/* Title + Time/Location/Status Strip + Countdown */}
             <div className="p-6 sm:p-8 space-y-6">
+              {event.eventType && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-bold text-orange-700">
+                  <span>{locale === 'en' ? 'Topic:' : 'Chủ đề:'}</span>
+                  <span>{event.eventType}</span>
+                </div>
+              )}
+
               <h1 className="text-2xl md:text-3xl font-extrabold text-slate-950 leading-tight tracking-tight">
                 {event.title}
               </h1>
@@ -70,7 +85,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                       {event.date}
                     </span>
                     <span className="text-xs text-slate-500 font-medium">
-                      {locale === 'en' ? 'Starts:' : 'Bắt đầu:'} {event.startDate ? event.startDate.split('T')[1]?.slice(0, 5) : '08:30'}
+                      {locale === 'en' ? 'Starts:' : 'Bắt đầu:'} {formattedTimeRange} (GMT+7)
                     </span>
                   </div>
                 </div>
@@ -195,12 +210,23 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
               </div>
 
               {event.isOpenRegistration ? (
-                <button
-                  onClick={() => onOpenRegistration(event)}
-                  className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2 shadow-sm rounded-[8px] cursor-pointer"
-                >
-                  {locale === 'en' ? 'Register Now' : 'Đăng ký ngay tại đây'} <ArrowRight size={14} />
-                </button>
+                event.registrationUrl ? (
+                  <a
+                    href={event.registrationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2 shadow-sm rounded-[8px] cursor-pointer"
+                  >
+                    {locale === 'en' ? 'Register Now' : 'Đăng ký ngay'} <ExternalLink size={14} />
+                  </a>
+                ) : (
+                  <button
+                    onClick={() => onOpenRegistration(event)}
+                    className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2 shadow-sm rounded-[8px] cursor-pointer"
+                  >
+                    {locale === 'en' ? 'Register Now' : 'Đăng ký ngay tại đây'} <ArrowRight size={14} />
+                  </button>
+                )
               ) : (
                 <button
                   disabled
