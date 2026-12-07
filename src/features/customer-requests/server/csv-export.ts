@@ -9,6 +9,8 @@ export interface CsvExportMetadata {
   tab?: string;
   status?: string;
   formId?: string;
+  eventId?: string;
+  eventName?: string;
   ctaId?: string;
   dateFrom?: string;
   dateTo?: string;
@@ -63,7 +65,16 @@ function buildFilterSummary(metadata: CsvExportMetadata): string {
     parts.push(`Tab: ${tabMap[metadata.tab] || metadata.tab}`);
   }
   if (metadata.status) parts.push(`Trạng thái: ${STATUS_LABELS_VI[metadata.status] || metadata.status}`);
-  if (metadata.formId) parts.push(`Biểu mẫu: ${metadata.formId}`);
+  if (metadata.formId) {
+    const formMap: Record<string, string> = {
+      event_registration: 'Đăng ký sự kiện',
+      contact: 'Liên hệ website',
+      product_contact: 'Đăng ký / Báo giá sản phẩm',
+      order: 'Đơn đặt hàng',
+    };
+    parts.push(`Biểu mẫu: ${formMap[metadata.formId] || metadata.formId}`);
+  }
+  if (metadata.eventId) parts.push(`Sự kiện: ${metadata.eventName || `#${metadata.eventId}`}`);
   if (metadata.ctaId) parts.push(`CTA: ${metadata.ctaId}`);
   if (metadata.assignedUserName) parts.push(`Người phụ trách: ${metadata.assignedUserName}`);
   if (metadata.dateFrom) parts.push(`Từ ngày: ${metadata.dateFrom}`);

@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
     const tab = (searchParams.get('tab') || undefined) as RequestListTabType | undefined;
     const status = (searchParams.get('status') || undefined) as RequestStatus | undefined;
     const formId = searchParams.get('formId') || undefined;
+    const eventId = searchParams.get('eventId') || undefined;
     const ctaId = searchParams.get('ctaId') || undefined;
     const assignedUserId = searchParams.get('assignedUserId') || undefined;
     const dateFrom = searchParams.get('dateFrom') || undefined;
@@ -53,6 +54,7 @@ export async function GET(request: NextRequest) {
       tab,
       status,
       formId,
+      eventId,
       ctaId,
       assignedUserId,
       dateFrom,
@@ -61,12 +63,17 @@ export async function GET(request: NextRequest) {
     });
 
     const requests = data.requests || [];
+    const eventName = eventId
+      ? data.eventOptions?.find((ev) => ev.id === eventId)?.name
+      : undefined;
     const metadata = {
       workspace,
       searchQuery,
       tab,
       status,
       formId,
+      eventId,
+      eventName,
       ctaId,
       dateFrom,
       dateTo,

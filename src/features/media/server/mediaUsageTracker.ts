@@ -1,4 +1,5 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { ScopeUsageRef } from '../types';
 
@@ -10,12 +11,22 @@ export interface MediaAssetUsageTarget {
 
 const API_MEDIA_ID_REGEX = /\/api\/media\/(\d+)(?=$|[^0-9])/g;
 const MEDIA_TEXT_FILTER_PATTERN = '/api/media/|cic-media|supabase\\.co/storage/';
+const MEDIA_USAGE_CACHE_TAG = 'cms-media-usage';
 const MEDIA_USAGE_CACHE_TTL_MS = 30_000;
 
 declare global {
   var __cicMediaUsageCache:
     | { key: string; data: Map<string, ScopeUsageRef[]>; expiresAt: number }
     | undefined;
+}
+
+export function invalidateMediaUsageCache(): void {
+  globalThis.__cicMediaUsageCache = undefined;
+  try {
+    revalidateTag(MEDIA_USAGE_CACHE_TAG, 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
 }
 
 function extractMatchedAssetIds(
@@ -71,26 +82,11 @@ function normalizePublicSlug(slug: string, workspace?: string): string {
   return withSlash;
 }
 
-/**
- * Resolves all active CMS & public references for the given Media assets
- * across Static Pages, News, Products, Services, Events, Projects, CTAs,
- * Form Submissions, Albums, and Site Settings.
- */
-export async function resolveMediaUsageMap(
+async function loadMediaUsageRecord(
+  _cacheKey: string,
   targets: MediaAssetUsageTarget[]
-): Promise<Map<string, ScopeUsageRef[]>> {
+): Promise<Record<string, ScopeUsageRef[]>> {
   const usageMap = new Map<string, ScopeUsageRef[]>();
-  if (targets.length === 0) return usageMap;
-
-  const cacheKey = targets
-    .map((t) => t.id)
-    .sort()
-    .join(',');
-  const cached = globalThis.__cicMediaUsageCache;
-  if (cached && cached.key === cacheKey && Date.now() < cached.expiresAt) {
-    return cached.data;
-  }
-
   const validAssetIds = new Set(targets.map((t) => t.id));
   const numericIds = targets
     .map((t) => Number(t.id))
@@ -316,6 +312,35 @@ export async function resolveMediaUsageMap(
       updated_at: String(row.updated_at ?? ''),
     });
   }
+
+  return Object.fromEntries(usageMap.entries());
+}
+
+const getCachedMediaUsageRecord = unstable_cache(
+  async (cacheKey: string, targets: MediaAssetUsageTarget[]) => loadMediaUsageRecord(cacheKey, targets),
+  ['cms-media-usage-v1'],
+  { revalidate: 60, tags: [MEDIA_USAGE_CACHE_TAG] }
+);
+
+/**
+ * Resolves all active CMS & public references for the given Media assets
+ * across Static Pages, News, Products, Services, Events, Projects, CTAs,
+ * Form Submissions, Albums, and Site Settings.
+ */
+export async function resolveMediaUsageMap(
+  targets: MediaAssetUsageTarget[]
+): Promise<Map<string, ScopeUsageRef[]>> {
+  if (targets.length === 0) return new Map();
+
+  const sortedTargets = [...targets].sort((a, b) => a.id.localeCompare(b.id));
+  const cacheKey = sortedTargets.map((t) => `${t.id}:${t.storagePath}`).join(',');
+  const cached = globalThis.__cicMediaUsageCache;
+  if (cached && cached.key === cacheKey && Date.now() < cached.expiresAt) {
+    return cached.data;
+  }
+
+  const record = await getCachedMediaUsageRecord(cacheKey, sortedTargets);
+  const usageMap = new Map<string, ScopeUsageRef[]>(Object.entries(record));
 
   globalThis.__cicMediaUsageCache = {
     key: cacheKey,

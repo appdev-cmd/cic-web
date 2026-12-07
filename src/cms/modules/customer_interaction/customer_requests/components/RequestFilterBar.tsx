@@ -6,6 +6,7 @@ import { REQUEST_STATUSES } from '../../shared/constants/statusTypes';
 export interface RequestFilterOption {
   id: string;
   name: string;
+  count?: number;
 }
 
 export interface RequestFilterBarProps {
@@ -18,6 +19,7 @@ export interface RequestFilterBarProps {
   hasActiveFilters: boolean;
   totalCount: number;
   formOptions: RequestFilterOption[];
+  eventOptions: RequestFilterOption[];
   ctaOptions: RequestFilterOption[];
   assigneeOptions: RequestFilterOption[];
 }
@@ -32,6 +34,7 @@ export const RequestFilterBar: React.FC<RequestFilterBarProps> = ({
   hasActiveFilters,
   totalCount,
   formOptions,
+  eventOptions,
   ctaOptions,
   assigneeOptions,
 }) => {
@@ -134,16 +137,23 @@ export const RequestFilterBar: React.FC<RequestFilterBarProps> = ({
       </div>
 
       {/* Bottom Row: Specific Dropdown Filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-2.5 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 pt-1 border-t border-slate-100 dark:border-slate-800 text-xs">
         {/* Form Filter */}
         <div>
           <label className="block text-[10px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
             {workspaceLocale === "en" ? "Form" : "Biểu mẫu"}
           </label>
           <select
+            aria-label={workspaceLocale === "en" ? "Filter by form" : "Lọc theo biểu mẫu"}
             value={filter.formId || ''}
             onChange={(e) => {
-              onFilterChange({ ...filter, formId: e.target.value || undefined });
+              const nextFormId = e.target.value || undefined;
+              const clearEvent = Boolean(nextFormId && nextFormId !== 'event_registration');
+              onFilterChange({
+                ...filter,
+                formId: nextFormId,
+                eventId: clearEvent ? undefined : filter.eventId,
+              });
             }}
             className="w-full px-2.5 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer truncate"
           >
@@ -151,6 +161,38 @@ export const RequestFilterBar: React.FC<RequestFilterBarProps> = ({
             {formOptions.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Event Filter */}
+        <div>
+          <label className="block text-[10px] font-semibold text-slate-400 mb-1 uppercase tracking-wider">
+            {workspaceLocale === "en" ? "Event" : "Sự kiện"}
+          </label>
+          <select
+            aria-label={workspaceLocale === "en" ? "Filter by event" : "Lọc theo sự kiện"}
+            value={filter.eventId || ''}
+            onChange={(e) => {
+              const nextEventId = e.target.value || undefined;
+              onFilterChange({
+                ...filter,
+                formId: nextEventId ? 'event_registration' : filter.formId,
+                eventId: nextEventId,
+              });
+            }}
+            className={`w-full px-2.5 py-1.5 border rounded-xl font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-orange-500 cursor-pointer truncate ${
+              filter.eventId || filter.formId === 'event_registration'
+                ? 'border-orange-300 bg-orange-50/40 dark:border-orange-700/60 dark:bg-orange-950/20'
+                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <option value="">{workspaceLocale === "en" ? "All Events" : "Tất cả Sự kiện"}</option>
+            {eventOptions.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.name}
+                {typeof ev.count === 'number' && ev.count > 0 ? ` (${ev.count})` : ''}
               </option>
             ))}
           </select>

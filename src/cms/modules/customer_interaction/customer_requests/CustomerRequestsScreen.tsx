@@ -8,7 +8,7 @@ import type { CustomerRequestListResponse } from '@/features/customer-requests/t
 import { Loader2 } from 'lucide-react';
 
 interface Props {
-  initialData: Record<'vi' | 'en', CustomerRequestListResponse>;
+  initialData: Partial<Record<'vi' | 'en', CustomerRequestListResponse>>;
   capabilities?: {
     edit: boolean;
     delete: boolean;

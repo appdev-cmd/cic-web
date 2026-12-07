@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import {
   Plus,
@@ -47,6 +47,7 @@ import {
 import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHelpers';
 import { useRouter } from 'next/navigation';
 import {
+  getCmsEventContentAction,
   saveEventAction,
   saveEventsUnifiedOrderAction,
   setEventsPublishedAction,
@@ -127,6 +128,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
   );
   useEffect(() => {
     if (!data?.events) return;
+    loadedContentIdsRef.current.clear();
     setEvents(
       data.events.map((item) => ({
         ...item,
@@ -143,6 +145,8 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
   // Form View & Modal Mode States
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [eventToEdit, setEventToEdit] = useState<EventItem | null>(null);
+  const [loadingDetailId, setLoadingDetailId] = useState<string | null>(null);
+  const loadedContentIdsRef = useRef<Set<string>>(new Set());
 
   // Auxiliary Modals & Drawers States
   const [previewEvent, setPreviewEvent] = useState<EventItem | null>(null);
@@ -450,13 +454,52 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
     setIsFormOpen(true);
   };
 
-  const handleEdit = (ev: EventItem) => {
+  const hydrateEventContent = async (ev: EventItem): Promise<EventItem> => {
+    if (
+      loadedContentIdsRef.current.has(ev.id) ||
+      Boolean(ev.content && ev.content.trim()) ||
+      Boolean(ev.content_en && ev.content_en.trim())
+    ) {
+      loadedContentIdsRef.current.add(ev.id);
+      return ev;
+    }
+    setLoadingDetailId(ev.id);
+    try {
+      const detail = await getCmsEventContentAction(ev.id);
+      if (!detail) return ev;
+      loadedContentIdsRef.current.add(ev.id);
+      const nextContent =
+        workspaceLocale === 'en' && detail.content_en.trim() ? detail.content_en : detail.content;
+      const enriched: EventItem = {
+        ...ev,
+        content: nextContent,
+        content_en: detail.content_en,
+      };
+      setEvents((prev) => prev.map((item) => (item.id === ev.id ? enriched : item)));
+      return enriched;
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể tải nội dung chi tiết sự kiện.'));
+      return ev;
+    } finally {
+      setLoadingDetailId((prev) => (prev === ev.id ? null : prev));
+    }
+  };
+
+  const handleEdit = async (ev: EventItem) => {
     if (!capabilities.edit) {
       showToast('Bạn không có quyền chỉnh sửa sự kiện.');
       return;
     }
-    setEventToEdit(ev);
+    if (loadingDetailId === ev.id) return;
+    const enriched = await hydrateEventContent(ev);
+    setEventToEdit(enriched);
     setIsFormOpen(true);
+  };
+
+  const handlePreview = async (ev: EventItem) => {
+    if (loadingDetailId === ev.id) return;
+    const enriched = await hydrateEventContent(ev);
+    setPreviewEvent(enriched);
   };
 
   // Save Form Handler
@@ -509,6 +552,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
     }
     const savedId = String(savedResult?.id ?? eventToEdit?.id ?? '');
     if (savedId) {
+      loadedContentIdsRef.current.add(savedId);
       setEventToEdit((prev) => ({
         ...(prev ?? ({} as EventItem)),
         ...formData,
@@ -709,7 +753,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
                         <div className="min-w-0 max-w-[280px] xl:max-w-[380px] space-y-1">
                           <button
                             type="button"
-                            onClick={() => handleEdit(ev)}
+                            onClick={() => void handleEdit(ev)}
                             className="font-bold text-slate-900 dark:text-white hover:text-orange-600 dark:hover:text-orange-400 cursor-pointer text-left line-clamp-2 leading-snug block"
                           >
                             {ev.title}
@@ -795,16 +839,18 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
 
                           <button
                             type="button"
-                            onClick={() => handleEdit(ev)}
-                            className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                            onClick={() => void handleEdit(ev)}
+                            disabled={loadingDetailId === ev.id}
+                            className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer disabled:opacity-60"
                           >
-                            Sửa
+                            {loadingDetailId === ev.id ? '...' : 'Sửa'}
                           </button>
 
                           <button
                             type="button"
-                            onClick={() => setPreviewEvent(ev)}
-                            className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center transition-colors cursor-pointer"
+                            onClick={() => void handlePreview(ev)}
+                            disabled={loadingDetailId === ev.id}
+                            className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-60"
                             title="Xem trước giao diện sự kiện"
                           >
                             <Eye className="w-3.5 h-3.5" />

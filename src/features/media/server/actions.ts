@@ -28,6 +28,7 @@ import {
 } from './repository';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getCmsMediaData, getCmsMediaPickerItems, getCmsMediaPickerWorkspace } from './queries';
+import { invalidateMediaUsageCache } from './mediaUsageTracker';
 import { MEDIA_ALLOWED_MIME_SET, validateUploadedFileSecurity } from '@/shared/lib/file-security';
 import { parseMediaFolderKey } from '../folderAliases';
 import { autoClassifyUncategorizedMediaAssets, resolveFolderIdByKey } from './autoClassify';
@@ -36,6 +37,7 @@ const mediaType = (mime: string): MediaType =>
   mime.startsWith('image/') ? 'image' : mime.startsWith('video/') ? 'video' : 'document';
 
 const refresh = () => {
+  invalidateMediaUsageCache();
   revalidatePath('/cms');
   revalidatePath('/cms/media');
 };

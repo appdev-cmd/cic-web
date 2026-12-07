@@ -214,33 +214,28 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     sitemapUrlCount,
   ] = await Promise.all([
     // 1. Combined KPI + Operational Health metrics in 1 single SQL round-trip
+    // (backlog & cumulativeHits come from operationsMetrics to avoid duplicating subqueries)
     sql.unsafe<[{
       published_products: number;
       published_news: number;
       static_pages: number;
       upcoming_events: number;
-      unprocessed_contacts: number;
-      unprocessed_registrations: number;
       prod_missing_seo: number;
       news_missing_seo: number;
       prod_missing_img: number;
       leads_today: number;
       contacts_today: number;
-      total_news_views: string | null;
     }]>(`
       SELECT
         (SELECT count(*)::int FROM ${pTable} WHERE published = true) AS published_products,
         (SELECT count(*)::int FROM ${nTable} WHERE published = true) AS published_news,
         (SELECT count(*)::int FROM cic_content_pages WHERE ${isEn ? "workspace = 'en'" : "workspace = 'vi' OR workspace IS NULL"}) AS static_pages,
         (SELECT count(*)::int FROM ${eTable} WHERE published = true AND time_event >= now()) AS upcoming_events,
-        (SELECT count(*)::int FROM ${cTable} c WHERE ${openContactWhereSql('c')}) AS unprocessed_contacts,
-        (SELECT count(*)::int FROM cic_product_contact pc WHERE ${openProductContactWhereSql('pc')}) AS unprocessed_registrations,
         (SELECT count(*)::int FROM ${pTable} WHERE published = true AND (seo_title IS NULL OR btrim(seo_title)='' OR seo_description IS NULL OR btrim(seo_description)='')) AS prod_missing_seo,
         (SELECT count(*)::int FROM ${nTable} WHERE published = true AND (seo_title IS NULL OR btrim(seo_title)='' OR seo_description IS NULL OR btrim(seo_description)='')) AS news_missing_seo,
         (SELECT count(*)::int FROM ${pTable} WHERE published = true AND (image IS NULL OR btrim(image)='')) AS prod_missing_img,
         (SELECT count(*)::int FROM cic_product_contact WHERE created_time >= CURRENT_DATE) AS leads_today,
-        (SELECT count(*)::int FROM ${cTable} WHERE created_time >= CURRENT_DATE) AS contacts_today,
-        (SELECT sum(hits)::bigint FROM ${nTable} WHERE published = true) AS total_news_views
+        (SELECT count(*)::int FROM ${cTable} WHERE created_time >= CURRENT_DATE) AS contacts_today
     `),
 
     // 2. Recent Contacts & Product Registrations joined with cic_customer_request_states
@@ -348,8 +343,8 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
     published_news: summary?.published_news ?? 0,
     static_pages: summary?.static_pages ?? 0,
     upcoming_events: summary?.upcoming_events ?? 0,
-    unprocessed_contacts: summary?.unprocessed_contacts ?? 0,
-    unprocessed_registrations: summary?.unprocessed_registrations ?? 0,
+    unprocessed_contacts: operationsMetrics.unprocessedBacklog.unprocessedContacts ?? 0,
+    unprocessed_registrations: operationsMetrics.unprocessedBacklog.unprocessedQuotes ?? 0,
   };
 
   const prodMissingSeo = summary?.prod_missing_seo ?? 0;
@@ -357,7 +352,7 @@ async function loadCmsDashboardData(locale: CmsLocale = 'vi'): Promise<CmsDashbo
   const prodMissingImg = summary?.prod_missing_img ?? 0;
   const leadsToday = summary?.leads_today ?? 0;
   const contactsToday = summary?.contacts_today ?? 0;
-  const totalNewsViews = Number(summary?.total_news_views ?? 0);
+  const totalNewsViews = Number(operationsMetrics.traffic.cumulativeHits ?? 0);
   const totalUnprocessedRequests = kpi.unprocessed_contacts + kpi.unprocessed_registrations;
 
   // Real, Deterministic Website Health Evaluation

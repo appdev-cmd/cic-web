@@ -9,11 +9,11 @@ export function ProjectsScreen({
   data,
   capabilities,
 }: {
-  data: Record<'vi' | 'en', Data>;
+  data: Partial<Record<'vi' | 'en', Data>> & { vi: Data };
   capabilities: { create: boolean; edit: boolean; delete: boolean };
 }) {
   const locale = useCmsWorkspaceLocale();
-  const current = data[locale];
+  const current = data[locale] ?? data.vi;
 
   return (
     <ProjectsManager

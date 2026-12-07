@@ -90,6 +90,7 @@ export interface CustomerRequestFilterParams {
   tab?: RequestListTabType;
   status?: RequestStatus;
   formId?: string;
+  eventId?: string;
   ctaId?: string;
   assignedUserId?: string;
   dateFrom?: string;
@@ -116,6 +117,12 @@ export interface AssignableStaff {
   role?: string;
 }
 
+export interface CustomerRequestEventOption {
+  id: string;
+  name: string;
+  count?: number;
+}
+
 export interface CustomerRequestListResponse {
   requests: CustomerRequest[];
   totalCount: number;
@@ -123,6 +130,7 @@ export interface CustomerRequestListResponse {
   pageSize: number;
   stats: CustomerRequestStats;
   formOptions: Array<{ id: string; name: string }>;
+  eventOptions?: CustomerRequestEventOption[];
   ctaOptions: Array<{ id: string; name: string }>;
   staffMembers: AssignableStaff[];
 }

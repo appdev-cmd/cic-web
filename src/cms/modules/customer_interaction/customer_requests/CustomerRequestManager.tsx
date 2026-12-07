@@ -23,7 +23,10 @@ import {
 } from 'lucide-react';
 import type { CustomerRequest, RequestFilterState, RequestListTabType } from './types';
 import type { CustomerRequestModuleData } from '../../../data/CustomerInteractionDataSource';
-import type { CustomerRequestListResponse } from '@/features/customer-requests/types';
+import type {
+  CustomerRequestEventOption,
+  CustomerRequestListResponse,
+} from '@/features/customer-requests/types';
 import { RequestList } from './components/RequestList';
 import { RequestDetailPage } from './components/RequestDetailPage';
 import { RequestFilterBar } from './components/RequestFilterBar';
@@ -61,6 +64,9 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
   const dict = getCmsDictionary(workspaceLocale);
   const [requests, setRequests] = useState<CustomerRequest[]>(initialRequests);
   const [totalCount, setTotalCount] = useState<number>(initialTotalCount);
+  const [eventOptions, setEventOptions] = useState<CustomerRequestEventOption[]>(
+    serverData?.eventOptions ?? []
+  );
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [pageSize, setPageSize] = useState<number>(10);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -105,16 +111,31 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       setRequests(serverData.requests);
       setTotalCount(serverData.totalCount ?? serverData.requests.length);
     }
+    if (serverData?.eventOptions) {
+      setEventOptions(serverData.eventOptions);
+    }
   }, [serverData]);
 
-  // Sync initial tab from URL query string (e.g. /cms/customer-requests?tab=new)
+  // Sync initial tab / form / event from URL query string (e.g. /cms/customer-requests?tab=new&eventId=46)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const tabParam = params.get('tab');
+    const formIdParam = params.get('formId');
+    const eventIdParam = params.get('eventId');
     const validTabs: RequestListTabType[] = ['all', 'new', 'processing', 'completed', 'not_suitable', 'cancelled'];
-    if (tabParam && validTabs.includes(tabParam as RequestListTabType) && tabParam !== 'all') {
-      setFilter((prev) => (prev.tab === tabParam ? prev : { ...prev, tab: tabParam as RequestListTabType }));
+    const hasTab = Boolean(tabParam && validTabs.includes(tabParam as RequestListTabType) && tabParam !== 'all');
+    if (hasTab || formIdParam || eventIdParam) {
+      setFilter((prev) => ({
+        ...prev,
+        ...(hasTab ? { tab: tabParam as RequestListTabType } : {}),
+        ...(formIdParam || eventIdParam
+          ? {
+              formId: eventIdParam ? 'event_registration' : formIdParam || undefined,
+              eventId: eventIdParam || undefined,
+            }
+          : {}),
+      }));
       setCurrentPage(1);
     }
   }, []);
@@ -143,6 +164,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     if (filter.searchQuery.trim()) params.set('searchQuery', filter.searchQuery.trim());
     if (filter.status) params.set('status', filter.status);
     if (filter.formId) params.set('formId', filter.formId);
+    if (filter.eventId) params.set('eventId', filter.eventId);
     if (filter.ctaId) params.set('ctaId', filter.ctaId);
     if (filter.assignedUserId) params.set('assignedUserId', filter.assignedUserId);
     if (filter.dateFrom) params.set('dateFrom', filter.dateFrom);
@@ -154,6 +176,9 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
         if (!ignore && json) {
           setRequests(json.requests || []);
           setTotalCount(json.totalCount || 0);
+          if (json.eventOptions) {
+            setEventOptions(json.eventOptions);
+          }
         }
       })
       .catch((err) => {
@@ -174,6 +199,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     filter.searchQuery,
     filter.status,
     filter.formId,
+    filter.eventId,
     filter.ctaId,
     filter.assignedUserId,
     filter.dateFrom,
@@ -298,6 +324,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
     filter.searchQuery.trim() ||
       filter.status ||
       filter.formId ||
+      filter.eventId ||
       filter.ctaId ||
       filter.assignedUserId ||
       filter.dateFrom ||
@@ -311,6 +338,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       searchQuery: '',
       status: undefined,
       formId: undefined,
+      eventId: undefined,
       ctaId: undefined,
       assignedUserId: undefined,
       tab: 'all',
@@ -377,6 +405,9 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       // Form filter
       if (filter.formId && request.sourceConfig?.formId !== filter.formId) return false;
 
+      // Event filter
+      if (filter.eventId && request.sourceConfig?.pageId !== filter.eventId) return false;
+
       // CTA filter
       if (filter.ctaId && request.sourceConfig?.ctaId !== filter.ctaId) return false;
 
@@ -429,6 +460,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       if (filter.searchQuery.trim()) params.set('searchQuery', filter.searchQuery.trim());
       if (filter.status) params.set('status', filter.status);
       if (filter.formId) params.set('formId', filter.formId);
+      if (filter.eventId) params.set('eventId', filter.eventId);
       if (filter.ctaId) params.set('ctaId', filter.ctaId);
       if (filter.assignedUserId) params.set('assignedUserId', filter.assignedUserId);
       if (filter.dateFrom) params.set('dateFrom', filter.dateFrom);
@@ -953,6 +985,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
             hasActiveFilters={hasActiveFilters}
             totalCount={totalCount}
             formOptions={formOptions}
+            eventOptions={eventOptions}
             ctaOptions={ctaOptions}
             assigneeOptions={assigneeOptions}
           />

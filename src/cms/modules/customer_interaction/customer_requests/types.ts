@@ -15,6 +15,7 @@ export interface RequestFilterState {
   searchQuery: string;
   status?: RequestStatus;
   formId?: string;
+  eventId?: string;
   ctaId?: string;
   pageId?: string;
   assignedUserId?: string;

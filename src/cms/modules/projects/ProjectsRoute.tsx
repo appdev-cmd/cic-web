@@ -17,7 +17,7 @@ export async function ProjectsRoute() {
 
   return (
     <ProjectsScreen
-      data={{ vi, en: vi }}
+      data={{ vi }}
       capabilities={{
         create: can(principal, 'projects', 'create') || can(principal, 'contents', 'create') || principal.isAdministrator,
         edit: can(principal, 'projects', 'edit') || can(principal, 'contents', 'edit') || principal.isAdministrator,

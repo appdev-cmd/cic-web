@@ -3,6 +3,7 @@ import { getPostgresClient } from '@/server/db/postgres';
 import { decodeHtmlEntities } from '@/shared/lib/content';
 import type {
   CustomerRequest,
+  CustomerRequestEventOption,
   CustomerRequestFilterParams,
   CustomerRequestListResponse,
   CustomerRequestStats,
@@ -35,6 +36,42 @@ export function parseUnifiedRequestId(id: string): { sourceType: CustomerRequest
 
 export function formatUnifiedRequestId(sourceType: CustomerRequestSourceType, sourceId: number | string): string {
   return `${sourceType}:${sourceId}`;
+}
+
+export async function getCustomerRequestEventOptions(
+  workspace: 'vi' | 'en'
+): Promise<CustomerRequestEventOption[]> {
+  const sql = getPostgresClient();
+  const titleExpr =
+    workspace === 'en'
+      ? sql`COALESCE(NULLIF(btrim(e.title_en), ''), NULLIF(btrim(e.title), ''), 'Event #' || e.id::text)`
+      : sql`COALESCE(NULLIF(btrim(e.title), ''), 'Sự kiện #' || e.id::text)`;
+
+  const rows = await sql<Array<{ id: number; title: string; reg_count: number }>>`
+    SELECT
+      e.id,
+      ${titleExpr} AS title,
+      (
+        SELECT count(*)::int
+        FROM cic_contact c
+        WHERE c.parts_email IS NOT NULL
+          AND c.parts_email LIKE '%"sourceType":"event_registration"%'
+          AND (
+            c.parts_email LIKE '%"eventId":"' || e.id::text || '"%'
+            OR c.parts_email LIKE '%"eventId":' || e.id::text || ',%'
+            OR c.parts_email LIKE '%"eventId":' || e.id::text || '}%'
+          )
+      ) AS reg_count
+    FROM cic_event e
+    ORDER BY reg_count DESC, e.time_event DESC NULLS LAST, e.id DESC
+    LIMIT 100
+  `;
+
+  return rows.map((r) => ({
+    id: String(r.id),
+    name: String(r.title || `Sự kiện #${r.id}`),
+    count: Number(r.reg_count ?? 0),
+  }));
 }
 
 export async function getAssignableStaffMembers(): Promise<AssignableStaff[]> {
@@ -424,15 +461,26 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
       OR src.message ILIKE ${q}
       OR src.company ILIKE ${q}
       OR src.product_name ILIKE ${q}
+      OR COALESCE(src.extra_json, '') ILIKE ${q}
       OR (src.source_type || ':' || src.source_id::text) ILIKE ${q}
       OR EXISTS (SELECT 1 FROM unnest(s.tags) AS t WHERE t ILIKE ${q})
     )`;
   }
 
+  const isEventRegistrationCondition = sql`(
+    src.source_type = 'contact'
+    AND src.extra_json IS NOT NULL
+    AND src.extra_json LIKE '%"sourceType":"event_registration"%'
+  )`;
+
   // Form type/id condition
   let formCondition = sql`TRUE`;
   if (params.formId) {
-    if (['contact', 'product_contact', 'order', 'form_submission'].includes(params.formId)) {
+    if (params.formId === 'event_registration') {
+      formCondition = isEventRegistrationCondition;
+    } else if (params.formId === 'contact') {
+      formCondition = sql`(src.source_type = 'contact' AND NOT ${isEventRegistrationCondition})`;
+    } else if (['product_contact', 'order', 'form_submission'].includes(params.formId)) {
       formCondition = sql`src.source_type = ${params.formId}`;
     } else {
       const parsedNum = Number(params.formId);
@@ -440,6 +488,23 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
         formCondition = sql`(src.source_type = 'form_submission' AND src.source_id = ${parsedNum})`;
       }
     }
+  }
+
+  // Specific event filter condition (matches eventId encoded safely in contact parts_email JSON)
+  let eventCondition = sql`TRUE`;
+  const normalizedEventId = params.eventId?.trim();
+  if (normalizedEventId && /^\d+$/.test(normalizedEventId)) {
+    const quotedPattern = `%"eventId":"${normalizedEventId}"%`;
+    const numCommaPattern = `%"eventId":${normalizedEventId},%`;
+    const numBracePattern = `%"eventId":${normalizedEventId}}%`;
+    eventCondition = sql`(
+      ${isEventRegistrationCondition}
+      AND (
+        src.extra_json LIKE ${quotedPattern}
+        OR src.extra_json LIKE ${numCommaPattern}
+        OR src.extra_json LIKE ${numBracePattern}
+      )
+    )`;
   }
 
   // CTA condition
@@ -455,7 +520,7 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
   }
 
   // Execute Count Query & Paged Query in parallel
-  const [totalRes, rows, stats, staffMembers] = await Promise.all([
+  const [totalRes, rows, stats, staffMembers, eventOptions] = await Promise.all([
     sql`
       ${sourceCte}
       SELECT count(*)::int AS count
@@ -469,6 +534,7 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
         AND ${dateCondition} 
         AND ${searchCondition}
         AND ${formCondition}
+        AND ${eventCondition}
         AND ${ctaCondition}
     `,
     sql<RawUnifiedRow[]>`
@@ -511,12 +577,14 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
         AND ${dateCondition} 
         AND ${searchCondition}
         AND ${formCondition}
+        AND ${eventCondition}
         AND ${ctaCondition}
       ORDER BY src.created_time DESC
       LIMIT ${pageSize} OFFSET ${offset}
     `,
     getCustomerRequestStats(workspace),
     getAssignableStaffMembers(),
+    getCustomerRequestEventOptions(workspace),
   ]);
 
   const totalCount = totalRes[0]?.count || 0;
@@ -590,9 +658,10 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
 
   // Extract available form/CTA options from database
   const formOptions = [
+    { id: 'event_registration', name: workspace === 'en' ? 'Event Registration' : 'Đăng ký sự kiện' },
     { id: 'contact', name: workspace === 'en' ? 'Website Contact' : 'Liên hệ website' },
-    { id: 'product_contact', name: 'Đăng ký / Báo giá sản phẩm' },
-    { id: 'order', name: 'Đơn đặt hàng' },
+    { id: 'product_contact', name: workspace === 'en' ? 'Product Inquiry / Quote' : 'Đăng ký / Báo giá sản phẩm' },
+    { id: 'order', name: workspace === 'en' ? 'Online Order' : 'Đơn đặt hàng' },
   ];
   const ctaOptions = [
     { id: 'consultation', name: 'Đăng ký tư vấn' },
@@ -607,6 +676,7 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
     pageSize,
     stats,
     formOptions,
+    eventOptions,
     ctaOptions,
     staffMembers,
   };

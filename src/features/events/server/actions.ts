@@ -19,7 +19,7 @@ import { normalizeEventSlug } from '../domain/slug';
 import { createCmsNotification } from '@/server/notifications/service';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
 import { invalidatePublicEventsCache } from './queries';
-import { invalidateCmsEventsCache } from './cms-queries';
+import { getCmsEventContentFields, invalidateCmsEventsCache } from './cms-queries';
 import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const localeSchema = z.enum(['vi', 'en']);
@@ -37,6 +37,12 @@ function revalidateEvents() {
   revalidatePath('/cms/events');
   revalidatePath('/');
   revalidatePath('/en');
+}
+
+export async function getCmsEventContentAction(idRaw: unknown) {
+  await requirePermission('events', 'view');
+  const id = idSchema.parse(idRaw);
+  return getCmsEventContentFields(String(id));
 }
 
 export async function saveEventsUnifiedOrderAction(payload: {

@@ -17,14 +17,11 @@ export async function CustomerRequestsRoute() {
     );
   }
 
-  const [vi, en] = await Promise.all([
-    listCustomerRequests({ workspace: 'vi', page: 1, pageSize: 10 }),
-    listCustomerRequests({ workspace: 'en', page: 1, pageSize: 10 }),
-  ]);
+  const vi = await listCustomerRequests({ workspace: 'vi', page: 1, pageSize: 10 });
 
   return (
     <CustomerRequestsScreen
-      initialData={{ vi, en }}
+      initialData={{ vi }}
       capabilities={{
         edit:
           can(principal, 'customer_requests', 'edit') ||

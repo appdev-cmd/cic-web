@@ -7,6 +7,7 @@ import { projectInputSchema } from '../schemas/projectInput';
 import { createProject, deleteProject, deleteProjects, updateProject, updateProjects } from './repository';
 import { getPostgresClient } from '@/server/db/postgres';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
+import { invalidateCmsProjectsCache } from './cms-queries';
 import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const relationsSchema = z.object({ products_related: z.array(z.coerce.number().int().positive()).default([]), services_related: z.array(z.coerce.number().int().positive()).default([]) });
@@ -20,6 +21,7 @@ function parsePayload(payload: unknown) {
 
 function refreshProjects() {
   invalidateHomePageCache();
+  invalidateCmsProjectsCache();
   revalidatePath('/projects');
   revalidatePath('/projects/[slug]', 'page');
   revalidatePath('/en/projects');

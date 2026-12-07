@@ -60,6 +60,9 @@ export function getPostgresClient(): Sql {
   // On Vercel serverless, route Supabase pooler URLs through Transaction Mode (:6543, prepare: false)
   // while keeping fetch_types: true so PostgreSQL array parameters (ANY($1::int[]), ANY($1::bigint[]))
   // serialize cleanly as "{1,2,3}" instead of failing with 22P02 malformed array literal.
+  // IMPORTANT: With prepare: false, postgres.js uses Parse+Describe+Flush (describeFirst) for parameterized
+  // queries. Setting max_pipeline: 0 disables wire pipelining so mixed parameterized + unparameterized
+  // queries never deadlock on Supavisor :6543 during parallel bursts.
   // On long-lived local/Node processes, default to Session Mode (:5432) with warm idle_timeout (300s)
   // to avoid repeated WAN TLS reconnect handshakes between clicks.
   const url =
@@ -69,20 +72,23 @@ export function getPostgresClient(): Sql {
         ? rawUrl.replace(':6543/', ':5432/')
         : rawUrl;
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
-  const client = postgres(url, {
-    max: isVercel ? 5 : 10,
+  const postgresOptions = {
+    max: isVercel ? 8 : 10,
     prepare: !useTransactionPooler,
+    max_pipeline: useTransactionPooler ? 0 : 100,
     fetch_types: true,
     ssl: 'require',
     connect_timeout: isVercel ? 5 : 10,
-    idle_timeout: isVercel ? 5 : 300,
+    idle_timeout: isVercel ? 15 : 300,
     max_lifetime: isVercel ? 60 : 60 * 30,
     keep_alive: isVercel ? 5 : 30,
     connection: {
       search_path: `${dbSchema},public`,
       statement_timeout: isVercel ? 12000 : 25000,
     },
-  });
+  } satisfies Parameters<typeof postgres>[1] & { max_pipeline?: number };
+
+  const client = postgres(url, postgresOptions);
   globalThis.__cicPostgresClientV4 = client;
   return client;
 }

@@ -1,11 +1,23 @@
 import 'server-only';
+import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { CmsProject, ProjectRelationOption, ProjectsModuleData } from '@/cms/modules/projects/types';
 
 export type ProjectLocale = 'vi' | 'en';
 
-export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsModuleData> {
+const CMS_PROJECTS_CACHE_TAG = 'cms-projects';
+
+export function invalidateCmsProjectsCache(): void {
+  try {
+    revalidateTag(CMS_PROJECTS_CACHE_TAG, 'max');
+    revalidateTag('cms-dashboard', 'max');
+  } catch {
+    // Ignore when invoked outside a Next.js request/action context
+  }
+}
+
+async function loadCmsProjects(locale: ProjectLocale): Promise<ProjectsModuleData> {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
 
@@ -150,4 +162,14 @@ export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsMod
     productOptions: mappedProducts,
     serviceOptions: mappedServices,
   };
+}
+
+const getCachedCmsProjects = unstable_cache(
+  async (locale: ProjectLocale) => loadCmsProjects(locale),
+  ['cms-projects-list-v1'],
+  { revalidate: 60, tags: [CMS_PROJECTS_CACHE_TAG] }
+);
+
+export async function getCmsProjects(locale: ProjectLocale): Promise<ProjectsModuleData> {
+  return getCachedCmsProjects(locale);
 }

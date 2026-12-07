@@ -22,17 +22,35 @@ const parseCsv = (val: unknown): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+export async function getCmsEventContentFields(
+  id: string
+): Promise<{ content: string; content_en: string } | null> {
+  const numId = Number(id);
+  if (!Number.isInteger(numId) || numId <= 0) return null;
+  const sql = getPostgresClient();
+  const rows = await sql.unsafe<Array<{ content: string | null; content_en: string | null }>>(
+    `SELECT content, content_en FROM cic_event WHERE id = $1 LIMIT 1`,
+    [numId]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    content: String(row.content ?? ''),
+    content_en: String(row.content_en ?? ''),
+  };
+}
+
 async function loadCmsEvents(locale: EventLocale) {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
 
   const [rows, products, newsArticles, activity] = await Promise.all([
     sql.unsafe(`
-      SELECT e.id, e.title, e.alias, e.summary, e.content, e.tags, e.image,
+      SELECT e.id, e.title, e.alias, e.summary, e.tags, e.image,
              e.time_event, e.end_time, e.specific_time, e.place, e.chu_de,
              e.link_dangky, e.published, e.is_hot, e.show_in_homepage,
              e.ordering, e.seo_title, e.seo_keyword, e.seo_description,
-             e.title_en, e.alias_en, e.chu_de_en, e.place_en, e.summary_en, e.content_en,
+             e.title_en, e.alias_en, e.chu_de_en, e.place_en, e.summary_en,
              e.seo_title_en, e.seo_keyword_en, e.seo_description_en,
              e.tawk_to, e.products_related, e.news_related, e.event_related,
              e.created_time, e.updated_time
@@ -67,7 +85,7 @@ async function loadCmsEvents(locale: EventLocale) {
       title: pick(r.title_en, r.title),
       alias: pick(r.alias_en, r.alias ?? r.id),
       summary: pick(r.summary_en, r.summary),
-      content: pick(r.content_en, r.content),
+      content: '', // Loaded lazily on demand when editing or previewing
       tags: parseCsv(r.tags),
       tawk_to: String(r.tawk_to ?? ''),
       image: normalizeMediaUrl(r.image ? String(r.image) : ''),
@@ -93,7 +111,7 @@ async function loadCmsEvents(locale: EventLocale) {
       chu_de_en: String(r.chu_de_en ?? ''),
       place_en: String(r.place_en ?? ''),
       summary_en: String(r.summary_en ?? ''),
-      content_en: String(r.content_en ?? ''),
+      content_en: '', // Loaded lazily on demand when editing or previewing
       seo_title_en: String(r.seo_title_en ?? ''),
       seo_keyword_en: String(r.seo_keyword_en ?? ''),
       seo_description_en: String(r.seo_description_en ?? ''),
@@ -157,7 +175,7 @@ async function loadCmsEvents(locale: EventLocale) {
 
 const getCachedCmsEvents = unstable_cache(
   async (locale: EventLocale) => loadCmsEvents(locale),
-  ['cms-events-list-v1'],
+  ['cms-events-list-v2'],
   { revalidate: 30, tags: [CMS_EVENTS_CACHE_TAG] }
 );
 
