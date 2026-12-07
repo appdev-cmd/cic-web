@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { getEventsData } from '../features/events/eventsData';
-import type { EventItem } from '@shared/types';
+import type { EventItem, Product } from '@shared/types';
 import { EventListView } from '../features/events/components/list/EventListView';
 import { EventDetailView } from '../features/events/components/detail/EventDetailView';
 import { EventRegistrationView } from '../features/events/components/registration/EventRegistrationView';
@@ -17,6 +17,8 @@ export interface EventsViewProps {
   onNavigateToProduct?: (productId: string) => void;
   onOpenConsultation?: () => void;
   previewEvent?: EventItem;
+  events?: EventItem[];
+  relatedProducts?: Product[];
 }
 
 export const EventsView: React.FC<EventsViewProps> = ({
@@ -27,8 +29,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onNavigateToProduct,
   onOpenConsultation,
   previewEvent,
+  events,
+  relatedProducts,
 }) => {
-  const { events: sourceEvents, relatedProducts: productsData } = useMemo(getEventsData, []);
+  const fallbackData = useMemo(getEventsData, []);
+  const sourceEvents = events ?? fallbackData.events;
+  const productsData = relatedProducts ?? fallbackData.relatedProducts;
   const eventsData = useMemo(
     () =>
       previewEvent

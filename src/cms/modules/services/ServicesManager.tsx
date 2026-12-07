@@ -457,11 +457,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               setIsFeaturedModalOpen(true);
             }}
           />
-          <ServicePreviewModal
-            isOpen={Boolean(previewService)}
-            onClose={() => setPreviewService(null)}
-            service={previewService}
-          />
         </>
       ) : (
         <>
@@ -816,6 +811,8 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         isOpen={Boolean(previewService)}
         onClose={() => setPreviewService(null)}
         service={previewService}
+        allServices={services}
+        productOptions={data?.productOptions ?? []}
       />
 
       {activeDrawer && (

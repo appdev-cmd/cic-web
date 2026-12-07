@@ -156,9 +156,11 @@ export const PageBuilderVisualCanvas: React.FC<PageBuilderVisualCanvasProps> = (
     [issueIdsKey]
   );
 
-  if (entityOptions && entityOptions.length > 0) {
-    registerEntityOptions(entityOptions);
-  }
+  useMemo(() => {
+    if (entityOptions && entityOptions.length > 0) {
+      registerEntityOptions(entityOptions);
+    }
+  }, [entityOptions]);
 
   const [domVersion, setDomVersion] = useState(0);
 

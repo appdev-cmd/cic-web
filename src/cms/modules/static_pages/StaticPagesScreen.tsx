@@ -847,7 +847,12 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
             handleRestoreRevision(editingPage.id, editingPage.name, version)
           }
         />
-        <PageBuilderPreviewModal page={previewPage} onClose={() => setPreviewPage(null)} />
+        <PageBuilderPreviewModal
+          page={previewPage}
+          entityOptions={entityOptions}
+          workspaceLocale={activeLocale}
+          onClose={() => setPreviewPage(null)}
+        />
       </>
     );
   }
@@ -911,7 +916,12 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
         </div>
       )}
 
-      <PageBuilderPreviewModal page={previewPage} onClose={() => setPreviewPage(null)} />
+      <PageBuilderPreviewModal
+        page={previewPage}
+        entityOptions={entityOptions}
+        workspaceLocale={activeLocale}
+        onClose={() => setPreviewPage(null)}
+      />
 
       {createOpen && (
         <CreatePageModal

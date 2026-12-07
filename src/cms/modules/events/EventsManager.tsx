@@ -618,21 +618,9 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
               setIsFeaturedModalOpen(true);
             }}
           />
-          <EventPreviewModal
-            isOpen={!!previewEvent}
-            event={previewEvent}
-            onClose={() => setPreviewEvent(null)}
-          />
         </>
       ) : (
         <>
-          {/* MODAL PREVIEW */}
-          <EventPreviewModal
-            isOpen={!!previewEvent}
-            event={previewEvent}
-            onClose={() => setPreviewEvent(null)}
-          />
-
           {/* HEADER CARD */}
       <CmsPageHeader
         icon={<CalendarDays />}
@@ -885,6 +873,14 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
       </div>
         </>
       )}
+
+      <EventPreviewModal
+        isOpen={Boolean(previewEvent)}
+        event={previewEvent}
+        allEvents={events}
+        relatedProducts={data?.relatedProducts ?? []}
+        onClose={() => setPreviewEvent(null)}
+      />
 
       {/* CmsTrashConfirmDialog */}
       <CmsTrashConfirmDialog

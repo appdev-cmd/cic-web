@@ -353,7 +353,6 @@ export const ProjectsManager: React.FC<Props> = ({
               setIsFeaturedModalOpen(true);
             }}
           />
-          <ProjectPreviewModal project={previewProject} onClose={() => setPreviewProject(null)} />
         </>
       ) : (
         <>
@@ -721,10 +720,16 @@ export const ProjectsManager: React.FC<Props> = ({
           }}
         />
       </section>
-
-      <ProjectPreviewModal project={previewProject} onClose={() => setPreviewProject(null)} />
         </>
       )}
+
+      <ProjectPreviewModal
+        project={previewProject}
+        allProjects={projects}
+        productOptions={productOptions}
+        serviceOptions={serviceOptions}
+        onClose={() => setPreviewProject(null)}
+      />
 
       <CmsTrashConfirmDialog
         open={Boolean(deleteTargets && deleteTargets.length > 0)}

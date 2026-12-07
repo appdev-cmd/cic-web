@@ -504,15 +504,6 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
               setIsFeaturedModalOpen(true);
             }}
           />
-          <ProductPreviewModal
-            isOpen={!!productToPreview}
-            product={productToPreview}
-            categories={categories}
-            brands={brands}
-            applications={applications}
-            productTypes={productTypes}
-            onClose={() => setProductToPreview(null)}
-          />
         </React.Suspense>
       ) : (
         <>
@@ -665,16 +656,6 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
             onRequestTrash={(p) => setTrashTargets([p])}
           />
 
-          <ProductPreviewModal
-            isOpen={!!productToPreview}
-            product={productToPreview}
-            categories={categories}
-            brands={brands}
-            applications={applications}
-            productTypes={productTypes}
-            onClose={() => setProductToPreview(null)}
-          />
-
           <ProductDuplicateModal
             isOpen={!!productToDuplicate}
             product={productToDuplicate}
@@ -731,6 +712,17 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
           setQuickPinProductId(null);
         }}
         onSaveAll={handleSaveAllOrder}
+      />
+
+      <ProductPreviewModal
+        isOpen={!!productToPreview}
+        product={productToPreview}
+        allProducts={products}
+        categories={categories}
+        brands={brands}
+        applications={applications}
+        productTypes={productTypes}
+        onClose={() => setProductToPreview(null)}
       />
     </div>
   );

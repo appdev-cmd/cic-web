@@ -276,111 +276,115 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
         </div>
 
         {/* RELATED EVENTS & PRODUCTS CONTAINER */}
-        <div className="lg:col-span-2 mt-2 pt-6 border-t border-slate-200 space-y-8">
-          {/* SỰ KIỆN LIÊN QUAN */}
-          <div className="space-y-4 sm:space-y-5">
-            <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
-              {locale === 'en' ? 'Related Events' : 'Sự kiện liên quan'}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-              {eventsData
-                .filter((e) => e.id !== event.id)
-                .slice(0, 4)
-                .map((item) => (
-                  <div
-                    key={item.id}
-                    onClick={() => onSelectEvent(item)}
-                    className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer group space-y-2.5 flex flex-col justify-between"
-                  >
-                    <div className="aspect-[16/9] bg-slate-100 overflow-hidden rounded-lg flex items-center justify-center">
-                      {item.img?.trim() ? (
-                        <img
-                          src={item.img.trim()}
-                          alt={item.title}
-                          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
-                        />
-                      ) : null}
-                    </div>
-                    <div className="px-1.5 space-y-2">
-                      <div className="flex items-center justify-between text-[10px] text-[#6B7280] font-semibold">
-                        <span className="text-orange-600 font-bold">{item.date}</span>
-                        <span className="truncate max-w-[110px] text-slate-400">
-                          {item.location.split(',')[0]}
-                        </span>
-                      </div>
-                      <h4 className="text-xs font-semibold text-[#333] group-hover:text-orange-600 transition-colors leading-snug line-clamp-2">
-                        {item.title}
-                      </h4>
-                      <p className="text-sm text-[#6B7280] line-clamp-2 leading-relaxed">
-                        {item.shortDesc}
-                      </p>
-                      <div className="pt-1 flex items-center text-[10px] font-bold text-orange-600 group-hover:translate-x-1 transition-transform">
-                        <span>{locale === 'en' ? 'View details' : 'Xem chi tiết'}</span>
-                        <span className="ml-1">→</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-
-          {/* SẢN PHẨM LIÊN QUAN (Card lớn, ảnh sắc nét, thoáng đẹp) */}
-          {productsData.length > 0 && (
-            <div className="space-y-4 sm:space-y-5">
-              <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
-                {locale === 'en' ? 'Related Products' : 'Sản phẩm liên quan'}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                {productsData.slice(0, 4).map((prod) => (
-                  <div
-                    key={prod.id}
-                    onClick={() => {
-                      if (onNavigateToProduct) onNavigateToProduct(String(prod.id));
-                    }}
-                    className="bg-white border border-slate-200/80 hover:border-orange-500/60 shadow-xs hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden group flex flex-col justify-between cursor-pointer"
-                  >
-                    <div className="aspect-[16/10] bg-slate-50/80 border-b border-slate-100 p-4 flex items-center justify-center overflow-hidden">
-                      {(prod.img || prod.icon)?.trim() ? (
-                        <img
-                          src={(prod.img || prod.icon)!.trim()}
-                          alt={prod.name}
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">CIC</span>
-                      )}
-                    </div>
-
-                    <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                      <div className="space-y-1.5">
-                        <h4 className="text-sm font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2">
-                          {prod.name}
-                        </h4>
-                        {(prod.desc || (prod as any).description) ? (
-                          <p className="text-xs text-slate-500 font-normal leading-relaxed line-clamp-2">
-                            {prod.desc || (prod as any).description}
+        {(eventsData.some((e) => e.id !== event.id) || productsData.length > 0) && (
+          <div className="lg:col-span-2 mt-2 pt-6 border-t border-slate-200 space-y-8">
+            {/* SỰ KIỆN LIÊN QUAN */}
+            {eventsData.some((e) => e.id !== event.id) && (
+              <div className="space-y-4 sm:space-y-5">
+                <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
+                  {locale === 'en' ? 'Related Events' : 'Sự kiện liên quan'}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+                  {eventsData
+                    .filter((e) => e.id !== event.id)
+                    .slice(0, 4)
+                    .map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => onSelectEvent(item)}
+                        className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer group space-y-2.5 flex flex-col justify-between"
+                      >
+                        <div className="aspect-[16/9] bg-slate-100 overflow-hidden rounded-lg flex items-center justify-center">
+                          {item.img?.trim() ? (
+                            <img
+                              src={item.img.trim()}
+                              alt={item.title}
+                              className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                            />
+                          ) : null}
+                        </div>
+                        <div className="px-1.5 space-y-2">
+                          <div className="flex items-center justify-between text-[10px] text-[#6B7280] font-semibold">
+                            <span className="text-orange-600 font-bold">{item.date}</span>
+                            <span className="truncate max-w-[110px] text-slate-400">
+                              {item.location.split(',')[0]}
+                            </span>
+                          </div>
+                          <h4 className="text-xs font-semibold text-[#333] group-hover:text-orange-600 transition-colors leading-snug line-clamp-2">
+                            {item.title}
+                          </h4>
+                          <p className="text-sm text-[#6B7280] line-clamp-2 leading-relaxed">
+                            {item.shortDesc}
                           </p>
-                        ) : null}
+                          <div className="pt-1 flex items-center text-[10px] font-bold text-orange-600 group-hover:translate-x-1 transition-transform">
+                            <span>{locale === 'en' ? 'View details' : 'Xem chi tiết'}</span>
+                            <span className="ml-1">→</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* SẢN PHẨM LIÊN QUAN (Card lớn, ảnh sắc nét, thoáng đẹp) */}
+            {productsData.length > 0 && (
+              <div className="space-y-4 sm:space-y-5">
+                <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
+                  {locale === 'en' ? 'Related Products' : 'Sản phẩm liên quan'}
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+                  {productsData.slice(0, 4).map((prod) => (
+                    <div
+                      key={prod.id}
+                      onClick={() => {
+                        if (onNavigateToProduct) onNavigateToProduct(String(prod.id));
+                      }}
+                      className="bg-white border border-slate-200/80 hover:border-orange-500/60 shadow-xs hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 rounded-xl overflow-hidden group flex flex-col justify-between cursor-pointer"
+                    >
+                      <div className="aspect-[16/10] bg-slate-50/80 border-b border-slate-100 p-4 flex items-center justify-center overflow-hidden">
+                        {(prod.img || prod.icon)?.trim() ? (
+                          <img
+                            src={(prod.img || prod.icon)!.trim()}
+                            alt={prod.name}
+                            loading="lazy"
+                            decoding="async"
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">CIC</span>
+                        )}
                       </div>
 
-                      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-orange-600 truncate">
-                          {prod.price || (locale === 'en' ? 'Contact for Quote' : 'Liên hệ báo giá')}
-                        </span>
-                        <span className="text-xs font-bold text-slate-600 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0">
-                          {locale === 'en' ? 'Details →' : 'Chi tiết →'}
-                        </span>
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div className="space-y-1.5">
+                          <h4 className="text-sm font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2">
+                            {prod.name}
+                          </h4>
+                          {(prod.desc || (prod as { description?: string }).description) ? (
+                            <p className="text-xs text-slate-500 font-normal leading-relaxed line-clamp-2">
+                              {prod.desc || (prod as { description?: string }).description}
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-orange-600 truncate">
+                            {prod.price || (locale === 'en' ? 'Contact for Quote' : 'Liên hệ báo giá')}
+                          </span>
+                          <span className="text-xs font-bold text-slate-600 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0">
+                            {locale === 'en' ? 'Details →' : 'Chi tiết →'}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </motion.div>
   );

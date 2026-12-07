@@ -219,7 +219,7 @@ export function ProjectDetailRuntimeView({
                     <div className="space-y-2">
                       {project.relatedLinks.map((link) => (
                         <div
-                          key={link.id}
+                          key={`${link.view}-${link.id}`}
                           onClick={() => {
                             if (link.view === 'products' && onNavigateToProduct) {
                               onNavigateToProduct(link.id);
