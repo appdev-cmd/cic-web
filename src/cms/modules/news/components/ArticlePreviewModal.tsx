@@ -165,10 +165,7 @@ export const ArticlePreviewModal: React.FC<Props> = ({
                   </span>
                 </div>
 
-                <h1
-                  style={{ textWrap: 'wrap' }}
-                  className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-950 leading-tight"
-                >
+                <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight text-slate-950 leading-tight">
                   {article.title || 'Chưa có tiêu đề bài viết'}
                 </h1>
 
@@ -323,10 +320,7 @@ export const ArticlePreviewModal: React.FC<Props> = ({
                     <div className="text-xs text-slate-400 font-medium">
                       {resolvedDate} • {resolvedCategory}
                     </div>
-                    <p
-                      style={{ textWrap: 'wrap' }}
-                      className="text-sm font-medium text-slate-900 leading-snug line-clamp-2"
-                    >
+                    <p className="text-sm font-medium text-slate-900 leading-snug line-clamp-2">
                       {article.title || 'Chưa có tiêu đề'}
                     </p>
                   </div>

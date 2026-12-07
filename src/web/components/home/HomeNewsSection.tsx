@@ -187,10 +187,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
                               </>
                             ) : null}
                           </div>
-                          <h3
-                            style={{ textWrap: 'wrap' }}
-                            className="w-full text-base sm:text-[17px] font-medium text-slate-900 leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors"
-                          >
+                          <h3 className="w-full text-base sm:text-[17px] font-medium text-slate-900 leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">
                             {news.title}
                           </h3>
                         </div>

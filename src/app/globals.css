@@ -131,10 +131,12 @@ body {
 .ck-content iframe.cic-embed-frame, .cms-rich-content iframe.cic-embed-frame, .legacy-html-content iframe.cic-embed-frame { width: 100%; max-width: 100%; border-radius: 10px; display: block; }
 .ck-content a, .cms-rich-content a, .legacy-html-content a { overflow-wrap: anywhere; }
 
-h1, h2, h3, h4, h5, h6 {
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  font-family: var(--font-display);
+@layer base {
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--font-display);
+  }
 }
 
 p { overflow-wrap: anywhere; }
