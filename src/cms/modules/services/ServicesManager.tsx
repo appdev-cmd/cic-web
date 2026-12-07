@@ -860,11 +860,12 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length === 1
-            ? `dịch vụ "${trashTargets[0].title}"`
-            : `${trashTargets?.length ?? 0} dịch vụ đã chọn`
-        }
+        entityLabel="dịch vụ"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.title || `Dịch vụ #${item.id}`,
+          sublabel: item.slug ? `/${item.slug}` : undefined,
+        }))}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

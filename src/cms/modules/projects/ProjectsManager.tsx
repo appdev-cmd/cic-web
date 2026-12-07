@@ -728,11 +728,12 @@ export const ProjectsManager: React.FC<Props> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(deleteTargets && deleteTargets.length > 0)}
-        itemName={
-          deleteTargets && deleteTargets.length > 1
-            ? `${deleteTargets.length} dự án đã chọn`
-            : deleteTargets?.[0]?.title || 'dự án'
-        }
+        entityLabel="dự án"
+        items={(deleteTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.title || `Dự án #${item.id}`,
+          sublabel: item.customer_name || (item.alias ? `/${item.alias}` : undefined),
+        }))}
         busy={isDeleting}
         onClose={() => setDeleteTargets(null)}
         onConfirm={handleConfirmDelete}

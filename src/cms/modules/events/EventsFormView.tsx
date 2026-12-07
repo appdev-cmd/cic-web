@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertCircle,
   ArrowLeft,
@@ -6,6 +7,7 @@ import {
   FileText,
   Save,
   Send,
+  Users,
 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsConfirmModal } from '@/shared/ui/cms';
@@ -288,6 +290,22 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {eventToEdit?.id && (
+            <Link
+              href={`/cms/customer-requests?formId=event_registration&eventId=${encodeURIComponent(eventToEdit.id)}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition-colors hover:border-orange-300 hover:bg-orange-50/70 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-orange-700 dark:hover:bg-orange-950/30 dark:hover:text-orange-300"
+              title="Mở danh sách khách hàng đăng ký sự kiện này"
+            >
+              <Users className="h-4 w-4 text-orange-600" />
+              <span>Danh sách đăng ký</span>
+              {(eventToEdit.registrations_count ?? 0) > 0 && (
+                <span className="rounded-md bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
+                  {eventToEdit.registrations_count}
+                </span>
+              )}
+            </Link>
+          )}
+
           <CmsButton
             variant="secondary"
             size="sm"
@@ -429,6 +447,8 @@ export const EventsFormView: React.FC<EventsFormViewProps> = ({
           >
             {/* Section 1: Thông tin sự kiện & Smart Trigger Bar */}
             <EventCoreInfoSection
+              eventId={eventToEdit?.id}
+              registrationsCount={eventToEdit?.registrations_count}
               form={form}
               isAnchorsReady={isAnchorsReady}
               isAutoFilling={isAutoFilling}

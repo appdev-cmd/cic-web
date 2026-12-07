@@ -1,5 +1,6 @@
 import React from 'react';
-import { Calendar, Sparkles } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, Calendar, Sparkles } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import {
@@ -13,6 +14,8 @@ import {
 } from './eventFormState';
 
 interface EventCoreInfoSectionProps {
+  eventId?: string;
+  registrationsCount?: number;
   form: EventFormValues;
   isAnchorsReady: boolean;
   isAutoFilling: boolean;
@@ -23,6 +26,8 @@ interface EventCoreInfoSectionProps {
 }
 
 export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
+  eventId,
+  registrationsCount = 0,
   form,
   isAnchorsReady,
   isAutoFilling,
@@ -113,6 +118,20 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
         />
         <p className="mt-1 text-[11px] leading-snug text-slate-500 dark:text-slate-400">
           Nếu để trống, nút Đăng ký trên website mở form sẵn của hệ thống (dữ liệu đổ về CMS → Yêu cầu khách hàng).
+          {eventId && (
+            <>
+              {' '}
+              <Link
+                href={`/cms/customer-requests?formId=event_registration&eventId=${encodeURIComponent(eventId)}`}
+                className="inline-flex items-center gap-0.5 font-semibold text-orange-600 hover:text-orange-700 hover:underline dark:text-orange-400"
+              >
+                <span>
+                  Xem danh sách đăng ký sự kiện này{registrationsCount > 0 ? ` (${registrationsCount})` : ''}
+                </span>
+                <ArrowUpRight className="h-3 w-3" />
+              </Link>
+            </>
+          )}
         </p>
       </div>
 

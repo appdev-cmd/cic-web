@@ -693,11 +693,12 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length > 1
-            ? `${trashTargets.length} sản phẩm đã chọn`
-            : trashTargets?.[0]?.name || trashTargets?.[0]?.title || 'sản phẩm'
-        }
+        entityLabel="sản phẩm"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.name || item.title || `Sản phẩm #${item.id}`,
+          sublabel: item.code || item.sku || (item.alias ? `/${item.alias}` : undefined),
+        }))}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

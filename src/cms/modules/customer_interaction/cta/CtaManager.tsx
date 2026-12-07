@@ -628,11 +628,12 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length === 1
-            ? `CTA "${trashTargets[0].adminName}"`
-            : `${trashTargets?.length ?? 0} CTA đã chọn`
-        }
+        entityLabel="CTA"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.adminName || `CTA #${item.id}`,
+          sublabel: item.code || undefined,
+        }))}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

@@ -77,6 +77,7 @@ export interface EventItem {
   seo_description_en?: string;
   
   // Audit & Metadata
+  registrations_count?: number;
   created_by?: string;
   created_time: string;
   updated_time?: string;

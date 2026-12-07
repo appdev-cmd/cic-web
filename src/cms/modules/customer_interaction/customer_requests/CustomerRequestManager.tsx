@@ -39,7 +39,37 @@ import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CmsButton } from '../../../components/ui/CmsButton';
 import { CmsBulkActionBar } from '../../../components/ui/CmsBulkActionBar';
-import { CmsTrashConfirmDialog } from '@/shared/ui/cms/CmsTrashConfirmDialog';
+import { CmsTrashConfirmDialog, type CmsTrashConfirmItem } from '@/shared/ui/cms/CmsTrashConfirmDialog';
+
+function formatCustomerRequestTrashItem(request: CustomerRequest): CmsTrashConfirmItem {
+  const getVal = (keys: string[], fieldType?: string) =>
+    request.submissionValues?.find(
+      (v) => keys.includes(v.fieldKey) || (fieldType ? v.fieldType === fieldType : false)
+    )?.valueText?.trim() || '';
+
+  const name = getVal(['full_name', 'fullname', 'name']);
+  const email = getVal(['email'], 'email');
+  const phone = getVal(['phone', 'telephone'], 'phone');
+  const label = name || email || phone || request.sourceConfig?.formName || request.id;
+
+  const formName = request.sourceConfig?.formName?.trim();
+  const pageTitle = request.sourceConfig?.pageTitle?.trim();
+  const contactHint = email && email !== label ? email : phone && phone !== label ? phone : '';
+  const sublabel = [
+    formName,
+    pageTitle && pageTitle !== formName ? pageTitle : undefined,
+    contactHint || undefined,
+    request.id,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return {
+    id: request.id,
+    label,
+    sublabel: sublabel || undefined,
+  };
+}
 
 export interface CustomerRequestManagerProps {
   data?: CustomerRequestModuleData;
@@ -1086,11 +1116,8 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length === 1
-            ? 'yêu cầu khách hàng này'
-            : `${trashTargets?.length ?? 0} yêu cầu đã chọn`
-        }
+        entityLabel="yêu cầu khách hàng"
+        items={(trashTargets ?? []).map(formatCustomerRequestTrashItem)}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

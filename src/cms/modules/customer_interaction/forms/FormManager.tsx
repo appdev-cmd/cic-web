@@ -631,11 +631,12 @@ export const FormManager: React.FC<FormManagerProps> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length === 1
-            ? `biểu mẫu "${trashTargets[0].adminName}"`
-            : `${trashTargets?.length ?? 0} biểu mẫu đã chọn`
-        }
+        entityLabel="biểu mẫu"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.adminName || item.title || `Biểu mẫu #${item.id}`,
+          sublabel: item.code || undefined,
+        }))}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

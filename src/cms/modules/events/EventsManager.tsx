@@ -889,11 +889,12 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
       {/* CmsTrashConfirmDialog */}
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length === 1
-            ? `sự kiện "${trashTargets[0].title}"`
-            : `${trashTargets?.length ?? 0} sự kiện đã chọn`
-        }
+        entityLabel="sự kiện"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.title || `Sự kiện #${item.id}`,
+          sublabel: item.alias ? `/${item.alias}` : undefined,
+        }))}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

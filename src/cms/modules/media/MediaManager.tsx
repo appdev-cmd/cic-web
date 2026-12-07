@@ -647,11 +647,12 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
       {/* Shared Trash Confirm Dialog */}
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length > 1
-            ? `${trashTargets.length} tệp Media đã chọn`
-            : trashTargets?.[0]?.title || 'tệp Media'
-        }
+        entityLabel="tệp Media"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.title || item.filename || `Tệp Media #${item.id}`,
+          sublabel: item.filename && item.title && item.title !== item.filename ? item.filename : undefined,
+        }))}
         busy={isDeleting}
         onClose={() => {
           if (!isDeleting) setTrashTargets(null);

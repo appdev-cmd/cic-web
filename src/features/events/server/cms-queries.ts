@@ -53,7 +53,18 @@ async function loadCmsEvents(locale: EventLocale) {
              e.title_en, e.alias_en, e.chu_de_en, e.place_en, e.summary_en,
              e.seo_title_en, e.seo_keyword_en, e.seo_description_en,
              e.tawk_to, e.products_related, e.news_related, e.event_related,
-             e.created_time, e.updated_time
+             e.created_time, e.updated_time,
+             (
+               SELECT count(*)::int
+               FROM cic_contact c
+               WHERE c.parts_email IS NOT NULL
+                 AND c.parts_email LIKE '%"sourceType":"event_registration"%'
+                 AND (
+                   c.parts_email LIKE '%"eventId":"' || e.id::text || '"%'
+                   OR c.parts_email LIKE '%"eventId":' || e.id::text || ',%'
+                   OR c.parts_email LIKE '%"eventId":' || e.id::text || '}%'
+                 )
+             ) AS registrations_count
       FROM cic_event e
       ORDER BY e.ordering ASC, e.time_event DESC, e.id DESC
     `),
@@ -115,6 +126,7 @@ async function loadCmsEvents(locale: EventLocale) {
       seo_title_en: String(r.seo_title_en ?? ''),
       seo_keyword_en: String(r.seo_keyword_en ?? ''),
       seo_description_en: String(r.seo_description_en ?? ''),
+      registrations_count: Number(r.registrations_count ?? 0),
       created_time: r.created_time ? new Date(String(r.created_time)).toISOString() : '',
       updated_time: r.updated_time ? new Date(String(r.updated_time)).toISOString() : undefined,
     };
@@ -175,7 +187,7 @@ async function loadCmsEvents(locale: EventLocale) {
 
 const getCachedCmsEvents = unstable_cache(
   async (locale: EventLocale) => loadCmsEvents(locale),
-  ['cms-events-list-v2'],
+  ['cms-events-list-v3'],
   { revalidate: 30, tags: [CMS_EVENTS_CACHE_TAG] }
 );
 

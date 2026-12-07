@@ -90,6 +90,16 @@ export const PermissionManagement: React.FC<{ data: PermissionsGovernanceData; c
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600 shadow-xs dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"><span><strong className="text-slate-950 dark:text-white">{roles.length}</strong> tổng vai trò</span><span><strong className="text-slate-950 dark:text-white">{activeCount}</strong> đang hoạt động</span><span><strong className="text-slate-950 dark:text-white">{govData.assignments.length}</strong> lượt gán nhân sự</span></div>
     <RolesOverviewTab roles={roles} tasks={govData.tasks} assignments={govData.assignments} users={govData.users} onAssignRole={assignRole} onRevokeAssignment={revokeAssignment} onOpenCreate={openCreate} onOpenEdit={openEdit} onToggleRoleStatus={toggleStatus} onDeleteRole={setRoleToDelete} canCreate={capabilities.create} canEdit={capabilities.edit} canDelete={capabilities.delete} isMutating={isMutating} />
     <RoleEditorModal key={roleToEdit?.id ?? 'create'} isOpen={isEditorOpen} onClose={() => setIsEditorOpen(false)} onSaveRole={saveRole} roleToEdit={roleToEdit} existingRoles={roles} permissionTasks={govData.tasks} isSaving={isMutating} />
-    <CmsTrashConfirmDialog open={Boolean(roleToDelete)} title="Xóa vai trò" description="Quyền và các lượt gán sẽ được snapshot; khi phục hồi, vai trò và assignment trở về trạng thái không hoạt động." itemName={roleToDelete?.name ?? ''} busy={isMutating} onClose={() => setRoleToDelete(null)} onConfirm={() => void deleteRole()} />
+    <CmsTrashConfirmDialog
+      open={Boolean(roleToDelete)}
+      title="Xóa vai trò"
+      description="Quyền và các lượt gán vai trò sẽ được lưu bản sao trong Thùng rác; khi khôi phục, vai trò và các lượt gán sẽ ở trạng thái chưa kích hoạt để đảm bảo an toàn."
+      entityLabel="vai trò"
+      itemName={roleToDelete?.name || roleToDelete?.code || ''}
+      itemSublabel={roleToDelete?.code && roleToDelete.code !== roleToDelete.name ? roleToDelete.code : undefined}
+      busy={isMutating}
+      onClose={() => setRoleToDelete(null)}
+      onConfirm={() => void deleteRole()}
+    />
   </div>;
 };

@@ -947,11 +947,12 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
-        itemName={
-          trashTargets && trashTargets.length > 1
-            ? `${trashTargets.length} bài viết đã chọn`
-            : trashTargets?.[0]?.title || 'bài viết'
-        }
+        entityLabel="bài viết"
+        items={(trashTargets ?? []).map((item) => ({
+          id: item.id,
+          label: item.title || `Bài viết #${item.id}`,
+          sublabel: item.alias ? `/${item.alias}` : undefined,
+        }))}
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

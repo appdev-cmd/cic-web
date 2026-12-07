@@ -728,8 +728,13 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
       <CmsTrashConfirmDialog
         open={deleteTargets.length > 0}
         title={deleteTargets.length > 1 ? `Xóa ${deleteTargets.length} tài khoản` : 'Xóa tài khoản'}
-        description="Tài khoản sẽ bị khóa đăng nhập ngay và được giữ identity tombstone để bảo toàn Nhật ký/Audit."
-        itemName={deleteTargets.length > 1 ? `${deleteTargets.length} tài khoản đã chọn` : deleteTargets[0]?.username ?? ''}
+        description="Tài khoản sẽ bị khóa đăng nhập ngay và lưu bản ghi trong Thùng rác để bảo toàn Nhật ký hệ thống."
+        entityLabel="tài khoản"
+        items={deleteTargets.map((item) => ({
+          id: item.id,
+          label: item.full_name || item.username || `Tài khoản #${item.id}`,
+          sublabel: [item.username, item.email].filter(Boolean).join(' · ') || undefined,
+        }))}
         busy={isMutating}
         onClose={() => setDeleteTargets([])}
         onConfirm={() => void confirmDeleteUsers()}

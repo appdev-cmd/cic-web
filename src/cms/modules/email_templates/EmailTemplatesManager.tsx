@@ -718,20 +718,12 @@ export const EmailTemplatesManager: React.FC<Props> = ({
 
           <CmsTrashConfirmDialog
             open={deleteTargets.length > 0}
-            title={
-              deleteTargets.length > 1
-                ? `Chuyển ${deleteTargets.length} mẫu email vào Thùng rác`
-                : 'Chuyển mẫu email vào Thùng rác'
-            }
-            description="Mẫu email sẽ được chuyển vào Thùng rác và có thể khôi phục lại khi cần thiết."
-            itemName={
-              deleteTargets.length > 1
-                ? `${deleteTargets.length} mẫu email đã chọn (${deleteTargets
-                    .slice(0, 2)
-                    .map((i) => i.name)
-                    .join(', ')}${deleteTargets.length > 2 ? '...' : ''})`
-                : (deleteTargets[0]?.name ?? '')
-            }
+            entityLabel="mẫu email"
+            items={deleteTargets.map((item) => ({
+              id: item.id,
+              label: item.name || `Mẫu email #${item.id}`,
+              sublabel: item.subject || undefined,
+            }))}
             busy={isDeleting}
             onClose={() => setDeleteTargets([])}
             onConfirm={() => void handleConfirmTrash()}

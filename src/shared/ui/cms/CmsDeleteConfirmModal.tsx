@@ -93,7 +93,7 @@ export const CmsDeleteConfirmModal: React.FC<CmsDeleteConfirmModalProps> = ({
         </div>
 
         {/* Items List Preview */}
-        {items.length > 0 && (
+        {items.length > 0 ? (
           <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 rounded-xl p-3 max-h-40 overflow-y-auto space-y-2 text-xs">
             {items.map((item) => (
               <div key={item.id} className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
@@ -102,7 +102,11 @@ export const CmsDeleteConfirmModal: React.FC<CmsDeleteConfirmModalProps> = ({
               </div>
             ))}
           </div>
-        )}
+        ) : itemName?.trim() ? (
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-800 break-words dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-200">
+            {itemName.trim()}
+          </div>
+        ) : null}
 
         {/* Action Buttons */}
         <div className="flex items-center justify-end gap-3 pt-2">
