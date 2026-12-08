@@ -1140,7 +1140,7 @@ export const FormSubmitActionsTab: React.FC<FormSubmitActionsTabProps> = ({
                   submitConfig: { ...formData.submitConfig, redirectUrl: e.target.value },
                 })
               }
-              placeholder="/cam-on-dang-ky"
+              placeholder="/thank-you"
               className="w-full px-3.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800"
             />
           </div>

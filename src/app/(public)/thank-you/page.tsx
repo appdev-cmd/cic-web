@@ -6,8 +6,8 @@ export const metadata: Metadata = buildPublicPageMetadata({
   locale: 'vi',
   title: 'Cảm ơn đã đăng ký tư vấn',
   description: 'CIC đã tiếp nhận thông tin và yêu cầu tư vấn của bạn.',
-  path: '/cam-on-dang-ky',
-  alternatePaths: { vi: '/cam-on-dang-ky', en: '/en/thank-you' },
+  path: '/thank-you',
+  alternatePaths: { vi: '/thank-you', en: '/en/thank-you' },
   noIndex: true,
 });
 

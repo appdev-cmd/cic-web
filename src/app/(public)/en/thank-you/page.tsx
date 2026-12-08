@@ -7,7 +7,7 @@ export const metadata: Metadata = buildPublicPageMetadata({
   title: 'Thank You for Your Inquiry',
   description: 'CIC has received your request and will contact you shortly.',
   path: '/en/thank-you',
-  alternatePaths: { vi: '/cam-on-dang-ky', en: '/en/thank-you' },
+  alternatePaths: { vi: '/thank-you', en: '/en/thank-you' },
   noIndex: true,
 });
 
