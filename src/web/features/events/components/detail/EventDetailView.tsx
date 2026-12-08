@@ -330,7 +330,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             {/* SẢN PHẨM LIÊN QUAN (Card lớn, ảnh sắc nét, thoáng đẹp) */}
             {productsData.length > 0 && (
               <div className="space-y-4 sm:space-y-5">
-                <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
                   {locale === 'en' ? 'Related Products' : 'Sản phẩm liên quan'}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -359,21 +359,21 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
 
                       <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                         <div className="space-y-1.5">
-                          <h4 className="text-sm font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2">
+                          <h4 className="text-base font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2">
                             {prod.name}
                           </h4>
                           {(prod.desc || (prod as { description?: string }).description) ? (
-                            <p className="text-xs text-slate-500 font-normal leading-relaxed line-clamp-2">
+                            <p className="text-sm text-slate-600 font-normal leading-relaxed line-clamp-2">
                               {prod.desc || (prod as { description?: string }).description}
                             </p>
                           ) : null}
                         </div>
 
                         <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-orange-600 truncate">
+                          <span className="text-[13px] font-bold text-orange-600 truncate">
                             {prod.price || (locale === 'en' ? 'Contact for Quote' : 'Liên hệ báo giá')}
                           </span>
-                          <span className="text-xs font-bold text-slate-600 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0">
+                          <span className="text-[13px] font-bold text-slate-600 group-hover:text-orange-600 group-hover:translate-x-0.5 transition-all shrink-0">
                             {locale === 'en' ? 'Details →' : 'Chi tiết →'}
                           </span>
                         </div>

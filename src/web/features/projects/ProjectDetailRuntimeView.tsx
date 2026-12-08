@@ -213,7 +213,7 @@ export function ProjectDetailRuntimeView({
                 {/* Related Solutions / Products */}
                 {project.relatedLinks && project.relatedLinks.length > 0 && (
                   <div className="pt-4 border-t border-slate-100 space-y-3">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
                       {isEn ? 'Related Products & Services' : 'Sản phẩm & Dịch vụ liên quan'}
                     </span>
                     <div className="space-y-2">
@@ -230,15 +230,15 @@ export function ProjectDetailRuntimeView({
                           className="p-3 bg-slate-50 hover:bg-orange-50/60 border border-slate-200 hover:border-orange-300 rounded-[8px] transition-all flex items-center justify-between group cursor-pointer"
                         >
                           <div className="space-y-0.5">
-                            <span className="text-[10px] font-bold uppercase text-orange-600 block">
+                            <span className="text-xs font-bold uppercase text-orange-600 block">
                               {isEn ? (link.view === 'products' ? 'Product' : 'Service') : (link.view === 'products' ? 'Sản Phẩm' : 'Dịch Vụ')}
                             </span>
-                            <p className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                            <p className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
                               {link.label}
                             </p>
                           </div>
                           <ArrowRight
-                            size={13}
+                            size={14}
                             className="text-slate-400 group-hover:text-orange-600 transition-transform group-hover:translate-x-1"
                           />
                         </div>
@@ -293,18 +293,18 @@ export function ProjectDetailRuntimeView({
                     <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
                       <div className="space-y-1">
                         {proj.solution && (
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-orange-600 block">
+                          <span className="text-xs font-bold uppercase tracking-wider text-orange-600 block">
                             {proj.solution}
                           </span>
                         )}
-                        <h4 className="text-xs font-bold uppercase text-slate-950 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
+                        <h4 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
                           {proj.title}
                         </h4>
                       </div>
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1 pt-2">
+                      <span className="text-[13px] font-bold text-orange-600 flex items-center gap-1 pt-2">
                         {isEn ? 'View details' : 'Xem chi tiết'}{' '}
                         <ArrowRight
-                          size={12}
+                          size={14}
                           className="transition-transform group-hover:translate-x-1 text-orange-600"
                         />
                       </span>

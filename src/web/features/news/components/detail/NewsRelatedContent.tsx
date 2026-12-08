@@ -34,7 +34,7 @@ export function NewsRelatedContent({
       {/* 1. Related Projects Section (3-column compact cards matching robot-web) */}
       {relatedProjects.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-sm sm:text-base font-black uppercase tracking-wide text-slate-950 flex items-center gap-2.5">
+          <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-slate-900 flex items-center gap-2.5">
             <span className="w-1 h-5 rounded-full bg-orange-600 shrink-0" />
             <span>{locale === 'en' ? 'Related Projects' : 'Dự án liên quan'}</span>
           </h3>
@@ -61,10 +61,10 @@ export function NewsRelatedContent({
                   <span className="text-xs text-slate-500 line-clamp-1 block truncate">
                     {decodeHtmlEntities(proj.sector || proj.customer) || (locale === 'en' ? 'Featured Project' : 'Dự án tiêu biểu')}
                   </span>
-                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
+                  <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
                     {decodeHtmlEntities(proj.name)}
                   </h4>
-                  <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-center text-xs font-bold text-orange-600 gap-1">
+                  <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-center text-[13px] font-bold text-orange-600 gap-1">
                     <span>{locale === 'en' ? 'Read more' : 'Đọc tiếp'}</span>
                     <ChevronRight size={14} />
                   </div>
@@ -78,7 +78,7 @@ export function NewsRelatedContent({
       {/* 2. Related Events Section (3-column compact cards matching robot-web) */}
       {relatedEvents.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-sm sm:text-base font-black uppercase tracking-wide text-slate-950 flex items-center gap-2.5">
+          <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-slate-900 flex items-center gap-2.5">
             <span className="w-1 h-5 rounded-full bg-orange-600 shrink-0" />
             <span>{locale === 'en' ? 'Related Events' : 'Sự kiện liên quan'}</span>
           </h3>
@@ -110,10 +110,10 @@ export function NewsRelatedContent({
                     <MapPin size={12} className="text-orange-600 shrink-0" />
                     <span className="truncate">{decodeHtmlEntities(evt.location)}</span>
                   </span>
-                  <h4 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
+                  <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
                     {decodeHtmlEntities(evt.title)}
                   </h4>
-                  <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-center text-xs font-bold text-orange-600 gap-1">
+                  <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-center text-[13px] font-bold text-orange-600 gap-1">
                     <span>{locale === 'en' ? 'Read more' : 'Đọc tiếp'}</span>
                     <ChevronRight size={14} />
                   </div>

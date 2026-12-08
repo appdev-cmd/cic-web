@@ -683,7 +683,7 @@ export function ProductDetailView({
                         </div>
                       )}
                     </div>
-                    <h3 className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
+                    <h3 className="text-base font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
                       <Link href={relHref} className="focus:outline-none after:absolute after:inset-0 after:z-0">
                         {rel.name}
                       </Link>
@@ -692,7 +692,7 @@ export function ProductDetailView({
 
                   {/* Price Section */}
                   <div className="flex items-baseline gap-2 pt-0.5">
-                    <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
                       {isEn ? 'Price:' : 'Giá bán:'}
                     </span>
                     <span className="text-sm sm:text-base font-extrabold text-orange-600 tracking-tight">

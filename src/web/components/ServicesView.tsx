@@ -789,7 +789,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                   {/* Related Products Widget */}
                   {currentRelatedProducts.length > 0 && (
                     <div className="bg-white border border-slate-200/90 p-5 rounded-[14px] space-y-3.5 shadow-xs">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                      <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
                         {isEn ? 'RELATED SOFTWARE SOLUTIONS' : 'SẢN PHẨM PHẦN MỀM LIÊN QUAN'}
                       </h4>
 
@@ -811,10 +811,10 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               ) : null}
                             </div>
                             <div className="flex-1 min-w-0">
-                              <h5 className="text-xs font-bold text-slate-900 group-hover:text-orange-600 transition-colors truncate">
+                              <h5 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors truncate">
                                 {prod.name}
                               </h5>
-                              <span className="text-[10px] text-slate-400 block uppercase font-medium">{prod.brand}</span>
+                              <span className="text-xs text-slate-500 block uppercase font-medium">{prod.brand}</span>
                             </div>
                           </div>
                         ))}
@@ -834,7 +834,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                     <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900">
                       {isEn ? 'Related Services' : 'Dịch Vụ Liên Quan'}
                     </h3>
-                    <p className="text-xs text-slate-500 font-medium mt-0.5">
+                    <p className="text-sm text-slate-500 font-medium mt-0.5">
                       {isEn
                         ? 'Other prominent engineering and digital transformation packages by CIC'
                         : 'Các gói giải pháp và tư vấn chuyển đổi số kỹ thuật nổi bật khác của CIC'}
@@ -878,7 +878,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           </div>
 
                           {/* Card Footer Action Button */}
-                          <div className="pt-3 pr-1.5 border-t border-slate-100 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-orange-600 group-hover:text-orange-700 transition-colors">
+                          <div className="pt-3 pr-1.5 border-t border-slate-100 flex items-center justify-between text-[13px] font-bold uppercase tracking-wider text-orange-600 group-hover:text-orange-700 transition-colors">
                             <span>{isEn ? 'View Service Details' : 'Xem Chi Tiết Dịch Vụ'}</span>
                             <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-1" />
                           </div>
