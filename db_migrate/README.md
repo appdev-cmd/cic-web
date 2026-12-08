@@ -24,19 +24,23 @@ db_migrate/
 
 ---
 
-## 2. Xuất & Seed toàn bộ dữ liệu hiện tại lên Production / Supabase chính thức
+## 2. Xuất & Seed toàn bộ dữ liệu + Media Hybrid (Local & Supabase) lên Production
 
-Sau khi chỉnh sửa nội dung, cấu hình CMS hoặc chạy migrate ở local, dùng 2 lệnh sau tại thư mục gốc dự án:
+> Xem hướng dẫn đầy đủ quy trình vận hành song song DB + Local Media + Supabase cho DevOps tại: [docs/devops-production-db-and-media-runbook.md](../docs/devops-production-db-and-media-runbook.md)
 
-### Bước 1 — Xuất toàn bộ dữ liệu hiện tại từ schema `cic_web` ra file SQL
+Sau khi chỉnh sửa nội dung, cấu hình CMS hoặc upload ảnh mới lên Supabase Storage, dùng các lệnh sau tại thư mục gốc dự án:
+
+### Bước 1 — Tải ảnh từ Supabase về Local & Xuất toàn bộ Database (`66` bảng)
 ```powershell
-npm run db:export-seed
+npm run db:export-production
 ```
-Lệnh này kết nối tới schema `cic_web` và xuất toàn bộ **65 bảng** (bao gồm dữ liệu sản phẩm, tin tức, sự kiện, dịch vụ, dự án, cấu hình Page Builder, biểu mẫu, CTA, mẫu email, phân quyền RBAC, menu, cài đặt hệ thống) ra:
-- `db_migrate/production_seed_full.sql`: Gồm đầy đủ `CREATE SCHEMA IF NOT EXISTS "cic_web"`, 65 bảng, toàn bộ dữ liệu, đồng bộ sequence ID, trigger và Row Level Security (RLS).
-- `db_migrate/production_data_only.sql`: Chỉ gồm dữ liệu `INSERT` theo đúng thứ tự khóa ngoại (FK) và đồng bộ sequence.
+*(Lệnh trên gộp `npm run media:export-local && npm run db:export-seed`)*:
+- `media:export-local`: Tải toàn bộ file đang hoạt động trong bucket `cms-media` (bao gồm `variants` & `versions`) về `uploads/cms-media/` và tạo `uploads/cms-media/manifest.json`. Route `/api/media/[id]` và `/uploads/[...path]` ưu tiên đọc file từ thư mục local này (`200 OK`) trước khi fallback về Supabase Storage.
+- `db:export-seed`: Xuất toàn bộ **66 bảng** trong schema `cic_web` (tin tức, sản phẩm, sự kiện, dịch vụ, dự án, Page Builder, biểu mẫu, CTA, mẫu email, RBAC, menu, redirect SEO, media metadata, First-Party Analytics) ra:
+  - `db_migrate/production_seed_full.sql`: Gồm đầy đủ `CREATE SCHEMA IF NOT EXISTS "cic_web"`, 66 bảng, toàn bộ dữ liệu, đồng bộ sequence ID, trigger và Row Level Security (RLS).
+  - `db_migrate/production_data_only.sql`: Chỉ gồm dữ liệu `INSERT` theo đúng thứ tự khóa ngoại (FK) và đồng bộ sequence.
 
-### Bước 2 — Seed lên database Production / Supabase chính thức
+### Bước 2 — Seed lên database Production / Supabase mới
 Trỏ `DATABASE_URL` tới database đích (hoặc chạy trực tiếp bằng `psql`) và thực thi:
 ```powershell
 npm run db:seed-production
@@ -45,6 +49,13 @@ Hoặc chạy bằng `psql`:
 ```powershell
 psql "$env:DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f db_migrate/production_seed_full.sql
 ```
+
+### Bước 3 — Đồng bộ thư mục ảnh Local (và tùy chọn Restore Supabase Storage)
+- Copy/mount 3 thư mục `images/`, `upload_images/`, `uploads/` vào thư mục gốc ứng dụng trên server Production để ảnh luôn phục vụ trực tiếp từ ổ đĩa (`200 OK`).
+- *(Tùy chọn)* Nếu muốn nạp ngược `uploads/cms-media/` lên bucket `cms-media` của project Supabase mới:
+  ```powershell
+  npm run media:restore-supabase
+  ```
 
 ---
 

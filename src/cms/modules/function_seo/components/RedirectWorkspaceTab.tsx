@@ -69,7 +69,7 @@ export function RedirectWorkspaceTab({
           note: note || undefined,
         });
 
-        if (!res.ok) {
+        if ('error' in res) {
           setError(res.error);
           toast.error(res.error);
           return;

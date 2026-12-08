@@ -53,7 +53,7 @@ export const saveSmtpIntegrationSchema = z.object({
     .superRefine((val, ctx) => {
       if (val === '') return;
       const res = validateSmtpHostFormat(val);
-      if (!res.ok) {
+      if ('reason' in res) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, message: res.reason });
       }
     })

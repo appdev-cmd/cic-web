@@ -1,16 +1,26 @@
+import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
-import { getPostgresClient } from '@/server/db/postgres';
-import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { MEDIA_BUCKET } from '@/features/media/constants';
+import { getPostgresClient } from '@/server/db/postgres';
+import {
+  buildMediaResponseHeaders,
+  tryReadSafeLocalMedia,
+} from '@/server/media/localMediaResponder';
+import { createSupabaseAdminClient } from '@/server/supabase/admin';
 
 const MEDIA_CACHE_TTL_MS = 1800_000; // 30 mins
 const signedUrlCache = new Map<string, { url: string; mimeType: string | null; expiresAt: number }>();
+
+const LOCAL_UPLOAD_MEDIA_ROOTS = [
+  path.resolve(/* turbopackIgnore: true */ process.cwd(), 'public', 'uploads', MEDIA_BUCKET),
+  path.resolve(/* turbopackIgnore: true */ process.cwd(), 'uploads', MEDIA_BUCKET),
+];
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
@@ -19,22 +29,6 @@ export async function GET(
 
     if (!decodedId) {
       return NextResponse.json({ error: 'Asset ID or path is required' }, { status: 400 });
-    }
-
-    const cacheKey = variantParam ? `${decodedId}:v:${variantParam}` : decodedId;
-    const cached = signedUrlCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      const isSvg = cached.mimeType === 'image/svg+xml' || decodedId.toLowerCase().endsWith('.svg');
-      const response = NextResponse.redirect(cached.url, 307);
-      response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
-      if (cached.mimeType) {
-        response.headers.set('Content-Type', cached.mimeType);
-      }
-      if (isSvg) {
-        response.headers.set('Content-Disposition', 'attachment');
-        response.headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
-      }
-      return response;
     }
 
     let storagePath: string | null = null;
@@ -77,27 +71,58 @@ export async function GET(
       return NextResponse.json({ error: 'Media asset not found' }, { status: 404 });
     }
 
+    // 1. Priority: serve exported local media files directly from disk (no external Supabase call needed)
+    const storageSegments = storagePath.replace(/^\/+/, '').split('/').filter(Boolean);
+    const localFile = await tryReadSafeLocalMedia(LOCAL_UPLOAD_MEDIA_ROOTS, storageSegments, mimeType);
+    if (localFile) {
+      return new NextResponse(new Uint8Array(localFile.body), {
+        status: 200,
+        headers: buildMediaResponseHeaders(localFile.contentType, localFile.isSvg),
+      });
+    }
+
+    // 2. Fallback: sign live Supabase Storage URL (hybrid mode for newly uploaded CMS files)
     const isSvg = mimeType === 'image/svg+xml' || storagePath.toLowerCase().endsWith('.svg');
-    const { data, error } = await createSupabaseAdminClient()
-      .storage.from(MEDIA_BUCKET)
-      .createSignedUrl(storagePath, 43200, isSvg ? { download: true } : undefined);
-
-    if (error || !data?.signedUrl) {
-      return NextResponse.json({ error: 'Unable to sign media URL' }, { status: 500 });
+    const cacheKey = variantParam ? `${decodedId}:v:${variantParam}` : decodedId;
+    const cached = signedUrlCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return NextResponse.redirect(cached.url, {
+        status: 307,
+        headers: buildMediaResponseHeaders(
+          cached.mimeType,
+          isSvg,
+          'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+        ),
+      });
     }
 
-    signedUrlCache.set(cacheKey, { url: data.signedUrl, mimeType, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
+    let signedUrl: string | null = null;
+    try {
+      const { data, error } = await createSupabaseAdminClient()
+        .storage.from(MEDIA_BUCKET)
+        .createSignedUrl(storagePath, 43200, isSvg ? { download: true } : undefined);
+      if (!error && data?.signedUrl) {
+        signedUrl = data.signedUrl;
+      }
+    } catch {
+      // Supabase Storage env vars not configured on pure PostgreSQL/local-media deployments
+      return NextResponse.json({ error: 'Media asset unavailable locally or in storage' }, { status: 404 });
+    }
 
-    const response = NextResponse.redirect(data.signedUrl, 307);
-    response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
-    if (mimeType) {
-      response.headers.set('Content-Type', mimeType);
+    if (!signedUrl) {
+      return NextResponse.json({ error: 'Media asset not found in storage' }, { status: 404 });
     }
-    if (isSvg) {
-      response.headers.set('Content-Disposition', 'attachment');
-      response.headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
-    }
-    return response;
+
+    signedUrlCache.set(cacheKey, { url: signedUrl, mimeType, expiresAt: Date.now() + MEDIA_CACHE_TTL_MS });
+
+    return NextResponse.redirect(signedUrl, {
+      status: 307,
+      headers: buildMediaResponseHeaders(
+        mimeType,
+        isSvg,
+        'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400',
+      ),
+    });
   } catch (error) {
     console.error('Media resolver error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });

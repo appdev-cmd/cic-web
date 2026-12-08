@@ -71,7 +71,7 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
     setSaving(true);
     try {
       const res = await saveCmsGeminiIntegrationAction(parsed.data);
-      if (!res.ok) {
+      if ('error' in res) {
         showToast(res.error, 'error');
         return;
       }
@@ -91,7 +91,7 @@ export const GeminiIntegrationCard: React.FC<GeminiIntegrationCardProps> = ({
     setSaving(true);
     try {
       const res = await resetCmsIntegrationToEnvAction({ category: 'gemini' });
-      if (!res.ok) {
+      if ('error' in res) {
         showToast(res.error, 'error');
         return;
       }

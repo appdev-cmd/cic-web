@@ -27,7 +27,7 @@ export async function assertSafeSmtpHost(
   options: { requireDnsResolution?: boolean; lookupFn?: SmtpDnsLookupFn } = {}
 ): Promise<string> {
   const formatResult = validateSmtpHostFormat(rawHost);
-  if (!formatResult.ok) {
+  if ('reason' in formatResult) {
     throw new AppError(formatResult.reason, 'VALIDATION_ERROR');
   }
   const normalized = formatResult.normalizedHost;

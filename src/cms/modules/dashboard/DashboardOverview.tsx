@@ -263,7 +263,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
   const handleRefreshCustomerRequests = async () => {
     const result = await refreshDashboardCustomerRequestsAction(workspaceLocale);
-    if (!result.ok) {
+    if ('error' in result) {
       showToast(result.error || 'Không thể tải lại danh sách yêu cầu.', 'error');
       return;
     }

@@ -97,7 +97,7 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
     setSaving(true);
     try {
       const res = await saveCmsSmtpIntegrationAction(parsed.data);
-      if (!res.ok) {
+      if ('error' in res) {
         showToast(res.error, 'error');
         return;
       }
@@ -117,7 +117,7 @@ export const SmtpIntegrationCard: React.FC<SmtpIntegrationCardProps> = ({
     setSaving(true);
     try {
       const res = await resetCmsIntegrationToEnvAction({ category: 'smtp' });
-      if (!res.ok) {
+      if ('error' in res) {
         showToast(res.error, 'error');
         return;
       }

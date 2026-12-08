@@ -18,9 +18,10 @@ db_migrate/production_data_only.sql
 db_migrate/__pycache__/
 *.pyc
 
-# Local legacy media files (root folders only; keep public/images/ tracked)
+# Local legacy & exported Supabase media files (root folders only; keep public/images/ tracked)
 /images/
 /upload_images/
+/uploads/
 
 # Google Service Account keys and credentials
 ggsheet-*.json

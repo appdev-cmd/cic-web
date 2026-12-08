@@ -102,7 +102,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         newPassword,
         logoutOtherDevices,
       });
-      if (!result.ok) {
+      if ('message' in result) {
         const targetField = result.field ?? 'form';
         setErrors({ [targetField]: result.message });
         return;

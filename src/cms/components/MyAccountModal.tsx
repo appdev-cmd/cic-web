@@ -75,7 +75,7 @@ const MyAccountModalDialog: React.FC<Omit<MyAccountModalProps, 'isOpen'>> = ({
     setLoadError(null);
     try {
       const result = await getMyAccountProfileAction();
-      if (!result.ok) {
+      if ('message' in result) {
         setLoadError(result.message);
         return;
       }
@@ -92,7 +92,7 @@ const MyAccountModalDialog: React.FC<Omit<MyAccountModalProps, 'isOpen'>> = ({
     getMyAccountProfileAction()
       .then((result) => {
         if (cancelled) return;
-        if (!result.ok) {
+        if ('message' in result) {
           setLoadError(result.message);
         } else {
           hydrateFromProfile(result.profile);
@@ -149,7 +149,7 @@ const MyAccountModalDialog: React.FC<Omit<MyAccountModalProps, 'isOpen'>> = ({
         avatar: avatarUrl.trim(),
       });
 
-      if (!result.ok) {
+      if ('message' in result) {
         if (result.field === 'fullName' || result.field === 'phone' || result.field === 'address' || result.field === 'summary') {
           setFieldErrors({ [result.field]: result.message });
         } else {
