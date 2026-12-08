@@ -307,46 +307,44 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
           </div>
         ) : (
           <form noValidate className="space-y-2.5" onSubmit={handleFormSubmit}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label htmlFor={`${idPrefix}-fullname`} className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  {isEn ? 'Full name' : 'Họ và tên'} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id={`${idPrefix}-fullname`}
-                  type="text"
-                  value={formData.fullname}
-                  onChange={(e) => {
-                    setFormData({ ...formData, fullname: e.target.value });
-                    clearFieldError('fullname');
-                  }}
-                  aria-required="true"
-                  aria-invalid={!!fieldErrors.fullname}
-                  placeholder={isEn ? 'Full name' : 'Nguyễn Văn A'}
-                  className={fieldErrors.fullname ? errorInputClass : normalInputClass}
-                />
-                <FormFieldError message={fieldErrors.fullname} />
-              </div>
+            <div>
+              <label htmlFor={`${idPrefix}-fullname`} className="block text-[11px] font-semibold text-slate-600 mb-1">
+                {isEn ? 'Full name' : 'Họ và tên'} <span className="text-red-500">*</span>
+              </label>
+              <input
+                id={`${idPrefix}-fullname`}
+                type="text"
+                value={formData.fullname}
+                onChange={(e) => {
+                  setFormData({ ...formData, fullname: e.target.value });
+                  clearFieldError('fullname');
+                }}
+                aria-required="true"
+                aria-invalid={!!fieldErrors.fullname}
+                placeholder={isEn ? 'Full name' : 'Nguyễn Văn A'}
+                className={fieldErrors.fullname ? errorInputClass : normalInputClass}
+              />
+              <FormFieldError message={fieldErrors.fullname} />
+            </div>
 
-              <div>
-                <label htmlFor={`${idPrefix}-phone`} className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  {isEn ? 'Phone number' : 'Số điện thoại'} <span className="text-red-500">*</span>
-                </label>
-                <input
-                  id={`${idPrefix}-phone`}
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => {
-                    setFormData({ ...formData, phone: e.target.value });
-                    clearFieldError('phone');
-                  }}
-                  aria-required="true"
-                  aria-invalid={!!fieldErrors.phone}
-                  placeholder={isEn ? 'Phone number' : '09xx xxx xxx'}
-                  className={fieldErrors.phone ? errorInputClass : normalInputClass}
-                />
-                <FormFieldError message={fieldErrors.phone} />
-              </div>
+            <div>
+              <label htmlFor={`${idPrefix}-phone`} className="block text-[11px] font-semibold text-slate-600 mb-1">
+                {isEn ? 'Phone number' : 'Số điện thoại'} <span className="text-red-500">*</span>
+              </label>
+              <input
+                id={`${idPrefix}-phone`}
+                type="tel"
+                value={formData.phone}
+                onChange={(e) => {
+                  setFormData({ ...formData, phone: e.target.value });
+                  clearFieldError('phone');
+                }}
+                aria-required="true"
+                aria-invalid={!!fieldErrors.phone}
+                placeholder={isEn ? 'Phone number' : '09xx xxx xxx'}
+                className={fieldErrors.phone ? errorInputClass : normalInputClass}
+              />
+              <FormFieldError message={fieldErrors.phone} />
             </div>
 
             <div>
@@ -497,7 +495,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* MAIN LAYOUT WITH SIDEBAR (TƯƠNG TỰ FORMAT TRANG SẢN PHẨM) */}
-              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-7 items-start space-y-8 lg:space-y-0">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-7 space-y-8 lg:space-y-0">
                 
                 {/* COLUMN LEFT: SERVICES LIST (CÁC BLOCK TRẮNG ĐỒNG NHẤT SIZE) */}
                 <div className="space-y-8 min-w-0">
@@ -648,10 +646,8 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                 </div>
 
                 {/* COLUMN RIGHT: STICKY SIDEBAR (FORM ĐĂNG KÝ TƯ VẤN & DEMO) */}
-                <aside className="min-w-0">
-                  <div className="lg:sticky lg:top-20 space-y-4">
-                    {renderConsultationCard('catalog')}
-                  </div>
+                <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start space-y-4">
+                  {renderConsultationCard('catalog')}
                 </aside>
 
               </div>
@@ -691,7 +687,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* Detail Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_312px] gap-7 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_312px] gap-7">
                 
                 {/* Column Left: Main Content */}
                 <div className="space-y-6 bg-white border border-slate-200/90 p-6 sm:p-8 rounded-[16px] shadow-xs min-w-0">
@@ -720,9 +716,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                 </div>
 
                 {/* Column Right: Form & Related Products */}
-                <div className="min-w-0">
-                  <div className="lg:sticky lg:top-20 space-y-4">
-                  
+                <div className="min-w-0 lg:sticky lg:top-24 lg:self-start space-y-4">
                   {renderConsultationCard('detail')}
 
                   {/* Related Products Widget */}
@@ -761,7 +755,6 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                     </div>
                   )}
 
-                  </div>
                 </div>
 
               </div>
