@@ -12,6 +12,7 @@ interface CmsPaginationProps {
   onPageChange: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
   pageSizeOptions?: number[];
+  pageSizeLabel?: string;
 }
 
 interface CmsListFooterProps {
@@ -37,6 +38,7 @@ export const CmsPagination: React.FC<CmsPaginationProps> = ({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = [10, 20, 50, 100],
+  pageSizeLabel = 'Số dòng mỗi trang',
 }) => {
   const totalCount = totalCountProp ?? totalItems ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -82,7 +84,7 @@ export const CmsPagination: React.FC<CmsPaginationProps> = ({
       <div className="cms-pagination-controls">
         {onPageSizeChange && (
           <label className="cms-page-size">
-            <span>Số dòng mỗi trang</span>
+            <span>{pageSizeLabel}</span>
             <select value={pageSize} onChange={(event) => onPageSizeChange(Number(event.target.value))}>
               {normalizedPageSizeOptions.map((option) => <option key={option} value={option}>{option}</option>)}
             </select>

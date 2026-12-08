@@ -50,7 +50,7 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
   cardSize = 'md',
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(12);
   const paginatedAssets = assets.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = paginatedAssets.map((a) => a.id);
   const isAllSelected = pageIds.length > 0 && pageIds.every((id) => selectedAssetIds.includes(id));
@@ -263,7 +263,7 @@ export const MediaGridView: React.FC<MediaGridViewProps> = ({
         );
       })}
     </div>
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"><CmsPagination currentPage={currentPage} pageSize={pageSize} totalCount={assets.length} itemLabel="tệp media" onPageChange={setCurrentPage} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }} /></div>
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"><CmsPagination currentPage={currentPage} pageSize={pageSize} totalCount={assets.length} itemLabel="tệp media" pageSizeOptions={[12, 24, 48, 96]} pageSizeLabel="Số mục mỗi trang" onPageChange={setCurrentPage} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }} /></div>
     </div>
   );
 };

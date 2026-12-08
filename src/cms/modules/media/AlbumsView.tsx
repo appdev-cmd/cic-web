@@ -52,7 +52,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [isSavingAlbum, setIsSavingAlbum] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(12);
   const editorRef = useDialogA11y(isEditorOpen, () => {
     if (!isSavingAlbum) setIsEditorOpen(false);
   });
@@ -228,7 +228,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
           <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">Thử đổi từ khóa tìm kiếm hoặc tạo Album mới để nhóm các tệp Media.</p>
         </div>
       )}
-      {filteredAlbums.length > 0 && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"><CmsPagination currentPage={currentPage} pageSize={pageSize} totalCount={filteredAlbums.length} itemLabel="album" onPageChange={setCurrentPage} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }} /></div>}
+      {filteredAlbums.length > 0 && <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"><CmsPagination currentPage={currentPage} pageSize={pageSize} totalCount={filteredAlbums.length} itemLabel="album" pageSizeOptions={[12, 24, 48, 96]} pageSizeLabel="Số mục mỗi trang" onPageChange={setCurrentPage} onPageSizeChange={(size) => { setPageSize(size); setCurrentPage(1); }} /></div>}
 
       {/* ALBUM EDITOR DRAWER */}
       {isEditorOpen && editingAlbum && (
