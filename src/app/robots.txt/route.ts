@@ -13,12 +13,16 @@ function normalizeRobotsTxt(raw: string): string {
   const lowered = lines.map((line) => line.trim().toLowerCase());
   const hasDisallowCms = lowered.some((line) => line === 'disallow: /cms' || line === 'disallow: /cms/');
   const hasDisallowApi = lowered.some((line) => line === 'disallow: /api' || line === 'disallow: /api/');
+  const hasDisallowIndexPhp = lowered.some((line) => line === 'disallow: /index.php');
 
   if (!hasDisallowCms) {
     lines.push('Disallow: /cms');
   }
   if (!hasDisallowApi) {
     lines.push('Disallow: /api/');
+  }
+  if (!hasDisallowIndexPhp) {
+    lines.push('Disallow: /index.php');
   }
 
   return `${lines.join('\n').trim()}\n\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`;
@@ -45,6 +49,7 @@ export async function GET() {
     'Allow: /',
     'Disallow: /cms',
     'Disallow: /api/',
+    'Disallow: /index.php',
     '',
     `Sitemap: ${CANONICAL_SITE_URL}/sitemap.xml`,
     '',

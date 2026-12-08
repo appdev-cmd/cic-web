@@ -123,7 +123,6 @@ function recordRedirectHit(id: number): void {
 
 /**
  * Look up an active redirect rule for an incoming pathname.
- * Also checks `${normalized}.html` when Next.js strips `.html` before invoking proxy/routes.
  */
 export async function matchActiveRedirect(pathname: string): Promise<CachedRedirectRule | null> {
   let decodedPath: string;
@@ -139,11 +138,7 @@ export async function matchActiveRedirect(pathname: string): Promise<CachedRedir
   }
 
   const map = await getActiveRedirectMap();
-  let match = map.get(normalized);
-
-  if (!match && !normalized.endsWith('.html')) {
-    match = map.get(`${normalized}.html`);
-  }
+  const match = map.get(normalized);
 
   if (!match) return null;
 

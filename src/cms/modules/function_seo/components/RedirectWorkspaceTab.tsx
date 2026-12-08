@@ -1,9 +1,10 @@
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
-import React, { useState, useTransition } from 'react';
-import { AlertTriangle, Edit3, ExternalLink, Link2, RotateCw, X } from 'lucide-react';
+import React, { useMemo, useState, useTransition } from 'react';
+import { AlertTriangle, Edit3, ExternalLink, Link2, RotateCw, Search, X } from 'lucide-react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsDeleteConfirmModal } from '@/shared/ui/cms/CmsDeleteConfirmModal';
+import { CmsPagination } from '@/shared/ui/cms/CmsPagination';
 import {
   saveRedirect,
   toggleRedirect,
@@ -36,6 +37,9 @@ export function RedirectWorkspaceTab({
   const [error, setError] = useState('');
   const [isPending, startTransition] = useTransition();
   const [deletingRedirect, setDeletingRedirect] = useState<RedirectRule | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(15);
 
   const saveRedirectHandler = () => {
     const from = sourcePath.trim();
@@ -142,6 +146,24 @@ export function RedirectWorkspaceTab({
   };
 
   const indexableCount = records.filter((record) => record.indexable).length;
+
+  const filteredRedirects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return redirects;
+    return redirects.filter(
+      (r) =>
+        r.from.toLowerCase().includes(q) ||
+        r.to.toLowerCase().includes(q) ||
+        (r.source ?? '').toLowerCase().includes(q) ||
+        (r.note ?? '').toLowerCase().includes(q) ||
+        r.type.includes(q),
+    );
+  }, [redirects, searchQuery]);
+
+  const paginatedRedirects = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredRedirects.slice(start, start + pageSize);
+  }, [filteredRedirects, currentPage, pageSize]);
 
   return (
     <div className="space-y-4">
@@ -262,6 +284,43 @@ export function RedirectWorkspaceTab({
         </div>
       )}
 
+      {/* Search Toolbar */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1 max-w-md">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder="Tìm theo URL cũ, URL đích, nguồn hoặc ghi chú..."
+            className={`${inputClass} pl-9 pr-8`}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setCurrentPage(1);
+              }}
+              aria-label="Xóa từ khóa tìm kiếm"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+            >
+              <X className="size-3.5" />
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-2 text-xs">
+          <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 font-semibold text-orange-700">
+            {searchQuery.trim()
+              ? `${filteredRedirects.length} / ${redirects.length} quy tắc`
+              : `${redirects.length} quy tắc chuyển hướng`}
+          </span>
+        </div>
+      </div>
+
       {/* Redirects Table */}
       <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full text-left text-xs">
@@ -275,14 +334,16 @@ export function RedirectWorkspaceTab({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-            {redirects.length === 0 ? (
+            {filteredRedirects.length === 0 ? (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                  Chưa có quy tắc chuyển hướng nào trong cơ sở dữ liệu.
+                  {redirects.length === 0
+                    ? 'Chưa có quy tắc chuyển hướng nào trong cơ sở dữ liệu.'
+                    : 'Không tìm thấy quy tắc chuyển hướng phù hợp với từ khóa.'}
                 </td>
               </tr>
             ) : (
-              redirects.map((redirect) => (
+              paginatedRedirects.map((redirect) => (
                 <tr key={redirect.id}>
                   <td className="px-3 py-3">
                     <div className="font-mono font-semibold text-slate-900 dark:text-slate-100 truncate max-w-[300px]" title={redirect.from}>
@@ -372,6 +433,21 @@ export function RedirectWorkspaceTab({
           </tbody>
         </table>
       </div>
+
+      {filteredRedirects.length > 0 && (
+        <CmsPagination
+          currentPage={currentPage}
+          pageSize={pageSize}
+          totalCount={filteredRedirects.length}
+          itemLabel="quy tắc chuyển hướng"
+          pageSizeOptions={[15, 30, 50, 100]}
+          onPageChange={setCurrentPage}
+          onPageSizeChange={(size) => {
+            setPageSize(size);
+            setCurrentPage(1);
+          }}
+        />
+      )}
 
       {/* Dynamic Sitemap Card */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">

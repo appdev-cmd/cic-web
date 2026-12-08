@@ -35,58 +35,7 @@ const nextConfig: NextConfig = {
         destination: '/images/:path*',
         permanent: false,
       },
-      // 1. Single-hop legacy Vietnamese prefix with .html -> modern English routes
-      {
-        source: '/san-pham/:path*.html',
-        destination: '/products/:path*',
-        permanent: true,
-      },
-      {
-        source: '/san-pham/:path*',
-        destination: '/products/:path*',
-        permanent: true,
-      },
-      {
-        source: '/tin-tuc/:path*.html',
-        destination: '/news/:path*',
-        permanent: true,
-      },
-      {
-        source: '/tin-tuc/:path*',
-        destination: '/news/:path*',
-        permanent: true,
-      },
-      {
-        source: '/dich-vu/:path*.html',
-        destination: '/services/:path*',
-        permanent: true,
-      },
-      {
-        source: '/dich-vu/:path*',
-        destination: '/services/:path*',
-        permanent: true,
-      },
-      {
-        source: '/du-an/:path*.html',
-        destination: '/projects/:path*',
-        permanent: true,
-      },
-      {
-        source: '/du-an/:path*',
-        destination: '/projects/:path*',
-        permanent: true,
-      },
-      {
-        source: '/su-kien/:path*.html',
-        destination: '/events/:path*',
-        permanent: true,
-      },
-      {
-        source: '/su-kien/:path*',
-        destination: '/events/:path*',
-        permanent: true,
-      },
-      // 2. Canonical permanent redirects (true HTTP 308 before App Router streaming)
+      // Canonical permanent redirects (legacy .html and dynamic IDs are handled in src/proxy.ts as single-hop 301)
       {
         source: '/about',
         destination: '/gioi-thieu',
@@ -115,12 +64,6 @@ const nextConfig: NextConfig = {
       {
         source: '/en/lien-he',
         destination: '/en/contact',
-        permanent: true,
-      },
-      // 3. Generic .html stripping for root and other routes
-      {
-        source: '/:path*.html',
-        destination: '/:path*',
         permanent: true,
       },
     ];
