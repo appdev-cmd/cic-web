@@ -68,7 +68,7 @@ export const EmailTemplatePreviewModal: React.FC<EmailTemplatePreviewModalProps>
         <div className="p-6 text-sm leading-7 text-slate-700 dark:text-slate-300">
           {isHtml ? (
             <div
-              className="prose prose-sm max-w-none dark:prose-invert"
+              className="prose prose-sm max-w-none overflow-x-auto dark:prose-invert [&_img]:h-auto [&_img]:max-w-full [&_table]:w-full"
               dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(renderedContent) }}
             />
           ) : (
