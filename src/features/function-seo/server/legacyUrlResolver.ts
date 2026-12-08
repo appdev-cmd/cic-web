@@ -51,6 +51,7 @@ const LEGACY_ALWAYS_REDIRECT_HUBS: Record<string, string> = {
   '/du-an': '/projects',
   '/lien-he': '/contact',
   '/thu-vien-anh': '/news',
+  '/tim-kiem': '/search',
   '/event': '/en/events',
   '/photo-library': '/en/news',
   '/web360': '/services/dung-showroom-ao-web-360',
@@ -61,7 +62,53 @@ const LEGACY_HTML_ONLY_EN_HUBS: Record<string, string> = {
   '/news': '/en/news',
   '/contact': '/en/contact',
   '/events': '/en/events',
+  '/search': '/en/search',
 };
+
+const SLUG_STOP_WORDS = new Set([
+  'online',
+  'webinar',
+  'event',
+  'events',
+  'seminar',
+  'workshop',
+  'software',
+  'solution',
+  'solutions',
+  'vietnam',
+  'construction',
+  'technology',
+  'digital',
+  'news',
+  'with',
+  'from',
+  'that',
+  'this',
+  'your',
+  'their',
+]);
+
+function sharesSignificantWords(slugA: string, slugB: string): boolean {
+  const extract = (s: string) =>
+    new Set(
+      s
+        .toLowerCase()
+        .split(/[^a-z0-9]+/i)
+        .filter((w) => w.length >= 4 && !SLUG_STOP_WORDS.has(w)),
+    );
+  const wordsA = extract(slugA);
+  const wordsB = extract(slugB);
+  if (wordsA.size === 0 || wordsB.size === 0) return false;
+  const required = wordsA.size <= 1 ? 1 : wordsA.size === 2 ? 2 : 3;
+  let hits = 0;
+  for (const w of wordsA) {
+    if (wordsB.has(w)) {
+      hits++;
+      if (hits >= required) return true;
+    }
+  }
+  return false;
+}
 
 function safeDecode(value: string): string {
   try {
@@ -225,54 +272,100 @@ async function resolveProductById(id: number, isEn: boolean): Promise<string> {
     return '/en/products';
   }
   if (hasViName && viSlug) return `/products/${encodeURIComponent(viSlug)}`;
+  if (hasEnName && enSlug) return `/en/products/${encodeURIComponent(enSlug)}`;
   return '/products';
 }
 
 async function resolveNewsById(id: number, isEn: boolean, slugHint?: string): Promise<string> {
   const sql = getPostgresClient();
-  let rows = await sql<
-    { alias: string | null; alias_en: string | null; title: string | null; title_en: string | null }[]
-  >`
-    SELECT n.alias, n.alias_en, n.title, n.title_en
+  const cleanHint = slugHint?.trim() || '';
+
+  if (isEn) {
+    // Legacy PHP CMS used a separate ID sequence for EN articles (`-ne{id}`),
+    // so resolve EN by slug first and never fall back to an unrelated VI row.
+    if (cleanHint) {
+      const bySlug = await sql<
+        { id: number; alias: string | null; alias_en: string | null; title_en: string | null }[]
+      >`
+        SELECT n.id, n.alias, n.alias_en, n.title_en
+        FROM cic_news n
+        LEFT JOIN cic_news_categories c ON c.id = n.category_id
+        WHERE n.published = true
+          AND (n.start_time IS NULL OR n.start_time <= NOW())
+          AND (c.id IS NULL OR c.published = true)
+          AND NULLIF(btrim(n.title_en), '') IS NOT NULL
+          AND lower(btrim(n.alias_en)) = lower(btrim(${cleanHint}))
+        ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC
+        LIMIT 1
+      `;
+      const slugRow = bySlug[0];
+      if (slugRow) {
+        const enSlug = (slugRow.alias_en ?? '').trim() || (slugRow.alias ?? '').trim() || String(slugRow.id);
+        return `/en/news/${encodeURIComponent(enSlug)}`;
+      }
+    }
+
+    const byId = await sql<
+      { id: number; alias: string | null; alias_en: string | null; title_en: string | null }[]
+    >`
+      SELECT n.id, n.alias, n.alias_en, n.title_en
+      FROM cic_news n
+      LEFT JOIN cic_news_categories c ON c.id = n.category_id
+      WHERE n.id = ${id}
+        AND n.published = true
+        AND (n.start_time IS NULL OR n.start_time <= NOW())
+        AND (c.id IS NULL OR c.published = true)
+        AND NULLIF(btrim(n.title_en), '') IS NOT NULL
+      LIMIT 1
+    `;
+    const idRow = byId[0];
+    if (idRow) {
+      const enAlias = (idRow.alias_en ?? '').trim();
+      const aliasMatches =
+        !cleanHint ||
+        enAlias.toLowerCase() === cleanHint.toLowerCase() ||
+        sharesSignificantWords(cleanHint, enAlias);
+      if (aliasMatches) {
+        const enSlug = enAlias || (idRow.alias ?? '').trim() || String(idRow.id);
+        return `/en/news/${encodeURIComponent(enSlug)}`;
+      }
+    }
+    return '/en/news';
+  }
+
+  // VI `-n{id}` resolution: match by ID first, fallback by Vietnamese alias.
+  let rows = await sql<{ id: number; alias: string | null; title: string | null }[]>`
+    SELECT n.id, n.alias, n.title
     FROM cic_news n
     LEFT JOIN cic_news_categories c ON c.id = n.category_id
     WHERE n.id = ${id}
       AND n.published = true
       AND (n.start_time IS NULL OR n.start_time <= NOW())
       AND (c.id IS NULL OR c.published = true)
+      AND NULLIF(btrim(n.title), '') IS NOT NULL
     LIMIT 1
   `;
 
-  if (!rows[0] && slugHint) {
-    rows = await sql<
-      { alias: string | null; alias_en: string | null; title: string | null; title_en: string | null }[]
-    >`
-      SELECT n.alias, n.alias_en, n.title, n.title_en
+  if (!rows[0] && cleanHint) {
+    rows = await sql<{ id: number; alias: string | null; title: string | null }[]>`
+      SELECT n.id, n.alias, n.title
       FROM cic_news n
       LEFT JOIN cic_news_categories c ON c.id = n.category_id
       WHERE n.published = true
         AND (n.start_time IS NULL OR n.start_time <= NOW())
         AND (c.id IS NULL OR c.published = true)
-        AND (lower(btrim(n.alias_en)) = lower(btrim(${slugHint})) OR lower(btrim(n.alias)) = lower(btrim(${slugHint})))
+        AND NULLIF(btrim(n.title), '') IS NOT NULL
+        AND lower(btrim(n.alias)) = lower(btrim(${cleanHint}))
+      ORDER BY coalesce(n.start_time, n.created_time) DESC, n.id DESC
       LIMIT 1
     `;
   }
 
   const row = rows[0];
-  if (!row) return isEn ? '/en/news' : '/news';
+  if (!row) return '/news';
 
-  const viSlug = (row.alias ?? '').trim();
-  const enSlug = (row.alias_en ?? '').trim() || viSlug;
-  const hasEnTitle = Boolean(row.title_en?.trim());
-  const hasViTitle = Boolean(row.title?.trim());
-
-  if (isEn) {
-    if (hasEnTitle && enSlug) return `/en/news/${encodeURIComponent(enSlug)}`;
-    if (hasViTitle && viSlug) return `/news/${encodeURIComponent(viSlug)}`;
-    return '/en/news';
-  }
-  if (hasViTitle && viSlug) return `/news/${encodeURIComponent(viSlug)}`;
-  return '/news';
+  const viSlug = (row.alias ?? '').trim() || String(row.id);
+  return `/news/${encodeURIComponent(viSlug)}`;
 }
 
 async function resolveServiceById(id: number, isEn: boolean, slugHint?: string): Promise<string> {
@@ -306,50 +399,71 @@ async function resolveServiceById(id: number, isEn: boolean, slugHint?: string):
 
 async function resolveEventById(id: number, isEn: boolean, slugHint?: string): Promise<string> {
   const sql = getPostgresClient();
-  let row:
-    | { alias: string | null; alias_en: string | null; title: string | null; title_en: string | null }
-    | undefined;
-
-  if (isEn && slugHint) {
-    const bySlug = await sql<
-      { alias: string | null; alias_en: string | null; title: string | null; title_en: string | null }[]
-    >`
-      SELECT alias, alias_en, title, title_en
-      FROM cic_event
-      WHERE published = true
-        AND NULLIF(btrim(title_en), '') IS NOT NULL
-        AND lower(btrim(alias_en)) = lower(btrim(${slugHint}))
-      LIMIT 1
-    `;
-    row = bySlug[0];
-  }
-
-  if (!row) {
-    const byId = await sql<
-      { alias: string | null; alias_en: string | null; title: string | null; title_en: string | null }[]
-    >`
-      SELECT alias, alias_en, title, title_en
-      FROM cic_event
-      WHERE id = ${id} AND published = true
-      LIMIT 1
-    `;
-    row = byId[0];
-  }
-
-  if (!row) return isEn ? '/en/events' : '/events';
-
-  const viSlug = (row.alias ?? '').trim();
-  const enSlug = (row.alias_en ?? '').trim() || viSlug;
-  const hasEnTitle = Boolean(row.title_en?.trim());
-  const hasViTitle = Boolean(row.title?.trim());
+  const cleanHint = slugHint?.trim() || '';
 
   if (isEn) {
-    if (hasEnTitle && enSlug) return `/en/events/${encodeURIComponent(enSlug)}`;
-    if (hasViTitle && viSlug) return `/events/${encodeURIComponent(viSlug)}`;
+    if (cleanHint) {
+      const bySlug = await sql<{ id: number; alias: string | null; alias_en: string | null }[]>`
+        SELECT id, alias, alias_en
+        FROM cic_event
+        WHERE published = true
+          AND NULLIF(btrim(title_en), '') IS NOT NULL
+          AND lower(btrim(alias_en)) = lower(btrim(${cleanHint}))
+        LIMIT 1
+      `;
+      if (bySlug[0]) {
+        const enSlug = (bySlug[0].alias_en ?? '').trim() || (bySlug[0].alias ?? '').trim() || String(bySlug[0].id);
+        return `/en/events/${encodeURIComponent(enSlug)}`;
+      }
+    }
+
+    const byId = await sql<{ id: number; alias: string | null; alias_en: string | null }[]>`
+      SELECT id, alias, alias_en
+      FROM cic_event
+      WHERE id = ${id}
+        AND published = true
+        AND NULLIF(btrim(title_en), '') IS NOT NULL
+      LIMIT 1
+    `;
+    const idRow = byId[0];
+    if (idRow) {
+      const enAlias = (idRow.alias_en ?? '').trim();
+      const aliasMatches =
+        !cleanHint ||
+        enAlias.toLowerCase() === cleanHint.toLowerCase() ||
+        sharesSignificantWords(cleanHint, enAlias);
+      if (aliasMatches) {
+        const enSlug = enAlias || (idRow.alias ?? '').trim() || String(idRow.id);
+        return `/en/events/${encodeURIComponent(enSlug)}`;
+      }
+    }
     return '/en/events';
   }
-  if (hasViTitle && viSlug) return `/events/${encodeURIComponent(viSlug)}`;
-  return '/events';
+
+  let rows = await sql<{ id: number; alias: string | null }[]>`
+    SELECT id, alias
+    FROM cic_event
+    WHERE id = ${id}
+      AND published = true
+      AND NULLIF(btrim(title), '') IS NOT NULL
+    LIMIT 1
+  `;
+
+  if (!rows[0] && cleanHint) {
+    rows = await sql<{ id: number; alias: string | null }[]>`
+      SELECT id, alias
+      FROM cic_event
+      WHERE published = true
+        AND NULLIF(btrim(title), '') IS NOT NULL
+        AND lower(btrim(alias)) = lower(btrim(${cleanHint}))
+      LIMIT 1
+    `;
+  }
+
+  const row = rows[0];
+  if (!row) return '/events';
+  const viSlug = (row.alias ?? '').trim() || String(row.id);
+  return `/events/${encodeURIComponent(viSlug)}`;
 }
 
 async function resolveProjectById(id: number, isEn: boolean): Promise<string> {
@@ -451,6 +565,11 @@ export async function resolveLegacyQueryRedirect(
   const normalized = pathname.toLowerCase().replace(/\/+$/, '') || '/';
   if (normalized === '/index.php') {
     return resolveIndexPhp(searchParams);
+  }
+
+  if (normalized === '/flipbooks' || normalized.startsWith('/flipbooks/')) {
+    const pdf = (searchParams.get('pdf') ?? '').toLowerCase();
+    return pdf.includes('bim') ? '/services/tu-van-bim' : '/gioi-thieu/nang-luc-kinh-nghiem';
   }
 
   const linhvuc = (searchParams.get('linhvuc') ?? '').trim();
@@ -581,6 +700,15 @@ export async function resolveLegacyPathRedirect(
         return resolveEventById(id, isEnKind, slugHint);
       }
     }
+  }
+
+  // Legacy search query paths (`/tim-kiem/bim.html` -> `/search?q=bim`, `/search/bim.html` -> `/en/search?q=bim`)
+  const searchMatch = stripped.match(/^\/(tim-kiem|search)\/(.+)$/i);
+  if (searchMatch) {
+    const isEnSearch = searchMatch[1].toLowerCase() === 'search';
+    const rawKw = searchMatch[2].replace(/^\/+/, '').replace(/-/g, ' ').trim();
+    const target = isEnSearch ? '/en/search' : '/search';
+    return rawKw ? `${target}?q=${encodeURIComponent(rawKw)}` : target;
   }
 
   // Legacy folder prefix normalization (e.g. /san-pham/xyz.html -> /products/xyz, /tin-tuc/xyz -> /news/xyz)
