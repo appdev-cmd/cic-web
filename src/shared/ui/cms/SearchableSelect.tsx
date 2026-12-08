@@ -3,7 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- Dynamic 16–28px option thumbnails preserve the existing picker layout and URL behavior. */
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Search, X, Check, ChevronDown } from 'lucide-react';
+import { Search, X, Check, ChevronDown, Plus } from 'lucide-react';
 
 export interface SelectOption {
   id: string;
@@ -16,21 +16,33 @@ export interface SelectOption {
 }
 
 interface SearchableSelectProps {
+  id?: string;
   label?: string;
   options: SelectOption[];
   selectedId: string;
   onChange: (selectedId: string) => void;
   placeholder?: string;
   searchPlaceholder?: string;
+  allowCreate?: boolean;
+  createLabel?: (value: string) => string;
+  createHelperText?: string;
+  clearable?: boolean;
+  size?: 'sm' | 'md';
 }
 
 export const SearchableSelect: React.FC<SearchableSelectProps> = ({
+  id,
   label,
   options,
   selectedId,
   onChange,
   placeholder = 'Chọn một mục...',
   searchPlaceholder = 'Gõ để tìm kiếm...',
+  allowCreate = false,
+  createLabel,
+  createHelperText,
+  clearable = false,
+  size = 'sm',
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -78,24 +90,94 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
     return 0;
   });
 
-  const selectedOption = uniqueOptions.find((opt) => opt.id === selectedId);
+  const trimmedQuery = searchQuery.trim();
+  const hasExactMatch = useMemo(() => {
+    if (!trimmedQuery) return false;
+    const target = trimmedQuery.toLowerCase();
+    return uniqueOptions.some((opt) => {
+      const lbl = getOptionLabel(opt).trim().toLowerCase();
+      return lbl === target || String(opt.id).trim().toLowerCase() === target;
+    });
+  }, [trimmedQuery, uniqueOptions]);
+
+  const canCreate = Boolean(allowCreate && trimmedQuery && !hasExactMatch);
+  const selectedOption = uniqueOptions.find(
+    (opt) =>
+      opt.id === selectedId ||
+      getOptionLabel(opt).trim().toLowerCase() === selectedId.trim().toLowerCase()
+  );
+  const selectedLabel = selectedOption
+    ? getOptionLabel(selectedOption)
+    : allowCreate && selectedId.trim()
+      ? selectedId.trim()
+      : '';
+  const isCustomValue = Boolean(allowCreate && selectedId.trim() && !selectedOption);
 
   return (
     <div className="space-y-1.5 relative" ref={dropdownRef}>
       {label && (
-        <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+        <label htmlFor={id} className="text-xs font-bold text-slate-800 dark:text-slate-200">
           {label}
         </label>
       )}
 
-      <div
-        onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between cursor-pointer hover:border-orange-500 transition-colors text-xs font-semibold"
-      >
-        <span className={selectedOption ? 'text-slate-800 dark:text-slate-200 font-bold' : 'text-slate-400'}>
-          {selectedOption ? getOptionLabel(selectedOption) : placeholder}
-        </span>
-        <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      <div className="relative">
+        <button
+          id={id}
+          type="button"
+          aria-expanded={isOpen}
+          aria-haspopup="listbox"
+          onClick={() => setIsOpen((prev) => !prev)}
+          className={`w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-orange-500 transition-colors text-left ${
+            size === 'md' ? 'px-3 py-2.5 text-sm' : 'px-3.5 py-2.5 text-xs font-semibold'
+          } ${clearable && selectedLabel ? 'pr-14' : ''}`}
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              className={`truncate ${
+                selectedLabel
+                  ? `text-slate-800 dark:text-slate-200 ${size === 'md' ? 'font-medium' : 'font-bold'}`
+                  : 'text-slate-400'
+              }`}
+            >
+              {selectedLabel || placeholder}
+            </span>
+            {isCustomValue && (
+              <span className="shrink-0 rounded-md border border-orange-200 bg-orange-50 px-1.5 py-0.5 text-[10px] font-bold text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300">
+                Mới
+              </span>
+            )}
+          </span>
+          {!(clearable && selectedLabel) && (
+            <ChevronDown
+              className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${
+                isOpen ? 'rotate-180' : ''
+              }`}
+            />
+          )}
+        </button>
+
+        {clearable && selectedLabel && (
+          <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                onChange('');
+                setSearchQuery('');
+              }}
+              aria-label="Xóa lựa chọn"
+              title="Xóa lựa chọn"
+              className="rounded-md p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+            <ChevronDown
+              className={`w-4 h-4 pointer-events-none text-slate-400 transition-transform ${
+                isOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </div>
+        )}
       </div>
 
       {isOpen && (
@@ -107,6 +189,24 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               autoFocus
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setIsOpen(false);
+                  return;
+                }
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  if (canCreate) {
+                    onChange(trimmedQuery);
+                    setIsOpen(false);
+                    setSearchQuery('');
+                  } else if (displayOptions.length === 1) {
+                    onChange(displayOptions[0].id);
+                    setIsOpen(false);
+                    setSearchQuery('');
+                  }
+                }
+              }}
               placeholder={searchPlaceholder}
               className="w-full bg-transparent border-none text-xs text-slate-800 dark:text-slate-200 focus:outline-none placeholder-slate-400"
             />
@@ -114,21 +214,23 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          <div className="max-h-48 overflow-y-auto p-1.5 space-y-0.5">
-            {displayOptions.length === 0 ? (
+          <div role="listbox" className="max-h-52 overflow-y-auto p-1.5 space-y-0.5">
+            {displayOptions.length === 0 && !canCreate ? (
               <div className="p-3 text-center text-xs text-slate-400">
                 Không tìm thấy kết quả phù hợp
               </div>
             ) : (
               displayOptions.map((opt, idx) => {
-                const isSelected = opt.id === selectedId;
+                const isSelected =
+                  opt.id === selectedId ||
+                  getOptionLabel(opt).trim().toLowerCase() === selectedId.trim().toLowerCase();
                 const isLastSelected =
                   isSelected &&
                   displayOptions[idx + 1] &&
@@ -136,13 +238,16 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 const optLabel = getOptionLabel(opt);
                 return (
                   <React.Fragment key={`${opt.id}-${idx}`}>
-                    <div
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
                       onClick={() => {
                         onChange(opt.id);
                         setIsOpen(false);
                         setSearchQuery('');
                       }}
-                      className={`p-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition-colors ${
+                      className={`w-full p-2 rounded-lg text-xs flex items-center justify-between cursor-pointer transition-colors text-left ${
                         isSelected
                           ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-600 dark:text-orange-400 font-bold'
                           : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
@@ -155,7 +260,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                         <span className="truncate">{optLabel}</span>
                       </div>
                       {isSelected && <Check className="w-4 h-4 text-orange-600 shrink-0" />}
-                    </div>
+                    </button>
                     {isLastSelected && (
                       <div className="my-1 border-b border-slate-100 dark:border-slate-800" />
                     )}
@@ -163,7 +268,30 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 );
               })
             )}
+
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChange(trimmedQuery);
+                  setIsOpen(false);
+                  setSearchQuery('');
+                }}
+                className="w-full p-2 rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer transition-colors text-left border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-950/60"
+              >
+                <Plus className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {createLabel ? createLabel(trimmedQuery) : `Tạo mới "${trimmedQuery}"`}
+                </span>
+              </button>
+            )}
           </div>
+
+          {allowCreate && !trimmedQuery && createHelperText && (
+            <div className="border-t border-slate-100 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-400">
+              {createHelperText}
+            </div>
+          )}
         </div>
       )}
     </div>

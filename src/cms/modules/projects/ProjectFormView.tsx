@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsConfirmModal } from '@/shared/ui/cms';
-import { SearchableMultiSelect } from '../../components/SearchableSelect';
+import { SearchableSelect, SearchableMultiSelect } from '../../components/SearchableSelect';
 import { RichTextEditor } from '../static_pages/RichTextEditor';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
@@ -150,6 +150,11 @@ export const ProjectFormView: React.FC<Props> = ({
         a.localeCompare(b, 'vi')
       ),
     [sectorOptions]
+  );
+
+  const sectorSelectOptions = useMemo(
+    () => normalizedSectorOptions.map((item) => ({ id: item, name: item })),
+    [normalizedSectorOptions]
   );
 
   const isCustomSector = useMemo(() => {
@@ -672,50 +677,22 @@ export const ProjectFormView: React.FC<Props> = ({
               </div>
 
               <div id="field-sector">
-                <span className={labelClass}>Lĩnh vực dự án *</span>
-                <input
+                <label htmlFor="field-sector-input" className={labelClass}>
+                  Lĩnh vực dự án *
+                </label>
+                <SearchableSelect
                   id="field-sector-input"
-                  name="sector"
-                  list="project-sector-suggestions"
-                  className={inputClass}
-                  value={form.sector}
-                  placeholder="Ví dụ: Dân dụng & Công nghiệp, Hạ tầng & Đô thị..."
-                  onChange={(e) => set('sector', e.target.value)}
+                  size="md"
+                  options={sectorSelectOptions}
+                  selectedId={form.sector}
+                  onChange={(val) => set('sector', val)}
+                  placeholder="Chọn lĩnh vực hoặc tạo mới..."
+                  searchPlaceholder="Tìm lĩnh vực có sẵn hoặc gõ tên mới..."
+                  allowCreate
+                  clearable
+                  createLabel={(val) => `Tạo lĩnh vực mới: "${val}"`}
+                  createHelperText="Gõ tên vào ô tìm kiếm phía trên để tạo lĩnh vực mới."
                 />
-                {normalizedSectorOptions.length > 0 && (
-                  <>
-                    <datalist id="project-sector-suggestions">
-                      {normalizedSectorOptions.map((item) => (
-                        <option key={item} value={item} />
-                      ))}
-                    </datalist>
-                    <div className="mt-2 space-y-1.5">
-                      <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                        Chọn nhanh lĩnh vực đã có:
-                      </span>
-                      <div className="flex flex-wrap gap-1.5">
-                        {normalizedSectorOptions.map((item) => {
-                          const isSelected =
-                            form.sector.trim().toLowerCase() === item.toLowerCase();
-                          return (
-                            <button
-                              key={item}
-                              type="button"
-                              onClick={() => set('sector', item)}
-                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                                isSelected
-                                  ? 'border-orange-600 bg-orange-600 text-white'
-                                  : 'border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-orange-500/60 dark:hover:text-orange-300'
-                              }`}
-                            >
-                              {item}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </>
-                )}
                 {isCustomSector && (
                   <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
                     Lĩnh vực mới — khi xuất bản sẽ tự thêm tab mới trên trang /projects.
