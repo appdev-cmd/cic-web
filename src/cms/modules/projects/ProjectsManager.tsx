@@ -125,7 +125,10 @@ export const ProjectsManager: React.FC<Props> = ({
   }, [projects, orderedFeaturedIds]);
 
   const sectors = useMemo(
-    () => Array.from(new Set(projects.map((item) => item.sector).filter(Boolean))).sort(),
+    () =>
+      Array.from(new Set(projects.map((item) => item.sector?.trim()).filter(Boolean) as string[])).sort(
+        (a, b) => a.localeCompare(b, 'vi')
+      ),
     [projects]
   );
 
@@ -344,6 +347,7 @@ export const ProjectsManager: React.FC<Props> = ({
             project={editing}
             productOptions={productOptions}
             serviceOptions={serviceOptions}
+            sectorOptions={sectors}
             featuredCount={orderedFeaturedIds.filter((id) => id !== editing?.id).length}
             onSave={save}
             onPreview={setPreviewProject}

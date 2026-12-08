@@ -41,6 +41,7 @@ interface Props {
   project: CmsProject | null;
   productOptions: ProjectRelationOption[];
   serviceOptions: ProjectRelationOption[];
+  sectorOptions?: string[];
   featuredCount: number;
   locale?: 'vi' | 'en';
   onSave: (project: CmsProject) => Promise<void> | void;
@@ -70,6 +71,7 @@ export const ProjectFormView: React.FC<Props> = ({
   project,
   productOptions,
   serviceOptions,
+  sectorOptions = [],
   featuredCount,
   locale = 'vi',
   onSave,
@@ -141,6 +143,20 @@ export const ProjectFormView: React.FC<Props> = ({
   const isAnchorsReady = Boolean(
     form.title.trim().length >= 4 && form.customer_name.trim() && form.sector.trim()
   );
+
+  const normalizedSectorOptions = useMemo(
+    () =>
+      Array.from(new Set(sectorOptions.map((item) => item.trim()).filter(Boolean))).sort((a, b) =>
+        a.localeCompare(b, 'vi')
+      ),
+    [sectorOptions]
+  );
+
+  const isCustomSector = useMemo(() => {
+    const trimmed = form.sector.trim().toLowerCase();
+    if (!trimmed) return false;
+    return !normalizedSectorOptions.some((item) => item.toLowerCase() === trimmed);
+  }, [form.sector, normalizedSectorOptions]);
 
   const handleSmartAutoFill = async () => {
     if (!form.title.trim()) return;
@@ -660,11 +676,51 @@ export const ProjectFormView: React.FC<Props> = ({
                 <input
                   id="field-sector-input"
                   name="sector"
+                  list="project-sector-suggestions"
                   className={inputClass}
                   value={form.sector}
-                  placeholder="Ví dụ: Cầu đường, Cảng biển, Đường cao tốc..."
+                  placeholder="Ví dụ: Dân dụng & Công nghiệp, Hạ tầng & Đô thị..."
                   onChange={(e) => set('sector', e.target.value)}
                 />
+                {normalizedSectorOptions.length > 0 && (
+                  <>
+                    <datalist id="project-sector-suggestions">
+                      {normalizedSectorOptions.map((item) => (
+                        <option key={item} value={item} />
+                      ))}
+                    </datalist>
+                    <div className="mt-2 space-y-1.5">
+                      <span className="block text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        Chọn nhanh lĩnh vực đã có:
+                      </span>
+                      <div className="flex flex-wrap gap-1.5">
+                        {normalizedSectorOptions.map((item) => {
+                          const isSelected =
+                            form.sector.trim().toLowerCase() === item.toLowerCase();
+                          return (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => set('sector', item)}
+                              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'border-orange-600 bg-orange-600 text-white'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-orange-500/60 dark:hover:text-orange-300'
+                              }`}
+                            >
+                              {item}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+                {isCustomSector && (
+                  <p className="mt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                    Lĩnh vực mới — khi xuất bản sẽ tự thêm tab mới trên trang /projects.
+                  </p>
+                )}
               </div>
 
               {/* Smart Trigger Bar */}

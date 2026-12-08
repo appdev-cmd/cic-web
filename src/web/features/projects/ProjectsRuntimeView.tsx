@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Search, ChevronLeft, ChevronRight, ArrowRight, RotateCcw, X } from 'lucide-react';
@@ -31,9 +31,49 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
 
   // Extract unique filter items
   const sectors = useMemo(
-    () => ['ALL', ...(Array.from(new Set(projects.map((p) => p.sector).filter(Boolean))) as string[])],
+    () => [
+      'ALL',
+      ...(Array.from(new Set(projects.map((p) => p.sector?.trim()).filter(Boolean))) as string[]),
+    ],
     [projects]
   );
+  const sectorRailRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateSectorScrollState = useCallback(() => {
+    const el = sectorRailRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateSectorScrollState();
+    const el = sectorRailRef.current;
+    if (!el) return;
+
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateSectorScrollState) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', updateSectorScrollState);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateSectorScrollState);
+    };
+  }, [sectors.length, updateSectorScrollState]);
+
+  const scrollSectorRail = useCallback((direction: 'left' | 'right') => {
+    const el = sectorRailRef.current;
+    if (!el) return;
+    const distance = Math.max(240, Math.round(el.clientWidth * 0.65));
+    el.scrollBy({
+      left: direction === 'left' ? -distance : distance,
+      behavior: 'smooth',
+    });
+  }, []);
+
   const solutions = useMemo(
     () => ['ALL', ...(Array.from(new Set(projects.map((p) => p.solution).filter(Boolean))) as string[])],
     [projects]
@@ -46,7 +86,7 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
   // Filter projects logic
   const filteredProjects = useMemo(() => {
     return projects.filter((project) => {
-      const matchesSector = selectedSector === 'ALL' || project.sector === selectedSector;
+      const matchesSector = selectedSector === 'ALL' || project.sector?.trim() === selectedSector;
       const matchesSolution = selectedSolution === 'ALL' || project.solution === selectedSolution;
       const matchesCustomer = selectedCustomer === 'ALL' || project.customerName === selectedCustomer;
       const query = searchQuery.toLowerCase().trim();
@@ -91,24 +131,72 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
           {/* SLEEK FILTER & CATEGORY TABS */}
           <div className="space-y-6 pt-2 border-t border-slate-200/80">
             {/* Sector Category Pill Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-              {sectors.map((sec) => {
-                const isActive = selectedSector === sec;
-                const label = sec === 'ALL' ? (isEn ? 'All' : 'Tất cả') : sec;
-                return (
+            <div className="relative">
+              {canScrollLeft && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-slate-50 via-slate-50/90 to-transparent"
+                  />
                   <button
-                    key={sec}
-                    onClick={() => setSelectedSector(sec)}
-                    className={`shrink-0 px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-all rounded-[8px] cursor-pointer ${
-                      isActive
-                        ? 'bg-[#FC5115] text-white shadow-md'
-                        : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200 hover:text-slate-950'
-                    }`}
+                    type="button"
+                    onClick={() => scrollSectorRail('left')}
+                    aria-label={isEn ? 'Scroll sectors left' : 'Cuộn trái danh sách lĩnh vực'}
+                    className="absolute left-0 top-[calc(50%-4px)] z-20 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:border-orange-500 hover:text-orange-600 cursor-pointer"
                   >
-                    {label}
+                    <ChevronLeft size={16} />
                   </button>
-                );
-              })}
+                </>
+              )}
+
+              <div
+                ref={sectorRailRef}
+                onScroll={updateSectorScrollState}
+                className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none scroll-smooth"
+              >
+                {sectors.map((sec) => {
+                  const isActive = selectedSector === sec;
+                  const label = sec === 'ALL' ? (isEn ? 'All' : 'Tất cả') : sec;
+                  return (
+                    <button
+                      key={sec}
+                      type="button"
+                      onClick={(event) => {
+                        setSelectedSector(sec);
+                        event.currentTarget.scrollIntoView({
+                          behavior: 'smooth',
+                          inline: 'nearest',
+                          block: 'nearest',
+                        });
+                      }}
+                      className={`shrink-0 px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-all rounded-[8px] cursor-pointer ${
+                        isActive
+                          ? 'bg-[#FC5115] text-white shadow-md'
+                          : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200 hover:text-slate-950'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {canScrollRight && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-slate-50 via-slate-50/90 to-transparent"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => scrollSectorRail('right')}
+                    aria-label={isEn ? 'Scroll sectors right' : 'Cuộn phải danh sách lĩnh vực'}
+                    className="absolute right-0 top-[calc(50%-4px)] z-20 -translate-y-1/2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition-colors hover:border-orange-500 hover:text-orange-600 cursor-pointer"
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Secondary Filter Controls Bar (Search + Solution + Customer) */}
