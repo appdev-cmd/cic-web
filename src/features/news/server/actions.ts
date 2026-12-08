@@ -7,7 +7,7 @@ import { saveNews, setNewsPlacement, setNewsPublished, trashNews } from './repos
 import { getCmsNewsContent, getCmsNewsDetailFields, invalidateCmsNewsCache } from './cms-queries';
 import { invalidatePublicNewsCache } from './queries';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
-import { getPostgresClient } from '@/server/db/postgres';
+import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { translateStructuredContentFields } from '@/features/ai-operator/server/translation-service';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
@@ -249,43 +249,51 @@ export async function saveNewsUnifiedOrderAction(payload: {
 }): Promise<{ ok: true; error?: string } | { ok: false; error: string }> {
   try {
     await requirePermission('news', 'edit');
-    const sql = getPostgresClient();
-    const pinnedNums = (payload.pinnedIds ?? [])
-      .map(Number)
-      .filter((n) => Number.isInteger(n) && n > 0)
-      .slice(0, 6);
+    const pinnedNums = Array.from(
+      new Set(
+        (payload.pinnedIds ?? [])
+          .map(Number)
+          .filter((n) => Number.isInteger(n) && n > 0)
+      )
+    ).slice(0, 6);
     const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
-    const pinnedHomeFlags = pinnedNums.map((_, idx) => idx < 6);
+    const normalNums =
+      payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)
+        ? Array.from(
+            new Set(
+              payload.nonFeaturedIds
+                .map(Number)
+                .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n))
+            )
+          )
+        : [];
+    const normalOrders = normalNums.map((_, idx) => 100 + idx);
 
-    await sql.unsafe(
-      `UPDATE cic_news
-       SET is_hot = false,
-           show_in_homepage = false,
-           ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
-       WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 6))
-         AND NOT (id = ANY($1::int[]))`,
-      [pinnedNums]
-    );
-
-    if (pinnedNums.length > 0) {
-      await sql.unsafe(
-        `UPDATE cic_news AS n
-         SET is_hot = true,
-             show_in_homepage = u.home,
-             ordering = u.ord
-         FROM unnest($1::int[], $2::int[], $3::boolean[]) AS u(id, ord, home)
-         WHERE n.id = u.id`,
-        [pinnedNums, pinnedOrders, pinnedHomeFlags]
+    await withTransaction(async (tx) => {
+      await tx.unsafe(
+        `UPDATE cic_news
+         SET is_hot = false,
+             show_in_homepage = false,
+             ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
+         WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 6))
+           AND NOT (id = ANY($1::int[]))`,
+        [pinnedNums]
       );
-    }
 
-    if (payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)) {
-      const normalNums = payload.nonFeaturedIds
-        .map(Number)
-        .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n));
-      const normalOrders = normalNums.map((_, idx) => 100 + idx);
+      if (pinnedNums.length > 0) {
+        await tx.unsafe(
+          `UPDATE cic_news AS n
+           SET is_hot = true,
+               show_in_homepage = true,
+               ordering = u.ord
+           FROM unnest($1::int[], $2::int[]) AS u(id, ord)
+           WHERE n.id = u.id`,
+          [pinnedNums, pinnedOrders]
+        );
+      }
+
       if (normalNums.length > 0) {
-        await sql.unsafe(
+        await tx.unsafe(
           `UPDATE cic_news AS n
            SET is_hot = false,
                show_in_homepage = false,
@@ -295,7 +303,7 @@ export async function saveNewsUnifiedOrderAction(payload: {
           [normalNums, normalOrders]
         );
       }
-    }
+    });
 
     refresh();
     return { ok: true };
