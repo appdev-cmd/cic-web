@@ -10,6 +10,7 @@ import {
   TrendingDown,
   Minus,
   MapPin,
+  Lock,
 } from 'lucide-react';
 import { CtaItem } from '../types';
 import { CTA_STATUS_LABELS } from '../../shared/constants/statusTypes';
@@ -47,9 +48,13 @@ export const CtaList: React.FC<CtaListProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const paginatedCtas = ctas.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const pageIds = paginatedCtas.map((c) => c.id);
-  const isAllSelected = pageIds.length > 0 && pageIds.every((id) => selectedCtaIds.includes(id));
-  const isIndeterminate = pageIds.some((id) => selectedCtaIds.includes(id)) && !isAllSelected;
+  const selectablePageIds = paginatedCtas
+    .filter((c) => c.governance?.origin !== 'system')
+    .map((c) => c.id);
+  const isAllSelected =
+    selectablePageIds.length > 0 && selectablePageIds.every((id) => selectedCtaIds.includes(id));
+  const isIndeterminate =
+    selectablePageIds.some((id) => selectedCtaIds.includes(id)) && !isAllSelected;
 
   const getTrendIcon = (trend?: 'up' | 'down' | 'flat') => {
     switch (trend) {
@@ -110,9 +115,10 @@ export const CtaList: React.FC<CtaListProps> = ({
               <th className="p-3 w-10 text-center">
                 <CmsSelectionCheckbox
                   checked={isAllSelected}
-                  onChange={() => onToggleSelectAll(pageIds)}
+                  disabled={selectablePageIds.length === 0}
+                  onChange={() => onToggleSelectAll(selectablePageIds)}
                   indeterminate={isIndeterminate}
-                  label="Chọn tất cả CTA trên trang"
+                  label="Chọn tất cả CTA tùy chỉnh trên trang"
                 />
               </th>
               <th className="p-3">{workspaceLocale === "en" ? "CTA & Button Label" : "Tên nút & Nội dung hiển thị"}</th>
@@ -125,7 +131,8 @@ export const CtaList: React.FC<CtaListProps> = ({
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs text-slate-700 dark:text-slate-300">
             {paginatedCtas.map((cta) => {
-              const isSelected = selectedCtaIds.includes(cta.id);
+              const isSystem = cta.governance?.origin === 'system';
+              const isSelected = !isSystem && selectedCtaIds.includes(cta.id);
 
               return (
                 <tr
@@ -136,8 +143,13 @@ export const CtaList: React.FC<CtaListProps> = ({
                   <td className="p-3 text-center align-middle">
                     <CmsSelectionCheckbox
                       checked={isSelected}
+                      disabled={isSystem}
                       onChange={() => onToggleSelectCta(cta.id)}
-                      label={`Chọn CTA ${cta.adminName}`}
+                      label={
+                        isSystem
+                          ? `CTA cố định ${cta.adminName} (không thể xóa)`
+                          : `Chọn CTA ${cta.adminName}`
+                      }
                     />
                   </td>
 
@@ -152,6 +164,15 @@ export const CtaList: React.FC<CtaListProps> = ({
                         >
                           {cta.adminName}
                         </button>
+                        {isSystem && (
+                          <span
+                            title="CTA cố định gắn trên website, không thể xóa"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0"
+                          >
+                            <Lock className="w-2.5 h-2.5 text-slate-500" />
+                            Cố định
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
                         <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-[180px]">
@@ -220,14 +241,24 @@ export const CtaList: React.FC<CtaListProps> = ({
 
                   {/* Status */}
                   <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
-                    <button
-                      type="button"
-                      onClick={() => onQuickStatusToggle(cta.id, cta.status)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all cursor-pointer ${getStatusColor(cta.status)}`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                      <span>{CTA_STATUS_LABELS[cta.status]}</span>
-                    </button>
+                    {isSystem ? (
+                      <span
+                        title="CTA cố định trên website luôn hoạt động"
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border ${getStatusColor(cta.status)}`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                        <span>{CTA_STATUS_LABELS[cta.status]}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onQuickStatusToggle(cta.id, cta.status)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all cursor-pointer ${getStatusColor(cta.status)}`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                        <span>{CTA_STATUS_LABELS[cta.status]}</span>
+                      </button>
+                    )}
                   </td>
 
                   {/* Actions */}
@@ -261,14 +292,26 @@ export const CtaList: React.FC<CtaListProps> = ({
                         aria-label="Chỉnh sửa CTA"
                         title="Chỉnh sửa CTA"
                       />
-                      <CmsIconButton
-                        onClick={() => onDeleteCta(cta.id)}
-                        icon={<Trash2 />}
-                        size="sm"
-                        variant="danger"
-                        aria-label="Xóa CTA"
-                        title="Xóa CTA"
-                      />
+                      {isSystem ? (
+                        <span title="CTA cố định trên website, không thể xóa">
+                          <CmsIconButton
+                            icon={<Trash2 />}
+                            size="sm"
+                            disabled
+                            className="opacity-30 cursor-not-allowed"
+                            aria-label="CTA cố định (Không thể xóa)"
+                          />
+                        </span>
+                      ) : (
+                        <CmsIconButton
+                          onClick={() => onDeleteCta(cta.id)}
+                          icon={<Trash2 />}
+                          size="sm"
+                          variant="danger"
+                          aria-label="Xóa CTA"
+                          title="Xóa CTA"
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>

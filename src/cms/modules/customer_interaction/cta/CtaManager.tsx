@@ -141,23 +141,31 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
 
   // Handlers
   const handleToggleSelectAll = (pageIds?: string[]) => {
+    const selectableAllIds = filteredCtas
+      .filter((c) => c.governance?.origin !== 'system')
+      .map((c) => c.id);
     if (pageIds && pageIds.length > 0) {
-      const allSelected = pageIds.every((id) => selectedCtaIds.includes(id));
+      const selectableSet = new Set(selectableAllIds);
+      const validPageIds = pageIds.filter((id) => selectableSet.has(id));
+      const allSelected =
+        validPageIds.length > 0 && validPageIds.every((id) => selectedCtaIds.includes(id));
       if (allSelected) {
-        setSelectedCtaIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+        setSelectedCtaIds((prev) => prev.filter((id) => !validPageIds.includes(id)));
       } else {
-        setSelectedCtaIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+        setSelectedCtaIds((prev) => Array.from(new Set([...prev, ...validPageIds])));
       }
       return;
     }
-    if (selectedCtaIds.length === filteredCtas.length) {
+    if (selectedCtaIds.length === selectableAllIds.length && selectableAllIds.length > 0) {
       setSelectedCtaIds([]);
     } else {
-      setSelectedCtaIds(filteredCtas.map((c) => c.id));
+      setSelectedCtaIds(selectableAllIds);
     }
   };
 
   const handleToggleSelectCta = (id: string) => {
+    const target = ctas.find((c) => c.id === id);
+    if (target?.governance?.origin === 'system') return;
     if (selectedCtaIds.includes(id)) {
       setSelectedCtaIds(selectedCtaIds.filter((item) => item !== id));
     } else {
@@ -293,6 +301,11 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
   };
 
   const handleQuickStatusToggle = async (id: string, currentStatus: string) => {
+    const target = ctas.find((c) => c.id === id);
+    if (target?.governance?.origin === 'system') {
+      showToast('CTA cố định trên website luôn ở trạng thái hoạt động.', 'warning');
+      return;
+    }
     const nextStatus = currentStatus === 'active' ? 'inactive' : 'active';
     try {
       const res = await fetch(`/api/cms/cta/${id}`, {

@@ -259,19 +259,19 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
   const renderConsultationCard = (variant: 'catalog' | 'detail') => {
     const idPrefix = variant === 'catalog' ? 'service-cat' : 'service-detail';
     const baseInputClass =
-      'w-full bg-white border rounded-lg px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors';
-    const normalInputClass = `${baseInputClass} border-slate-300/85 hover:border-slate-400 focus:border-orange-500 focus:ring-orange-500/15`;
+      'w-full bg-slate-50/50 border rounded-lg px-2.5 py-1.5 text-[13px] text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 transition-colors';
+    const normalInputClass = `${baseInputClass} border-slate-200 hover:border-slate-300 focus:border-orange-500 focus:ring-orange-500/15`;
     const errorInputClass = `${baseInputClass} border-red-500 focus:border-red-500 focus:ring-red-500/15`;
 
     return (
       <div
         id={variant === 'detail' ? 'consultation-form' : undefined}
-        className={`bg-white text-slate-900 rounded-2xl border border-slate-200/90 border-t-[3px] border-t-orange-600 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.12)] p-5${
+        className={`bg-white text-slate-900 rounded-xl border border-slate-200/80 p-4${
           variant === 'detail' ? ' scroll-mt-28' : ''
         }`}
       >
-        <div className="pb-3.5 mb-3.5 border-b border-slate-100">
-          <h3 className="text-lg font-bold text-slate-900 tracking-tight leading-snug">
+        <div className="pb-2.5 mb-3 border-b border-slate-100">
+          <h3 className="text-[15px] font-bold text-slate-800 tracking-tight leading-snug">
             {variant === 'catalog'
               ? isEn
                 ? 'Request Consultation & Demo'
@@ -280,7 +280,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               ? 'Consult Suitable Solution'
               : 'Tư vấn giải pháp phù hợp'}
           </h3>
-          <p className="mt-1 text-[13px] text-slate-500 leading-snug">
+          <p className="mt-0.5 text-xs text-slate-500 leading-snug">
             {isEn
               ? 'Our CIC specialists will contact you within 15 minutes.'
               : 'Chuyên gia CIC sẽ liên hệ tư vấn chi tiết trong 15 phút.'}
@@ -288,14 +288,14 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
         </div>
 
         {submitError && (
-          <div role="alert" className="mb-3 p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
+          <div role="alert" className="mb-2.5 p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
             {submitError}
           </div>
         )}
 
         {formSubmitted ? (
-          <div className="bg-orange-600 p-5 text-center space-y-2 rounded-xl">
-            <CheckCircle2 size={32} className="mx-auto text-white animate-bounce" />
+          <div className="bg-orange-600 p-4 text-center space-y-2 rounded-lg">
+            <CheckCircle2 size={28} className="mx-auto text-white animate-bounce" />
             <h4 className="text-xs font-bold uppercase tracking-wider text-white">
               {isEn ? 'REQUEST SUBMITTED SUCCESSFULLY!' : 'GỬI YÊU CẦU THÀNH CÔNG!'}
             </h4>
@@ -306,10 +306,10 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
             </p>
           </div>
         ) : (
-          <form noValidate className="space-y-3" onSubmit={handleFormSubmit}>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <form noValidate className="space-y-2.5" onSubmit={handleFormSubmit}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label htmlFor={`${idPrefix}-fullname`} className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor={`${idPrefix}-fullname`} className="block text-[11px] font-semibold text-slate-600 mb-1">
                   {isEn ? 'Full name' : 'Họ và tên'} <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -329,7 +329,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               <div>
-                <label htmlFor={`${idPrefix}-phone`} className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor={`${idPrefix}-phone`} className="block text-[11px] font-semibold text-slate-600 mb-1">
                   {isEn ? 'Phone number' : 'Số điện thoại'} <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -350,7 +350,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
             </div>
 
             <div>
-              <label htmlFor={`${idPrefix}-email`} className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor={`${idPrefix}-email`} className="block text-[11px] font-semibold text-slate-600 mb-1">
                 {isEn ? 'Email' : 'Email'}
               </label>
               <input
@@ -370,7 +370,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
             {variant === 'catalog' && (
               <div>
-                <label htmlFor={`${idPrefix}-service`} className="block text-xs font-semibold text-slate-700 mb-1">
+                <label htmlFor={`${idPrefix}-service`} className="block text-[11px] font-semibold text-slate-600 mb-1">
                   {isEn ? 'Service of interest' : 'Dịch vụ quan tâm'}
                 </label>
                 <select
@@ -389,7 +389,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
             )}
 
             <div>
-              <label htmlFor={`${idPrefix}-notes`} className="block text-xs font-semibold text-slate-700 mb-1">
+              <label htmlFor={`${idPrefix}-notes`} className="block text-[11px] font-semibold text-slate-600 mb-1">
                 {variant === 'catalog'
                   ? isEn
                     ? 'Request details'
@@ -404,7 +404,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                 value={formData.notes}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 placeholder={isEn ? 'Describe your requirements...' : 'Mô tả nhu cầu của bạn...'}
-                className={`${normalInputClass} resize-none min-h-[60px]`}
+                className={`${normalInputClass} resize-none min-h-[52px]`}
               />
             </div>
 
@@ -423,7 +423,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-2.5 px-4 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg font-bold text-sm shadow-sm shadow-orange-600/20 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="w-full py-2 px-3.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg font-semibold text-[13px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -441,26 +441,26 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                       ? 'Request Consultation'
                       : 'Đăng ký tư vấn'}
                   </span>
-                  <Send size={14} />
+                  <Send size={13} />
                 </>
               )}
             </button>
           </form>
         )}
 
-        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div className="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
           <a
             href="tel:02439761381"
-            className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-orange-600 transition-colors"
+            className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-orange-600 transition-colors"
           >
-            <Phone size={13} className="text-orange-600 shrink-0" />
+            <Phone size={12} className="text-orange-600 shrink-0" />
             <span>024 3976 1381</span>
           </a>
           <a
             href="mailto:info@cic.com.vn"
-            className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-orange-600 transition-colors"
+            className="inline-flex items-center gap-1.5 font-medium text-slate-500 hover:text-orange-600 transition-colors"
           >
-            <Mail size={13} className="text-orange-600 shrink-0" />
+            <Mail size={12} className="text-orange-600 shrink-0" />
             <span>info@cic.com.vn</span>
           </a>
         </div>
@@ -497,7 +497,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* MAIN LAYOUT WITH SIDEBAR (TƯƠNG TỰ FORMAT TRANG SẢN PHẨM) */}
-              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_384px] lg:gap-7 items-start space-y-8 lg:space-y-0">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-7 items-start space-y-8 lg:space-y-0">
                 
                 {/* COLUMN LEFT: SERVICES LIST (CÁC BLOCK TRẮNG ĐỒNG NHẤT SIZE) */}
                 <div className="space-y-8 min-w-0">
@@ -691,7 +691,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* Detail Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_384px] gap-7 items-start">
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_312px] gap-7 items-start">
                 
                 {/* Column Left: Main Content */}
                 <div className="space-y-6 bg-white border border-slate-200/90 p-6 sm:p-8 rounded-[16px] shadow-xs min-w-0">

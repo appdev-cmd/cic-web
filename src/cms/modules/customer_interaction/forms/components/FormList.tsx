@@ -10,6 +10,7 @@ import {
   Clock,
   FilePlus,
   Layers,
+  Lock,
 } from 'lucide-react';
 import { FormItem } from '../types';
 import { FORM_STATUS_LABELS } from '../../shared/constants/statusTypes';
@@ -49,9 +50,13 @@ export const FormList: React.FC<FormListProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const paginatedForms = forms.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const pageIds = paginatedForms.map((f) => f.id);
-  const isAllSelected = pageIds.length > 0 && pageIds.every((id) => selectedFormIds.includes(id));
-  const isIndeterminate = pageIds.some((id) => selectedFormIds.includes(id)) && !isAllSelected;
+  const selectablePageIds = paginatedForms
+    .filter((f) => f.governance?.origin !== 'system')
+    .map((f) => f.id);
+  const isAllSelected =
+    selectablePageIds.length > 0 && selectablePageIds.every((id) => selectedFormIds.includes(id));
+  const isIndeterminate =
+    selectablePageIds.some((id) => selectedFormIds.includes(id)) && !isAllSelected;
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
@@ -79,9 +84,10 @@ export const FormList: React.FC<FormListProps> = ({
               <th className="p-3 w-10 text-center">
                 <CmsSelectionCheckbox
                   checked={isAllSelected}
-                  onChange={() => onToggleSelectAll(pageIds)}
+                  disabled={selectablePageIds.length === 0}
+                  onChange={() => onToggleSelectAll(selectablePageIds)}
                   indeterminate={isIndeterminate}
-                  label="Chọn tất cả biểu mẫu trên trang"
+                  label="Chọn tất cả biểu mẫu tùy chỉnh trên trang"
                 />
               </th>
               <th className="p-3">{workspaceLocale === "en" ? "Form Name & Title" : "Tên & Tiêu đề biểu mẫu"}</th>
@@ -94,7 +100,8 @@ export const FormList: React.FC<FormListProps> = ({
 
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-xs text-slate-700 dark:text-slate-300">
             {paginatedForms.map((form) => {
-              const isSelected = selectedFormIds.includes(form.id);
+              const isSystem = form.governance?.origin === 'system';
+              const isSelected = !isSystem && selectedFormIds.includes(form.id);
 
               return (
                 <tr
@@ -105,8 +112,13 @@ export const FormList: React.FC<FormListProps> = ({
                   <td className="p-3 text-center align-middle">
                     <CmsSelectionCheckbox
                       checked={isSelected}
+                      disabled={isSystem}
                       onChange={() => onToggleSelectForm(form.id)}
-                      label={`Chọn biểu mẫu ${form.adminName}`}
+                      label={
+                        isSystem
+                          ? `Biểu mẫu cố định ${form.adminName} (không thể xóa)`
+                          : `Chọn biểu mẫu ${form.adminName}`
+                      }
                     />
                   </td>
 
@@ -121,6 +133,15 @@ export const FormList: React.FC<FormListProps> = ({
                         >
                           {form.adminName}
                         </button>
+                        {isSystem && (
+                          <span
+                            title="Biểu mẫu cố định gắn trên website, không thể xóa"
+                            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0"
+                          >
+                            <Lock className="w-2.5 h-2.5 text-slate-500" />
+                            Cố định
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
                         <span className="font-medium text-slate-600 dark:text-slate-300 truncate max-w-[190px]">
@@ -203,14 +224,24 @@ export const FormList: React.FC<FormListProps> = ({
 
                   {/* Status */}
                   <td className="p-3 align-middle whitespace-nowrap hidden sm:table-cell">
-                    <button
-                      type="button"
-                      onClick={() => onQuickStatusToggle(form.id, form.status)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all cursor-pointer ${getStatusColor(form.status)}`}
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                      <span>{FORM_STATUS_LABELS[form.status]}</span>
-                    </button>
+                    {isSystem ? (
+                      <span
+                        title="Biểu mẫu cố định trên website luôn hoạt động"
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border ${getStatusColor(form.status)}`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                        <span>{FORM_STATUS_LABELS[form.status]}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onQuickStatusToggle(form.id, form.status)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold border transition-all cursor-pointer ${getStatusColor(form.status)}`}
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-current" />
+                        <span>{FORM_STATUS_LABELS[form.status]}</span>
+                      </button>
+                    )}
                   </td>
 
                   {/* Actions */}
@@ -251,14 +282,26 @@ export const FormList: React.FC<FormListProps> = ({
                         aria-label="Chỉnh sửa biểu mẫu"
                         title="Chỉnh sửa biểu mẫu"
                       />
-                      <CmsIconButton
-                        onClick={() => onDeleteForm(form.id)}
-                        icon={<Trash2 />}
-                        size="sm"
-                        variant="danger"
-                        aria-label="Xóa biểu mẫu"
-                        title="Xóa biểu mẫu"
-                      />
+                      {isSystem ? (
+                        <span title="Biểu mẫu cố định trên website, không thể xóa">
+                          <CmsIconButton
+                            icon={<Trash2 />}
+                            size="sm"
+                            disabled
+                            className="opacity-30 cursor-not-allowed"
+                            aria-label="Biểu mẫu cố định (Không thể xóa)"
+                          />
+                        </span>
+                      ) : (
+                        <CmsIconButton
+                          onClick={() => onDeleteForm(form.id)}
+                          icon={<Trash2 />}
+                          size="sm"
+                          variant="danger"
+                          aria-label="Xóa biểu mẫu"
+                          title="Xóa biểu mẫu"
+                        />
+                      )}
                     </div>
                   </td>
                 </tr>

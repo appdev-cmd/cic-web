@@ -442,6 +442,7 @@ export async function updateForm(
     const confirmationEmailTemplateId = parseTemplateId(input.submitConfig.confirmationEmailTemplate);
 
     const nextVersion = input.incrementVersion ? Number(existing.current_version) + 1 : Number(existing.current_version);
+    const nextStatus = existing.is_system ? 'active' : (input.status || existing.status);
 
     // 1. Update form table
     await sql`
@@ -449,7 +450,7 @@ export async function updateForm(
         admin_name = ${input.adminName},
         title = ${input.title},
         description = ${input.description || null},
-        status = ${input.status || existing.status},
+        status = ${nextStatus},
         current_version = ${nextVersion},
         create_customer_request = ${input.submitConfig.createCustomerRequest !== false},
         send_admin_email = ${Boolean(input.submitConfig.sendAdminEmail)},
@@ -644,11 +645,14 @@ export async function updateFormStatus(
 
   await withTransaction(async (sql) => {
     const [existing] = await sql`
-      SELECT id, workspace, title, status FROM cic_forms 
+      SELECT id, workspace, title, status, is_system FROM cic_forms 
       WHERE id = ${numId} AND deleted_at IS NULL 
       FOR UPDATE
     `;
     if (!existing) throw new AppError('Biểu mẫu không tồn tại.', 'NOT_FOUND');
+    if (existing.is_system && status !== 'active') {
+      throw new AppError('Không thể tắt hoặc lưu trữ biểu mẫu cố định của hệ thống.', 'FORBIDDEN');
+    }
 
     await sql`
       UPDATE cic_forms 

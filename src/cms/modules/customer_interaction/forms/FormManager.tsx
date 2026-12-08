@@ -140,23 +140,31 @@ export const FormManager: React.FC<FormManagerProps> = ({
 
   // Handlers
   const handleToggleSelectAll = (pageIds?: string[]) => {
+    const selectableAllIds = filteredForms
+      .filter((f) => f.governance?.origin !== 'system')
+      .map((f) => f.id);
     if (pageIds && pageIds.length > 0) {
-      const allSelected = pageIds.every((id) => selectedFormIds.includes(id));
+      const selectableSet = new Set(selectableAllIds);
+      const validPageIds = pageIds.filter((id) => selectableSet.has(id));
+      const allSelected =
+        validPageIds.length > 0 && validPageIds.every((id) => selectedFormIds.includes(id));
       if (allSelected) {
-        setSelectedFormIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+        setSelectedFormIds((prev) => prev.filter((id) => !validPageIds.includes(id)));
       } else {
-        setSelectedFormIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+        setSelectedFormIds((prev) => Array.from(new Set([...prev, ...validPageIds])));
       }
       return;
     }
-    if (selectedFormIds.length === filteredForms.length) {
+    if (selectedFormIds.length === selectableAllIds.length && selectableAllIds.length > 0) {
       setSelectedFormIds([]);
     } else {
-      setSelectedFormIds(filteredForms.map((f) => f.id));
+      setSelectedFormIds(selectableAllIds);
     }
   };
 
   const handleToggleSelectForm = (id: string) => {
+    const target = forms.find((f) => f.id === id);
+    if (target?.governance?.origin === 'system') return;
     if (selectedFormIds.includes(id)) {
       setSelectedFormIds(selectedFormIds.filter((item) => item !== id));
     } else {
@@ -285,6 +293,11 @@ export const FormManager: React.FC<FormManagerProps> = ({
   };
 
   const handleQuickStatusToggle = async (id: string, currentStatus: string) => {
+    const target = forms.find((f) => f.id === id);
+    if (target?.governance?.origin === 'system') {
+      showToast('Biểu mẫu cố định trên website luôn ở trạng thái hoạt động.', 'warning');
+      return;
+    }
     const nextStatus = currentStatus === 'active' ? 'inactive' : 'active';
     try {
       const res = await fetch(`/api/cms/forms/${id}`, {

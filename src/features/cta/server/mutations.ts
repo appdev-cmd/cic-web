@@ -216,6 +216,8 @@ export async function updateCta(id: string | number, input: UpdateCtaInput, acto
   delete (cleanedConfig as any).fileId;
   delete (cleanedConfig as any).emailTemplateId;
 
+  const nextStatus = existing.isSystem ? 'active' : input.status;
+
   await withTransaction(async (sql) => {
     await sql`
       UPDATE cic_ctas
@@ -230,7 +232,7 @@ export async function updateCta(id: string | number, input: UpdateCtaInput, acto
         form_id = ${formId},
         media_asset_id = ${mediaAssetId},
         email_template_id = ${emailTemplateId},
-        ${input.status ? sql`status = ${input.status},` : sql``}
+        ${nextStatus ? sql`status = ${nextStatus},` : sql``}
         updated_at = now()
       WHERE id = ${numId}
     `;
@@ -277,6 +279,9 @@ export async function updateCtaStatus(id: string | number, status: CtaStatus, ac
   const existing = await getCtaById(numId);
   if (!existing) {
     throw new AppError('Không tìm thấy CTA.', 'NOT_FOUND');
+  }
+  if (existing.isSystem && status !== 'active') {
+    throw new AppError('Không thể tắt hoặc lưu trữ CTA cố định của hệ thống.', 'FORBIDDEN');
   }
 
   await withTransaction(async (sql) => {
