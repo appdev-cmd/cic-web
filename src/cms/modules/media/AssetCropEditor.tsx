@@ -17,6 +17,7 @@ import {
 import { CropInteractiveCanvas } from './crop/CropInteractiveCanvas';
 import { CropLivePreview } from './crop/CropLivePreview';
 import { CropVariantList } from './crop/CropVariantList';
+import { toAbsoluteMediaUrl } from './mediaUrl';
 
 interface AssetCropEditorProps {
   asset: MediaAsset;
@@ -132,9 +133,13 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
     });
   };
 
-  const handleCopyUrl = (permanentUrl: string) => {
-    void navigator.clipboard.writeText(permanentUrl);
-    onShowToast?.('Đã sao chép liên kết biến thể vào clipboard.');
+  const handleCopyUrl = async (permanentUrl: string) => {
+    try {
+      await navigator.clipboard.writeText(toAbsoluteMediaUrl(permanentUrl));
+      onShowToast?.('Đã sao chép liên kết biến thể vào clipboard.');
+    } catch {
+      onShowToast?.('Không thể sao chép liên kết tự động.');
+    }
   };
 
   if (asset.type !== 'image') {

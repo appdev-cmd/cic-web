@@ -21,6 +21,7 @@ import { CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
 import { formatMediaSizeKb } from './crop/cropMath';
+import { toAbsoluteMediaUrl } from './mediaUrl';
 
 interface MediaListViewProps {
   assets: MediaAsset[];
@@ -54,7 +55,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
 
   const handleCopyAssetUrl = async (url: string) => {
     try {
-      await navigator.clipboard.writeText(url);
+      await navigator.clipboard.writeText(toAbsoluteMediaUrl(url));
       toast.success('Đã sao chép đường dẫn tệp!');
     } catch {
       toast.error('Không thể sao chép đường dẫn tự động.');

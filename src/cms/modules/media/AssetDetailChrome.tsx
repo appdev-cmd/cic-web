@@ -6,6 +6,7 @@ import { CmsButton } from '../../components/ui/CmsButton';
 
 import type { MediaAsset } from './types';
 import { formatMediaSizeKb } from './crop/cropMath';
+import { toAbsoluteMediaUrl } from './mediaUrl';
 
 export type AssetDetailTab = 'details' | 'variants' | 'used_by' | 'versions' | 'activity';
 
@@ -21,7 +22,7 @@ export function AssetPreviewSummary({ asset }: { asset: MediaAsset }) {
   const showAvatar = Boolean(asset.owner_avatar && !avatarFailed);
   const handleCopyUrl = async () => {
     try {
-      await navigator.clipboard.writeText(asset.url);
+      await navigator.clipboard.writeText(toAbsoluteMediaUrl(asset.url));
       setCopiedUrl(true);
       toast.success('Đã sao chép đường dẫn tệp!');
       window.setTimeout(() => setCopiedUrl(false), 2000);
