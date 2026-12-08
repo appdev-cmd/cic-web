@@ -14,7 +14,6 @@ import {
   CheckCircle2, 
   Phone, 
   Mail, 
-  User, 
   ChevronRight, 
   Briefcase, 
   Send, 
@@ -257,6 +256,218 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const renderConsultationCard = (variant: 'catalog' | 'detail') => {
+    const idPrefix = variant === 'catalog' ? 'service-cat' : 'service-detail';
+    const baseInputClass =
+      'w-full bg-white border rounded-lg px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-colors';
+    const normalInputClass = `${baseInputClass} border-slate-300/85 hover:border-slate-400 focus:border-orange-500 focus:ring-orange-500/15`;
+    const errorInputClass = `${baseInputClass} border-red-500 focus:border-red-500 focus:ring-red-500/15`;
+
+    return (
+      <div
+        id={variant === 'detail' ? 'consultation-form' : undefined}
+        className={`bg-white text-slate-900 rounded-2xl border border-slate-200/90 border-t-[3px] border-t-orange-600 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.12)] p-5${
+          variant === 'detail' ? ' scroll-mt-28' : ''
+        }`}
+      >
+        <div className="pb-3.5 mb-3.5 border-b border-slate-100">
+          <h3 className="text-lg font-bold text-slate-900 tracking-tight leading-snug">
+            {variant === 'catalog'
+              ? isEn
+                ? 'Request Consultation & Demo'
+                : 'Đăng ký tư vấn & Demo'
+              : isEn
+              ? 'Consult Suitable Solution'
+              : 'Tư vấn giải pháp phù hợp'}
+          </h3>
+          <p className="mt-1 text-[13px] text-slate-500 leading-snug">
+            {isEn
+              ? 'Our CIC specialists will contact you within 15 minutes.'
+              : 'Chuyên gia CIC sẽ liên hệ tư vấn chi tiết trong 15 phút.'}
+          </p>
+        </div>
+
+        {submitError && (
+          <div role="alert" className="mb-3 p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
+            {submitError}
+          </div>
+        )}
+
+        {formSubmitted ? (
+          <div className="bg-orange-600 p-5 text-center space-y-2 rounded-xl">
+            <CheckCircle2 size={32} className="mx-auto text-white animate-bounce" />
+            <h4 className="text-xs font-bold uppercase tracking-wider text-white">
+              {isEn ? 'REQUEST SUBMITTED SUCCESSFULLY!' : 'GỬI YÊU CẦU THÀNH CÔNG!'}
+            </h4>
+            <p className="text-xs text-white/90 leading-relaxed">
+              {isEn
+                ? 'A CIC specialist will call you shortly. Thank you!'
+                : 'Chuyên viên CIC sẽ gọi lại ngay theo số điện thoại bạn cung cấp.'}
+            </p>
+          </div>
+        ) : (
+          <form noValidate className="space-y-3" onSubmit={handleFormSubmit}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor={`${idPrefix}-fullname`} className="block text-xs font-semibold text-slate-700 mb-1">
+                  {isEn ? 'Full name' : 'Họ và tên'} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id={`${idPrefix}-fullname`}
+                  type="text"
+                  value={formData.fullname}
+                  onChange={(e) => {
+                    setFormData({ ...formData, fullname: e.target.value });
+                    clearFieldError('fullname');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!fieldErrors.fullname}
+                  placeholder={isEn ? 'Full name' : 'Nguyễn Văn A'}
+                  className={fieldErrors.fullname ? errorInputClass : normalInputClass}
+                />
+                <FormFieldError message={fieldErrors.fullname} />
+              </div>
+
+              <div>
+                <label htmlFor={`${idPrefix}-phone`} className="block text-xs font-semibold text-slate-700 mb-1">
+                  {isEn ? 'Phone number' : 'Số điện thoại'} <span className="text-red-500">*</span>
+                </label>
+                <input
+                  id={`${idPrefix}-phone`}
+                  type="tel"
+                  value={formData.phone}
+                  onChange={(e) => {
+                    setFormData({ ...formData, phone: e.target.value });
+                    clearFieldError('phone');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!fieldErrors.phone}
+                  placeholder={isEn ? 'Phone number' : '09xx xxx xxx'}
+                  className={fieldErrors.phone ? errorInputClass : normalInputClass}
+                />
+                <FormFieldError message={fieldErrors.phone} />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor={`${idPrefix}-email`} className="block text-xs font-semibold text-slate-700 mb-1">
+                {isEn ? 'Email' : 'Email'}
+              </label>
+              <input
+                id={`${idPrefix}-email`}
+                type="email"
+                value={formData.email}
+                onChange={(e) => {
+                  setFormData({ ...formData, email: e.target.value });
+                  clearFieldError('email');
+                }}
+                aria-invalid={!!fieldErrors.email}
+                placeholder={isEn ? 'name@company.com' : 'email@congty.com'}
+                className={fieldErrors.email ? errorInputClass : normalInputClass}
+              />
+              <FormFieldError message={fieldErrors.email} />
+            </div>
+
+            {variant === 'catalog' && (
+              <div>
+                <label htmlFor={`${idPrefix}-service`} className="block text-xs font-semibold text-slate-700 mb-1">
+                  {isEn ? 'Service of interest' : 'Dịch vụ quan tâm'}
+                </label>
+                <select
+                  id={`${idPrefix}-service`}
+                  value={formData.service}
+                  onChange={(e) => setFormData({ ...formData, service: e.target.value })}
+                  className={`${normalInputClass} cursor-pointer`}
+                >
+                  {servicesData.map((s) => (
+                    <option key={s.id} value={s.title}>
+                      {s.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor={`${idPrefix}-notes`} className="block text-xs font-semibold text-slate-700 mb-1">
+                {variant === 'catalog'
+                  ? isEn
+                    ? 'Request details'
+                    : 'Nội dung yêu cầu'
+                  : isEn
+                  ? 'Request details'
+                  : 'Ghi chú nhu cầu'}
+              </label>
+              <textarea
+                id={`${idPrefix}-notes`}
+                rows={2}
+                value={formData.notes}
+                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                placeholder={isEn ? 'Describe your requirements...' : 'Mô tả nhu cầu của bạn...'}
+                className={`${normalInputClass} resize-none min-h-[60px]`}
+              />
+            </div>
+
+            <FormConsentCheckbox
+              id={`${idPrefix}-consent`}
+              checked={formData.consent}
+              onChange={(checked) => {
+                setFormData({ ...formData, consent: checked });
+                clearFieldError('consent');
+              }}
+              error={fieldErrors.consent}
+              locale={isEn ? 'en' : 'vi'}
+              compact
+            />
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="w-full py-2.5 px-4 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-lg font-bold text-sm shadow-sm shadow-orange-600/20 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>{isEn ? 'Submitting request...' : 'Đang gửi yêu cầu...'}</span>
+                </>
+              ) : (
+                <>
+                  <span>
+                    {variant === 'catalog'
+                      ? isEn
+                        ? 'Submit Consultation Request'
+                        : 'Gửi yêu cầu tư vấn'
+                      : isEn
+                      ? 'Request Consultation'
+                      : 'Đăng ký tư vấn'}
+                  </span>
+                  <Send size={14} />
+                </>
+              )}
+            </button>
+          </form>
+        )}
+
+        <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <a
+            href="tel:02439761381"
+            className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-orange-600 transition-colors"
+          >
+            <Phone size={13} className="text-orange-600 shrink-0" />
+            <span>024 3976 1381</span>
+          </a>
+          <a
+            href="mailto:info@cic.com.vn"
+            className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-orange-600 transition-colors"
+          >
+            <Mail size={13} className="text-orange-600 shrink-0" />
+            <span>info@cic.com.vn</span>
+          </a>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-slate-50/60 pt-8 pb-20 relative">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 relative z-10">
@@ -286,7 +497,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* MAIN LAYOUT WITH SIDEBAR (TƯƠNG TỰ FORMAT TRANG SẢN PHẨM) */}
-              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-6 items-stretch space-y-8 lg:space-y-0">
+              <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_384px] lg:gap-7 items-start space-y-8 lg:space-y-0">
                 
                 {/* COLUMN LEFT: SERVICES LIST (CÁC BLOCK TRẮNG ĐỒNG NHẤT SIZE) */}
                 <div className="space-y-8 min-w-0">
@@ -438,218 +649,8 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
                 {/* COLUMN RIGHT: STICKY SIDEBAR (FORM ĐĂNG KÝ TƯ VẤN & DEMO) */}
                 <aside className="min-w-0">
-                  <div className="lg:sticky lg:top-24 space-y-5">
-                    
-                    {/* White Form Container */}
-                    <div className="bg-white text-slate-900 p-6 rounded-[16px] border border-slate-200/90 shadow-sm relative overflow-hidden">
-                      <div className="relative z-10 space-y-5">
-                        <div className="space-y-2">
-                          <span className="inline-block px-2.5 py-0.5 bg-orange-50 text-orange-600 border border-orange-100 text-xs font-bold uppercase tracking-wider rounded-md">
-                            {isEn ? 'DIRECT CONSULTATION' : 'TƯ VẤN TRỰC TIẾP'}
-                          </span>
-                          <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-950 leading-tight">
-                            {isEn ? 'Request Consultation & Demo' : 'Đăng Ký Tư Vấn & Demo'}
-                          </h3>
-                          <p className="text-sm text-slate-600 leading-relaxed font-normal">
-                            {isEn
-                              ? 'Ready to digitally transform with CIC? Leave your details and our experts will contact you within 15 minutes.'
-                              : 'Sẵn sàng chuyển đổi số cùng CIC? Hãy để lại thông tin, chuyên gia của chúng tôi sẽ liên hệ trong 15 phút.'}
-                          </p>
-                        </div>
-
-                        <div className="w-full h-[1px] bg-slate-100"></div>
-
-                        {submitError && (
-                          <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
-                            {submitError}
-                          </div>
-                        )}
-
-                        {formSubmitted ? (
-                          <motion.div 
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="bg-orange-600 p-6 text-center space-y-3 rounded-[12px]"
-                          >
-                            <CheckCircle2 size={36} className="mx-auto text-white animate-bounce" />
-                            <h4 className="text-sm font-bold uppercase tracking-wider text-white">
-                              {isEn ? 'REQUEST SUBMITTED SUCCESSFULLY!' : 'GỬI YÊU CẦU THÀNH CÔNG!'}
-                            </h4>
-                            <p className="text-xs text-white/90 leading-relaxed font-normal">
-                              {isEn
-                                ? 'A CIC specialist will call you shortly at your provided phone number. Thank you!'
-                                : 'Chuyên viên CIC sẽ gọi lại ngay theo số điện thoại bạn cung cấp. Xin trân trọng cảm ơn!'}
-                            </p>
-                          </motion.div>
-                        ) : (
-                          <form noValidate className="space-y-4" onSubmit={handleFormSubmit}>
-                            <div className="space-y-1.5">
-                              <label htmlFor="service-cat-fullname" className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                                {isEn ? 'Full name *' : 'Họ và tên *'}
-                              </label>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><User size={15} /></span>
-                                <input 
-                                  id="service-cat-fullname"
-                                  type="text"
-                                  value={formData.fullname}
-                                  onChange={(e) => {
-                                    setFormData({...formData, fullname: e.target.value});
-                                    clearFieldError('fullname');
-                                  }}
-                                  aria-required="true"
-                                  aria-invalid={!!fieldErrors.fullname}
-                                  placeholder={isEn ? "Enter full name" : "Nhập họ và tên"} 
-                                  className={`w-full bg-slate-50/80 border focus:bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
-                                    fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
-                                  }`}
-                                />
-                              </div>
-                              <FormFieldError message={fieldErrors.fullname} />
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label htmlFor="service-cat-phone" className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                                {isEn ? 'Phone number *' : 'Số điện thoại *'}
-                              </label>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone size={15} /></span>
-                                <input 
-                                  id="service-cat-phone"
-                                  type="tel"
-                                  value={formData.phone}
-                                  onChange={(e) => {
-                                    setFormData({...formData, phone: e.target.value});
-                                    clearFieldError('phone');
-                                  }}
-                                  aria-required="true"
-                                  aria-invalid={!!fieldErrors.phone}
-                                  placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"} 
-                                  className={`w-full bg-slate-50/80 border focus:bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
-                                    fieldErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
-                                  }`}
-                                />
-                              </div>
-                              <FormFieldError message={fieldErrors.phone} />
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label htmlFor="service-cat-email" className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                                {isEn ? 'Email address' : 'Địa chỉ Email'}
-                              </label>
-                              <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail size={15} /></span>
-                                <input 
-                                  id="service-cat-email"
-                                  type="email"
-                                  value={formData.email}
-                                  onChange={(e) => {
-                                    setFormData({...formData, email: e.target.value});
-                                    clearFieldError('email');
-                                  }}
-                                  aria-invalid={!!fieldErrors.email}
-                                  placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"} 
-                                  className={`w-full bg-slate-50/80 border focus:bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
-                                    fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
-                                  }`}
-                                />
-                              </div>
-                              <FormFieldError message={fieldErrors.email} />
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                                {isEn ? 'Service of interest' : 'Dịch vụ quan tâm'}
-                              </label>
-                              <select 
-                                value={formData.service}
-                                onChange={(e) => setFormData({...formData, service: e.target.value})}
-                                className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none transition-all font-normal cursor-pointer rounded-[8px]"
-                              >
-                                {servicesData.map(s => (
-                                  <option key={s.id} value={s.title}>{s.title}</option>
-                                ))}
-                              </select>
-                            </div>
-
-                            <div className="space-y-1.5">
-                              <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
-                                {isEn ? 'Request details' : 'Nội dung yêu cầu'}
-                              </label>
-                              <textarea 
-                                rows={2}
-                                value={formData.notes}
-                                onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                                placeholder={isEn ? "Describe your requirements..." : "Mô tả nhu cầu của bạn..."} 
-                                className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal resize-none rounded-[8px]"
-                              ></textarea>
-                            </div>
-
-                            <FormConsentCheckbox
-                              id="service-cat-consent"
-                              checked={formData.consent}
-                              onChange={(checked) => {
-                                setFormData({...formData, consent: checked});
-                                clearFieldError('consent');
-                              }}
-                              error={fieldErrors.consent}
-                              locale={isEn ? 'en' : 'vi'}
-                            />
-
-                            <button 
-                              type="submit"
-                              disabled={isSubmitting}
-                              className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[8px] font-bold uppercase tracking-wider text-sm shadow-md shadow-orange-600/10 flex items-center justify-center gap-2 transition-all cursor-pointer"
-                            >
-                              {isSubmitting ? (
-                                <>
-                                  <Loader2 size={14} className="animate-spin" /> {isEn ? 'Submitting request...' : 'Đang gửi yêu cầu...'}
-                                </>
-                              ) : (
-                                <>
-                                  {isEn ? 'Submit Consultation Request' : 'Gửi Yêu Cầu Tư Vấn'} <Send size={14} />
-                                </>
-                              )}
-                            </button>
-
-                          </form>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Support Contact Box */}
-                    <div className="bg-white border border-slate-200/90 p-5 rounded-[14px] space-y-3.5 shadow-xs">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-                        {isEn ? '24/7 DIRECT SUPPORT' : 'HỖ TRỢ TRỰC TIẾP 24/7'}
-                      </h4>
-                      <div className="space-y-3">
-                        <div className="flex gap-3 items-center">
-                          <div className="w-8 h-8 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                            <Phone size={14} />
-                          </div>
-                          <div>
-                            <span className="text-[10px] font-bold text-slate-400 block uppercase">
-                              {isEn ? 'Consultation Hotline' : 'Tổng đài tư vấn'}
-                            </span>
-                            <span className="text-xs font-bold text-slate-900">086 893 4576 / 024 3976 1381</span>
-                          </div>
-                        </div>
-                        <div className="flex gap-3 items-center">
-                          <div className="w-8 h-8 rounded-full bg-orange-50 text-orange-600 flex items-center justify-center shrink-0">
-                            <Mail size={14} />
-                          </div>
-                          <div>
-                            <span className="text-[10px] font-bold text-slate-400 block uppercase">
-                              {isEn ? 'Support Email' : 'Hộp thư hỗ trợ'}
-                            </span>
-                            <span className="text-xs font-bold text-slate-900">info@cic.com.vn</span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-
-
+                  <div className="lg:sticky lg:top-20 space-y-4">
+                    {renderConsultationCard('catalog')}
                   </div>
                 </aside>
 
@@ -690,7 +691,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               </div>
 
               {/* Detail Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_384px] gap-7 items-start">
                 
                 {/* Column Left: Main Content */}
                 <div className="space-y-6 bg-white border border-slate-200/90 p-6 sm:p-8 rounded-[16px] shadow-xs min-w-0">
@@ -720,153 +721,9 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
                 {/* Column Right: Form & Related Products */}
                 <div className="min-w-0">
-                  <div className="lg:sticky lg:top-24 space-y-5">
+                  <div className="lg:sticky lg:top-20 space-y-4">
                   
-                  {/* White Consultation Form */}
-                  <div id="consultation-form" className="bg-white text-slate-900 p-6 rounded-[16px] border border-slate-200/90 shadow-sm relative scroll-mt-32">
-                    <div className="space-y-4">
-                      <div className="space-y-1.5">
-                        <span className="text-orange-600 font-bold text-xs uppercase tracking-wider block">
-                          {isEn ? 'SERVICE REQUEST' : 'YÊU CẦU DỊCH VỤ'}
-                        </span>
-                        <h3 className="text-xl font-extrabold uppercase text-slate-950 leading-tight">
-                          {isEn ? 'Consult Suitable Solution' : 'Tư Vấn Giải Pháp Thích Hợp'}
-                        </h3>
-                        <p className="text-sm text-slate-600 font-normal leading-relaxed">
-                          {isEn
-                            ? 'CIC experts will connect and consult with you in detail within 15 minutes.'
-                            : 'Chuyên gia CIC sẽ kết nối trực tiếp tư vấn chi tiết trong 15 phút.'}
-                        </p>
-                      </div>
-
-                      <div className="w-full h-[1px] bg-slate-100 my-3"></div>
-
-                      {submitError && (
-                        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
-                          {submitError}
-                        </div>
-                      )}
-
-                      {formSubmitted ? (
-                        <div className="bg-orange-600 p-5 text-center space-y-2 rounded-[10px]">
-                          <CheckCircle2 size={32} className="mx-auto text-white animate-bounce" />
-                          <h4 className="text-xs font-bold uppercase text-white">
-                            {isEn ? 'REQUEST SUBMITTED SUCCESSFULLY!' : 'GỬI YÊU CẦU THÀNH CÔNG!'}
-                          </h4>
-                          <p className="text-[11px] text-white/90">
-                            {isEn ? 'Thank you. A CIC specialist will contact you shortly.' : 'Cảm ơn bạn. Chuyên viên CIC sẽ liên hệ ngay.'}
-                          </p>
-                        </div>
-                      ) : (
-                        <form noValidate className="space-y-4" onSubmit={handleFormSubmit}>
-                          <div className="space-y-1.5">
-                            <label htmlFor="service-detail-fullname" className="text-xs font-bold uppercase text-slate-700 block">
-                              {isEn ? 'Full name *' : 'Họ tên *'}
-                            </label>
-                            <input 
-                              id="service-detail-fullname"
-                              type="text"
-                              value={formData.fullname}
-                              onChange={(e) => {
-                                setFormData({...formData, fullname: e.target.value});
-                                clearFieldError('fullname');
-                              }}
-                              aria-required="true"
-                              aria-invalid={!!fieldErrors.fullname}
-                              placeholder={isEn ? "Enter full name" : "Nhập họ và tên"} 
-                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
-                                fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
-                              }`}
-                            />
-                            <FormFieldError message={fieldErrors.fullname} />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label htmlFor="service-detail-phone" className="text-xs font-bold uppercase text-slate-700 block">
-                              {isEn ? 'Phone number *' : 'Số điện thoại *'}
-                            </label>
-                            <input 
-                              id="service-detail-phone"
-                              type="tel"
-                              value={formData.phone}
-                              onChange={(e) => {
-                                setFormData({...formData, phone: e.target.value});
-                                clearFieldError('phone');
-                              }}
-                              aria-required="true"
-                              aria-invalid={!!fieldErrors.phone}
-                              placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"} 
-                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
-                                fieldErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
-                              }`}
-                            />
-                            <FormFieldError message={fieldErrors.phone} />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label htmlFor="service-detail-email" className="text-xs font-bold uppercase text-slate-700 block">
-                              {isEn ? 'Email address' : 'Email'}
-                            </label>
-                            <input 
-                              id="service-detail-email"
-                              type="email"
-                              value={formData.email}
-                              onChange={(e) => {
-                                setFormData({...formData, email: e.target.value});
-                                clearFieldError('email');
-                              }}
-                              aria-invalid={!!fieldErrors.email}
-                              placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"} 
-                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
-                                fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
-                              }`}
-                            />
-                            <FormFieldError message={fieldErrors.email} />
-                          </div>
-
-                          <div className="space-y-1.5">
-                            <label className="text-xs font-bold uppercase text-slate-700 block">
-                              {isEn ? 'Request details' : 'Ghi chú nhu cầu'}
-                            </label>
-                            <textarea 
-                              rows={2}
-                              value={formData.notes}
-                              onChange={(e) => setFormData({...formData, notes: e.target.value})}
-                              placeholder={isEn ? "Describe your requirements..." : "Mô tả nhu cầu của bạn..."} 
-                              className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal resize-none rounded-[8px]"
-                            ></textarea>
-                          </div>
-
-                          <FormConsentCheckbox
-                            id="service-detail-consent"
-                            checked={formData.consent}
-                            onChange={(checked) => {
-                              setFormData({...formData, consent: checked});
-                              clearFieldError('consent');
-                            }}
-                            error={fieldErrors.consent}
-                            locale={isEn ? 'en' : 'vi'}
-                          />
-
-                          <button 
-                            type="submit"
-                            disabled={isSubmitting}
-                            className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[8px] font-bold uppercase tracking-wider text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-orange-600/10"
-                          >
-                            {isSubmitting ? (
-                              <>
-                                <Loader2 size={14} className="animate-spin" /> {isEn ? 'Submitting request...' : 'Đang gửi yêu cầu...'}
-                              </>
-                            ) : (
-                              <>
-                                {isEn ? 'Request Consultation' : 'Đăng Ký Tư Vấn'} <Send size={14} />
-                              </>
-                            )}
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  </div>
+                  {renderConsultationCard('detail')}
 
                   {/* Related Products Widget */}
                   {currentRelatedProducts.length > 0 && (
