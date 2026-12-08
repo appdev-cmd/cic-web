@@ -18,6 +18,7 @@ import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { injectHeadingIds, type TocItem } from '../../utils/tocHelper';
 import { useI18n } from '@/shared/i18n';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 
 interface NewsArticleMainProps {
   article: PublicNewsItem;
@@ -33,6 +34,9 @@ interface NewsArticleMainProps {
   setConsultEmail: (email: string) => void;
   consultMessage: string;
   setConsultMessage: (message: string) => void;
+  consultConsent: boolean;
+  setConsultConsent: (checked: boolean) => void;
+  consultFieldErrors?: Record<string, string>;
   isConsultSubmitting: boolean;
   consultSubmitted: boolean;
   consultError?: string | null;
@@ -78,6 +82,9 @@ export function NewsArticleMain({
   setConsultEmail,
   consultMessage,
   setConsultMessage,
+  consultConsent,
+  setConsultConsent,
+  consultFieldErrors = {},
   isConsultSubmitting,
   consultSubmitted,
   consultError,
@@ -413,39 +420,53 @@ export function NewsArticleMain({
               </span>
             </div>
           ) : (
-            <form onSubmit={onConsultSubmit} className="space-y-3.5">
+            <form noValidate onSubmit={onConsultSubmit} className="space-y-3.5">
               {consultError && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-[8px]">
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-[8px]">
                   {consultError}
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                  <label htmlFor="news-consult-name" className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
                     {locale === 'en' ? 'Full Name *' : 'Họ và tên *'}
                   </label>
                   <input
+                    id="news-consult-name"
                     type="text"
-                    required
                     value={consultName}
                     onChange={(e) => setConsultName(e.target.value)}
+                    aria-required="true"
+                    aria-invalid={!!consultFieldErrors.name}
                     placeholder={locale === 'en' ? 'Enter your full name' : 'Nhập họ và tên'}
-                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 focus:bg-white transition-colors rounded-[8px]"
+                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
+                      consultFieldErrors.name
+                        ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
+                        : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
+                    }`}
                   />
+                  <FormFieldError message={consultFieldErrors.name} />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                  <label htmlFor="news-consult-email" className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
                     {locale === 'en' ? 'Contact Email *' : 'Email liên hệ *'}
                   </label>
                   <input
+                    id="news-consult-email"
                     type="email"
-                    required
                     value={consultEmail}
                     onChange={(e) => setConsultEmail(e.target.value)}
+                    aria-required="true"
+                    aria-invalid={!!consultFieldErrors.email}
                     placeholder={locale === 'en' ? 'Enter your email' : 'Nhập email liên hệ'}
-                    className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 focus:bg-white transition-colors rounded-[8px]"
+                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
+                      consultFieldErrors.email
+                        ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
+                        : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
+                    }`}
                   />
+                  <FormFieldError message={consultFieldErrors.email} />
                 </div>
               </div>
 
@@ -461,6 +482,15 @@ export function NewsArticleMain({
                   className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:border-orange-500 focus:bg-white resize-none transition-colors rounded-[8px]"
                 />
               </div>
+
+              <FormConsentCheckbox
+                id="news-consult-consent"
+                checked={consultConsent}
+                onChange={setConsultConsent}
+                error={consultFieldErrors.consent}
+                locale={locale === 'en' ? 'en' : 'vi'}
+                compact
+              />
 
               <button
                 type="submit"

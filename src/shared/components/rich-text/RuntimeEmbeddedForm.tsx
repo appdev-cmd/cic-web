@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Send } from 'lucide-react';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import { validateConsent, validateEmail, validatePhone } from '@/shared/lib/form-validation';
 
 interface PublicFormField {
   id: string;
@@ -47,10 +49,21 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
     data: null,
   });
   const [values, setValues] = useState<Record<string, string | boolean | string[]>>({});
+  const [defaultConsent, setDefaultConsent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [honeypot, setHoneypot] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [submittedMsg, setSubmittedMsg] = useState('');
+
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const requestKey = `${workspace}:${formCodeOrId}`;
   const loading = formState.key !== requestKey;
@@ -86,10 +99,15 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
 
   if (!form) return null;
 
+  const hasExplicitConsentField = form.fields.some((field) => field.fieldType === 'consent');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setError('');
+
+    const lang = workspace === 'en' ? 'en' : 'vi';
+    const nextErrors: Record<string, string> = {};
 
     for (const field of form.fields) {
       const val = values[field.fieldKey];
@@ -102,25 +120,36 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
             ? val.length === 0
             : !String(val || '').trim();
         if (empty) {
-          setError(
-            workspace === 'en'
-              ? `Please complete required field: ${field.label}`
-              : `Vui lòng điền thông tin bắt buộc: ${field.label}`
-          );
-          return;
+          nextErrors[field.fieldKey] =
+            field.fieldType === 'consent'
+              ? (validateConsent(false, lang) || '')
+              : lang === 'en'
+              ? `Please complete ${field.label}.`
+              : `Vui lòng nhập ${field.label}.`;
+          continue;
         }
       }
       if (field.fieldType === 'email' && typeof val === 'string' && val.trim()) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val.trim())) {
-          setError(
-            workspace === 'en'
-              ? `Invalid email format: ${field.label}`
-              : `Email không đúng định dạng: ${field.label}`
-          );
-          return;
-        }
+        const emailErr = validateEmail(val, lang, false);
+        if (emailErr) nextErrors[field.fieldKey] = emailErr;
+      }
+      if (field.fieldType === 'phone' && typeof val === 'string' && val.trim()) {
+        const phoneErr = validatePhone(val, lang, false);
+        if (phoneErr) nextErrors[field.fieldKey] = phoneErr;
       }
     }
+
+    if (!hasExplicitConsentField) {
+      const consentErr = validateConsent(defaultConsent, lang);
+      if (consentErr) nextErrors.__defaultConsent = consentErr;
+    }
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    const submissionValues = hasExplicitConsentField
+      ? values
+      : { ...values, consent: defaultConsent };
 
     setSubmitting(true);
     try {
@@ -134,7 +163,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
           sourcePath: typeof window !== 'undefined' ? window.location.pathname : undefined,
           ctaId: safeCtaId,
           honeypot,
-          values,
+          values: submissionValues,
         }),
       });
       const json = await res.json();
@@ -143,6 +172,8 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
       }
       setSubmittedMsg(json?.successMessage || form.successMessage);
       setValues({});
+      setDefaultConsent(false);
+      setFieldErrors({});
       onSuccess?.();
       const targetRedirect = (json?.redirectUrl || form.redirectUrl || '').trim();
       if (
@@ -160,6 +191,8 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
 
   const inputClass =
     'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-500/15';
+  const inputErrorClass =
+    'w-full rounded-xl border border-red-500 bg-red-50/30 px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-red-500 focus:bg-white focus:ring-2 focus:ring-red-500/15';
 
   return (
     <div
@@ -184,7 +217,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
           <p className="text-sm font-bold text-emerald-900">{submittedMsg}</p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form noValidate onSubmit={handleSubmit} className="space-y-3.5">
           {/* Anti-spam honeypot */}
           <input
             type="text"
@@ -205,21 +238,45 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
 
           {form.fields.map((field) => {
             const val = values[field.fieldKey];
+            const fieldError = fieldErrors[field.fieldKey];
             const hasOptions = Array.isArray(field.options) && field.options.length > 0;
             if (field.fieldType === 'consent' || (field.fieldType === 'checkbox' && !hasOptions)) {
-              return (
-                <label key={field.id} className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
+              if (field.fieldType === 'consent') {
+                return (
+                  <FormConsentCheckbox
+                    key={field.id}
+                    id={`rt_${form.id}_${field.fieldKey}`}
                     checked={val === true}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 rounded accent-orange-600"
+                    onChange={(checked) => {
+                      setValues((prev) => ({ ...prev, [field.fieldKey]: checked }));
+                      clearFieldError(field.fieldKey);
+                    }}
+                    error={fieldError}
+                    locale={workspace}
+                    label={field.label}
+                    compact
                   />
-                  <span>
-                    {field.label}
-                    {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
-                  </span>
-                </label>
+                );
+              }
+              return (
+                <div key={field.id}>
+                  <label className="flex items-start gap-2.5 text-xs text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={val === true}
+                      onChange={(e) => {
+                        setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.checked }));
+                        clearFieldError(field.fieldKey);
+                      }}
+                      className="mt-0.5 h-4 w-4 rounded accent-orange-600"
+                    />
+                    <span>
+                      {field.label}
+                      {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
+                    </span>
+                  </label>
+                  <FormFieldError message={fieldError} />
+                </div>
               );
             }
 
@@ -231,7 +288,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                     {field.label}
                     {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
                   </span>
-                  <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                  <div className={`space-y-1.5 rounded-xl border p-3 ${fieldError ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-slate-50/60'}`}>
                     {(field.options || []).map((opt) => {
                       const checked = selectedItems.includes(opt.value);
                       return (
@@ -249,6 +306,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                                   : current.filter((item) => item !== opt.value);
                                 return { ...prev, [field.fieldKey]: next };
                               });
+                              clearFieldError(field.fieldKey);
                             }}
                             className="h-4 w-4 rounded accent-orange-600"
                           />
@@ -257,6 +315,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                       );
                     })}
                   </div>
+                  <FormFieldError message={fieldError} />
                   {field.helpText && <p className="text-[11px] text-slate-400">{field.helpText}</p>}
                 </div>
               );
@@ -269,7 +328,7 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                     {field.label}
                     {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
                   </span>
-                  <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                  <div className={`space-y-1.5 rounded-xl border p-3 ${fieldError ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-slate-50/60'}`}>
                     {(field.options || []).map((opt) => (
                       <label key={opt.value} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                         <input
@@ -277,14 +336,17 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                           name={`rt_${form.id}_${field.fieldKey}`}
                           value={opt.value}
                           checked={val === opt.value}
-                          required={field.isRequired}
-                          onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }))}
+                          onChange={(e) => {
+                            setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }));
+                            clearFieldError(field.fieldKey);
+                          }}
                           className="h-4 w-4 accent-orange-600"
                         />
                         <span>{opt.label}</span>
                       </label>
                     ))}
                   </div>
+                  <FormFieldError message={fieldError} />
                   {field.helpText && <p className="text-[11px] text-slate-400">{field.helpText}</p>}
                 </div>
               );
@@ -300,18 +362,24 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                 {field.fieldType === 'textarea' ? (
                   <textarea
                     rows={3}
-                    required={field.isRequired}
                     placeholder={field.placeholder || ''}
                     value={String(val || '')}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }))}
-                    className={`${inputClass} resize-y`}
+                    onChange={(e) => {
+                      setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }));
+                      clearFieldError(field.fieldKey);
+                    }}
+                    aria-invalid={!!fieldError}
+                    className={`${fieldError ? inputErrorClass : inputClass} resize-y`}
                   />
                 ) : field.fieldType === 'select' ? (
                   <select
-                    required={field.isRequired}
                     value={String(val || '')}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }))}
-                    className={inputClass}
+                    onChange={(e) => {
+                      setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }));
+                      clearFieldError(field.fieldKey);
+                    }}
+                    aria-invalid={!!fieldError}
+                    className={fieldError ? inputErrorClass : inputClass}
                   >
                     <option value="">{field.placeholder || '-- Chọn --'}</option>
                     {(field.options || []).map((opt) => (
@@ -333,18 +401,36 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                         ? 'date'
                         : 'text'
                     }
-                    required={field.isRequired}
                     placeholder={field.placeholder || ''}
                     value={String(val || '')}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }))}
-                    className={inputClass}
+                    onChange={(e) => {
+                      setValues((prev) => ({ ...prev, [field.fieldKey]: e.target.value }));
+                      clearFieldError(field.fieldKey);
+                    }}
+                    aria-invalid={!!fieldError}
+                    className={fieldError ? inputErrorClass : inputClass}
                   />
                 )}
 
+                <FormFieldError message={fieldError} />
                 {field.helpText && <p className="text-[11px] text-slate-400">{field.helpText}</p>}
               </div>
             );
           })}
+
+          {!hasExplicitConsentField && (
+            <FormConsentCheckbox
+              id={`rt_${form.id}_default_consent`}
+              checked={defaultConsent}
+              onChange={(checked) => {
+                setDefaultConsent(checked);
+                clearFieldError('__defaultConsent');
+              }}
+              error={fieldErrors.__defaultConsent}
+              locale={workspace}
+              compact
+            />
+          )}
 
           <button
             type="submit"

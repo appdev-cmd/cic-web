@@ -4,6 +4,8 @@ import React, { useState } from 'react';
 import { Check, Mail, Send, User } from 'lucide-react';
 import { submitContactAction } from '@/features/contact/server/actions';
 import { trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import { validateConsent, validateEmail, validateFullName } from '@/shared/lib/form-validation';
 
 interface NewsConsultationFormProps {
   articleTitle?: string;
@@ -14,26 +16,38 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
   const [fullname, setFullname] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
+    const nextErrors: Record<string, string> = {};
+    const nameErr = validateFullName(fullname, 'vi');
+    if (nameErr) nextErrors.fullname = nameErr;
+    const emailErr = validateEmail(email, 'vi', true);
+    if (emailErr) nextErrors.email = emailErr;
+    const consentErr = validateConsent(consent, 'vi');
+    if (consentErr) nextErrors.consent = consentErr;
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     const trimmedName = fullname.trim();
     const trimmedEmail = email.trim();
-    if (!trimmedName) {
-      setError('Vui lòng nhập họ và tên của bạn.');
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
-      setError('Vui lòng nhập địa chỉ email hợp lệ.');
-      return;
-    }
 
     setIsSubmitting(true);
     setError(null);
@@ -45,6 +59,7 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
       formData.set('subject', articleTitle ? `Tư vấn từ bài viết: ${articleTitle}` : 'Đăng ký tư vấn tin tức');
       await submitContactAction(Object.fromEntries(formData));
       setIsSubmitted(true);
+      setConsent(false);
 
       // Conversion tracking ONLY fires on verified server success
       trackFormConversion({
@@ -54,8 +69,8 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
       });
 
       onSuccess?.();
-    } catch (err: any) {
-      setError(err?.message || 'Có lỗi xảy ra khi gửi thông tin. Vui lòng thử lại sau.');
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : 'Có lỗi xảy ra khi gửi thông tin. Vui lòng thử lại sau.');
     } finally {
       setIsSubmitting(false);
     }
@@ -85,43 +100,59 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form noValidate onSubmit={handleSubmit} className="space-y-3">
           {error && (
-            <p className="text-xs text-red-600">{error}</p>
+            <p role="alert" className="text-xs font-medium text-red-600">{error}</p>
           )}
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label htmlFor="news-shared-fullname" className="block text-[11px] font-bold text-slate-700 mb-1">
               Họ và tên *
             </label>
             <div className="relative">
               <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
+                id="news-shared-fullname"
                 type="text"
-                required
                 value={fullname}
-                onChange={(e) => setFullname(e.target.value)}
+                onChange={(e) => {
+                  setFullname(e.target.value);
+                  clearFieldError('fullname');
+                }}
+                aria-required="true"
+                aria-invalid={!!fieldErrors.fullname}
                 placeholder="Nguyễn Văn A"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-[6px] focus:outline-none focus:border-orange-500"
+                className={`w-full pl-9 pr-3 py-2 text-xs bg-white border rounded-[6px] focus:outline-none ${
+                  fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                }`}
               />
             </div>
+            <FormFieldError message={fieldErrors.fullname} />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label htmlFor="news-shared-email" className="block text-[11px] font-bold text-slate-700 mb-1">
               Email liên hệ *
             </label>
             <div className="relative">
               <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
+                id="news-shared-email"
                 type="email"
-                required
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
+                aria-required="true"
+                aria-invalid={!!fieldErrors.email}
                 placeholder="email@congty.com"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-[6px] focus:outline-none focus:border-orange-500"
+                className={`w-full pl-9 pr-3 py-2 text-xs bg-white border rounded-[6px] focus:outline-none ${
+                  fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                }`}
               />
             </div>
+            <FormFieldError message={fieldErrors.email} />
           </div>
 
           <div>
@@ -136,6 +167,18 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
               className="w-full p-2.5 text-xs bg-white border border-slate-200 rounded-[6px] focus:outline-none focus:border-orange-500 resize-none"
             />
           </div>
+
+          <FormConsentCheckbox
+            id="news-shared-consent"
+            checked={consent}
+            onChange={(checked) => {
+              setConsent(checked);
+              clearFieldError('consent');
+            }}
+            error={fieldErrors.consent}
+            locale="vi"
+            compact
+          />
 
           <button
             type="submit"

@@ -10,6 +10,13 @@ import { submitCustomerInteraction } from '../services/customerInteractionSubmis
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '../../shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import {
+  validateConsent,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+} from '@/shared/lib/form-validation';
 
 interface ConsultationModalProps {
   isOpen: boolean;
@@ -41,7 +48,8 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
     phone: '',
     email: '',
     consultationNeed: consultationNeedsList[0],
-    message: ''
+    message: '',
+    consent: false,
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -49,19 +57,26 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
   const [isSuccess, setIsSuccess] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  const clearFieldError = (field: string) => {
+    setErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const validateForm = () => {
+    const lang = locale === 'en' ? 'en' : 'vi';
     const newErrors: Record<string, string> = {};
-    if (!formData.name.trim()) {
-      newErrors.name = locale === 'en' ? 'Please enter your full name' : 'Vui lòng nhập họ và tên của bạn';
-    }
-    if (!formData.phone.trim()) {
-      newErrors.phone = locale === 'en' ? 'Please enter your phone number' : 'Vui lòng nhập số điện thoại liên hệ';
-    } else if (!/^[0-9+.\s]{8,15}$/.test(formData.phone.trim())) {
-      newErrors.phone = locale === 'en' ? 'Invalid phone number' : 'Số điện thoại không hợp lệ';
-    }
-    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      newErrors.email = locale === 'en' ? 'Invalid email address' : 'Địa chỉ email không hợp lệ';
-    }
+    const nameErr = validateFullName(formData.name, lang);
+    if (nameErr) newErrors.name = nameErr;
+    const phoneErr = validatePhone(formData.phone, lang, true);
+    if (phoneErr) newErrors.phone = phoneErr;
+    const emailErr = validateEmail(formData.email, lang, false);
+    if (emailErr) newErrors.email = emailErr;
+    const consentErr = validateConsent(formData.consent, lang);
+    if (consentErr) newErrors.consent = consentErr;
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -103,7 +118,8 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
         phone: '',
         email: '',
         consultationNeed: consultationNeedsList[0],
-        message: ''
+        message: '',
+        consent: false,
       });
     } catch (err) {
       setSubmitError(t.contact.errorMessage);
@@ -205,7 +221,7 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                     </div>
                   )}
 
-                  <form onSubmit={handleSubmit} className="space-y-4">
+                  <form noValidate onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {/* Name */}
                       <div>
@@ -220,7 +236,10 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                             id="consultation-name"
                             type="text"
                             value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                            onChange={(e) => {
+                              setFormData({ ...formData, name: e.target.value });
+                              clearFieldError('name');
+                            }}
                             placeholder={t.contact.namePlaceholder}
                             aria-required="true"
                             aria-invalid={!!errors.name}
@@ -230,7 +249,7 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                             }`}
                           />
                         </div>
-                        {errors.name && <p id="consultation-name-error" role="alert" className="text-[11px] text-red-500 mt-1 font-medium">{errors.name}</p>}
+                        <FormFieldError id="consultation-name-error" message={errors.name} />
                       </div>
 
                       {/* Phone */}
@@ -246,7 +265,10 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                             id="consultation-phone"
                             type="tel"
                             value={formData.phone}
-                            onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                            onChange={(e) => {
+                              setFormData({ ...formData, phone: e.target.value });
+                              clearFieldError('phone');
+                            }}
                             placeholder={t.contact.phonePlaceholder}
                             aria-required="true"
                             aria-invalid={!!errors.phone}
@@ -256,7 +278,7 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                             }`}
                           />
                         </div>
-                        {errors.phone && <p id="consultation-phone-error" role="alert" className="text-[11px] text-red-500 mt-1 font-medium">{errors.phone}</p>}
+                        <FormFieldError id="consultation-phone-error" message={errors.phone} />
                       </div>
                     </div>
 
@@ -273,7 +295,10 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                           id="consultation-email"
                           type="email"
                           value={formData.email}
-                          onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                          onChange={(e) => {
+                            setFormData({ ...formData, email: e.target.value });
+                            clearFieldError('email');
+                          }}
                           placeholder={t.contact.emailPlaceholder}
                           aria-invalid={!!errors.email}
                           aria-describedby={errors.email ? "consultation-email-error" : undefined}
@@ -282,7 +307,7 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                           }`}
                         />
                       </div>
-                      {errors.email && <p id="consultation-email-error" role="alert" className="text-[11px] text-red-500 mt-1 font-medium">{errors.email}</p>}
+                      <FormFieldError id="consultation-email-error" message={errors.email} />
                     </div>
 
                     {/* Needs */}
@@ -322,7 +347,19 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
                       </div>
                     </div>
 
-                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <FormConsentCheckbox
+                        id="consultation-consent"
+                        checked={formData.consent}
+                        onChange={(checked) => {
+                          setFormData({ ...formData, consent: checked });
+                          clearFieldError('consent');
+                        }}
+                        error={errors.consent}
+                        locale={locale === 'en' ? 'en' : 'vi'}
+                        compact
+                      />
+
+                      <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                       <div className="text-xs text-slate-500 flex items-center gap-1.5">
                         <Phone size={14} className="text-orange-600" />
                         <span>Hotline: <strong className="text-slate-800">{hotline}</strong></span>

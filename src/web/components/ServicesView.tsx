@@ -39,6 +39,13 @@ import { submitCustomerInteractionAction } from '@/features/contact/server/actio
 import { useI18n } from '@/shared/i18n';
 import { Loader2 } from 'lucide-react';
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import {
+  validateConsent,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+} from '@/shared/lib/form-validation';
 
 interface ServicesViewProps {
   key?: string | number;
@@ -87,13 +94,24 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formData, setFormData] = useState({
     fullname: '',
     phone: '',
     email: '',
     service: 'Tư vấn BIM',
-    notes: ''
+    notes: '',
+    consent: false,
   });
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -166,26 +184,23 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
     e.preventDefault();
     if (isSubmitting) return;
 
+    const lang = locale === 'en' ? 'en' : 'vi';
+    const nextErrors: Record<string, string> = {};
+    const nameErr = validateFullName(formData.fullname, lang);
+    if (nameErr) nextErrors.fullname = nameErr;
+    const phoneErr = validatePhone(formData.phone, lang, true);
+    if (phoneErr) nextErrors.phone = phoneErr;
+    const emailErr = validateEmail(formData.email, lang, false);
+    if (emailErr) nextErrors.email = emailErr;
+    const consentErr = validateConsent(formData.consent, lang);
+    if (consentErr) nextErrors.consent = consentErr;
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     const trimmedName = formData.fullname.trim();
     const trimmedPhone = formData.phone.trim();
     const trimmedEmail = formData.email.trim();
-
-    if (!trimmedName || !trimmedPhone) {
-      setSubmitError(locale === 'en' ? 'Please provide your full name and phone number.' : 'Vui lòng điền họ tên và số điện thoại liên hệ.');
-      return;
-    }
-
-    const phoneRegex = /^[0-9+.\s-]{8,15}$/;
-    if (!phoneRegex.test(trimmedPhone)) {
-      setSubmitError(locale === 'en' ? 'Invalid phone number format.' : 'Số điện thoại không đúng định dạng (8 - 15 chữ số).');
-      return;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (trimmedEmail && !emailRegex.test(trimmedEmail)) {
-      setSubmitError(locale === 'en' ? 'Invalid email format.' : 'Địa chỉ email không đúng định dạng.');
-      return;
-    }
 
     setIsSubmitting(true);
     setSubmitError(null);
@@ -205,6 +220,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
           email: trimmedEmail,
           service: formData.service || (activeService ? activeService.title : 'Tư vấn chung'),
           notes: formData.notes,
+          consent: true,
         },
         source: enrichSubmissionSource({
           pageType: activeService ? 'service_detail' : 'services_catalog',
@@ -226,7 +242,15 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
         leadType: 'consultation',
       });
 
-      setFormData({ fullname: '', phone: '', email: '', service: activeService?.title || 'Tư vấn BIM', notes: '' });
+      setFormData({
+        fullname: '',
+        phone: '',
+        email: '',
+        service: activeService?.title || 'Tư vấn BIM',
+        notes: '',
+        consent: false,
+      });
+      setFieldErrors({});
       setTimeout(() => {
         setFormSubmitted(false);
       }, 6000);
@@ -469,56 +493,85 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             </p>
                           </motion.div>
                         ) : (
-                          <form className="space-y-4" onSubmit={handleFormSubmit}>
-                            
+                          <form noValidate className="space-y-4" onSubmit={handleFormSubmit}>
+                            {submitError && (
+                              <div role="alert" className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
+                                {submitError}
+                              </div>
+                            )}
+
                             <div className="space-y-1">
-                              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                              <label htmlFor="service-cat-fullname" className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Full name *' : 'Họ và tên *'}
                               </label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><User size={14} /></span>
                                 <input 
+                                  id="service-cat-fullname"
                                   type="text"
-                                  required
                                   value={formData.fullname}
-                                  onChange={(e) => setFormData({...formData, fullname: e.target.value})}
+                                  onChange={(e) => {
+                                    setFormData({...formData, fullname: e.target.value});
+                                    clearFieldError('fullname');
+                                  }}
+                                  aria-required="true"
+                                  aria-invalid={!!fieldErrors.fullname}
                                   placeholder={isEn ? "Enter full name" : "Nhập họ và tên"} 
-                                  className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px]"
+                                  className={`w-full bg-slate-50/80 border focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
+                                    fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                                  }`}
                                 />
                               </div>
+                              <FormFieldError message={fieldErrors.fullname} />
                             </div>
 
                             <div className="space-y-1">
-                              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                              <label htmlFor="service-cat-phone" className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Phone number *' : 'Số điện thoại *'}
                               </label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone size={14} /></span>
                                 <input 
+                                  id="service-cat-phone"
                                   type="tel"
-                                  required
                                   value={formData.phone}
-                                  onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                                  onChange={(e) => {
+                                    setFormData({...formData, phone: e.target.value});
+                                    clearFieldError('phone');
+                                  }}
+                                  aria-required="true"
+                                  aria-invalid={!!fieldErrors.phone}
                                   placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"} 
-                                  className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px]"
+                                  className={`w-full bg-slate-50/80 border focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
+                                    fieldErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                                  }`}
                                 />
                               </div>
+                              <FormFieldError message={fieldErrors.phone} />
                             </div>
 
                             <div className="space-y-1">
-                              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                              <label htmlFor="service-cat-email" className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Email address' : 'Địa chỉ Email'}
                               </label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail size={14} /></span>
                                 <input 
+                                  id="service-cat-email"
                                   type="email"
                                   value={formData.email}
-                                  onChange={(e) => setFormData({...formData, email: e.target.value})}
+                                  onChange={(e) => {
+                                    setFormData({...formData, email: e.target.value});
+                                    clearFieldError('email');
+                                  }}
+                                  aria-invalid={!!fieldErrors.email}
                                   placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"} 
-                                  className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px]"
+                                  className={`w-full bg-slate-50/80 border focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
+                                    fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                                  }`}
                                 />
                               </div>
+                              <FormFieldError message={fieldErrors.email} />
                             </div>
 
                             <div className="space-y-1">
@@ -548,6 +601,18 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                                 className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal resize-none rounded-[8px]"
                               ></textarea>
                             </div>
+
+                            <FormConsentCheckbox
+                              id="service-cat-consent"
+                              checked={formData.consent}
+                              onChange={(checked) => {
+                                setFormData({...formData, consent: checked});
+                                clearFieldError('consent');
+                              }}
+                              error={fieldErrors.consent}
+                              locale={isEn ? 'en' : 'vi'}
+                              compact
+                            />
 
                             <button 
                               type="submit"
@@ -711,46 +776,75 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           </p>
                         </div>
                       ) : (
-                        <form className="space-y-3.5" onSubmit={handleFormSubmit}>
+                        <form noValidate className="space-y-3.5" onSubmit={handleFormSubmit}>
+                          {submitError && (
+                            <div role="alert" className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
+                              {submitError}
+                            </div>
+                          )}
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-slate-700 block">
+                            <label htmlFor="service-detail-fullname" className="text-[10px] font-bold uppercase text-slate-700 block">
                               {isEn ? 'Full name *' : 'Họ tên *'}
                             </label>
                             <input 
+                              id="service-detail-fullname"
                               type="text"
-                              required
                               value={formData.fullname}
-                              onChange={(e) => setFormData({...formData, fullname: e.target.value})}
+                              onChange={(e) => {
+                                setFormData({...formData, fullname: e.target.value});
+                                clearFieldError('fullname');
+                              }}
+                              aria-required="true"
+                              aria-invalid={!!fieldErrors.fullname}
                               placeholder={isEn ? "Enter full name" : "Nhập họ và tên"} 
-                              className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px]"
+                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
+                                fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                              }`}
                             />
+                            <FormFieldError message={fieldErrors.fullname} />
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-slate-700 block">
+                            <label htmlFor="service-detail-phone" className="text-[10px] font-bold uppercase text-slate-700 block">
                               {isEn ? 'Phone number *' : 'Số điện thoại *'}
                             </label>
                             <input 
+                              id="service-detail-phone"
                               type="tel"
-                              required
                               value={formData.phone}
-                              onChange={(e) => setFormData({...formData, phone: e.target.value})}
+                              onChange={(e) => {
+                                setFormData({...formData, phone: e.target.value});
+                                clearFieldError('phone');
+                              }}
+                              aria-required="true"
+                              aria-invalid={!!fieldErrors.phone}
                               placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"} 
-                              className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px]"
+                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
+                                fieldErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                              }`}
                             />
+                            <FormFieldError message={fieldErrors.phone} />
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-slate-700 block">
+                            <label htmlFor="service-detail-email" className="text-[10px] font-bold uppercase text-slate-700 block">
                               {isEn ? 'Email address' : 'Email'}
                             </label>
                             <input 
+                              id="service-detail-email"
                               type="email"
                               value={formData.email}
-                              onChange={(e) => setFormData({...formData, email: e.target.value})}
+                              onChange={(e) => {
+                                setFormData({...formData, email: e.target.value});
+                                clearFieldError('email');
+                              }}
+                              aria-invalid={!!fieldErrors.email}
                               placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"} 
-                              className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px]"
+                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
+                                fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                              }`}
                             />
+                            <FormFieldError message={fieldErrors.email} />
                           </div>
 
                           <div className="space-y-1">
@@ -765,6 +859,18 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal resize-none rounded-[8px]"
                             ></textarea>
                           </div>
+
+                          <FormConsentCheckbox
+                            id="service-detail-consent"
+                            checked={formData.consent}
+                            onChange={(checked) => {
+                              setFormData({...formData, consent: checked});
+                              clearFieldError('consent');
+                            }}
+                            error={fieldErrors.consent}
+                            locale={isEn ? 'en' : 'vi'}
+                            compact
+                          />
 
                           <button 
                             type="submit"

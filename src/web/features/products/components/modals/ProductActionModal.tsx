@@ -7,6 +7,13 @@ import { Product } from '@shared/types';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { useI18n } from '@/shared/i18n';
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import {
+  validateConsent,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+} from '@/shared/lib/form-validation';
 
 export type ProductModalType = 'contact' | 'buy' | 'download';
 
@@ -42,9 +49,19 @@ export function ProductActionModal({
     email: '',
     version: 'v2026-pro',
     notes: '',
+    consent: false,
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const clearFieldError = (field: string) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   React.useEffect(() => {
     if (!modalType || !activeProduct) return;
@@ -71,30 +88,29 @@ export function ProductActionModal({
       email: '',
       version: 'v2026-pro',
       notes: '',
+      consent: false,
     });
     onTabChange(type);
   };
 
   const validateForm = () => {
+    const lang = isEn ? 'en' : 'vi';
     const errors: Record<string, string> = {};
-    if (!formData.name.trim()) {
-      errors.name = isEn ? 'Please enter your full name' : 'Vui lòng nhập họ và tên';
-    }
+    const nameErr = validateFullName(formData.name, lang);
+    if (nameErr) errors.name = nameErr;
 
-    const phoneRegex = /^[0-9+.\s-]{8,15}$/;
-    if (!formData.phone.trim()) {
-      errors.phone = isEn ? 'Please enter your phone number' : 'Vui lòng nhập số điện thoại';
-    } else if (!phoneRegex.test(formData.phone.trim())) {
-      errors.phone = isEn ? 'Invalid phone number format' : 'Số điện thoại không đúng định dạng';
-    }
+    const phoneErr = validatePhone(formData.phone, lang, true);
+    if (phoneErr) errors.phone = phoneErr;
 
-    if (formData.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      errors.email = isEn ? 'Invalid email address' : 'Địa chỉ email không hợp lệ';
-    }
+    const emailErr = validateEmail(formData.email, lang, false);
+    if (emailErr) errors.email = emailErr;
 
     if (modalType === 'download' && !formData.version) {
       errors.version = isEn ? 'Please select a version' : 'Vui lòng chọn phiên bản';
     }
+
+    const consentErr = validateConsent(formData.consent, lang);
+    if (consentErr) errors.consent = consentErr;
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -287,67 +303,87 @@ export function ProductActionModal({
           {modalType === 'download' && (
             <div>
               {!downloadFormSubmitted ? (
-                <form className="space-y-4" onSubmit={handleDownloadFormSubmit}>
+                <form noValidate className="space-y-4" onSubmit={handleDownloadFormSubmit}>
                   {/* Row 1: Họ tên */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                    <label htmlFor="product-dl-name" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                       {isEn ? 'Full Name' : 'Họ tên'} <span className="text-red-500">*</span>
                     </label>
                     <input
-                      required
+                      id="product-dl-name"
                       type="text"
                       value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, name: e.target.value });
+                        clearFieldError('name');
+                      }}
+                      aria-required="true"
+                      aria-invalid={!!formErrors.name}
                       placeholder={isEn ? 'Enter your full name' : 'Nhập họ và tên'}
                       className={`w-full bg-slate-50 border ${
                         formErrors.name ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-[8px] transition-all`}
                     />
-                    {formErrors.name && <p className="text-xs text-red-500 font-bold">{formErrors.name}</p>}
+                    <FormFieldError message={formErrors.name} />
                   </div>
 
                   {/* Row 2: Số điện thoại */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                    <label htmlFor="product-dl-phone" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                       {isEn ? 'Phone Number' : 'Số điện thoại'} <span className="text-red-500">*</span>
                     </label>
                     <input
-                      required
+                      id="product-dl-phone"
                       type="tel"
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, phone: e.target.value });
+                        clearFieldError('phone');
+                      }}
+                      aria-required="true"
+                      aria-invalid={!!formErrors.phone}
                       placeholder={isEn ? 'Enter your phone number' : 'Nhập số điện thoại'}
                       className={`w-full bg-slate-50 border ${
                         formErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-[8px] transition-all`}
                     />
-                    {formErrors.phone && <p className="text-xs text-red-500 font-bold">{formErrors.phone}</p>}
+                    <FormFieldError message={formErrors.phone} />
                   </div>
 
                   {/* Row 3: Email */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">{isEn ? 'Email' : 'Email'}</label>
+                    <label htmlFor="product-dl-email" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">{isEn ? 'Email' : 'Email'}</label>
                     <input
+                      id="product-dl-email"
                       type="email"
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, email: e.target.value });
+                        clearFieldError('email');
+                      }}
+                      aria-invalid={!!formErrors.email}
                       placeholder={isEn ? 'Enter your email' : 'Nhập email liên hệ'}
                       className={`w-full bg-slate-50 border ${
                         formErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-[8px] transition-all`}
                     />
-                    {formErrors.email && <p className="text-xs text-red-500 font-bold">{formErrors.email}</p>}
+                    <FormFieldError message={formErrors.email} />
                   </div>
 
                   {/* Row 4: Chọn phiên bản * */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                    <label htmlFor="product-dl-version" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                       {isEn ? 'Select Version' : 'Chọn phiên bản'} <span className="text-red-500">*</span>
                     </label>
                     <select
-                      required
+                      id="product-dl-version"
                       value={formData.version}
-                      onChange={(e) => setFormData({ ...formData, version: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, version: e.target.value });
+                        clearFieldError('version');
+                      }}
+                      aria-required="true"
+                      aria-invalid={!!formErrors.version}
                       className={`w-full bg-slate-50 border ${
                         formErrors.version ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 rounded-[8px] transition-all cursor-pointer`}
@@ -358,7 +394,7 @@ export function ProductActionModal({
                       <option value="v2025-ent">{activeProduct.name} v2025.2 (Enterprise Edition)</option>
                       <option value="v2024-lts">{activeProduct.name} v2024.4 (LTS Stable Edition)</option>
                     </select>
-                    {formErrors.version && <p className="text-xs text-red-500 font-bold">{formErrors.version}</p>}
+                    <FormFieldError message={formErrors.version} />
                   </div>
 
                   {/* Row 5: Ghi chú */}
@@ -373,10 +409,17 @@ export function ProductActionModal({
                     />
                   </div>
 
-                  {/* Note block */}
-                  <p className="text-[11px] text-orange-600 font-bold italic pt-0.5">
-                    {isEn ? '*Please provide accurate information for our team to contact and support you' : '*Vui lòng điền đúng thông tin để chúng tôi liên hệ hỗ trợ bạn'}
-                  </p>
+                  <FormConsentCheckbox
+                    id="product-dl-consent"
+                    checked={formData.consent}
+                    onChange={(checked) => {
+                      setFormData({ ...formData, consent: checked });
+                      clearFieldError('consent');
+                    }}
+                    error={formErrors.consent}
+                    locale={isEn ? 'en' : 'vi'}
+                    compact
+                  />
 
                   {submitError && <p role="alert" className="text-xs font-bold text-red-600">{submitError}</p>}
 
@@ -460,56 +503,71 @@ export function ProductActionModal({
                   </button>
                 </motion.div>
               ) : (
-                <form className="space-y-4" onSubmit={handleFormSubmit}>
+                <form noValidate className="space-y-4" onSubmit={handleFormSubmit}>
                   {/* Row 1: Họ tên */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                    <label htmlFor="product-act-name" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                       {isEn ? 'Full Name' : 'Họ tên'} <span className="text-red-500">*</span>
                     </label>
                     <input
-                      required
+                      id="product-act-name"
                       type="text"
                       value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, name: e.target.value });
+                        clearFieldError('name');
+                      }}
+                      aria-required="true"
+                      aria-invalid={!!formErrors.name}
                       placeholder={isEn ? 'Enter your full name' : 'Nhập họ và tên'}
                       className={`w-full bg-slate-50 border ${
                         formErrors.name ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-[8px] transition-all`}
                     />
-                    {formErrors.name && <p className="text-xs text-red-500 font-bold">{formErrors.name}</p>}
+                    <FormFieldError message={formErrors.name} />
                   </div>
 
                   {/* Row 2: Số điện thoại */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                    <label htmlFor="product-act-phone" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
                       {isEn ? 'Phone Number' : 'Số điện thoại'} <span className="text-red-500">*</span>
                     </label>
                     <input
-                      required
+                      id="product-act-phone"
                       type="tel"
                       value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, phone: e.target.value });
+                        clearFieldError('phone');
+                      }}
+                      aria-required="true"
+                      aria-invalid={!!formErrors.phone}
                       placeholder={isEn ? 'Enter your phone number' : 'Nhập số điện thoại'}
                       className={`w-full bg-slate-50 border ${
                         formErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-[8px] transition-all`}
                     />
-                    {formErrors.phone && <p className="text-xs text-red-500 font-bold">{formErrors.phone}</p>}
+                    <FormFieldError message={formErrors.phone} />
                   </div>
 
                   {/* Row 3: Email */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">{isEn ? 'Email' : 'Email'}</label>
+                    <label htmlFor="product-act-email" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">{isEn ? 'Email' : 'Email'}</label>
                     <input
+                      id="product-act-email"
                       type="email"
                       value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, email: e.target.value });
+                        clearFieldError('email');
+                      }}
+                      aria-invalid={!!formErrors.email}
                       placeholder={isEn ? 'Enter your email' : 'Nhập email liên hệ'}
                       className={`w-full bg-slate-50 border ${
                         formErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
                       } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-medium text-slate-800 rounded-[8px] transition-all`}
                     />
-                    {formErrors.email && <p className="text-xs text-red-500 font-bold">{formErrors.email}</p>}
+                    <FormFieldError message={formErrors.email} />
                   </div>
 
                   {/* Row 4: Ghi chú */}
@@ -524,10 +582,17 @@ export function ProductActionModal({
                     />
                   </div>
 
-                  {/* Note block */}
-                  <p className="text-[11px] text-orange-600 font-bold italic pt-0.5">
-                    {isEn ? '*Please provide accurate information for our team to contact and support you' : '*Vui lòng điền đúng thông tin để chúng tôi liên hệ hỗ trợ bạn'}
-                  </p>
+                  <FormConsentCheckbox
+                    id="product-act-consent"
+                    checked={formData.consent}
+                    onChange={(checked) => {
+                      setFormData({ ...formData, consent: checked });
+                      clearFieldError('consent');
+                    }}
+                    error={formErrors.consent}
+                    locale={isEn ? 'en' : 'vi'}
+                    compact
+                  />
 
                   {submitError && <p role="alert" className="text-xs font-bold text-red-600">{submitError}</p>}
 

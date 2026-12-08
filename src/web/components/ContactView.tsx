@@ -34,6 +34,14 @@ import { submitCustomerInteraction } from '../services/customerInteractionSubmis
 import { SYSTEM_FORM_IDS } from '../../shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import {
+  validateConsent,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+  validateRequiredText,
+} from '@/shared/lib/form-validation';
 
 function bindElement<T extends Element>(registry: ElementBindingRegistry, binding: ReturnType<typeof createElementBinding>): BoundElementProps<T> {
   return bindElementRuntime<T>(binding, registry);
@@ -74,6 +82,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
     phone: '',
     subject: '',
     note: '',
+    consent: false,
   });
   const [honeypot, setHoneypot] = useState('');
   const formMountedAt = useRef(Date.now());
@@ -87,30 +96,29 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
   const activeBranchModel = branches.find((branch) => branch.id === activeBranch) ?? branches[0];
   const activeBranchPath = activeBranchModel ? createCollectionItemPath('branches', activeBranchModel.id) : 'branches.unresolved';
 
-
+  const clearFieldError = (field: string) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   // Validation
   const validateForm = () => {
+    const lang = locale === 'en' ? 'en' : 'vi';
     const errors: Record<string, string> = {};
-    if (!formData.fullName.trim()) errors.fullName = locale === 'en' ? 'Full name is required' : 'Họ tên không được để trống';
-    
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formData.email.trim()) {
-      errors.email = locale === 'en' ? 'Email address is required' : 'Địa chỉ email không được để trống';
-    } else if (!emailRegex.test(formData.email)) {
-      errors.email = locale === 'en' ? 'Invalid email format' : 'Email không đúng định dạng';
-    }
-
-    const phoneRegex = /^(0|84)[3|5|7|8|9][0-9]{8}$/;
-    if (!formData.phone.trim()) {
-      errors.phone = locale === 'en' ? 'Phone number is required' : 'Số điện thoại không được để trống';
-    } else if (!phoneRegex.test(formData.phone.replace(/\s+/g, ''))) {
-      errors.phone = locale === 'en' ? 'Invalid phone number format' : 'Số điện thoại không đúng định dạng';
-    }
-
-    if (!formData.subject.trim()) {
-      errors.subject = locale === 'en' ? 'Please enter inquiry subject' : 'Vui lòng nhập tiêu đề';
-    }
+    const nameErr = validateFullName(formData.fullName, lang);
+    if (nameErr) errors.fullName = nameErr;
+    const emailErr = validateEmail(formData.email, lang, true);
+    if (emailErr) errors.email = emailErr;
+    const phoneErr = validatePhone(formData.phone, lang, true);
+    if (phoneErr) errors.phone = phoneErr;
+    const subjectErr = validateRequiredText(formData.subject, 'tiêu đề yêu cầu', 'inquiry subject', lang);
+    if (subjectErr) errors.subject = subjectErr;
+    const consentErr = validateConsent(formData.consent, lang);
+    if (consentErr) errors.consent = consentErr;
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -139,6 +147,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
         phone: '',
         subject: '',
         note: '',
+        consent: false,
       });
       return;
     }
@@ -185,6 +194,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
         phone: '',
         subject: '',
         note: '',
+        consent: false,
       });
     } catch (err) {
       setSubmitError(t.contact.errorMessage);
@@ -419,7 +429,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
 
               {/* Form Input fields */}
               {!successLead && (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form noValidate onSubmit={handleSubmit} className="space-y-4">
                   
                   {/* Họ tên */}
                   <div className="space-y-1.5">
@@ -431,7 +441,10 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                       type="text"
                       placeholder={isEn ? "Enter full name" : "Nhập họ và tên"}
                       value={formData.fullName}
-                      onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, fullName: e.target.value });
+                        clearFieldError('fullName');
+                      }}
                       aria-required="true"
                       aria-invalid={!!formErrors.fullName}
                       aria-describedby={formErrors.fullName ? "contact-fullName-error" : undefined}
@@ -439,11 +452,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                         formErrors.fullName ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-200 focus:ring-orange-600/20 focus:border-orange-600'
                       }`}
                     />
-                    {formErrors.fullName && (
-                      <span id="contact-fullName-error" role="alert" className="text-xs text-red-500 font-semibold flex items-center gap-1">
-                        <AlertCircle size={13} /> {formErrors.fullName}
-                      </span>
-                    )}
+                    <FormFieldError id="contact-fullName-error" message={formErrors.fullName} />
                   </div>
 
                   {/* Địa chỉ email & Số điện thoại */}
@@ -457,7 +466,10 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                         type="email"
                         placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"}
                         value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, email: e.target.value });
+                          clearFieldError('email');
+                        }}
                         aria-required="true"
                         aria-invalid={!!formErrors.email}
                         aria-describedby={formErrors.email ? "contact-email-error" : undefined}
@@ -465,11 +477,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                           formErrors.email ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-200 focus:ring-orange-600/20 focus:border-orange-600'
                         }`}
                       />
-                      {formErrors.email && (
-                        <span id="contact-email-error" role="alert" className="text-xs text-red-500 font-semibold flex items-center gap-1">
-                          <AlertCircle size={13} /> {formErrors.email}
-                        </span>
-                      )}
+                      <FormFieldError id="contact-email-error" message={formErrors.email} />
                     </div>
 
                     <div className="space-y-1.5">
@@ -481,7 +489,10 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                         type="tel"
                         placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"}
                         value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, phone: e.target.value });
+                          clearFieldError('phone');
+                        }}
                         aria-required="true"
                         aria-invalid={!!formErrors.phone}
                         aria-describedby={formErrors.phone ? "contact-phone-error" : undefined}
@@ -489,11 +500,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                           formErrors.phone ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-200 focus:ring-orange-600/20 focus:border-orange-600'
                         }`}
                       />
-                      {formErrors.phone && (
-                        <span id="contact-phone-error" role="alert" className="text-xs text-red-500 font-semibold flex items-center gap-1">
-                          <AlertCircle size={13} /> {formErrors.phone}
-                        </span>
-                      )}
+                      <FormFieldError id="contact-phone-error" message={formErrors.phone} />
                     </div>
                   </div>
 
@@ -507,7 +514,10 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                       type="text"
                       placeholder={isEn ? "Enter inquiry subject..." : "Nhập tiêu đề yêu cầu tư vấn..."}
                       value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                      onChange={(e) => {
+                        setFormData({ ...formData, subject: e.target.value });
+                        clearFieldError('subject');
+                      }}
                       aria-required="true"
                       aria-invalid={!!formErrors.subject}
                       aria-describedby={formErrors.subject ? "contact-subject-error" : undefined}
@@ -515,11 +525,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                         formErrors.subject ? 'border-red-500 focus:ring-red-500/20' : 'border-slate-200 focus:ring-orange-600/20 focus:border-orange-600'
                       }`}
                     />
-                    {formErrors.subject && (
-                      <span id="contact-subject-error" role="alert" className="text-xs text-red-500 font-semibold flex items-center gap-1">
-                        <AlertCircle size={13} /> {formErrors.subject}
-                      </span>
-                    )}
+                    <FormFieldError id="contact-subject-error" message={formErrors.subject} />
                   </div>
 
                   {/* Nội dung */}
@@ -550,6 +556,17 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                       onChange={(e) => setHoneypot(e.target.value)}
                     />
                   </div>
+
+                  <FormConsentCheckbox
+                    id="contact-consent"
+                    checked={formData.consent}
+                    onChange={(checked) => {
+                      setFormData({ ...formData, consent: checked });
+                      clearFieldError('consent');
+                    }}
+                    error={formErrors.consent}
+                    locale={isEn ? 'en' : 'vi'}
+                  />
 
                   {/* Error Alert */}
                   {submitError && (

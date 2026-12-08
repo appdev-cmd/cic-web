@@ -7,6 +7,14 @@ import { EventTicketSuccess } from './EventTicketSuccess';
 import { registerEventAction } from '@/features/events/server/actions';
 import { useI18n } from '@/shared/i18n';
 import { trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import {
+  validateConsent,
+  validateEmail,
+  validateFullName,
+  validatePhone,
+  validateRequiredText,
+} from '@/shared/lib/form-validation';
 
 interface EventRegistrationViewProps {
   event: EventItem;
@@ -36,28 +44,34 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registrationResult, setRegistrationResult] = useState<EventRegistration | null>(null);
 
+  const clearFieldError = (field: string) => {
+    setFormErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const validateForm = () => {
+    const lang = isEn ? 'en' : 'vi';
     const errors: Record<string, string> = {};
-    if (!formData.fullName.trim()) errors.fullName = isEn ? 'Please enter your full name' : 'Vui lòng nhập họ và tên';
-    if (!formData.company.trim()) errors.company = isEn ? 'Please enter your company/organization' : 'Vui lòng nhập tên đơn vị/công ty';
-    if (!formData.position.trim()) errors.position = isEn ? 'Please enter your job title/position' : 'Vui lòng nhập chức vụ của bạn';
+    const nameErr = validateFullName(formData.fullName, lang);
+    if (nameErr) errors.fullName = nameErr;
+    const companyErr = validateRequiredText(formData.company, 'tên đơn vị/công ty', 'your company/organization', lang);
+    if (companyErr) errors.company = companyErr;
+    const posErr = validateRequiredText(formData.position, 'chức vụ của bạn', 'your job title/position', lang);
+    if (posErr) errors.position = posErr;
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formData.email.trim()) {
-      errors.email = isEn ? 'Please enter your email' : 'Vui lòng nhập email';
-    } else if (!emailRegex.test(formData.email)) {
-      errors.email = isEn ? 'Invalid email format' : 'Email không đúng định dạng';
-    }
+    const emailErr = validateEmail(formData.email, lang, true);
+    if (emailErr) errors.email = emailErr;
 
-    const phoneRegex = /^(0|84)[3|5|7|8|9][0-9]{8}$/;
-    if (!formData.phone.trim()) {
-      errors.phone = isEn ? 'Please enter your phone number' : 'Vui lòng nhập số điện thoại';
-    } else if (!phoneRegex.test(formData.phone.replace(/\s+/g, ''))) {
-      errors.phone = isEn ? 'Invalid phone number format' : 'Số điện thoại không hợp lệ (10 số)';
-    }
+    const phoneErr = validatePhone(formData.phone, lang, true);
+    if (phoneErr) errors.phone = phoneErr;
 
     if (formData.attendeesCount < 1) errors.attendeesCount = isEn ? 'Minimum attendees count is 1' : 'Số lượng tối thiểu là 1';
-    if (!formData.consent) errors.consent = isEn ? 'You must agree to our policy' : 'Bạn cần đồng ý với chính sách của chúng tôi';
+    const consentErr = validateConsent(formData.consent, lang);
+    if (consentErr) errors.consent = consentErr;
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -177,7 +191,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
       {/* Form Body or Confirmation State */}
       <div className="bg-white border border-slate-200 p-6 sm:p-8 shadow-sm rounded-[10px]">
         {!registrationResult ? (
-          <form onSubmit={handleRegisterSubmit} className="space-y-6">
+          <form noValidate onSubmit={handleRegisterSubmit} className="space-y-6">
             <div className="border-b border-slate-100 pb-4">
               <h3 className="text-sm font-black uppercase tracking-wider text-slate-900 flex items-center gap-2">
                 <User size={16} className="text-orange-600" /> {isEn ? 'Personal & Company Information' : 'Thông tin cá nhân & Đơn vị công tác'}
@@ -197,19 +211,21 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder={isEn ? 'Enter your full name' : 'Nhập họ và tên'}
                   value={formData.fullName}
-                  onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, fullName: e.target.value });
+                    clearFieldError('fullName');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!formErrors.fullName}
                   className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.fullName
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
                   }`}
                 />
-                {formErrors.fullName && (
-                  <p className="text-[10px] font-bold text-red-500">{formErrors.fullName}</p>
-                )}
+                <FormFieldError message={formErrors.fullName} />
               </div>
 
               {/* Phone input */}
@@ -219,19 +235,21 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                 </label>
                 <input
                   type="tel"
-                  required
                   placeholder={isEn ? 'Enter your phone number' : 'Nhập số điện thoại'}
                   value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, phone: e.target.value });
+                    clearFieldError('phone');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!formErrors.phone}
                   className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.phone
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
                   }`}
                 />
-                {formErrors.phone && (
-                  <p className="text-[10px] font-bold text-red-500">{formErrors.phone}</p>
-                )}
+                <FormFieldError message={formErrors.phone} />
               </div>
 
               {/* Email input */}
@@ -241,19 +259,21 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                 </label>
                 <input
                   type="email"
-                  required
                   placeholder={isEn ? 'Enter your email' : 'Nhập email liên hệ'}
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, email: e.target.value });
+                    clearFieldError('email');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!formErrors.email}
                   className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.email
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
                   }`}
                 />
-                {formErrors.email && (
-                  <p className="text-[10px] font-bold text-red-500">{formErrors.email}</p>
-                )}
+                <FormFieldError message={formErrors.email} />
               </div>
 
               {/* Company input */}
@@ -263,19 +283,21 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder={isEn ? 'Enter company name' : 'Nhập tên doanh nghiệp của bạn'}
                   value={formData.company}
-                  onChange={(e) => setFormData({ ...formData, company: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, company: e.target.value });
+                    clearFieldError('company');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!formErrors.company}
                   className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.company
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
                   }`}
                 />
-                {formErrors.company && (
-                  <p className="text-[10px] font-bold text-red-500">{formErrors.company}</p>
-                )}
+                <FormFieldError message={formErrors.company} />
               </div>
 
               {/* Position input */}
@@ -285,19 +307,21 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                 </label>
                 <input
                   type="text"
-                  required
                   placeholder={isEn ? 'e.g. Structural Engineer, Director...' : 'VD: Kỹ sư kết cấu, Giám đốc...'}
                   value={formData.position}
-                  onChange={(e) => setFormData({ ...formData, position: e.target.value })}
+                  onChange={(e) => {
+                    setFormData({ ...formData, position: e.target.value });
+                    clearFieldError('position');
+                  }}
+                  aria-required="true"
+                  aria-invalid={!!formErrors.position}
                   className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.position
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
                   }`}
                 />
-                {formErrors.position && (
-                  <p className="text-[10px] font-bold text-red-500">{formErrors.position}</p>
-                )}
+                <FormFieldError message={formErrors.position} />
               </div>
 
               {/* Number of attendees */}
@@ -336,24 +360,17 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
             </div>
 
             {/* Consent checkbox */}
-            <div className="space-y-2 pt-2">
-              <label className="flex items-start gap-3 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={formData.consent}
-                  onChange={(e) => setFormData({ ...formData, consent: e.target.checked })}
-                  className="mt-0.5 border-slate-300 text-orange-600 focus:ring-orange-500 w-4 h-4 rounded-[4px]"
-                />
-                <span className="text-xs font-medium text-slate-600 leading-normal">
-                  {isEn
-                    ? 'I agree to provide information for event coordination and receive technology solution updates from CIC Tech via Email/SMS.'
-                    : 'Tôi đồng ý cung cấp thông tin phục vụ công tác tổ chức sự kiện và nhận các thông tin giải pháp công nghệ mới nhất từ CIC Tech qua Email/SMS.'}{' '}
-                  <span className="text-orange-600">*</span>
-                </span>
-              </label>
-              {formErrors.consent && (
-                <p className="text-[10px] font-bold text-red-500 pl-7">{formErrors.consent}</p>
-              )}
+            <div className="pt-2">
+              <FormConsentCheckbox
+                id="event-reg-consent"
+                checked={formData.consent}
+                onChange={(checked) => {
+                  setFormData({ ...formData, consent: checked });
+                  clearFieldError('consent');
+                }}
+                error={formErrors.consent}
+                locale={isEn ? 'en' : 'vi'}
+              />
             </div>
 
             {/* Error Message */}

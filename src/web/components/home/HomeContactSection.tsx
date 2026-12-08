@@ -27,6 +27,8 @@ function formatContactHeadingHtml(rawTitle?: string): string {
   return sanitizeInlineTextHtml(rawTitle);
 }
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
+import { validateConsent, validateFullName, validatePhone } from '@/shared/lib/form-validation';
 
 interface HomeContactSectionProps {
   contactCta?: {
@@ -47,27 +49,39 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
     isEn ? 'Licensed Engineering Software' : 'Phần mềm kỹ thuật bản quyền'
   );
   const [message, setMessage] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const handleContactSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
+    const lang = isEn ? 'en' : 'vi';
+    const nextErrors: Record<string, string> = {};
+    const nameErr = validateFullName(fullName, lang);
+    if (nameErr) nextErrors.fullName = nameErr;
+    const phoneErr = validatePhone(phoneNumber, lang, true);
+    if (phoneErr) nextErrors.phoneNumber = phoneErr;
+    const consentErr = validateConsent(consent, lang);
+    if (consentErr) nextErrors.consent = consentErr;
+
+    setFieldErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
     const trimmedName = fullName.trim();
     const trimmedPhone = phoneNumber.trim();
-
-    if (!trimmedName) {
-      setErrorMessage(isEn ? 'Please enter your full name.' : 'Vui lòng nhập họ và tên của bạn.');
-      return;
-    }
-
-    const phoneRegex = /^[0-9+.\s-]{8,15}$/;
-    if (!trimmedPhone || !phoneRegex.test(trimmedPhone)) {
-      setErrorMessage(isEn ? 'Please enter a valid phone number (8 - 15 digits).' : 'Vui lòng nhập số điện thoại hợp lệ (8 - 15 chữ số).');
-      return;
-    }
 
     setErrorMessage('');
     setIsSubmitting(true);
@@ -81,6 +95,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
           phoneNumber: trimmedPhone,
           interestService,
           message: message.trim(),
+          consent: true,
         },
         source: enrichSubmissionSource({
           pageType: 'home',
@@ -106,6 +121,8 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
         setFullName('');
         setPhoneNumber('');
         setMessage('');
+        setConsent(false);
+        setFieldErrors({});
       }, 4000);
     } catch (err: any) {
       console.error('Error submitting consultation:', err);
@@ -199,34 +216,60 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
               ) : null}
             </AnimatePresence>
 
-            <form className="space-y-6" onSubmit={handleContactSubmit}>
+            <form noValidate className="space-y-6" onSubmit={handleContactSubmit}>
               {errorMessage && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-lg">
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-semibold rounded-lg">
                   {errorMessage}
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{isEn ? 'Full Name' : 'Họ tên'}</label>
+                  <label htmlFor="home-contact-name" className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-2">
+                    {isEn ? 'Full Name' : 'Họ tên'} <span className="text-orange-600">*</span>
+                  </label>
                   <input 
+                    id="home-contact-name"
                     type="text" 
-                    required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-100 rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all font-bold" 
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      clearFieldError('fullName');
+                    }}
+                    aria-required="true"
+                    aria-invalid={!!fieldErrors.fullName}
+                    aria-describedby={fieldErrors.fullName ? 'home-contact-name-error' : undefined}
+                    className={`w-full bg-slate-50 border rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 transition-all font-bold ${
+                      fieldErrors.fullName
+                        ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
+                        : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
+                    }`} 
                     placeholder={isEn ? 'Enter your full name' : 'Nhập họ và tên'} 
                   />
+                  <FormFieldError id="home-contact-name-error" message={fieldErrors.fullName} className="ml-1" />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 ml-2">{isEn ? 'Phone Number' : 'Số điện thoại'}</label>
+                  <label htmlFor="home-contact-phone" className="text-[10px] font-black uppercase tracking-widest text-slate-500 ml-2">
+                    {isEn ? 'Phone Number' : 'Số điện thoại'} <span className="text-orange-600">*</span>
+                  </label>
                   <input 
+                    id="home-contact-phone"
                     type="tel" 
-                    required
                     value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-100 rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all font-bold" 
+                    onChange={(e) => {
+                      setPhoneNumber(e.target.value);
+                      clearFieldError('phoneNumber');
+                    }}
+                    aria-required="true"
+                    aria-invalid={!!fieldErrors.phoneNumber}
+                    aria-describedby={fieldErrors.phoneNumber ? 'home-contact-phone-error' : undefined}
+                    className={`w-full bg-slate-50 border rounded-lg px-6 py-4 text-sm focus:outline-none focus:ring-2 transition-all font-bold ${
+                      fieldErrors.phoneNumber
+                        ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
+                        : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
+                    }`} 
                     placeholder={isEn ? 'Enter your phone number' : 'Nhập số điện thoại'} 
                   />
+                  <FormFieldError id="home-contact-phone-error" message={fieldErrors.phoneNumber} className="ml-1" />
                 </div>
               </div>
               <div className="space-y-2">
@@ -252,6 +295,16 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                   placeholder={isEn ? 'Describe your requirements...' : 'Mô tả nhu cầu của bạn...'}
                 />
               </div>
+              <FormConsentCheckbox
+                id="home-contact-consent"
+                checked={consent}
+                onChange={(checked) => {
+                  setConsent(checked);
+                  clearFieldError('consent');
+                }}
+                error={fieldErrors.consent}
+                locale={isEn ? 'en' : 'vi'}
+              />
               <button 
                 type="submit" 
                 disabled={isSubmitting}
