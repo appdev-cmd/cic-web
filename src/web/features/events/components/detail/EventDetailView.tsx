@@ -281,7 +281,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             {/* SỰ KIỆN LIÊN QUAN */}
             {eventsData.some((e) => e.id !== event.id) && (
               <div className="space-y-4 sm:space-y-5">
-                <h3 className="text-lg font-bold text-slate-900 uppercase tracking-tight">
+                <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
                   {locale === 'en' ? 'Related Events' : 'Sự kiện liên quan'}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
@@ -292,7 +292,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                       <div
                         key={item.id}
                         onClick={() => onSelectEvent(item)}
-                        className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer group space-y-2.5 flex flex-col justify-between"
+                        className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer group flex flex-col gap-3"
                       >
                         <div className="aspect-[16/9] bg-slate-100 overflow-hidden rounded-lg flex items-center justify-center">
                           {item.img?.trim() ? (
@@ -303,20 +303,20 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                             />
                           ) : null}
                         </div>
-                        <div className="px-1.5 space-y-2">
-                          <div className="flex items-center justify-between text-[10px] text-[#6B7280] font-semibold">
+                        <div className="px-1 flex-1 flex flex-col gap-2">
+                          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
                             <span className="text-orange-600 font-bold">{item.date}</span>
-                            <span className="truncate max-w-[110px] text-slate-400">
+                            <span className="truncate max-w-[130px] text-slate-500">
                               {item.location.split(',')[0]}
                             </span>
                           </div>
-                          <h4 className="text-xs font-semibold text-[#333] group-hover:text-orange-600 transition-colors leading-snug line-clamp-2">
+                          <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors leading-snug line-clamp-2">
                             {item.title}
                           </h4>
-                          <p className="text-sm text-[#6B7280] line-clamp-2 leading-relaxed">
+                          <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
                             {item.shortDesc}
                           </p>
-                          <div className="pt-1 flex items-center text-[10px] font-bold text-orange-600 group-hover:translate-x-1 transition-transform">
+                          <div className="mt-auto pt-2 flex items-center text-[13px] font-bold text-orange-600 group-hover:translate-x-1 transition-transform">
                             <span>{locale === 'en' ? 'View details' : 'Xem chi tiết'}</span>
                             <span className="ml-1">→</span>
                           </div>
