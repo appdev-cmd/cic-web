@@ -150,7 +150,12 @@ function runSuite(): void {
   const mediaHtml =
     '<figure class="image image_resized image-style-align-left" style="width: 50%;"><img src="upload_images/news/sample.jpg" alt="BIM"><figcaption>Chú thích ảnh</figcaption></figure>';
   const normalizedMedia = sanitizeHtmlContent(normalizeHtmlMediaSrc(mediaHtml));
-  assert(normalizedMedia.includes('https://www.cic.com.vn/upload_images/news/sample.jpg'), 'Normalizes legacy relative upload_images URLs');
+  assert(normalizedMedia.includes('src="/upload_images/news/sample.jpg"'), 'Normalizes legacy relative upload_images URLs');
+  assert(
+    normalizeMediaUrl('https://example.supabase.co/storage/v1/object/public/media/demo.jpg') ===
+      'https://example.supabase.co/storage/v1/object/public/media/demo.jpg',
+    'Preserves Supabase Storage media URLs untouched in hybrid routing',
+  );
   assert(normalizedMedia.includes('width:50%') && normalizedMedia.includes('image-style-align-left'), 'Preserves CKEditor image resize width & alignment classes');
 
   // 10. CTA & Form widget embeds and shortcodes survive sanitizeHtmlContent & split cleanly
@@ -168,11 +173,11 @@ function runSuite(): void {
   const cleanedService = cleanServiceHtml(serviceInput);
   assert(cleanedService.includes('background: #fff và color: red'), 'cleanServiceHtml never mutates prose containing CSS keywords');
   assert(cleanedService.includes('background-color:#fff7ed') && cleanedService.includes('color:#9a3412'), 'cleanServiceHtml preserves editorial callout colors');
-  assert(cleanedService.includes('https://www.cic.com.vn/images/demo.png'), 'cleanServiceHtml normalizes legacy /images/ URLs');
+  assert(cleanedService.includes('src="/images/demo.png"'), 'cleanServiceHtml normalizes legacy /images/ URLs');
   assert(!cleanedService.includes('title_head'), 'cleanServiceHtml strips standalone legacy .title_head wrapper');
 
   const cleanedEvent = cleanEventHtml('<p><img src="/upload_images/event.jpg"></p>');
-  assert(cleanedEvent.includes('https://www.cic.com.vn/upload_images/event.jpg'), 'cleanEventHtml normalizes legacy upload_images path');
+  assert(cleanedEvent.includes('src="/upload_images/event.jpg"'), 'cleanEventHtml normalizes legacy upload_images path');
 
   // 12. TOC extraction + ID injection supports H1 (converted to H2 by sanitizer) & H2 articles with HTML entities
   const h1Article = '<h1>Mục một &amp; Tổng quan</h1><p>Text</p><h1>Mục hai</h1>';
@@ -353,12 +358,12 @@ function runSuite(): void {
   const cleanNestedLazy = sanitizeHtmlContent(nestedLazyHtml);
   assert(cleanNestedLazy.includes('src="/banner_hero/a.png"'), 'Preserves 7-level nested <img> inside <li>');
   assert(
-    cleanNestedLazy.includes('src="https://www.cic.com.vn/upload_images/a%20b.jpg"'),
+    cleanNestedLazy.includes('src="/upload_images/a%20b.jpg"'),
     'Normalizes relative ../ path and spaces inside deep nested list <img>',
   );
   assert(
-    cleanNestedLazy.includes('src="https://www.cic.com.vn/images/a.png"'),
-    'Upgrades http://cic.com.vn/ to https://www.cic.com.vn/ inside <li><table><img>',
+    cleanNestedLazy.includes('src="/images/a.png"'),
+    'Normalizes http://cic.com.vn/images/ to local root-relative /images/ inside <li><table><img>',
   );
   assert(
     cleanNestedLazy.includes('src="https://dutoancic.vn/sanpham/anh/2020/tt10.jpeg"'),
@@ -438,7 +443,7 @@ function runSuite(): void {
   );
   assert(
     cleanedJunk.includes('Nội dung giữ lại') &&
-      cleanedJunk.includes('https://www.cic.com.vn/upload_images/cic.jpg') &&
+      cleanedJunk.includes('src="/upload_images/cic.jpg"') &&
       cleanedJunk.includes('btgrid'),
     'Preserves surrounding .btgrid two-column content intact when removing extension junk',
   );

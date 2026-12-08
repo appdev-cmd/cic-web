@@ -4,7 +4,8 @@ export const CIC_ORIGIN = 'https://www.cic.com.vn';
 const BARE_DOMAIN_MEDIA_RE =
   /^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:vn|com|net|org|edu|gov|io|co|ai|dev|app|info|biz|tech|cloud|me|tv|us|uk|de|jp|sg|kr|fr|au|ca)(?:\/|$)/i;
 
-const LOCAL_ASSET_PREFIX_RE = /^\/?(?:api\/media|uploads|banner_hero|logo|assets)\//i;
+const LOCAL_ASSET_PREFIX_RE =
+  /^\/?(?:api\/media|uploads|images|upload_images|banner_hero|logo|assets)\//i;
 
 const LAZY_IMG_ATTR_PRIORITY = [
   'data-src',
@@ -108,24 +109,34 @@ function isUnsafeScriptScheme(url: string): boolean {
   return /^(?:javascript|vbscript):/i.test(url.trim());
 }
 
+function normalizeLegacyLocalPrefix(urlPath: string): string {
+  return urlPath
+    .replace(/^(\/?)images\//i, '$1images/')
+    .replace(/^(\/?)upload_images\//i, '$1upload_images/');
+}
+
 /**
  * Normalizes legacy CIC relative paths, bare domain paths, protocol-relative URLs,
- * and local Next.js asset routes into canonical, fetchable URLs.
+ * local Next.js asset routes, and Supabase Storage URLs into canonical, fetchable URLs.
  */
 export function normalizeMediaUrl(value: string | null | undefined): string {
   if (!value) return '';
   const raw = String(value).trim();
   if (!raw) return '';
 
-  // Recover local Next.js media/static routes if previously prefixed with legacy CIC origin
+  // Recover local Next.js media/static/legacy routes when prefixed with legacy CIC origin
   const mangledLocal = raw.match(
-    /^https?:\/\/(?:www\.)?cic\.com\.vn(\/(?:api\/media|uploads|banner_hero|logo|assets)\/.*)$/i,
+    /^https?:\/\/(?:www\.)?cic\.com\.vn(\/(?:api\/media|uploads|images|upload_images|banner_hero|logo|assets)\/.*)$/i,
   );
-  if (mangledLocal?.[1]) return encodeUrlSpaces(mangledLocal[1]);
+  if (mangledLocal?.[1]) return encodeUrlSpaces(normalizeLegacyLocalPrefix(mangledLocal[1]));
 
-  // Preserve local Next.js API media routes and local public assets as root-relative URLs
+  // Preserve local Next.js API media routes, legacy local /images & /upload_images, and public assets
+  const strippedDot = raw.replace(/^(?:\.\.?\/)+/, '');
   if (LOCAL_ASSET_PREFIX_RE.test(raw)) {
-    return encodeUrlSpaces(`/${raw.replace(/^\/+/, '')}`);
+    return encodeUrlSpaces(normalizeLegacyLocalPrefix(`/${raw.replace(/^\/+/, '')}`));
+  }
+  if (!raw.startsWith('/') && LOCAL_ASSET_PREFIX_RE.test(strippedDot)) {
+    return encodeUrlSpaces(normalizeLegacyLocalPrefix(`/${strippedDot.replace(/^\/+/, '')}`));
   }
 
   if (/^(?:data|blob):/i.test(raw)) return raw;
@@ -137,10 +148,10 @@ export function normalizeMediaUrl(value: string | null | undefined): string {
     return encodeUrlSpaces(`${CIC_ORIGIN}${pathPart || ''}`);
   }
 
+  // Preserve Supabase Storage URLs and other HTTPS external URLs untouched
   if (/^https?:\/\//i.test(raw)) return encodeUrlSpaces(raw);
 
   // Preserve protocol-less bare domains such as dutoancic.vn/sanpham/anh/2020/tt10.jpeg
-  const strippedDot = raw.replace(/^(?:\.\.?\/)+/, '');
   if (!raw.startsWith('/') && BARE_DOMAIN_MEDIA_RE.test(strippedDot)) {
     return encodeUrlSpaces(`https://${strippedDot}`);
   }
