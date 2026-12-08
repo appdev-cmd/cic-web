@@ -108,7 +108,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
       trackFormConversion({
         formId: 'event_registration',
         formName: `Đăng ký sự kiện: ${event.title}`,
-        requestId: (result as any).id || result.eventId,
+        requestId: result.requestId || `event:${result.eventId}`,
         leadType: 'event',
       });
       setFormData({

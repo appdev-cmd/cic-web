@@ -92,7 +92,7 @@ export const Footer = ({
       trackFormConversion({
         formId: 'newsletter_subscription',
         formName: 'Đăng ký nhận bản tin',
-        requestId: result.requestId,
+        requestId: `contact:${result.requestId}`,
         leadType: 'newsletter',
       });
 

@@ -38,6 +38,55 @@ declare global {
 }
 
 const STORAGE_KEY = 'cic_marketing_attribution';
+const TRACKED_CONVERSIONS_KEY = 'cic_tracked_conversions';
+const MAX_TRACKED_CONVERSION_IDS = 50;
+
+export function getThankYouPath(locale: 'vi' | 'en'): string {
+  return locale === 'en' ? '/en/thank-you' : '/thank-you';
+}
+
+export function isThankYouPath(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  const cleanPath = trimmed.split('#')[0]?.split('?')[0]?.replace(/\/+$/, '') || '/';
+  return cleanPath === '/thank-you' || cleanPath === '/en/thank-you';
+}
+
+/**
+ * Performs a full browser navigation to `/thank-you` (or a custom redirect URL)
+ * so GA4, GTM Page View triggers, and Meta Pixel PageView fire reliably without
+ * needing fragile SPA History Change listeners.
+ */
+export function navigateToThankYou(locale: 'vi' | 'en', customUrl?: string): void {
+  if (typeof window === 'undefined') return;
+  const target = customUrl?.trim() || getThankYouPath(locale);
+  window.location.assign(target);
+}
+
+function hasTrackedConversion(requestId: string): boolean {
+  try {
+    const raw = sessionStorage.getItem(TRACKED_CONVERSIONS_KEY);
+    if (!raw) return false;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.includes(requestId);
+  } catch {
+    return false;
+  }
+}
+
+function markConversionTracked(requestId: string): void {
+  try {
+    const raw = sessionStorage.getItem(TRACKED_CONVERSIONS_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const existing = Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+    const next = [...existing.filter((id) => id !== requestId), requestId].slice(-MAX_TRACKED_CONVERSION_IDS);
+    sessionStorage.setItem(TRACKED_CONVERSIONS_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota / privacy mode errors
+  }
+}
 
 /**
  * Captures UTM parameters from URL and referrer into sessionStorage.
@@ -139,25 +188,33 @@ export function enrichSubmissionSource(
  * Tracks a completed lead conversion across all active tracking pipelines.
  * CRITICAL RULE: ONLY call this after the server has successfully confirmed the submission.
  * Never call on form open, modal open, or initial validation step.
+ * Deduplicates by `detail.requestId` in `sessionStorage` so reloads / StrictMode never double-fire.
  */
-export function trackFormConversion(detail: FormConversionDetail): void {
-  if (typeof window === 'undefined') return;
+export function trackFormConversion(detail: FormConversionDetail): boolean {
+  if (typeof window === 'undefined') return false;
+
+  if (detail.requestId) {
+    if (hasTrackedConversion(detail.requestId)) {
+      return false;
+    }
+    markConversionTracked(detail.requestId);
+  }
 
   try {
-    // 1. Google Tag Manager dataLayer push
-    if (Array.isArray(window.dataLayer)) {
-      window.dataLayer.push({
-        event: 'form_submission_success',
-        form_id: detail.formId,
-        form_name: detail.formName,
-        lead_id: detail.requestId || null,
-        lead_type: detail.leadType || 'lead',
-        product_id: detail.productId ? String(detail.productId) : null,
-        product_name: detail.productName || null,
-        value: detail.value || 1,
-        currency: 'VND',
-      });
-    }
+    // 1. Google Tag Manager dataLayer push (always initialize array so async GTM picks it up)
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({
+      event: 'form_submission_success',
+      form_id: detail.formId,
+      form_name: detail.formName,
+      lead_id: detail.requestId || null,
+      transaction_id: detail.requestId || null,
+      lead_type: detail.leadType || 'lead',
+      product_id: detail.productId ? String(detail.productId) : null,
+      product_name: detail.productName || null,
+      value: detail.value || 1,
+      currency: 'VND',
+    });
 
     // 2. Google Analytics 4 (gtag)
     if (typeof window.gtag === 'function') {
@@ -167,6 +224,7 @@ export function trackFormConversion(detail: FormConversionDetail): void {
         form_id: detail.formId,
         form_name: detail.formName,
         lead_id: detail.requestId || undefined,
+        transaction_id: detail.requestId || undefined,
         lead_type: detail.leadType || 'lead',
         value: detail.value || 1,
         currency: 'VND',
@@ -175,12 +233,17 @@ export function trackFormConversion(detail: FormConversionDetail): void {
 
     // 3. Meta Pixel (fbq)
     if (typeof window.fbq === 'function') {
-      window.fbq('track', 'Lead', {
+      const fbParams = {
         content_name: detail.formName,
         content_category: detail.leadType || 'lead',
         value: detail.value || 1,
         currency: 'VND',
-      });
+      };
+      if (detail.requestId) {
+        window.fbq('track', 'Lead', fbParams, { eventID: detail.requestId });
+      } else {
+        window.fbq('track', 'Lead', fbParams);
+      }
     }
 
     // 4. Custom DOM Event for custom hooks or extensions
@@ -189,7 +252,9 @@ export function trackFormConversion(detail: FormConversionDetail): void {
         detail,
       })
     );
+    return true;
   } catch (err) {
     console.warn('[trackFormConversion] Error dispatching conversion event:', err);
+    return false;
   }
 }

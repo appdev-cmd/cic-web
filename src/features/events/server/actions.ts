@@ -454,6 +454,7 @@ export async function registerEventAction(payload: unknown) {
   }
 
   return {
+    requestId: `event:${data.id}`,
     eventId: String(input.eventId),
     eventTitle: input.eventTitle,
     fullName: input.fullName,

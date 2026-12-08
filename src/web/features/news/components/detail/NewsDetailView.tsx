@@ -17,7 +17,7 @@ import { NewsRelatedContent } from './NewsRelatedContent';
 import { NewsDetailSidebar } from './NewsDetailSidebar';
 import { NewsShareholderPdfSection } from './NewsShareholderPdfSection';
 import { submitContactAction } from '@/features/contact/server/actions';
-import { trackFormConversion } from '@/shared/lib/analytics';
+import { navigateToThankYou } from '@/shared/lib/analytics';
 import { useI18n } from '@/shared/i18n';
 import { validateConsent, validateEmail, validateFullName } from '@/shared/lib/form-validation';
 
@@ -214,23 +214,22 @@ export function NewsDetailView({
     setIsConsultSubmitting(true);
     setConsultError(null);
     try {
+      const formName = lang === 'en' ? `Consultation: ${selectedItem.title}` : `Tư vấn: ${selectedItem.title}`;
       const result = await submitContactAction({
         fullname: trimmedName,
         email: trimmedEmail,
-        message: consultMessage.trim() || `Yêu cầu tư vấn từ bài viết: ${selectedItem.title}`,
-        subject: `Tư vấn từ bài viết: ${selectedItem.title}`,
+        message: consultMessage.trim() || formName,
+        subject: formName,
+        formId: 'news_detail_consultation',
+        formName,
+        locale: lang,
       });
       if (!result?.ok) {
         setConsultError(lang === 'en' ? 'Unable to submit consultation request. Please try again.' : 'Không thể gửi yêu cầu tư vấn. Vui lòng thử lại.');
         return;
       }
-      setConsultSubmitted(true);
       setConsultConsent(false);
-      trackFormConversion({
-        formId: 'news_detail_consultation',
-        formName: `Tư vấn: ${selectedItem.title}`,
-        leadType: 'consultation',
-      });
+      navigateToThankYou(lang);
     } catch (err: unknown) {
       setConsultError(
         err instanceof Error && err.message

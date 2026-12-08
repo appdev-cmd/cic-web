@@ -9,7 +9,7 @@ import { X, Send, Phone, Mail, User, MessageSquare, CheckCircle2, HelpCircle } f
 import { submitCustomerInteraction } from '../services/customerInteractionSubmission';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '../../shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
-import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
   validateConsent,
@@ -90,7 +90,7 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
     setIsSubmitting(true);
     try {
       const formName = locale === 'en' ? 'Consultation Request' : 'Đăng ký tư vấn';
-      const result = await submitCustomerInteraction({
+      await submitCustomerInteraction({
         formId: SYSTEM_FORM_IDS.homeConsultation,
         formName,
         values: formData,
@@ -104,15 +104,6 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
           ctaName: locale === 'en' ? 'Contact Now' : 'Liên hệ ngay',
         }),
       });
-      setIsSuccess(true);
-
-      // Conversion tracking fires ONLY on verified server success
-      trackFormConversion({
-        formId: SYSTEM_FORM_IDS.homeConsultation,
-        formName,
-        requestId: result.requestId,
-        leadType: 'consultation',
-      });
       setFormData({
         name: '',
         phone: '',
@@ -121,6 +112,8 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
         message: '',
         consent: false,
       });
+      onClose();
+      navigateToThankYou(locale === 'en' ? 'en' : 'vi');
     } catch (err) {
       setSubmitError(t.contact.errorMessage);
     } finally {

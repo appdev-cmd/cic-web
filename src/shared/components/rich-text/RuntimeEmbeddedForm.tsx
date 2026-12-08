@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Loader2, Send } from 'lucide-react';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import { validateConsent, validateEmail, validatePhone } from '@/shared/lib/form-validation';
+import { isThankYouPath, trackFormConversion } from '@/shared/lib/analytics';
 
 interface PublicFormField {
   id: string;
@@ -176,11 +177,22 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
       setFieldErrors({});
       onSuccess?.();
       const targetRedirect = (json?.redirectUrl || form.redirectUrl || '').trim();
+      const conversionDetail = {
+        formId: form.code || form.id,
+        formName: form.title,
+        requestId: json?.submissionId ? `form:${json.submissionId}` : undefined,
+        leadType: 'consultation' as const,
+      };
       if (
         targetRedirect &&
         ((targetRedirect.startsWith('/') && !targetRedirect.startsWith('//')) || /^https?:\/\//i.test(targetRedirect))
       ) {
-        window.location.href = targetRedirect;
+        if (!isThankYouPath(targetRedirect)) {
+          trackFormConversion(conversionDetail);
+        }
+        window.location.assign(targetRedirect);
+      } else {
+        trackFormConversion(conversionDetail);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Có lỗi xảy ra khi gửi biểu mẫu.');

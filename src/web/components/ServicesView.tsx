@@ -38,7 +38,7 @@ import { Product } from '@shared/types';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { useI18n } from '@/shared/i18n';
 import { Loader2 } from 'lucide-react';
-import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
   validateConsent,
@@ -211,7 +211,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
       const pageUrl = typeof window !== 'undefined' ? window.location.href : '/services';
       const formName = activeService ? `Tư vấn Dịch vụ: ${activeService.title}` : 'Đăng ký Tư vấn & Demo Dịch vụ';
 
-      const result = await submitCustomerInteractionAction({
+      await submitCustomerInteractionAction({
         formId: 'services_consultation',
         formName,
         values: {
@@ -233,15 +233,6 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
       });
 
       setFormSubmitted(true);
-
-      // Conversion tracking ONLY fires on verified server success
-      trackFormConversion({
-        formId: 'services_consultation',
-        formName,
-        requestId: result.requestId,
-        leadType: 'consultation',
-      });
-
       setFormData({
         fullname: '',
         phone: '',
@@ -251,9 +242,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
         consent: false,
       });
       setFieldErrors({});
-      setTimeout(() => {
-        setFormSubmitted(false);
-      }, 6000);
+      navigateToThankYou(lang);
     } catch (err: any) {
       console.error('[ServicesView] Submit error:', err);
       setSubmitError(err?.message || 'Không thể gửi yêu cầu lúc này. Vui lòng thử lại sau.');

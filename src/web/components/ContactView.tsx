@@ -33,7 +33,7 @@ import { createCollectionItemPath, createElementBinding } from '@shared/visual-e
 import { submitCustomerInteraction } from '../services/customerInteractionSubmission';
 import { SYSTEM_FORM_IDS } from '../../shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
-import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
   validateConsent,
@@ -155,36 +155,18 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
     setSubmitError('');
     setIsSubmitting(true);
     try {
-      const submission = await submitCustomerInteraction({
+      const lang = isEn ? 'en' : 'vi';
+      await submitCustomerInteraction({
         formId: SYSTEM_FORM_IDS.contactRequest,
-        formName: 'Gửi yêu cầu liên hệ',
+        formName: isEn ? 'Contact Inquiry' : 'Gửi yêu cầu liên hệ',
         values: { ...formData, _hp: honeypot },
         source: enrichSubmissionSource({
           pageType: 'contact',
           pageId: 'contact',
-          pageUrl: '/lien-he',
-          pageTitle: 'Liên hệ',
+          pageUrl: typeof window !== 'undefined' ? window.location.pathname : (isEn ? '/en/contact' : '/contact'),
+          pageTitle: isEn ? 'Contact' : 'Liên hệ',
           placementKey: 'contact.form',
         }),
-      });
-      const newLead: ContactLead = {
-        id: submission.requestId,
-        fullName: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
-        subject: formData.subject,
-        note: formData.note,
-        submittedAt: new Date().toISOString(),
-      };
-
-      setSuccessLead(newLead);
-
-      // Fire conversion tracking ONLY after server confirms success
-      trackFormConversion({
-        formId: SYSTEM_FORM_IDS.contactRequest,
-        formName: 'Gửi yêu cầu liên hệ',
-        requestId: submission.requestId,
-        leadType: 'contact',
       });
 
       // Reset Form fields only on success
@@ -196,6 +178,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
         note: '',
         consent: false,
       });
+      navigateToThankYou(lang);
     } catch (err) {
       setSubmitError(t.contact.errorMessage);
     } finally {

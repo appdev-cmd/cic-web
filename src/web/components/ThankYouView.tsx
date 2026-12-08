@@ -1,27 +1,40 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Home, Layers } from 'lucide-react';
 import type { FormLocale } from '@/shared/lib/form-validation';
+import { trackFormConversion, type FormConversionDetail } from '@/shared/lib/analytics';
 
 interface ThankYouViewProps {
   locale: FormLocale;
   referenceCode?: string;
   customMessage?: string;
+  isPreview?: boolean;
+  conversion?: FormConversionDetail;
 }
 
 export const ThankYouView: React.FC<ThankYouViewProps> = ({
   locale,
   referenceCode,
   customMessage,
+  isPreview = false,
+  conversion,
 }) => {
   const isEn = locale === 'en';
   const homeHref = isEn ? '/en' : '/';
   const productsHref = isEn ? '/en/products' : '/products';
 
+  useEffect(() => {
+    if (isPreview || !conversion?.requestId) return;
+    trackFormConversion(conversion);
+  }, [isPreview, conversion]);
+
   return (
-    <section className="min-h-[68vh] bg-slate-50/60 py-14 sm:py-20 px-4 flex items-center">
+    <section
+      data-cic-no-track={isPreview ? 'true' : undefined}
+      className="min-h-[68vh] bg-slate-50/60 py-14 sm:py-20 px-4 flex items-center"
+    >
       <div className="mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-7 sm:p-10 shadow-xs text-center space-y-5">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
           <CheckCircle2 className="h-8 w-8" />
@@ -73,6 +86,14 @@ export const ThankYouView: React.FC<ThankYouViewProps> = ({
             <span>{isEn ? 'Explore Products' : 'Xem sản phẩm'}</span>
           </Link>
         </div>
+
+        {isPreview && (
+          <p className="text-xs text-amber-700 bg-amber-50/70 border border-amber-200/80 rounded-lg px-3.5 py-2">
+            {isEn
+              ? 'CMS preview mode — ad conversion tracking (GA4 / Google Ads / Meta Pixel) is disabled.'
+              : 'Chế độ xem trước CMS — không ghi nhận chuyển đổi quảng cáo (GA4 / Google Ads / Meta Pixel).'}
+          </p>
+        )}
       </div>
     </section>
   );

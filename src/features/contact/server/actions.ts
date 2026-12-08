@@ -10,6 +10,7 @@ import { getResolvedAdminNotificationEmail, sendEmail } from '@/lib/email/transp
 import { escapeHtml } from '@/lib/email/tokens';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 import { createCmsNotification } from '@/server/notifications/service';
+import { issueThankYouCookie, type ThankYouLeadType } from '@/server/forms/thankYouGate';
 
 interface ContactStateNotificationInput {
   contactId: number;
@@ -90,14 +91,10 @@ export async function submitContactAction(payload: unknown) {
   if (input._hp && input._hp.trim().length > 0) {
     return { ok: true };
   }
-  const { _hp, ...contactData } = input;
+  const { _hp, formId, formName, locale: inputLocale, ...contactData } = input;
   const referer = headersList.get('referer') || '';
-  const payloadLocale =
-    payload && typeof payload === 'object' && 'locale' in payload && (payload as Record<string, unknown>).locale === 'en'
-      ? 'en'
-      : referer.includes('/en')
-      ? 'en'
-      : 'vi';
+  const payloadLocale: 'vi' | 'en' =
+    inputLocale === 'en' ? 'en' : referer.includes('/en') ? 'en' : 'vi';
   const now = new Date().toISOString();
   const sql = getPostgresClient();
   let data: { id: number; created_time: string };
@@ -184,7 +181,19 @@ export async function submitContactAction(payload: unknown) {
     console.error('[submitContactAction] Error sending notification email:', emailErr);
   }
 
-  return { ok: true };
+  await issueThankYouCookie({
+    requestId: `contact:${data.id}`,
+    referenceCode: `YC-${data.id}`,
+    formId: formId || 'contact_form',
+    formName:
+      formName ||
+      input.subject ||
+      (payloadLocale === 'en' ? 'Contact Request' : 'Yêu cầu liên hệ'),
+    leadType: formId?.includes('news') ? 'consultation' : 'contact',
+    locale: payloadLocale,
+  });
+
+  return { ok: true, requestId: String(data.id) };
 }
 
 export async function submitCustomerInteractionAction(payload: unknown) {
@@ -344,6 +353,44 @@ export async function submitCustomerInteractionAction(payload: unknown) {
     }
   } catch (emailErr) {
     console.error('[submitCustomerInteractionAction] Error sending notification email:', emailErr);
+  }
+
+  if (input.formId !== 'newsletter_subscription') {
+    const inferredLeadType: ThankYouLeadType =
+      input.formId === 'product-download' || values.requestType === 'download'
+        ? 'download'
+        : isQuoteRequest || input.formId === 'product-contact'
+        ? 'quote'
+        : input.formId === 'contact_request' || input.formId === 'system-contact-request'
+        ? 'contact'
+        : 'consultation';
+
+    const productId =
+      values.productId !== undefined && values.productId !== null && String(values.productId).trim()
+        ? String(values.productId).trim()
+        : undefined;
+    const productName =
+      typeof values.productName === 'string' && values.productName.trim()
+        ? values.productName.trim()
+        : undefined;
+    const customMessage =
+      inferredLeadType === 'download'
+        ? interactionLocale === 'en'
+          ? 'Download request recorded. CIC will review and send the appropriate installer package to your email.'
+          : 'Đã ghi nhận yêu cầu tải phần mềm. CIC sẽ kiểm tra và gửi bộ cài phù hợp tới bạn trong thời gian sớm nhất.'
+        : undefined;
+
+    await issueThankYouCookie({
+      requestId: `contact:${data.id}`,
+      referenceCode: `YC-${data.id}`,
+      formId: input.formId,
+      formName: input.formName,
+      leadType: inferredLeadType,
+      locale: interactionLocale,
+      productId,
+      productName,
+      customMessage,
+    });
   }
 
   return { requestId: String(data.id), submittedAt: String(data.created_time) };

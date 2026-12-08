@@ -3,7 +3,8 @@
 import React, { useState } from 'react';
 import { Check, Mail, Send, User } from 'lucide-react';
 import { submitContactAction } from '@/features/contact/server/actions';
-import { trackFormConversion } from '@/shared/lib/analytics';
+import { useI18n } from '@/shared/i18n';
+import { navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import { validateConsent, validateEmail, validateFullName } from '@/shared/lib/form-validation';
 
@@ -13,6 +14,8 @@ interface NewsConsultationFormProps {
 }
 
 export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultationFormProps) {
+  const { locale } = useI18n();
+  const lang = locale === 'en' ? 'en' : 'vi';
   const [fullname, setFullname] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
@@ -36,11 +39,11 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
     if (isSubmitting) return;
 
     const nextErrors: Record<string, string> = {};
-    const nameErr = validateFullName(fullname, 'vi');
+    const nameErr = validateFullName(fullname, lang);
     if (nameErr) nextErrors.fullname = nameErr;
-    const emailErr = validateEmail(email, 'vi', true);
+    const emailErr = validateEmail(email, lang, true);
     if (emailErr) nextErrors.email = emailErr;
-    const consentErr = validateConsent(consent, 'vi');
+    const consentErr = validateConsent(consent, lang);
     if (consentErr) nextErrors.consent = consentErr;
 
     setFieldErrors(nextErrors);
@@ -52,23 +55,25 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
     setIsSubmitting(true);
     setError(null);
     try {
-      const formData = new FormData();
-      formData.set('fullname', trimmedName);
-      formData.set('email', trimmedEmail);
-      formData.set('message', message.trim());
-      formData.set('subject', articleTitle ? `Tư vấn từ bài viết: ${articleTitle}` : 'Đăng ký tư vấn tin tức');
-      await submitContactAction(Object.fromEntries(formData));
-      setIsSubmitted(true);
-      setConsent(false);
-
-      // Conversion tracking ONLY fires on verified server success
-      trackFormConversion({
+      const formName = articleTitle
+        ? lang === 'en'
+          ? `Consultation: ${articleTitle}`
+          : `Tư vấn: ${articleTitle}`
+        : lang === 'en'
+        ? 'News Consultation Request'
+        : 'Đăng ký tư vấn tin tức';
+      await submitContactAction({
+        fullname: trimmedName,
+        email: trimmedEmail,
+        message: message.trim(),
+        subject: articleTitle ? `Tư vấn từ bài viết: ${articleTitle}` : 'Đăng ký tư vấn tin tức',
         formId: 'news_consultation',
-        formName: articleTitle ? `Tư vấn: ${articleTitle}` : 'Đăng ký tư vấn tin tức',
-        leadType: 'consultation',
+        formName,
+        locale: lang,
       });
-
+      setConsent(false);
       onSuccess?.();
+      navigateToThankYou(lang);
     } catch (err: unknown) {
       setError(err instanceof Error && err.message ? err.message : 'Có lỗi xảy ra khi gửi thông tin. Vui lòng thử lại sau.');
     } finally {

@@ -9,6 +9,7 @@ import {
   matchActiveRedirect,
 } from '@/features/function-seo/server/redirectCache';
 import { refreshSupabaseSession } from '@/server/supabase/proxy';
+import { THANK_YOU_COOKIE_NAME, verifyThankYouToken } from '@/server/forms/thankYouGate';
 
 const REDIRECT_BYPASS_PREFIXES = ['/cms', '/api', '/auth', '/_next'];
 const REDIRECT_BYPASS_EXACT = new Set(['/sitemap.xml', '/robots.txt', '/favicon.ico']);
@@ -49,6 +50,24 @@ export async function proxy(request: NextRequest) {
   }
 
   const isEn = pathname === '/en' || pathname.startsWith('/en/');
+
+  if (pathname === '/thank-you' || pathname === '/en/thank-you') {
+    const rawThankYouToken = request.cookies.get(THANK_YOU_COOKIE_NAME)?.value;
+    const verifiedThankYou = verifyThankYouToken(rawThankYouToken);
+    if (!verifiedThankYou) {
+      const previewParam = request.nextUrl.searchParams.get('preview');
+      const isPreviewRequested = previewParam === '1' || previewParam === 'true';
+      const hasCmsSessionCookie = request.cookies
+        .getAll()
+        .some((cookie) => cookie.name.startsWith('sb-'));
+      if (!(isPreviewRequested && hasCmsSessionCookie)) {
+        const redirectRes = NextResponse.redirect(new URL(isEn ? '/en' : '/', request.url), 307);
+        redirectRes.headers.set('Cache-Control', 'no-store');
+        return redirectRes;
+      }
+    }
+  }
+
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-locale', isEn ? 'en' : 'vi');
 

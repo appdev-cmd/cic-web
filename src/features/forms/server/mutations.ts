@@ -739,6 +739,10 @@ export interface DynamicFormSubmissionPayload {
 export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): Promise<{
   success: boolean;
   submissionId: string;
+  formId: number;
+  formCode?: string;
+  formTitle?: string;
+  workspace?: 'vi' | 'en';
   successMessage?: string;
   redirectUrl?: string | null;
 }> {
@@ -986,6 +990,10 @@ export async function submitDynamicForm(payload: DynamicFormSubmissionPayload): 
   return {
     success: true,
     submissionId,
+    formId: formIdNum,
+    formCode: form.code,
+    formTitle: form.title,
+    workspace: form.workspace === 'en' ? ('en' as const) : ('vi' as const),
     successMessage: form.success_message || 'Gửi biểu mẫu thành công!',
     redirectUrl: form.redirect_url || null,
   };

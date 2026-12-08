@@ -6,7 +6,7 @@ import { X, Check, Download, Loader2 } from 'lucide-react';
 import { Product } from '@shared/types';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { useI18n } from '@/shared/i18n';
-import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
   validateConsent,
@@ -124,7 +124,7 @@ export function ProductActionModal({
     setIsSubmitting(true);
     try {
       const formName = isEn ? 'Product download request' : 'Yêu cầu tải sản phẩm';
-      const result = await submitCustomerInteractionAction({
+      await submitCustomerInteractionAction({
         formId: 'product-download',
         formName,
         values: {
@@ -142,17 +142,8 @@ export function ProductActionModal({
           placementKey: 'product-download-modal',
         }),
       });
-      setDownloadFormSubmitted(true);
-
-      // Conversion tracking fires ONLY on verified server success
-      trackFormConversion({
-        formId: 'product-download',
-        formName,
-        requestId: result.requestId,
-        leadType: 'download',
-        productId: activeProduct.id,
-        productName: activeProduct.name,
-      });
+      onClose();
+      navigateToThankYou(isEn ? 'en' : 'vi');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : (isEn ? 'Unable to submit download request. Please try again.' : 'Không thể gửi yêu cầu tải. Vui lòng thử lại.'));
     } finally {
@@ -173,7 +164,7 @@ export function ProductActionModal({
           : modalType === 'buy'
           ? (isEn ? 'Product purchase registration' : 'Đăng ký mua sản phẩm')
           : (isEn ? 'Product download request' : 'Yêu cầu tải sản phẩm');
-      const result = await submitCustomerInteractionAction({
+      await submitCustomerInteractionAction({
         formId: `product-${modalType}`,
         formName,
         values: {
@@ -191,17 +182,8 @@ export function ProductActionModal({
           placementKey: `product-${modalType}-modal`,
         }),
       });
-      setFormSubmitted(true);
-
-      // Conversion tracking fires ONLY on verified server success
-      trackFormConversion({
-        formId: `product-${modalType}`,
-        formName,
-        requestId: result.requestId,
-        leadType: modalType === 'contact' ? 'quote' : 'consultation',
-        productId: activeProduct.id,
-        productName: activeProduct.name,
-      });
+      onClose();
+      navigateToThankYou(isEn ? 'en' : 'vi');
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : (isEn ? 'Unable to submit request. Please try again.' : 'Không thể gửi yêu cầu. Vui lòng thử lại.'));
     } finally {

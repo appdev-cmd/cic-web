@@ -26,7 +26,7 @@ function formatContactHeadingHtml(rawTitle?: string): string {
   }
   return sanitizeInlineTextHtml(rawTitle);
 }
-import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import { validateConsent, validateFullName, validatePhone } from '@/shared/lib/form-validation';
 
@@ -87,9 +87,9 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
     setIsSubmitting(true);
 
     try {
-      const result = await submitCustomerInteraction({
+      await submitCustomerInteraction({
         formId: SYSTEM_FORM_IDS.homeConsultation,
-        formName: 'Tư vấn trang chủ',
+        formName: isEn ? 'Homepage Consultation' : 'Tư vấn trang chủ',
         values: {
           fullName: trimmedName,
           phoneNumber: trimmedPhone,
@@ -107,23 +107,12 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
       });
 
       setFormSubmitted(true);
-
-      // Conversion tracking ONLY fires on verified server success
-      trackFormConversion({
-        formId: SYSTEM_FORM_IDS.homeConsultation,
-        formName: 'Tư vấn trang chủ',
-        requestId: result.requestId,
-        leadType: 'consultation',
-      });
-
-      setTimeout(() => {
-        setFormSubmitted(false);
-        setFullName('');
-        setPhoneNumber('');
-        setMessage('');
-        setConsent(false);
-        setFieldErrors({});
-      }, 4000);
+      setFullName('');
+      setPhoneNumber('');
+      setMessage('');
+      setConsent(false);
+      setFieldErrors({});
+      navigateToThankYou(isEn ? 'en' : 'vi');
     } catch (err: any) {
       console.error('Error submitting consultation:', err);
       setErrorMessage(err?.message || (isEn ? 'An error occurred while sending your request. Please try again.' : 'Có lỗi xảy ra khi gửi yêu cầu. Vui lòng thử lại sau.'));

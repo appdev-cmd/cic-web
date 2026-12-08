@@ -1143,6 +1143,20 @@ export const FormSubmitActionsTab: React.FC<FormSubmitActionsTabProps> = ({
               placeholder="/thank-you"
               className="w-full px-3.5 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800"
             />
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Trang <code className="text-slate-700 dark:text-slate-300">/thank-you</code> (và <code className="text-slate-700 dark:text-slate-300">/en/thank-you</code>) chỉ mở sau khi gửi biểu mẫu hợp lệ để đảm bảo số liệu chuyển đổi Marketing chính xác.
+              </p>
+              <a
+                href={workspaceLocale === 'en' ? '/en/thank-you?preview=1' : '/thank-you?preview=1'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-orange-500 hover:text-orange-600 transition-colors shrink-0"
+              >
+                <span>Xem trước trang cảm ơn</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         </div>
       </div>

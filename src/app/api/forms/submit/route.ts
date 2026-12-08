@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { submitDynamicForm } from '@/features/forms/server/mutations';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 import { createSafeErrorResponse } from '@/server/errors';
+import { setThankYouCookieOnResponse, type ThankYouLeadType } from '@/server/forms/thankYouGate';
 
 const MAX_BODY_BYTES = 64 * 1024; // 64 KB
 const MAX_FIELD_COUNT = 50;
@@ -101,7 +102,31 @@ export async function POST(req: Request) {
       values: body.values as Record<string, unknown>,
     });
 
-    return NextResponse.json(result);
+    const normalizedTitle = `${result.formTitle || ''} ${result.formCode || ''}`.toLowerCase();
+    const leadType: ThankYouLeadType =
+      normalizedTitle.includes('báo giá') || normalizedTitle.includes('quote')
+        ? 'quote'
+        : normalizedTitle.includes('sự kiện') || normalizedTitle.includes('event')
+        ? 'event'
+        : normalizedTitle.includes('liên hệ') || normalizedTitle.includes('contact')
+        ? 'contact'
+        : 'consultation';
+
+    const locale: 'vi' | 'en' =
+      result.workspace === 'en' || body.sourcePath?.startsWith('/en') ? 'en' : 'vi';
+
+    const response = NextResponse.json(result);
+    setThankYouCookieOnResponse(response, {
+      requestId: `form:${result.submissionId}`,
+      referenceCode: `BM-${result.submissionId}`,
+      formId: result.formCode || String(result.formId),
+      formName: result.formTitle || 'Biểu mẫu website',
+      leadType,
+      locale,
+      customMessage: result.successMessage,
+    });
+
+    return response;
   } catch (error: unknown) {
     return createSafeErrorResponse(error, 'Có lỗi xảy ra khi gửi biểu mẫu.');
   }

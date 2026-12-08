@@ -29,6 +29,7 @@ export function PageViewTracker() {
       if (cancelled) return;
       if (document.visibilityState !== 'visible') return;
       if (document.querySelector('[data-cic-not-found="true"]')) return;
+      if (document.querySelector('[data-cic-no-track="true"]')) return;
 
       const now = Date.now();
       const prev = lastSentRef.current;
