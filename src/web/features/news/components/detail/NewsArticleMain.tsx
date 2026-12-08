@@ -427,8 +427,8 @@ export function NewsArticleMain({
                 </div>
               )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="space-y-1">
-                  <label htmlFor="news-consult-name" className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                <div className="space-y-1.5">
+                  <label htmlFor="news-consult-name" className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     {locale === 'en' ? 'Full Name *' : 'Họ và tên *'}
                   </label>
                   <input
@@ -439,7 +439,7 @@ export function NewsArticleMain({
                     aria-required="true"
                     aria-invalid={!!consultFieldErrors.name}
                     placeholder={locale === 'en' ? 'Enter your full name' : 'Nhập họ và tên'}
-                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
+                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-sm focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
                       consultFieldErrors.name
                         ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                         : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
@@ -448,8 +448,8 @@ export function NewsArticleMain({
                   <FormFieldError message={consultFieldErrors.name} />
                 </div>
 
-                <div className="space-y-1">
-                  <label htmlFor="news-consult-email" className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                <div className="space-y-1.5">
+                  <label htmlFor="news-consult-email" className="text-xs font-bold uppercase tracking-wider text-slate-700">
                     {locale === 'en' ? 'Contact Email *' : 'Email liên hệ *'}
                   </label>
                   <input
@@ -460,7 +460,7 @@ export function NewsArticleMain({
                     aria-required="true"
                     aria-invalid={!!consultFieldErrors.email}
                     placeholder={locale === 'en' ? 'Enter your email' : 'Nhập email liên hệ'}
-                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
+                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-sm focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
                       consultFieldErrors.email
                         ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
                         : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
@@ -470,8 +470,8 @@ export function NewsArticleMain({
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
                   {locale === 'en' ? 'Message / Requirements' : 'Nội dung yêu cầu'}
                 </label>
                 <textarea
@@ -479,7 +479,7 @@ export function NewsArticleMain({
                   value={consultMessage}
                   onChange={(e) => setConsultMessage(e.target.value)}
                   placeholder={locale === 'en' ? 'Describe your requirements...' : 'Mô tả nhu cầu của bạn...'}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 p-2.5 text-xs focus:outline-none focus:border-orange-500 focus:bg-white resize-none transition-colors rounded-[8px]"
+                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 p-2.5 text-sm focus:outline-none focus:border-orange-500 focus:bg-white resize-none transition-colors rounded-[8px]"
                 />
               </div>
 
@@ -495,7 +495,7 @@ export function NewsArticleMain({
               <button
                 type="submit"
                 disabled={isConsultSubmitting}
-                className="w-full py-3 bg-[#FC5115] hover:bg-orange-600 text-white text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 rounded-[8px] cursor-pointer"
+                className="w-full py-3 bg-[#FC5115] hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 rounded-[8px] cursor-pointer"
               >
                 {isConsultSubmitting ? (
                   <span>{locale === 'en' ? 'Sending request...' : 'Đang gửi thông tin...'}</span>

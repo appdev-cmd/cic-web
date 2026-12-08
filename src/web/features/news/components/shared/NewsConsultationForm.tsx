@@ -106,11 +106,11 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
           )}
 
           <div>
-            <label htmlFor="news-shared-fullname" className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label htmlFor="news-shared-fullname" className="block text-xs font-bold text-slate-700 mb-1">
               Họ và tên *
             </label>
             <div className="relative">
-              <User size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 id="news-shared-fullname"
                 type="text"
@@ -122,7 +122,7 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
                 aria-required="true"
                 aria-invalid={!!fieldErrors.fullname}
                 placeholder="Nguyễn Văn A"
-                className={`w-full pl-9 pr-3 py-2 text-xs bg-white border rounded-[6px] focus:outline-none ${
+                className={`w-full pl-9 pr-3 py-2.5 text-sm bg-white border rounded-[6px] focus:outline-none ${
                   fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                 }`}
               />
@@ -131,11 +131,11 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
           </div>
 
           <div>
-            <label htmlFor="news-shared-email" className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label htmlFor="news-shared-email" className="block text-xs font-bold text-slate-700 mb-1">
               Email liên hệ *
             </label>
             <div className="relative">
-              <Mail size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Mail size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 id="news-shared-email"
                 type="email"
@@ -147,7 +147,7 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
                 aria-required="true"
                 aria-invalid={!!fieldErrors.email}
                 placeholder="email@congty.com"
-                className={`w-full pl-9 pr-3 py-2 text-xs bg-white border rounded-[6px] focus:outline-none ${
+                className={`w-full pl-9 pr-3 py-2.5 text-sm bg-white border rounded-[6px] focus:outline-none ${
                   fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                 }`}
               />
@@ -156,7 +156,7 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label className="block text-xs font-bold text-slate-700 mb-1">
               Nội dung yêu cầu
             </label>
             <textarea
@@ -164,7 +164,7 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Bạn quan tâm đến giải pháp nào hoặc cần tư vấn lộ trình triển khai ra sao?"
-              className="w-full p-2.5 text-xs bg-white border border-slate-200 rounded-[6px] focus:outline-none focus:border-orange-500 resize-none"
+              className="w-full p-2.5 text-sm bg-white border border-slate-200 rounded-[6px] focus:outline-none focus:border-orange-500 resize-none"
             />
           </div>
 
@@ -183,7 +183,7 @@ export function NewsConsultationForm({ articleTitle, onSuccess }: NewsConsultati
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full bg-[#FC5115] hover:bg-[#e0440e] text-white text-xs font-bold uppercase tracking-wider py-2.5 rounded-[6px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
+            className="w-full bg-[#FC5115] hover:bg-[#e0440e] text-white text-sm font-bold uppercase tracking-wider py-3 rounded-[6px] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-50"
           >
             {isSubmitting ? (
               <span>Đang gửi thông tin...</span>

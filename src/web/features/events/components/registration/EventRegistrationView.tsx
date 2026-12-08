@@ -219,7 +219,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                   }}
                   aria-required="true"
                   aria-invalid={!!formErrors.fullName}
-                  className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
+                  className={`w-full p-3 bg-slate-50 border text-sm font-medium text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.fullName
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
@@ -243,7 +243,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                   }}
                   aria-required="true"
                   aria-invalid={!!formErrors.phone}
-                  className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
+                  className={`w-full p-3 bg-slate-50 border text-sm font-medium text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.phone
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
@@ -267,7 +267,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                   }}
                   aria-required="true"
                   aria-invalid={!!formErrors.email}
-                  className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
+                  className={`w-full p-3 bg-slate-50 border text-sm font-medium text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.email
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
@@ -291,7 +291,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                   }}
                   aria-required="true"
                   aria-invalid={!!formErrors.company}
-                  className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
+                  className={`w-full p-3 bg-slate-50 border text-sm font-medium text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.company
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
@@ -315,7 +315,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                   }}
                   aria-required="true"
                   aria-invalid={!!formErrors.position}
-                  className={`w-full p-3 bg-slate-50 border text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
+                  className={`w-full p-3 bg-slate-50 border text-sm font-medium text-slate-800 focus:outline-none focus:ring-1 rounded-[8px] ${
                     formErrors.position
                       ? 'border-red-500 focus:ring-red-500'
                       : 'border-slate-200 focus:ring-orange-600 focus:border-orange-600'
@@ -334,7 +334,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
                   onChange={(e) =>
                     setFormData({ ...formData, attendeesCount: parseInt(e.target.value) || 1 })
                   }
-                  className="w-full p-3 bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-orange-600 focus:border-orange-600 rounded-[8px]"
+                  className="w-full p-3 bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-orange-600 focus:border-orange-600 rounded-[8px]"
                 >
                   {[1, 2, 3, 4, 5, 10].map((num) => (
                     <option key={num} value={num}>

@@ -455,13 +455,13 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                     <div className="bg-white text-slate-900 p-6 rounded-[16px] border border-slate-200/90 shadow-sm relative overflow-hidden">
                       <div className="relative z-10 space-y-5">
                         <div className="space-y-2">
-                          <span className="inline-block px-2.5 py-0.5 bg-orange-50 text-orange-600 border border-orange-100 text-[10px] font-bold uppercase tracking-wider rounded-md">
+                          <span className="inline-block px-2.5 py-0.5 bg-orange-50 text-orange-600 border border-orange-100 text-xs font-bold uppercase tracking-wider rounded-md">
                             {isEn ? 'DIRECT CONSULTATION' : 'TƯ VẤN TRỰC TIẾP'}
                           </span>
                           <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-950 leading-tight">
                             {isEn ? 'Request Consultation & Demo' : 'Đăng Ký Tư Vấn & Demo'}
                           </h3>
-                          <p className="text-xs text-slate-600 leading-relaxed font-normal">
+                          <p className="text-sm text-slate-600 leading-relaxed font-normal">
                             {isEn
                               ? 'Ready to digitally transform with CIC? Leave your details and our experts will contact you within 15 minutes.'
                               : 'Sẵn sàng chuyển đổi số cùng CIC? Hãy để lại thông tin, chuyên gia của chúng tôi sẽ liên hệ trong 15 phút.'}
@@ -471,7 +471,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                         <div className="w-full h-[1px] bg-slate-100"></div>
 
                         {submitError && (
-                          <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
+                          <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
                             {submitError}
                           </div>
                         )}
@@ -494,18 +494,12 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           </motion.div>
                         ) : (
                           <form noValidate className="space-y-4" onSubmit={handleFormSubmit}>
-                            {submitError && (
-                              <div role="alert" className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
-                                {submitError}
-                              </div>
-                            )}
-
-                            <div className="space-y-1">
-                              <label htmlFor="service-cat-fullname" className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                            <div className="space-y-1.5">
+                              <label htmlFor="service-cat-fullname" className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Full name *' : 'Họ và tên *'}
                               </label>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><User size={14} /></span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><User size={15} /></span>
                                 <input 
                                   id="service-cat-fullname"
                                   type="text"
@@ -517,7 +511,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                                   aria-required="true"
                                   aria-invalid={!!fieldErrors.fullname}
                                   placeholder={isEn ? "Enter full name" : "Nhập họ và tên"} 
-                                  className={`w-full bg-slate-50/80 border focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
+                                  className={`w-full bg-slate-50/80 border focus:bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
                                     fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                                   }`}
                                 />
@@ -525,12 +519,12 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               <FormFieldError message={fieldErrors.fullname} />
                             </div>
 
-                            <div className="space-y-1">
-                              <label htmlFor="service-cat-phone" className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                            <div className="space-y-1.5">
+                              <label htmlFor="service-cat-phone" className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Phone number *' : 'Số điện thoại *'}
                               </label>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone size={14} /></span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone size={15} /></span>
                                 <input 
                                   id="service-cat-phone"
                                   type="tel"
@@ -542,7 +536,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                                   aria-required="true"
                                   aria-invalid={!!fieldErrors.phone}
                                   placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"} 
-                                  className={`w-full bg-slate-50/80 border focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
+                                  className={`w-full bg-slate-50/80 border focus:bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
                                     fieldErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                                   }`}
                                 />
@@ -550,12 +544,12 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               <FormFieldError message={fieldErrors.phone} />
                             </div>
 
-                            <div className="space-y-1">
-                              <label htmlFor="service-cat-email" className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                            <div className="space-y-1.5">
+                              <label htmlFor="service-cat-email" className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Email address' : 'Địa chỉ Email'}
                               </label>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail size={14} /></span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail size={15} /></span>
                                 <input 
                                   id="service-cat-email"
                                   type="email"
@@ -566,7 +560,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                                   }}
                                   aria-invalid={!!fieldErrors.email}
                                   placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"} 
-                                  className={`w-full bg-slate-50/80 border focus:bg-white px-9 py-2.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
+                                  className={`w-full bg-slate-50/80 border focus:bg-white pl-9 pr-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal rounded-[8px] ${
                                     fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                                   }`}
                                 />
@@ -574,14 +568,14 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               <FormFieldError message={fieldErrors.email} />
                             </div>
 
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Service of interest' : 'Dịch vụ quan tâm'}
                               </label>
                               <select 
                                 value={formData.service}
                                 onChange={(e) => setFormData({...formData, service: e.target.value})}
-                                className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-xs text-slate-900 focus:outline-none transition-all font-normal cursor-pointer rounded-[8px]"
+                                className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none transition-all font-normal cursor-pointer rounded-[8px]"
                               >
                                 {servicesData.map(s => (
                                   <option key={s.id} value={s.title}>{s.title}</option>
@@ -589,8 +583,8 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               </select>
                             </div>
 
-                            <div className="space-y-1">
-                              <label className="text-[11px] font-bold uppercase tracking-wider text-slate-700 block">
+                            <div className="space-y-1.5">
+                              <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
                                 {isEn ? 'Request details' : 'Nội dung yêu cầu'}
                               </label>
                               <textarea 
@@ -598,7 +592,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                                 value={formData.notes}
                                 onChange={(e) => setFormData({...formData, notes: e.target.value})}
                                 placeholder={isEn ? "Describe your requirements..." : "Mô tả nhu cầu của bạn..."} 
-                                className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal resize-none rounded-[8px]"
+                                className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none transition-all font-normal resize-none rounded-[8px]"
                               ></textarea>
                             </div>
 
@@ -611,13 +605,12 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               }}
                               error={fieldErrors.consent}
                               locale={isEn ? 'en' : 'vi'}
-                              compact
                             />
 
                             <button 
                               type="submit"
                               disabled={isSubmitting}
-                              className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[8px] font-bold uppercase tracking-wider text-xs shadow-md shadow-orange-600/10 flex items-center justify-center gap-2 transition-all cursor-pointer"
+                              className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[8px] font-bold uppercase tracking-wider text-sm shadow-md shadow-orange-600/10 flex items-center justify-center gap-2 transition-all cursor-pointer"
                             >
                               {isSubmitting ? (
                                 <>
@@ -743,14 +736,14 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                   {/* White Consultation Form */}
                   <div id="consultation-form" className="bg-white text-slate-900 p-6 rounded-[16px] border border-slate-200/90 shadow-sm relative scroll-mt-32">
                     <div className="space-y-4">
-                      <div className="space-y-1">
-                        <span className="text-orange-600 font-bold text-[10px] uppercase tracking-wider block">
+                      <div className="space-y-1.5">
+                        <span className="text-orange-600 font-bold text-xs uppercase tracking-wider block">
                           {isEn ? 'SERVICE REQUEST' : 'YÊU CẦU DỊCH VỤ'}
                         </span>
-                        <h3 className="text-lg font-extrabold uppercase text-slate-950 leading-tight">
+                        <h3 className="text-xl font-extrabold uppercase text-slate-950 leading-tight">
                           {isEn ? 'Consult Suitable Solution' : 'Tư Vấn Giải Pháp Thích Hợp'}
                         </h3>
-                        <p className="text-xs text-slate-600 font-normal">
+                        <p className="text-sm text-slate-600 font-normal leading-relaxed">
                           {isEn
                             ? 'CIC experts will connect and consult with you in detail within 15 minutes.'
                             : 'Chuyên gia CIC sẽ kết nối trực tiếp tư vấn chi tiết trong 15 phút.'}
@@ -760,7 +753,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                       <div className="w-full h-[1px] bg-slate-100 my-3"></div>
 
                       {submitError && (
-                        <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
+                        <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
                           {submitError}
                         </div>
                       )}
@@ -776,14 +769,9 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                           </p>
                         </div>
                       ) : (
-                        <form noValidate className="space-y-3.5" onSubmit={handleFormSubmit}>
-                          {submitError && (
-                            <div role="alert" className="p-2.5 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-lg">
-                              {submitError}
-                            </div>
-                          )}
-                          <div className="space-y-1">
-                            <label htmlFor="service-detail-fullname" className="text-[10px] font-bold uppercase text-slate-700 block">
+                        <form noValidate className="space-y-4" onSubmit={handleFormSubmit}>
+                          <div className="space-y-1.5">
+                            <label htmlFor="service-detail-fullname" className="text-xs font-bold uppercase text-slate-700 block">
                               {isEn ? 'Full name *' : 'Họ tên *'}
                             </label>
                             <input 
@@ -797,15 +785,15 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               aria-required="true"
                               aria-invalid={!!fieldErrors.fullname}
                               placeholder={isEn ? "Enter full name" : "Nhập họ và tên"} 
-                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
+                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
                                 fieldErrors.fullname ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                               }`}
                             />
                             <FormFieldError message={fieldErrors.fullname} />
                           </div>
 
-                          <div className="space-y-1">
-                            <label htmlFor="service-detail-phone" className="text-[10px] font-bold uppercase text-slate-700 block">
+                          <div className="space-y-1.5">
+                            <label htmlFor="service-detail-phone" className="text-xs font-bold uppercase text-slate-700 block">
                               {isEn ? 'Phone number *' : 'Số điện thoại *'}
                             </label>
                             <input 
@@ -819,15 +807,15 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               aria-required="true"
                               aria-invalid={!!fieldErrors.phone}
                               placeholder={isEn ? "Enter phone number" : "Nhập số điện thoại"} 
-                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
+                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
                                 fieldErrors.phone ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                               }`}
                             />
                             <FormFieldError message={fieldErrors.phone} />
                           </div>
 
-                          <div className="space-y-1">
-                            <label htmlFor="service-detail-email" className="text-[10px] font-bold uppercase text-slate-700 block">
+                          <div className="space-y-1.5">
+                            <label htmlFor="service-detail-email" className="text-xs font-bold uppercase text-slate-700 block">
                               {isEn ? 'Email address' : 'Email'}
                             </label>
                             <input 
@@ -840,15 +828,15 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               }}
                               aria-invalid={!!fieldErrors.email}
                               placeholder={isEn ? "Enter contact email" : "Nhập email liên hệ"} 
-                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
+                              className={`w-full bg-slate-50/80 border focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal rounded-[8px] ${
                                 fieldErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
                               }`}
                             />
                             <FormFieldError message={fieldErrors.email} />
                           </div>
 
-                          <div className="space-y-1">
-                            <label className="text-[10px] font-bold uppercase text-slate-700 block">
+                          <div className="space-y-1.5">
+                            <label className="text-xs font-bold uppercase text-slate-700 block">
                               {isEn ? 'Request details' : 'Ghi chú nhu cầu'}
                             </label>
                             <textarea 
@@ -856,7 +844,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               value={formData.notes}
                               onChange={(e) => setFormData({...formData, notes: e.target.value})}
                               placeholder={isEn ? "Describe your requirements..." : "Mô tả nhu cầu của bạn..."} 
-                              className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none font-normal resize-none rounded-[8px]"
+                              className="w-full bg-slate-50/80 border border-slate-200 focus:border-orange-500 focus:bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none font-normal resize-none rounded-[8px]"
                             ></textarea>
                           </div>
 
@@ -869,13 +857,12 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             }}
                             error={fieldErrors.consent}
                             locale={isEn ? 'en' : 'vi'}
-                            compact
                           />
 
                           <button 
                             type="submit"
                             disabled={isSubmitting}
-                            className="w-full py-2.5 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[8px] font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-orange-600/10"
+                            className="w-full py-3 bg-orange-600 hover:bg-orange-700 disabled:opacity-60 disabled:cursor-not-allowed text-white rounded-[8px] font-bold uppercase tracking-wider text-sm transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md shadow-orange-600/10"
                           >
                             {isSubmitting ? (
                               <>
