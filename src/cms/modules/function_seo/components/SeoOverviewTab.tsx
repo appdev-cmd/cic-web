@@ -2,11 +2,12 @@ import React, { useMemo } from 'react';
 import { AlertTriangle, Edit3, ExternalLink, FileText, Info, Map } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import type { FunctionSeoRecord, SeoHealthMetrics, SeoWarningItem } from '@/features/function-seo/types';
+import type { SeoHealthFilter } from '../useFunctionSeoManager';
 
 export interface SeoOverviewTabProps {
   records: FunctionSeoRecord[];
   metrics?: SeoHealthMetrics;
-  onOpenTemplates: (filter?: 'all' | 'noindex' | 'missing-description' | 'missing-owner') => void;
+  onOpenTemplates: (filter?: SeoHealthFilter) => void;
   onOpenRedirects: () => void;
   onNavigate: (href: string) => void;
   onEditDirect?: (recordId: string) => void;
@@ -24,54 +25,41 @@ export function SeoOverviewTab({
   const noindexCount = records.filter((r) => !r.indexable).length;
   const missingDescription = records.filter((r) => !r.description.trim()).length;
   const missingTitles = records.filter((r) => !r.title.trim()).length;
+  const contentMissingSeoCount = metrics?.contentMissingSeoCount ?? 0;
 
   const activeWarnings = useMemo(() => {
-    const baseWarnings = metrics?.warnings ?? [];
-    if (!baseWarnings || baseWarnings.length === 0) {
-      const generated: SeoWarningItem[] = [];
-      for (const r of records) {
-        const issues: string[] = [];
-        if (!r.title.trim()) issues.push('Chưa cấu hình Tiêu đề SEO (Title)');
-        if (!r.description.trim()) issues.push('Thiếu thẻ mô tả Meta Description');
-        if (!r.indexable) issues.push('Đang tắt lập chỉ mục Google (noindex)');
-        if (issues.length > 0) {
-          generated.push({
-            id: r.id,
-            path: r.path,
-            label: r.label,
-            severity: !r.indexable || !r.title.trim() ? 'high' : 'medium',
-            issues,
-            editUrl: r.module === 'products' ? '/cms/products' : r.module === 'news' ? '/cms/news' : '/cms/function-seo',
-          });
-        }
-      }
-      return generated;
-    }
-
-    return baseWarnings
-      .map((w) => {
-        const live = records.find((r) => r.id === w.id || r.path === w.path);
-        if (!live) return w;
-        const issues: string[] = [];
-        if (!live.title.trim()) issues.push('Chưa cấu hình Tiêu đề SEO (Title)');
-        if (!live.description.trim()) issues.push('Thiếu thẻ mô tả Meta Description');
-        if (!live.indexable) issues.push('Đang tắt lập chỉ mục Google (noindex)');
-        return {
-          ...w,
-          label: live.label,
+    const generated: SeoWarningItem[] = [];
+    for (const r of records) {
+      const issues: string[] = [];
+      if (!r.title.trim()) issues.push('Chưa cấu hình Tiêu đề SEO (Title)');
+      if (!r.description.trim()) issues.push('Thiếu thẻ mô tả Meta Description');
+      if (!r.indexable) issues.push('Đang tắt lập chỉ mục Google (noindex)');
+      if (issues.length > 0) {
+        generated.push({
+          id: r.id,
+          path: r.path,
+          label: r.label,
+          severity: !r.indexable || !r.title.trim() ? 'high' : 'medium',
           issues,
-          severity: (!live.indexable || !live.title.trim()) ? ('high' as const) : ('medium' as const),
-        };
-      })
-      .filter((w) => w.issues.length > 0);
-  }, [metrics?.warnings, records]);
+          editUrl: r.detailPath || '/cms/function-seo',
+        });
+      }
+    }
+    return generated;
+  }, [records]);
 
-  const healthItems = [
-    { label: 'Tổng số trang', value: totalPages, note: 'Trang hệ thống và bài viết', tone: 'blue', filter: 'all' },
-    { label: 'Chưa cấu hình Title', value: missingTitles, note: 'Cần bổ sung tiêu đề meta', tone: 'rose', filter: 'missing-description' },
-    { label: 'Thiếu mô tả Meta', value: missingDescription, note: 'Cần bổ sung meta description', tone: 'amber', filter: 'missing-description' },
+  const healthItems: Array<{
+    label: string;
+    value: number;
+    note: string;
+    tone: 'blue' | 'rose' | 'amber' | 'slate';
+    filter: SeoHealthFilter;
+  }> = [
+    { label: 'Tổng số trang', value: totalPages, note: 'Trang hệ thống và bài viết đã xuất bản', tone: 'blue', filter: 'all' },
+    { label: 'Thiếu Title (Module)', value: missingTitles, note: `Trong ${records.length} trang chức năng`, tone: 'rose', filter: 'missing-title' },
+    { label: 'Thiếu Meta (Module)', value: missingDescription, note: `Trong ${records.length} trang chức năng`, tone: 'amber', filter: 'missing-description' },
     { label: 'Đang tắt index (noindex)', value: noindexCount, note: 'Trang đang chặn Google bot', tone: 'slate', filter: 'noindex' },
-  ] as const;
+  ];
 
   return (
     <div className="space-y-4">
@@ -90,17 +78,25 @@ export function SeoOverviewTab({
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900 sm:p-5">
-        <div className="mb-4">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-white">Chỉ số sức khỏe SEO</h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Tổng hợp tình trạng lập chỉ mục và mức độ hoàn thiện của siêu dữ liệu trên toàn hệ thống.
-          </p>
+        <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-bold text-slate-800 dark:text-white">Chỉ số sức khỏe SEO</h2>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Tổng hợp tình trạng lập chỉ mục và mức độ hoàn thiện siêu dữ liệu trên toàn hệ thống.
+            </p>
+          </div>
+          {contentMissingSeoCount > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+              <AlertTriangle className="size-3.5 text-amber-600" />
+              <span>{contentMissingSeoCount} mục nội dung chi tiết chưa điền đủ SEO riêng (đang dùng Mẫu SEO Tầng 2)</span>
+            </span>
+          )}
         </div>
         <div className="grid gap-3 sm:grid-cols-4">
           {healthItems.map((item) => (
             <button
               type="button"
-              onClick={() => onOpenTemplates(item.filter as any)}
+              onClick={() => onOpenTemplates(item.filter)}
               key={item.label}
               className="rounded-xl bg-slate-50 p-4 text-left ring-1 ring-inset ring-slate-200/80 transition hover:bg-orange-50 hover:ring-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-slate-800/50 dark:ring-slate-700 cursor-pointer"
             >
@@ -111,10 +107,10 @@ export function SeoOverviewTab({
                     item.tone === 'rose'
                       ? 'bg-rose-500'
                       : item.tone === 'amber'
-                      ? 'bg-amber-500'
-                      : item.tone === 'blue'
-                      ? 'bg-blue-500'
-                      : 'bg-slate-400'
+                        ? 'bg-amber-500'
+                        : item.tone === 'blue'
+                          ? 'bg-blue-500'
+                          : 'bg-slate-400'
                   }`}
                 />
               </div>
@@ -132,11 +128,11 @@ export function SeoOverviewTab({
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-4 text-amber-600 dark:text-amber-400" />
               <h3 className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                Các trang phát hiện thiếu SEO cần khắc phục ({activeWarnings.length})
+                Các trang chức năng thiếu SEO cần khắc phục ({activeWarnings.length})
               </h3>
             </div>
             <span className="text-[11px] text-amber-700 dark:text-amber-300">
-              Sửa trực tiếp bằng modal hoặc mở trang nguồn
+              Sửa trực tiếp bằng modal hoặc mở module nguồn
             </span>
           </div>
 
@@ -144,7 +140,7 @@ export function SeoOverviewTab({
             {activeWarnings.map((w) => (
               <div key={w.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40">
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-xs text-slate-900 dark:text-white">{w.label}</span>
                     <span className="font-mono text-[11px] text-slate-500">{w.path}</span>
                     <span
@@ -176,19 +172,13 @@ export function SeoOverviewTab({
                       Sửa SEO trực tiếp
                     </CmsButton>
                   )}
-                  {w.editUrl && (
+                  {w.editUrl && w.editUrl !== '/cms/function-seo' && (
                     <CmsButton
                       size="sm"
                       variant="ghost"
                       trailingIcon={<ExternalLink className="size-3.5" />}
-                      onClick={() => {
-                        if (w.editUrl === '/cms/function-seo') {
-                          onOpenTemplates('missing-description');
-                        } else {
-                          onNavigate(w.editUrl);
-                        }
-                      }}
-                      title="Chuyển đến trang nguồn module"
+                      onClick={() => onNavigate(w.editUrl)}
+                      title="Chuyển đến trang quản trị module"
                     >
                       Mở nguồn
                     </CmsButton>
@@ -227,7 +217,7 @@ export function SeoOverviewTab({
           <span>
             <span className="block text-sm font-bold text-slate-800 dark:text-white">Chuyển hướng (Redirects) & Sitemap</span>
             <span className="mt-1 block text-xs leading-5 text-slate-500 dark:text-slate-400">
-              Quản lý URL cũ chuyển hướng 301/302, kiểm tra vòng lặp tự động và theo dõi sơ đồ sitemap.xml.
+              Quản lý URL cũ chuyển hướng 301/302 toàn site, kiểm tra vòng lặp tự động và theo dõi sơ đồ sitemap.xml.
             </span>
           </span>
         </button>

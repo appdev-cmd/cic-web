@@ -12,6 +12,7 @@ export const dynamic = 'force-dynamic';
 
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -26,20 +27,41 @@ export async function generateMetadata({ params }: ProductPageProps) {
   }
   if (!product) return {};
   const canonicalSlug = product.slug || slug;
-  return detailMetadata(
-    cleanSeoTitle(product.seoTitle || product.name),
-    product.seoDescription || product.description,
-    `/products/${canonicalSlug}`,
-    {
-      locale: 'vi',
-      image: product.img,
-      imageAlt: product.name,
-      alternatePaths: {
-        vi: `/products/${canonicalSlug}`,
-        en: `/en/products/${canonicalSlug}`,
-      },
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'products',
+    viewKey: 'product',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: product.seoTitle,
+    itemSeoDescription: product.seoDescription,
+    fallbackTitle: product.name,
+    fallbackDescription: product.description,
+    tokens: {
+      itemName: product.name,
+      categoryName: product.categories?.[0],
+      brandName: product.brand,
+      applicationName: product.applications?.[0],
+      productTypeName: product.productType,
     },
-  );
+  });
+  return {
+    ...detailMetadata(
+      cleanSeoTitle(resolved.title),
+      resolved.description,
+      `/products/${canonicalSlug}`,
+      {
+        locale: 'vi',
+        image: product.img,
+        imageAlt: product.name,
+        noIndex: resolved.noIndex,
+        alternatePaths: {
+          vi: `/products/${canonicalSlug}`,
+          en: `/en/products/${canonicalSlug}`,
+        },
+      },
+    ),
+    ...(resolved.keywords ? { keywords: resolved.keywords } : {}),
+  };
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {

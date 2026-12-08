@@ -1,18 +1,22 @@
 import type { Metadata } from 'next';
 import { searchPublishedContent } from '@/features/search/server/queries';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }): Promise<Metadata> {
   const query = (await searchParams).q ?? '';
-  return buildPublicPageMetadata({
+  return buildFunctionPageMetadata({
+    moduleKey: 'products',
+    viewKey: 'search',
     locale: 'en',
-    title: query ? `Search: "${query}"` : 'Search',
-    description: 'Search engineering software, consulting services, projects, news and events at CIC Technology.',
+    fallbackTitle: 'Search',
+    fallbackDescription: 'Search engineering software, consulting services, projects, news and events at CIC Technology.',
+    tier3Title: query ? `Search: "${query}"` : undefined,
     path: BILINGUAL_ROUTE_PAIRS.search.en,
     alternatePaths: BILINGUAL_ROUTE_PAIRS.search,
-    noIndex: true,
+    forceNoIndex: true,
   });
 }
 

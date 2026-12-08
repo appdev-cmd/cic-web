@@ -13,11 +13,12 @@ export async function FunctionSeoRoute() {
     );
   }
 
-  const [viData, enData, redirects, healthMetrics] = await Promise.all([
+  const [viData, enData, redirects, viHealthMetrics, enHealthMetrics] = await Promise.all([
     getFunctionSeoData('vi'),
     getFunctionSeoData('en'),
     getRedirects(),
     getSeoHealthMetrics('vi'),
+    getSeoHealthMetrics('en'),
   ]);
 
   const capabilities = {
@@ -31,7 +32,11 @@ export async function FunctionSeoRoute() {
         en: enData,
       }}
       initialRedirects={redirects}
-      healthMetrics={healthMetrics}
+      healthMetrics={viHealthMetrics}
+      healthMetricsByLocale={{
+        vi: viHealthMetrics,
+        en: enHealthMetrics,
+      }}
       capabilities={capabilities}
     />
   );

@@ -1,24 +1,30 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
+import {
+  buildSafeRedirectDestination,
+  matchActiveRedirect,
+} from '@/features/function-seo/server/redirectCache';
 import { refreshSupabaseSession } from '@/server/supabase/proxy';
+
+const REDIRECT_BYPASS_PREFIXES = ['/cms', '/api', '/auth', '/_next'];
+const REDIRECT_BYPASS_EXACT = new Set(['/sitemap.xml', '/robots.txt', '/favicon.ico']);
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  if (pathname.startsWith('/events/') && /%3a|:/i.test(pathname)) {
-    let decodedPath: string;
-    try {
-      decodedPath = decodeURIComponent(pathname);
-    } catch {
-      decodedPath = pathname;
-    }
-    const { resolveRedirect } = await import('@/features/function-seo/server/queries');
-    const rule = await resolveRedirect(decodedPath);
-    if (rule && rule.targetPath.startsWith('/') && !rule.targetPath.startsWith('//')) {
-      const destination = new URL(rule.targetPath, request.url);
-      destination.search = request.nextUrl.search;
-      return NextResponse.redirect(destination, rule.statusCode);
+
+  if (
+    !REDIRECT_BYPASS_EXACT.has(pathname) &&
+    !REDIRECT_BYPASS_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))
+  ) {
+    const rule = await matchActiveRedirect(pathname);
+    if (rule) {
+      const destination = buildSafeRedirectDestination(rule.targetPath, request.url);
+      if (destination) {
+        return NextResponse.redirect(destination, rule.statusCode);
+      }
     }
   }
+
   const isEn = pathname === '/en' || pathname.startsWith('/en/');
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-locale', isEn ? 'en' : 'vi');

@@ -24,6 +24,7 @@ interface Props {
   initialData?: Record<'vi' | 'en', FunctionSeoRecord[]>;
   initialRedirects?: RedirectRule[];
   healthMetrics?: SeoHealthMetrics;
+  healthMetricsByLocale?: Record<'vi' | 'en', SeoHealthMetrics>;
   capabilities?: {
     canEdit?: boolean;
   };
@@ -35,6 +36,7 @@ export const FunctionSeoManager: React.FC<Props> = ({
   initialData,
   initialRedirects = [],
   healthMetrics,
+  healthMetricsByLocale,
   capabilities = { canEdit: true },
 }) => {
   const {
@@ -48,6 +50,8 @@ export const FunctionSeoManager: React.FC<Props> = ({
     setEditingMain,
     editingFacet,
     setEditingFacet,
+    isSavingMain,
+    isSavingFacet,
     expandedIds,
     toggleExpanded,
     currentPage,
@@ -71,6 +75,8 @@ export const FunctionSeoManager: React.FC<Props> = ({
     data,
     initialData,
   });
+
+  const activeMetrics = healthMetricsByLocale?.[activeLocale] ?? healthMetrics;
 
   return (
     <div className="space-y-4">
@@ -102,7 +108,7 @@ export const FunctionSeoManager: React.FC<Props> = ({
       {activeSection === 'overview' && (
         <SeoOverviewTab
           records={records}
-          metrics={healthMetrics}
+          metrics={activeMetrics}
           onOpenTemplates={(filter = 'all') => {
             setHealthFilter(filter);
             setActiveSection('templates');
@@ -151,6 +157,7 @@ export const FunctionSeoManager: React.FC<Props> = ({
           onChange={setEditingMain}
           onClose={() => setEditingMain(null)}
           onSave={saveMainSeo}
+          isSaving={isSavingMain}
         />
       )}
 
@@ -161,6 +168,7 @@ export const FunctionSeoManager: React.FC<Props> = ({
           facet={editingFacet.facet}
           onClose={() => setEditingFacet(null)}
           onSave={saveFacetSeo}
+          isSaving={isSavingFacet}
         />
       )}
     </div>

@@ -4,6 +4,7 @@ import { getPublicStaticPage } from '@/features/static-pages/server/queries';
 import { getPublishedHomePage } from '@/features/static-pages/server/homeResolver';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 import { HomeRoute } from '../HomeRoute';
 import { PublicLegalPageView } from '@/web/components/PublicLegalPageView';
 
@@ -27,10 +28,24 @@ export async function generateMetadata({ params }: DynamicSlugPageProps): Promis
     return { title: 'Trang không tồn tại', robots: { index: false, follow: false } };
   }
 
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'contents',
+    viewKey: 'content',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: page.seoTitle,
+    itemSeoDescription: page.seoDescription,
+    fallbackTitle: page.name,
+    fallbackDescription: `Thông tin chi tiết về ${page.name} tại CIC Technology.`,
+    tokens: { itemName: page.name },
+  });
+
   return buildPublicPageMetadata({
     locale: 'vi',
-    title: page.seoTitle || page.name,
-    description: page.seoDescription || `Thông tin chi tiết về ${page.name} tại CIC Technology.`,
+    title: resolved.title,
+    description: resolved.description,
+    keywords: resolved.keywords,
+    noIndex: resolved.noIndex,
     path: `/${slug}`,
   });
 }

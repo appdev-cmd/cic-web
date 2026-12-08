@@ -3,6 +3,7 @@ import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { getPublicStaticPage } from '@/features/static-pages/server/queries';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 import { PublicLegalPageView } from '@/web/components/PublicLegalPageView';
 
 export const dynamic = 'force-dynamic';
@@ -34,10 +35,24 @@ export async function generateMetadata({ params }: EnDynamicSlugPageProps): Prom
     return { title: 'Page Not Found', robots: { index: false, follow: false } };
   }
 
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'contents',
+    viewKey: 'content',
+    templateKey: 'detail',
+    locale: 'en',
+    itemSeoTitle: page.seoTitle,
+    itemSeoDescription: page.seoDescription,
+    fallbackTitle: page.name,
+    fallbackDescription: `Information about ${page.name} at CIC Technology.`,
+    tokens: { itemName: page.name },
+  });
+
   return buildPublicPageMetadata({
     locale: 'en',
-    title: page.seoTitle || page.name,
-    description: page.seoDescription || `Information about ${page.name} at CIC Technology.`,
+    title: resolved.title,
+    description: resolved.description,
+    keywords: resolved.keywords,
+    noIndex: resolved.noIndex,
     path: `/en/${slug}`,
   });
 }

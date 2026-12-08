@@ -1,16 +1,21 @@
 import type { Metadata } from 'next';
 import { getPublishedAboutPage } from '@/features/static-pages/server/aboutResolver';
 import { PublicAboutRoute } from '@/app/(public)/about/PublicAboutRoute';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const pageData = await getPublishedAboutPage('vi', 'capacity_experience');
-  return buildPublicPageMetadata({
+  return buildFunctionPageMetadata({
+    moduleKey: 'contents',
+    viewKey: 'cat',
     locale: 'vi',
-    title: pageData.page.seoTitle || 'Năng lực & Kinh nghiệm',
-    description: pageData.page.seoDescription || 'Hồ sơ năng lực, kinh nghiệm thực hiện dự án và các chứng chỉ chuyên môn của CIC Technology.',
+    tier3Title: pageData.page.seoTitle || 'Năng lực & Kinh nghiệm',
+    tier3Description: pageData.page.seoDescription || 'Hồ sơ năng lực, kinh nghiệm thực hiện dự án và các chứng chỉ chuyên môn của CIC Technology.',
+    fallbackTitle: 'Năng lực & Kinh nghiệm',
+    fallbackDescription: 'Hồ sơ năng lực, kinh nghiệm thực hiện dự án và các chứng chỉ chuyên môn của CIC Technology.',
     path: BILINGUAL_ROUTE_PAIRS.aboutExperience.vi,
     alternatePaths: BILINGUAL_ROUTE_PAIRS.aboutExperience,
   });

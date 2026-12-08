@@ -1,21 +1,17 @@
 import React from 'react';
 import {
-  Building2,
   ChevronDown,
   ChevronRight,
   Edit3,
   ExternalLink,
-  FolderTree,
   Globe2,
-  Layers,
   Search,
-  SlidersHorizontal,
-  Tag,
   X,
 } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { CmsPagination } from '@/shared/ui/cms/CmsPagination';
 import type { FunctionSeoRecord, SeoFacetLevel } from '@/features/function-seo/types';
+import type { SeoHealthFilter } from '../useFunctionSeoManager';
 import { inputClass } from './functionSeoUtils';
 
 export interface SeoTemplatesTabProps {
@@ -23,8 +19,8 @@ export interface SeoTemplatesTabProps {
   paginatedRecords: FunctionSeoRecord[];
   query: string;
   setQuery: (query: string) => void;
-  healthFilter: 'all' | 'noindex' | 'missing-description' | 'missing-owner';
-  setHealthFilter: (filter: 'all' | 'noindex' | 'missing-description' | 'missing-owner') => void;
+  healthFilter: SeoHealthFilter;
+  setHealthFilter: (filter: SeoHealthFilter) => void;
   expandedIds: Set<string>;
   toggleExpanded: (id: string) => void;
   currentPage: number;
@@ -37,6 +33,13 @@ export interface SeoTemplatesTabProps {
   onToggleIndexable: (record: FunctionSeoRecord) => void;
   onNavigate: (href: string) => void;
 }
+
+const FILTER_LABELS: Record<Exclude<SeoHealthFilter, 'all'>, string> = {
+  noindex: 'Đang tắt lập chỉ mục (noindex)',
+  'missing-title': 'Thiếu Tiêu đề SEO (Title)',
+  'missing-description': 'Thiếu mô tả Meta Description',
+  'missing-owner': 'Chưa cấu hình đầy đủ',
+};
 
 export function SeoTemplatesTab({
   filtered,
@@ -61,7 +64,7 @@ export function SeoTemplatesTab({
     <>
       {healthFilter !== 'all' && (
         <div className="flex items-center justify-between rounded-xl border border-orange-200 bg-orange-50/60 px-3 py-2 text-xs text-orange-800 dark:border-orange-900/60 dark:bg-orange-950/20 dark:text-orange-200">
-          <span>Đang lọc theo cảnh báo từ Tổng quan.</span>
+          <span>Đang lọc: <strong>{FILTER_LABELS[healthFilter]}</strong></span>
           <button
             type="button"
             onClick={() => setHealthFilter('all')}
@@ -99,7 +102,8 @@ export function SeoTemplatesTab({
       <div className="space-y-3">
         {paginatedRecords.map((item) => {
           const expanded = expandedIds.has(item.id);
-          const hasFacets = item.facetLevels && item.facetLevels.length > 0;
+          const productFacets = (item.facetLevels ?? []).filter((f) => f.id.startsWith('prod_'));
+          const hasFacets = productFacets.length > 0;
 
           return (
             <section
@@ -118,7 +122,7 @@ export function SeoTemplatesTab({
                     <Globe2 className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-slate-900 dark:text-white text-sm">{item.label}</span>
                       <span className="font-mono text-xs font-semibold text-orange-600 dark:text-orange-400">
                         {item.path}
@@ -168,14 +172,21 @@ export function SeoTemplatesTab({
                   <div className="space-y-2.5">
                     <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                       <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                        <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white flex-wrap">
                           <span className="flex h-5 w-5 items-center justify-center rounded-md bg-orange-100 font-mono text-[11px] font-bold text-orange-700 dark:bg-orange-950 dark:text-orange-300">
                             1
                           </span>
                           <span>Trang chính module</span>
                           <span className="font-mono text-[11px] font-normal text-slate-500">{item.path}</span>
+                          {item.canonicalPath && item.canonicalPath !== item.path && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-slate-600">
+                              canonical: {item.canonicalPath}
+                            </span>
+                          )}
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1">{item.title}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1">
+                          {item.title || '(Chưa cấu hình Title)'}
+                        </p>
                         {item.description && (
                           <p className="text-xs text-slate-400 dark:text-slate-500 line-clamp-1 italic">
                             {item.description}
@@ -197,7 +208,7 @@ export function SeoTemplatesTab({
                     {/* Nhánh con của Cấp 1 (Facets) */}
                     {hasFacets && (
                       <div className="relative ml-4 pl-4 sm:ml-6 sm:pl-6 border-l-2 border-slate-200 dark:border-slate-800 space-y-2 py-0.5">
-                        {item.facetLevels?.map((facet) => (
+                        {productFacets.map((facet) => (
                           <div
                             key={facet.id}
                             className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3 shadow-xs dark:border-slate-800 dark:bg-slate-900 transition-all hover:border-slate-300 dark:hover:border-slate-700"
@@ -205,7 +216,7 @@ export function SeoTemplatesTab({
                             <span className="absolute -left-[18px] sm:-left-[26px] top-1/2 -translate-y-1/2 h-[2px] w-4 sm:w-6 bg-slate-200 dark:bg-slate-800" />
 
                             <div className="min-w-0 space-y-0.5">
-                              <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                              <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white flex-wrap">
                                 <span className="flex h-5 px-1.5 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                                   {facet.number}
                                 </span>
@@ -258,9 +269,9 @@ export function SeoTemplatesTab({
 
                   {/* CẤP 2 (Trang danh mục) */}
                   {!hasFacets && item.categoryPattern && (() => {
-                    const existingCatFacet = item.facetLevels?.find((f) => f.id === `cat_${item.id}`);
+                    const existingCatFacet = item.facetLevels?.find((f) => f.id === 'category');
                     const catFacet: SeoFacetLevel = existingCatFacet || {
-                      id: `cat_${item.id}`,
+                      id: 'category',
                       number: '2',
                       title: `Danh mục ${item.label}`,
                       facetType: 'category',
@@ -277,7 +288,7 @@ export function SeoTemplatesTab({
                     return (
                       <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                         <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white flex-wrap">
                             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                               2
                             </span>
@@ -326,9 +337,9 @@ export function SeoTemplatesTab({
 
                   {/* CẤP CHI TIẾT */}
                   {(() => {
-                    const existingDetailFacet = item.facetLevels?.find((f) => f.id === `detail_${item.id}`);
+                    const existingDetailFacet = item.facetLevels?.find((f) => f.id === 'detail');
                     const detailFacet: SeoFacetLevel = existingDetailFacet || {
-                      id: `detail_${item.id}`,
+                      id: 'detail',
                       number: hasFacets ? '2' : item.categoryPattern ? '3' : '2',
                       title: `Trang chi tiết ${item.label}`,
                       facetType: 'custom',
@@ -345,14 +356,14 @@ export function SeoTemplatesTab({
                     return (
                       <div className="relative flex items-center justify-between gap-3 rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
                         <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+                          <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white flex-wrap">
                             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-slate-100 font-mono text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                               {hasFacets ? '2' : item.categoryPattern ? '3' : '2'}
                             </span>
-                            <span>Trang chi tiết</span>
+                            <span>Mẫu SEO Trang chi tiết</span>
                             <span className="font-mono text-[11px] font-normal text-slate-500">{item.detailPattern}</span>
                           </div>
-                          <p className="text-[11px] text-slate-500">Quản lý SEO trực tiếp tại: {item.detailOwner}</p>
+                          <p className="text-[11px] text-slate-500">Áp dụng khi mục con chưa điền SEO riêng · Quản lý tại: {item.detailOwner}</p>
                           {detailFacet.titleTemplate && (
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                               Mẫu Title: <span className="font-mono text-orange-600 dark:text-orange-400">{detailFacet.titleTemplate}</span>
@@ -376,12 +387,12 @@ export function SeoTemplatesTab({
                               Sửa SEO mẫu
                             </CmsButton>
                           )}
-                          {item.detailPath && item.detailStatus === 'available' && (
+                          {item.detailPath && item.detailPath !== '/cms/function-seo' && (
                             <CmsButton
                               size="sm"
                               variant="ghost"
                               trailingIcon={<ExternalLink className="h-3 w-3" />}
-                              onClick={() => onNavigate(item.detailPath!)}
+                              onClick={() => onNavigate(item.detailPath)}
                               title="Chuyển đến trang quản lý dữ liệu nguồn"
                             >
                               Mở nguồn

@@ -7,6 +7,7 @@ import { listPublishedEvents } from '@/features/events/server/queries';
 import { ArticleJsonLd, BreadcrumbJsonLd } from '@/features/seo/components';
 import { NewsRuntimeView } from '@/web/components/NewsRuntimeView';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export const revalidate = 60;
 
@@ -19,8 +20,23 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
   if (!item) return {};
   const canonicalSlug = item.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'news',
+    viewKey: 'news',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: item.seoTitle,
+    itemSeoDescription: item.seoDescription,
+    itemSeoKeywords: item.seoKeyword,
+    fallbackTitle: item.title,
+    fallbackDescription: item.summary,
+    tokens: {
+      itemName: item.title,
+      categoryName: item.category,
+    },
+  });
   return {
-    ...detailMetadata(item.seoTitle || item.title, item.seoDescription || item.summary, `/news/${canonicalSlug}`, {
+    ...detailMetadata(resolved.title, resolved.description, `/news/${canonicalSlug}`, {
       locale: 'vi',
       type: 'article',
       image: item.image,
@@ -28,12 +44,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       publishedTime: item.date,
       modifiedTime: item.updatedTime,
       authors: item.authorName ? [item.authorName] : undefined,
+      noIndex: resolved.noIndex,
       alternatePaths: {
         vi: `/news/${canonicalSlug}`,
         en: `/en/news/${canonicalSlug}`,
       },
     }),
-    keywords: item.seoKeyword || undefined,
+    keywords: resolved.keywords,
   };
 }
 

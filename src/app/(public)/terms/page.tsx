@@ -3,15 +3,29 @@ import { notFound } from 'next/navigation';
 import { getPublicStaticPage } from '@/features/static-pages/server/queries';
 import { PublicLegalPageView } from '@/web/components/PublicLegalPageView';
 import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const pageData = await getPublicStaticPage('vi', 'terms_of_use');
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'contents',
+    viewKey: 'content',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: pageData?.seoTitle,
+    itemSeoDescription: pageData?.seoDescription,
+    fallbackTitle: 'Điều khoản sử dụng',
+    fallbackDescription: 'Quy định về quyền hạn, trách nhiệm, sở hữu trí tuệ và sử dụng tài nguyên tại CIC Technology.',
+    tokens: { itemName: 'Điều khoản sử dụng' },
+  });
   return buildPublicPageMetadata({
     locale: 'vi',
-    title: pageData?.seoTitle || 'Điều khoản sử dụng',
-    description: pageData?.seoDescription || 'Quy định về quyền hạn, trách nhiệm, sở hữu trí tuệ và sử dụng tài nguyên tại CIC Technology.',
+    title: resolved.title,
+    description: resolved.description,
+    keywords: resolved.keywords,
+    noIndex: resolved.noIndex,
     path: BILINGUAL_ROUTE_PAIRS.terms.vi,
     alternatePaths: BILINGUAL_ROUTE_PAIRS.terms,
   });

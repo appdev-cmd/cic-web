@@ -3,18 +3,23 @@ import { listPublishedNewsCategories } from '@/features/news-categories/server/q
 import { NewsRuntimeView } from '@/web/components/NewsRuntimeView';
 
 import type { Metadata } from 'next';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 
 export const revalidate = 60;
 
-export const metadata: Metadata = buildPublicPageMetadata({
-  locale: 'vi',
-  title: 'Tin Tức & Truyền Thông',
-  description:
-    'Cập nhật tin tức CIC, chia sẻ kiến thức chuyên ngành và góc nhìn về công nghệ trong thực tiễn.',
-  path: BILINGUAL_ROUTE_PAIRS.news.vi,
-  alternatePaths: BILINGUAL_ROUTE_PAIRS.news,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildFunctionPageMetadata({
+    moduleKey: 'news',
+    viewKey: 'home',
+    locale: 'vi',
+    fallbackTitle: 'Tin Tức & Truyền Thông',
+    fallbackDescription:
+      'Cập nhật tin tức CIC, chia sẻ kiến thức chuyên ngành và góc nhìn về công nghệ trong thực tiễn.',
+    path: BILINGUAL_ROUTE_PAIRS.news.vi,
+    alternatePaths: BILINGUAL_ROUTE_PAIRS.news,
+  });
+}
 
 export default async function NewsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
   const category = (await searchParams).category ?? null;

@@ -1,5 +1,11 @@
 export type SeoOwnerStatus = 'available' | 'missing';
 
+export interface SeoTemplateEntry {
+  titleTemplate?: string;
+  keywordsTemplate?: string;
+  descriptionTemplate?: string;
+}
+
 export interface SeoFacetLevel {
   id: string;
   number: string;
@@ -68,5 +74,6 @@ export interface SeoHealthMetrics {
   missingTitleCount: number;
   noindexCount: number;
   missingOwnerCount: number;
+  contentMissingSeoCount?: number;
   warnings: SeoWarningItem[];
 }

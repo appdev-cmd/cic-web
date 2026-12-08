@@ -1,17 +1,22 @@
 import type { Metadata } from 'next';
 import { listPublishedEvents } from '@/features/events/server/queries';
 import { EventsRuntimeView } from '@/web/features/events/EventsRuntimeView';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = buildPublicPageMetadata({
-  locale: 'en',
-  title: 'Events & Webinars',
-  description: 'Explore upcoming engineering seminars, BIM & Digital Twin workshops, and technology conferences organized by CIC Technology.',
-  path: BILINGUAL_ROUTE_PAIRS.events.en,
-  alternatePaths: BILINGUAL_ROUTE_PAIRS.events,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildFunctionPageMetadata({
+    moduleKey: 'events',
+    viewKey: 'home',
+    locale: 'en',
+    fallbackTitle: 'Events & Webinars',
+    fallbackDescription: 'Explore upcoming engineering seminars, BIM & Digital Twin workshops, and technology conferences organized by CIC Technology.',
+    path: BILINGUAL_ROUTE_PAIRS.events.en,
+    alternatePaths: BILINGUAL_ROUTE_PAIRS.events,
+  });
+}
 
 export default async function EnEventsPage() {
   const events = await listPublishedEvents('en');

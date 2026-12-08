@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getPublishedAboutPage } from '@/features/static-pages/server/aboutResolver';
 import { PublicAboutRoute } from '@/app/(public)/about/PublicAboutRoute';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,10 +49,14 @@ export async function generateMetadata({
   const resolved = resolveEnAboutTab(tab);
   const pageData = await getPublishedAboutPage('en', resolved.pageCode);
 
-  return buildPublicPageMetadata({
+  return buildFunctionPageMetadata({
+    moduleKey: 'contents',
+    viewKey: 'cat',
     locale: 'en',
-    title: pageData.page.seoTitle || resolved.fallbackTitle,
-    description: pageData.page.seoDescription || resolved.fallbackDescription,
+    tier3Title: pageData.page.seoTitle || (tab ? resolved.fallbackTitle : undefined),
+    tier3Description: pageData.page.seoDescription || (tab ? resolved.fallbackDescription : undefined),
+    fallbackTitle: resolved.fallbackTitle,
+    fallbackDescription: resolved.fallbackDescription,
     path: resolved.pair.en,
     alternatePaths: resolved.pair,
   });

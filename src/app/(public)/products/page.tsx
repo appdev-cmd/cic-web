@@ -7,17 +7,22 @@ import { listPublishedProductCategories } from '@/features/product-categories/se
 import { listPublishedProductTypes } from '@/features/product-types/server/queries';
 import { listPublicProductContacts } from '@/features/sales-owners/server/queries';
 import type { Metadata } from 'next';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = buildPublicPageMetadata({
-  locale: 'vi',
-  title: 'Sản phẩm & Giải pháp Công nghệ',
-  description:
-    'Danh mục phần mềm chuyên ngành xây dựng, giải pháp công nghệ kỹ thuật và thiết bị chuyên dụng hàng đầu từ CIC Technology.',
-  path: BILINGUAL_ROUTE_PAIRS.products.vi,
-  alternatePaths: BILINGUAL_ROUTE_PAIRS.products,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildFunctionPageMetadata({
+    moduleKey: 'products',
+    viewKey: 'home',
+    locale: 'vi',
+    fallbackTitle: 'Sản phẩm & Giải pháp Công nghệ',
+    fallbackDescription:
+      'Danh mục phần mềm chuyên ngành xây dựng, giải pháp công nghệ kỹ thuật và thiết bị chuyên dụng hàng đầu từ CIC Technology.',
+    path: BILINGUAL_ROUTE_PAIRS.products.vi,
+    alternatePaths: BILINGUAL_ROUTE_PAIRS.products,
+  });
+}
 
 export default async function ProductsPage(){
   const [products, categories, applications, productTypes, contactsByProductId] = await Promise.all([

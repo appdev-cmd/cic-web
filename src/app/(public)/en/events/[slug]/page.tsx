@@ -9,6 +9,7 @@ import { EventsRuntimeView } from '@/web/features/events/EventsRuntimeView';
 import { BreadcrumbJsonLd, EventJsonLd } from '@/features/seo/components';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -26,24 +27,36 @@ export async function generateMetadata({
   }
   if (!event) return {};
   const canonicalSlug = event.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'events',
+    viewKey: 'home',
+    templateKey: 'detail',
+    locale: isFallback ? 'vi' : 'en',
+    itemSeoTitle: event.seoTitle,
+    itemSeoDescription: event.seoDescription,
+    itemSeoKeywords: event.seoKeyword,
+    fallbackTitle: event.title,
+    fallbackDescription: event.summary,
+    tokens: { itemName: event.title },
+  });
 
   return {
     ...detailMetadata(
-      cleanSeoTitle(event.seoTitle || event.title),
-      event.seoDescription || event.summary,
+      cleanSeoTitle(resolved.title),
+      resolved.description,
       `/en/events/${canonicalSlug}`,
       {
         locale: isFallback ? 'vi' : 'en',
         image: event.image,
         imageAlt: event.title,
-        noIndex: isFallback,
+        noIndex: isFallback || resolved.noIndex,
         canonicalPathOverride: isFallback ? `/events/${canonicalSlug}` : undefined,
         alternatePaths: isFallback
           ? { vi: `/events/${canonicalSlug}` }
           : { vi: `/events/${canonicalSlug}`, en: `/en/events/${canonicalSlug}` },
       },
     ),
-    keywords: event.seoKeyword || undefined,
+    keywords: resolved.keywords,
   };
 }
 

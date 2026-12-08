@@ -45,8 +45,8 @@ export function RedirectWorkspaceTab({
     if (from.startsWith('//') || to.startsWith('//')) {
       return setError('URL không được bắt đầu bằng // (protocol-relative URL).');
     }
-    if (!from.startsWith('/') && !/^https?:\/\//i.test(from)) {
-      return setError('URL cũ phải bắt đầu bằng / hoặc http(s)://');
+    if (!from.startsWith('/')) {
+      return setError('URL cũ phải bắt đầu bằng dấu / (ví dụ: /san-pham-cu.html)');
     }
     if (!to.startsWith('/') && !/^https?:\/\//i.test(to)) {
       return setError('URL đích phải bắt đầu bằng / hoặc http(s)://');

@@ -12,26 +12,48 @@ export const dynamic = 'force-dynamic';
 
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const product = await getPublishedProductBySlugForReference(slug, 'en');
   if (!product) return {};
   const canonicalSlug = product.slug || slug;
-  return detailMetadata(
-    cleanSeoTitle(product.seoTitle || product.name),
-    product.seoDescription || product.description,
-    `/en/products/${canonicalSlug}`,
-    {
-      locale: 'en',
-      image: product.img,
-      imageAlt: product.name,
-      alternatePaths: {
-        vi: `/products/${canonicalSlug}`,
-        en: `/en/products/${canonicalSlug}`,
-      },
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'products',
+    viewKey: 'product',
+    templateKey: 'detail',
+    locale: 'en',
+    itemSeoTitle: product.seoTitle && product.seoTitle.trim() !== product.name.trim() ? product.seoTitle : undefined,
+    itemSeoDescription: product.seoDescription,
+    fallbackTitle: product.name,
+    fallbackDescription: product.description,
+    tokens: {
+      itemName: product.name,
+      categoryName: product.categories?.[0],
+      brandName: product.brand,
+      applicationName: product.applications?.[0],
+      productTypeName: product.productType,
     },
-  );
+  });
+  return {
+    ...detailMetadata(
+      cleanSeoTitle(resolved.title),
+      resolved.description,
+      `/en/products/${canonicalSlug}`,
+      {
+        locale: 'en',
+        image: product.img,
+        imageAlt: product.name,
+        noIndex: resolved.noIndex,
+        alternatePaths: {
+          vi: `/products/${canonicalSlug}`,
+          en: `/en/products/${canonicalSlug}`,
+        },
+      },
+    ),
+    ...(resolved.keywords ? { keywords: resolved.keywords } : {}),
+  };
 }
 
 export default async function EnProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {

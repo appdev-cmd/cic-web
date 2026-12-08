@@ -21,29 +21,43 @@ const view = (s: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug
 
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const service = await getPublishedServiceBySlug(slug, 'en');
   if (!service) return {};
-  const rawTitle = service.seoTitle || service.title;
   const canonicalSlug = service.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'services',
+    viewKey: 'home',
+    templateKey: 'detail',
+    locale: 'en',
+    itemSeoTitle: service.seoTitle,
+    itemSeoDescription: service.seoDescription,
+    itemSeoKeywords: service.seoKeywords,
+    fallbackTitle: service.title,
+    fallbackDescription:
+      service.summary || `Discover professional ${service.title} services provided by CIC Technology.`,
+    tokens: { itemName: service.title },
+  });
   return {
     ...detailMetadata(
-      cleanSeoTitle(rawTitle),
-      service.seoDescription || service.summary || `Discover professional ${service.title} services provided by CIC Technology.`,
+      cleanSeoTitle(resolved.title),
+      resolved.description,
       `/en/services/${canonicalSlug}`,
       {
         locale: 'en',
         image: service.image,
         imageAlt: service.title,
+        noIndex: resolved.noIndex,
         alternatePaths: {
           vi: `/services/${canonicalSlug}`,
           en: `/en/services/${canonicalSlug}`,
         },
       },
     ),
-    keywords: service.seoKeywords,
+    keywords: resolved.keywords,
   };
 }
 

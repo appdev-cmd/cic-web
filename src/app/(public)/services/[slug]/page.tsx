@@ -20,6 +20,7 @@ const view = (service: NonNullable<Awaited<ReturnType<typeof getPublishedService
 
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const rawSlug = (await params).slug;
@@ -29,24 +30,37 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     service = await getPublishedServiceBySlug(slug.replace(/-s\d+$/i, ''), 'vi');
   }
   if (!service) return {};
-  const rawTitle = service.seoTitle || service.title;
   const canonicalSlug = service.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'services',
+    viewKey: 'home',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: service.seoTitle,
+    itemSeoDescription: service.seoDescription,
+    itemSeoKeywords: service.seoKeywords,
+    fallbackTitle: service.title,
+    fallbackDescription:
+      service.summary || `Tìm hiểu chi tiết về dịch vụ ${service.title} được cung cấp chuyên nghiệp bởi CIC Technology.`,
+    tokens: { itemName: service.title },
+  });
   return {
     ...detailMetadata(
-      cleanSeoTitle(rawTitle),
-      service.seoDescription || service.summary || `Tìm hiểu chi tiết về dịch vụ ${service.title} được cung cấp chuyên nghiệp bởi CIC Technology.`,
+      cleanSeoTitle(resolved.title),
+      resolved.description,
       `/services/${canonicalSlug}`,
       {
         locale: 'vi',
         image: service.image,
         imageAlt: service.title,
+        noIndex: resolved.noIndex,
         alternatePaths: {
           vi: `/services/${canonicalSlug}`,
           en: `/en/services/${canonicalSlug}`,
         },
       },
     ),
-    keywords: service.seoKeywords,
+    keywords: resolved.keywords,
   };
 }
 

@@ -7,6 +7,7 @@ import {
 import { EventsRuntimeView } from '@/web/features/events/EventsRuntimeView';
 import { BreadcrumbJsonLd, EventJsonLd } from '@/features/seo/components';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,23 +20,36 @@ export async function generateMetadata({
   const event = await getPublishedEventBySlug(slug, 'vi');
   if (!event) return {};
   const canonicalSlug = event.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'events',
+    viewKey: 'home',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: event.seoTitle,
+    itemSeoDescription: event.seoDescription,
+    itemSeoKeywords: event.seoKeyword,
+    fallbackTitle: event.title,
+    fallbackDescription: event.summary,
+    tokens: { itemName: event.title },
+  });
 
   return {
     ...detailMetadata(
-      event.seoTitle || event.title,
-      event.seoDescription || event.summary,
+      resolved.title,
+      resolved.description,
       `/events/${canonicalSlug}`,
       {
         locale: 'vi',
         image: event.image,
         imageAlt: event.title,
+        noIndex: resolved.noIndex,
         alternatePaths: {
           vi: `/events/${canonicalSlug}`,
           ...(event.title_en?.trim() ? { en: `/en/events/${canonicalSlug}` } : {}),
         },
       },
     ),
-    keywords: event.seoKeyword || undefined,
+    keywords: resolved.keywords,
   };
 }
 

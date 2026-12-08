@@ -4,6 +4,7 @@ import { getPublishedProjectBySlug } from '@/features/projects/server/queries';
 import { ProjectDetailRuntimeView } from '@/web/features/projects/ProjectDetailRuntimeView';
 import { ArticleJsonLd, BreadcrumbJsonLd } from '@/features/seo/components';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,24 +17,37 @@ export async function generateMetadata({
   const project = await getPublishedProjectBySlug(slug, 'en');
   if (!project) return { title: 'Project Not Found' };
   const canonicalSlug = project.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'projects',
+    viewKey: 'home',
+    templateKey: 'detail',
+    locale: 'en',
+    itemSeoTitle: project.seoTitle,
+    itemSeoDescription: project.seoDescription,
+    itemSeoKeywords: project.seoKeyword,
+    fallbackTitle: project.title,
+    fallbackDescription: project.summary,
+    tokens: { itemName: project.title, applicationName: project.sector },
+  });
 
   return {
     ...detailMetadata(
-      project.seoTitle || project.title,
-      project.seoDescription || project.summary,
+      resolved.title,
+      resolved.description,
       `/en/projects/${canonicalSlug}`,
       {
         locale: 'en',
         type: 'article',
         image: project.image,
         imageAlt: project.title,
+        noIndex: resolved.noIndex,
         alternatePaths: {
           vi: `/projects/${canonicalSlug}`,
           en: `/en/projects/${canonicalSlug}`,
         },
       },
     ),
-    keywords: project.seoKeyword || undefined,
+    keywords: resolved.keywords,
   };
 }
 

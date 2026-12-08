@@ -1,7 +1,8 @@
 import { Suspense } from 'react';
 import ProductsLoading from '../products/loading';
 import type { Metadata } from 'next';
-import { BILINGUAL_ROUTE_PAIRS, buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
+import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
+import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 import { ProductsView } from '@/web/components/ProductsView';
 import { listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProductApplications } from '@/features/product-applications/server/queries';
@@ -11,13 +12,17 @@ import { listPublicProductContacts } from '@/features/sales-owners/server/querie
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = buildPublicPageMetadata({
-  locale: 'en',
-  title: 'Engineering Software & Technology Solutions',
-  description: 'Explore our comprehensive portfolio of licensed structural analysis, BIM, geotechnical software, and specialized engineering technologies.',
-  path: BILINGUAL_ROUTE_PAIRS.products.en,
-  alternatePaths: BILINGUAL_ROUTE_PAIRS.products,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  return buildFunctionPageMetadata({
+    moduleKey: 'products',
+    viewKey: 'home',
+    locale: 'en',
+    fallbackTitle: 'Engineering Software & Technology Solutions',
+    fallbackDescription: 'Explore our comprehensive portfolio of licensed structural analysis, BIM, geotechnical software, and specialized engineering technologies.',
+    path: BILINGUAL_ROUTE_PAIRS.products.en,
+    alternatePaths: BILINGUAL_ROUTE_PAIRS.products,
+  });
+}
 
 export default async function EnProductsPage() {
   const [products, categories, applications, productTypes, contactsByProductId] = await Promise.all([

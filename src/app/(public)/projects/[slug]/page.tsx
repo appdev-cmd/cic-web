@@ -4,6 +4,7 @@ import { ProjectDetailRuntimeView } from '@/web/features/projects/ProjectDetailR
 import { ArticleJsonLd, BreadcrumbJsonLd } from '@/features/seo/components';
 import type { Metadata } from 'next';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
+import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,24 +17,37 @@ export async function generateMetadata({
   const project = await getPublishedProjectBySlug(slug);
   if (!project) return { title: 'Không tìm thấy dự án' };
   const canonicalSlug = project.slug || slug;
+  const resolved = await resolveDetailTemplateSeo({
+    moduleKey: 'projects',
+    viewKey: 'home',
+    templateKey: 'detail',
+    locale: 'vi',
+    itemSeoTitle: project.seoTitle,
+    itemSeoDescription: project.seoDescription,
+    itemSeoKeywords: project.seoKeyword,
+    fallbackTitle: project.title,
+    fallbackDescription: project.summary,
+    tokens: { itemName: project.title, applicationName: project.sector },
+  });
 
   return {
     ...detailMetadata(
-      project.seoTitle || project.title,
-      project.seoDescription || project.summary,
+      resolved.title,
+      resolved.description,
       `/projects/${canonicalSlug}`,
       {
         locale: 'vi',
         type: 'article',
         image: project.image,
         imageAlt: project.title,
+        noIndex: resolved.noIndex,
         alternatePaths: {
           vi: `/projects/${canonicalSlug}`,
           en: `/en/projects/${canonicalSlug}`,
         },
       },
     ),
-    keywords: project.seoKeyword || undefined,
+    keywords: resolved.keywords,
   };
 }
 
