@@ -12,6 +12,7 @@ export interface CmsTrashConfirmItem {
 
 interface CmsTrashConfirmDialogProps {
   open: boolean;
+  icon?: React.ReactNode;
   title?: string;
   description?: string;
   entityLabel?: string;
@@ -19,6 +20,10 @@ interface CmsTrashConfirmDialogProps {
   itemSublabel?: string;
   items?: CmsTrashConfirmItem[];
   note?: string;
+  confirmLabel?: string;
+  confirmIcon?: React.ReactNode;
+  loadingText?: string;
+  cancelLabel?: string;
   busy?: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -28,6 +33,7 @@ const MAX_PREVIEW_ITEMS = 6;
 
 export function CmsTrashConfirmDialog({
   open,
+  icon,
   title,
   description,
   entityLabel = 'mục',
@@ -35,6 +41,10 @@ export function CmsTrashConfirmDialog({
   itemSublabel,
   items,
   note,
+  confirmLabel = 'Chuyển vào Thùng rác',
+  confirmIcon,
+  loadingText = 'Đang chuyển...',
+  cancelLabel = 'Hủy',
   busy = false,
   onClose,
   onConfirm,
@@ -93,7 +103,7 @@ export function CmsTrashConfirmDialog({
     <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-xs" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
       <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="cms-trash-confirm-title" aria-describedby="cms-trash-confirm-description" tabIndex={-1} className="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl outline-none dark:border-slate-800 dark:bg-slate-900">
         <header className="flex items-start gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300"><Trash2 className="size-5" /></span>
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300">{icon ?? <Trash2 className="size-5" />}</span>
           <div className="min-w-0 flex-1"><h2 id="cms-trash-confirm-title" className="text-base font-bold text-slate-950 dark:text-white">{computedTitle}</h2><p id="cms-trash-confirm-description" className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">{computedDescription}</p></div>
           <CmsIconButton aria-label="Đóng xác nhận xóa" icon={<X />} onClick={onClose} disabled={busy} />
         </header>
@@ -139,8 +149,8 @@ export function CmsTrashConfirmDialog({
           </p>
         </div>
         <footer className="flex flex-col-reverse gap-2 border-t border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:justify-end">
-          <CmsButton onClick={onClose} disabled={busy}>Hủy</CmsButton>
-          <CmsButton variant="danger" leadingIcon={<Trash2 />} onClick={onConfirm} loading={busy} loadingText="Đang chuyển...">Chuyển vào Thùng rác</CmsButton>
+          <CmsButton onClick={onClose} disabled={busy}>{cancelLabel}</CmsButton>
+          <CmsButton variant="danger" leadingIcon={confirmIcon ?? <Trash2 />} onClick={onConfirm} loading={busy} loadingText={loadingText}>{confirmLabel}</CmsButton>
         </footer>
       </div>
     </div>

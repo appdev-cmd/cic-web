@@ -20,6 +20,7 @@ import {
   UserCheck,
   MessageSquare,
   Loader2,
+  XCircle,
 } from 'lucide-react';
 import type { CustomerRequest, RequestFilterState, RequestListTabType } from './types';
 import type { CustomerRequestModuleData } from '../../../data/CustomerInteractionDataSource';
@@ -772,7 +773,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        showToast(`Không thể xóa yêu cầu: ${err.error || 'Lỗi hệ thống'}`, 'error');
+        showToast(`Không thể hủy yêu cầu: ${err.error || 'Lỗi hệ thống'}`, 'error');
         return;
       }
 
@@ -793,8 +794,8 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
       setSelectedRequestIds((prev) => prev.filter((id) => !ids.includes(id)));
       showToast(
         trashTargets.length === 1
-          ? 'Đã chuyển yêu cầu vào Thùng rác!'
-          : `Đã chuyển ${trashTargets.length} yêu cầu vào Thùng rác!`
+          ? 'Đã chuyển yêu cầu sang trạng thái Đã hủy.'
+          : `Đã chuyển ${trashTargets.length} yêu cầu sang trạng thái Đã hủy.`
       );
       setTrashTargets(null);
       if (hasActiveFilters || currentPage > 1) {
@@ -1073,7 +1074,7 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
                 ...(capabilities.delete
                   ? [
                       {
-                        label: 'Xóa',
+                        label: 'Chuyển sang Đã hủy',
                         variant: 'danger' as const,
                         onClick: handleBulkDelete,
                       },
@@ -1150,8 +1151,24 @@ export const CustomerRequestManager: React.FC<CustomerRequestManagerProps> = ({
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}
+        icon={<XCircle className="size-5" />}
         entityLabel="yêu cầu khách hàng"
+        title={
+          (trashTargets?.length ?? 0) > 1
+            ? `Xác nhận hủy ${trashTargets?.length} yêu cầu khách hàng`
+            : 'Xác nhận hủy yêu cầu khách hàng'
+        }
+        description={
+          (trashTargets?.length ?? 0) > 1
+            ? `Bạn có chắc chắn muốn chuyển ${trashTargets?.length} yêu cầu đã chọn sang trạng thái "Đã hủy" không?`
+            : 'Bạn có chắc chắn muốn chuyển yêu cầu này sang trạng thái "Đã hủy" không?'
+        }
         items={(trashTargets ?? []).map(formatCustomerRequestTrashItem)}
+        note="Yêu cầu sẽ được lưu ở trạng thái Đã hủy để giữ lịch sử tra cứu và đối soát CRM (không bị xóa khỏi hệ thống). Bạn có thể chuyển lại trạng thái xử lý bất kỳ lúc nào."
+        confirmLabel="Chuyển sang Đã hủy"
+        confirmIcon={<XCircle className="size-4" />}
+        loadingText="Đang cập nhật..."
+        cancelLabel="Đóng"
         busy={isDeleting}
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}

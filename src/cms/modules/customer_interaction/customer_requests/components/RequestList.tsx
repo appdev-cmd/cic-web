@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Eye,
   Edit3,
-  Trash2,
   FileText,
   List,
   Mail,
@@ -334,11 +333,16 @@ export const RequestList: React.FC<RequestListProps> = ({
                       />
                       <CmsIconButton
                         onClick={() => onDeleteRequest(request.id)}
-                        icon={<Trash2 />}
+                        icon={<XCircle />}
                         size="sm"
                         variant="danger"
-                        aria-label="Xóa"
-                        title="Xóa"
+                        disabled={request.status === 'cancelled'}
+                        aria-label="Chuyển sang Đã hủy"
+                        title={
+                          request.status === 'cancelled'
+                            ? 'Yêu cầu đã ở trạng thái Đã hủy'
+                            : 'Chuyển sang Đã hủy'
+                        }
                       />
                     </div>
                   </td>
