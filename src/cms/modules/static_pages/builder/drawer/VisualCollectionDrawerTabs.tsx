@@ -1,8 +1,9 @@
-import React from 'react';
-import { Award, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback } from 'react';
+import { Award, GripVertical, Plus, Trash2 } from 'lucide-react';
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
 import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
 import { resolvePreviewImageUrl } from './drawerUtils';
+import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
 interface CollectionEditorProps {
   section: PageBuilderSection;
@@ -21,8 +22,21 @@ export const EcosystemDrawerTab: React.FC<CollectionEditorProps> = ({
   onUpdateSectionConfig,
   onPickImage,
 }) => {
+  const items = Array.isArray(ecosystemSection.config.items)
+    ? (ecosystemSection.config.items as Array<Record<string, PageBuilderConfigValue>>)
+    : [];
+
+  const handleReorder = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      onUpdateSectionConfig(ecosystemSection.id, ['items'], reorderArray(items, fromIndex, toIndex));
+    },
+    [ecosystemSection.id, items, onUpdateSectionConfig]
+  );
+
+  const drag = useDrawerDragReorder(handleReorder);
+
   if (!Array.isArray(ecosystemSection.config.items)) return null;
-  const items = ecosystemSection.config.items as Array<Record<string, PageBuilderConfigValue>>;
 
   return (
     <div className="space-y-4">
@@ -32,7 +46,7 @@ export const EcosystemDrawerTab: React.FC<CollectionEditorProps> = ({
             Hệ sinh thái công nghệ ({items.length} giải pháp)
           </h3>
           <p className="text-xs text-slate-500">
-            Sửa nhanh ảnh minh họa, nhãn, tiêu đề và mô tả từng thẻ giải pháp.
+            Kéo thả để đổi thứ tự hoặc sửa nhanh ảnh minh họa, nhãn, tiêu đề và mô tả từng thẻ giải pháp.
           </p>
         </div>
         <button
@@ -67,72 +81,90 @@ export const EcosystemDrawerTab: React.FC<CollectionEditorProps> = ({
           return (
             <div
               key={String(item?.id ?? idx)}
-              className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950"
+              {...drag.getItemProps(idx)}
+              className={`flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition dark:border-slate-800 dark:bg-slate-950 ${drag.getItemDragClassName(idx)}`}
             >
-              <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
-                <img src={imgSrc} alt="" className="h-full w-full object-cover" />
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    data-drag-handle="true"
+                    title="Kéo để sắp xếp thứ tự"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="inline-flex h-5 min-w-[24px] items-center justify-center rounded-md border border-orange-200 bg-orange-50 px-1.5 text-[11px] font-extrabold text-orange-700">
+                    #{idx + 1}
+                  </span>
+                </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    onPickImage(ecosystemSection.id, ['items', idx, 'imageId'], rawImg)
-                  }
-                  className="absolute inset-x-1.5 bottom-1.5 rounded bg-white/95 py-1 text-[10px] font-extrabold text-slate-900 shadow hover:bg-orange-600 hover:text-white cursor-pointer"
+                  onClick={() => {
+                    const next = items.filter((_, i) => i !== idx);
+                    onUpdateSectionConfig(ecosystemSection.id, ['items'], next);
+                  }}
+                  className="rounded p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                  title="Xóa"
                 >
-                  Đổi ảnh
+                  <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={String(item?.badge ?? '')}
-                    onChange={(e) =>
-                      onUpdateSectionConfig(
-                        ecosystemSection.id,
-                        ['items', idx, 'badge'],
-                        e.target.value
-                      )
-                    }
-                    placeholder="Nhãn..."
-                    className="w-28 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-orange-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900"
-                  />
-                  <input
-                    type="text"
-                    value={String(item?.title ?? '')}
-                    onChange={(e) =>
-                      onUpdateSectionConfig(
-                        ecosystemSection.id,
-                        ['items', idx, 'title'],
-                        e.target.value
-                      )
-                    }
-                    placeholder="Tên giải pháp..."
-                    className="min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-900 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                  />
+
+              <div className="flex gap-3">
+                <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
+                  <img src={imgSrc} alt="" className="h-full w-full object-cover" />
                   <button
                     type="button"
-                    onClick={() => {
-                      const next = items.filter((_, i) => i !== idx);
-                      onUpdateSectionConfig(ecosystemSection.id, ['items'], next);
-                    }}
-                    className="rounded p-1 text-rose-500 hover:bg-rose-50 cursor-pointer"
-                    title="Xóa"
+                    onClick={() =>
+                      onPickImage(ecosystemSection.id, ['items', idx, 'imageId'], rawImg)
+                    }
+                    className="absolute inset-x-1.5 bottom-1.5 rounded border border-slate-200 bg-white/95 py-1 text-[10px] font-extrabold text-slate-800 shadow hover:border-orange-600 hover:bg-orange-600 hover:text-white cursor-pointer"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    Đổi ảnh
                   </button>
                 </div>
-                <textarea
-                  rows={2}
-                  value={String(item?.description ?? item?.desc ?? '')}
-                  onChange={(e) =>
-                    onUpdateSectionConfig(
-                      ecosystemSection.id,
-                      ['items', idx, 'description'],
-                      e.target.value
-                    )
-                  }
-                  className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="text"
+                      value={String(item?.badge ?? '')}
+                      onChange={(e) =>
+                        onUpdateSectionConfig(
+                          ecosystemSection.id,
+                          ['items', idx, 'badge'],
+                          e.target.value
+                        )
+                      }
+                      placeholder="Nhãn..."
+                      className="w-28 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-orange-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900"
+                    />
+                    <input
+                      type="text"
+                      value={String(item?.title ?? '')}
+                      onChange={(e) =>
+                        onUpdateSectionConfig(
+                          ecosystemSection.id,
+                          ['items', idx, 'title'],
+                          e.target.value
+                        )
+                      }
+                      placeholder="Tên giải pháp..."
+                      className="min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-900 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={String(item?.description ?? item?.desc ?? '')}
+                    onChange={(e) =>
+                      onUpdateSectionConfig(
+                        ecosystemSection.id,
+                        ['items', idx, 'description'],
+                        e.target.value
+                      )
+                    }
+                    className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-600 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                  />
+                </div>
               </div>
             </div>
           );
@@ -151,6 +183,19 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
   const items = Array.isArray(awardsSection.config.items)
     ? (awardsSection.config.items as Array<Record<string, PageBuilderConfigValue>>)
     : [];
+
+  const handleReorder = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      if (awardsSection.sectionKey === 'about.awards' && awardsSection.config.syncWithHome !== false) {
+        onUpdateSectionConfig(awardsSection.id, ['syncWithHome'], false);
+      }
+      onUpdateSectionConfig(awardsSection.id, ['items'], reorderArray(items, fromIndex, toIndex));
+    },
+    [awardsSection.config.syncWithHome, awardsSection.id, awardsSection.sectionKey, items, onUpdateSectionConfig]
+  );
+
+  const drag = useDrawerDragReorder(handleReorder);
 
   return (
     <div className="space-y-4">
@@ -179,10 +224,13 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-          Danh sách Giải thưởng ({items.length})
-        </h3>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+            Danh sách Giải thưởng ({items.length})
+          </h3>
+          <p className="text-xs text-slate-500">Kéo thả các thẻ bên dưới để sắp xếp thứ tự hiển thị.</p>
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -192,7 +240,7 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
             }
             onUpdateSectionConfig(awardsSection.id, ['items'], curr);
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Thêm Giải thưởng
@@ -206,8 +254,38 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
           return (
             <div
               key={idx}
-              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-950"
+              {...drag.getItemProps(idx)}
+              className={`flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition dark:border-slate-800 dark:bg-slate-950 ${drag.getItemDragClassName(idx)}`}
             >
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1">
+                  <span
+                    data-drag-handle="true"
+                    title="Kéo để sắp xếp thứ tự"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded border border-orange-200 bg-orange-50 px-1 text-[10px] font-extrabold text-orange-700">
+                    #{idx + 1}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (awardsSection.sectionKey === 'about.awards' && awardsSection.config.syncWithHome !== false) {
+                      onUpdateSectionConfig(awardsSection.id, ['syncWithHome'], false);
+                    }
+                    const next = items.filter((_, i) => i !== idx);
+                    onUpdateSectionConfig(awardsSection.id, ['items'], next);
+                  }}
+                  className="rounded-lg p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                  title="Xóa giải thưởng"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
               <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
                 {imgSrc ? (
                   <img src={imgSrc} alt="" className="max-h-full max-w-full object-contain" />
@@ -224,28 +302,16 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
                   Đổi ảnh
                 </button>
               </div>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="text"
-                  value={String(item?.name ?? '')}
-                  onChange={(e) =>
-                    onUpdateSectionConfig(awardsSection.id, ['items', idx, 'name'], e.target.value)
-                  }
-                  placeholder="Tên giải thưởng..."
-                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = items.filter((_, i) => i !== idx);
-                    onUpdateSectionConfig(awardsSection.id, ['items'], next);
-                  }}
-                  className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 cursor-pointer"
-                  title="Xóa giải thưởng"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
+
+              <input
+                type="text"
+                value={String(item?.name ?? '')}
+                onChange={(e) =>
+                  onUpdateSectionConfig(awardsSection.id, ['items', idx, 'name'], e.target.value)
+                }
+                placeholder="Tên giải thưởng..."
+                className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
             </div>
           );
         })}
@@ -263,6 +329,22 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
   const items = Array.isArray(partnersSection.config.items)
     ? (partnersSection.config.items as Array<Record<string, PageBuilderConfigValue>>)
     : [];
+
+  const handleReorder = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      if (
+        partnersSection.sectionKey === 'about.partners' &&
+        partnersSection.config.syncWithHome !== false
+      ) {
+        onUpdateSectionConfig(partnersSection.id, ['syncWithHome'], false);
+      }
+      onUpdateSectionConfig(partnersSection.id, ['items'], reorderArray(items, fromIndex, toIndex));
+    },
+    [items, onUpdateSectionConfig, partnersSection.config.syncWithHome, partnersSection.id, partnersSection.sectionKey]
+  );
+
+  const drag = useDrawerDragReorder(handleReorder);
 
   return (
     <div className="space-y-4">
@@ -291,10 +373,13 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-          Logo Đối tác chiến lược ({items.length})
-        </h3>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+            Logo Đối tác chiến lược ({items.length})
+          </h3>
+          <p className="text-xs text-slate-500">Kéo thả các thẻ bên dưới để sắp xếp thứ tự logo hiển thị.</p>
+        </div>
         <button
           type="button"
           onClick={() => {
@@ -312,7 +397,7 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
             }
             onUpdateSectionConfig(partnersSection.id, ['items'], curr);
           }}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 cursor-pointer"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
           Thêm Logo đối tác
@@ -326,8 +411,41 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
           return (
             <div
               key={String(item?.id ?? idx)}
-              className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 dark:border-slate-800 dark:bg-slate-950"
+              {...drag.getItemProps(idx)}
+              className={`flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-2.5 transition dark:border-slate-800 dark:bg-slate-950 ${drag.getItemDragClassName(idx)}`}
             >
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1">
+                  <span
+                    data-drag-handle="true"
+                    title="Kéo để sắp xếp thứ tự"
+                    className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="inline-flex h-5 min-w-[22px] items-center justify-center rounded border border-orange-200 bg-orange-50 px-1 text-[10px] font-extrabold text-orange-700">
+                    #{idx + 1}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      partnersSection.sectionKey === 'about.partners' &&
+                      partnersSection.config.syncWithHome !== false
+                    ) {
+                      onUpdateSectionConfig(partnersSection.id, ['syncWithHome'], false);
+                    }
+                    const next = items.filter((_, i) => i !== idx);
+                    onUpdateSectionConfig(partnersSection.id, ['items'], next);
+                  }}
+                  className="rounded p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+                  title="Xóa"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </div>
+
               <div className="relative flex h-20 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
                 {logoSrc ? (
                   <img src={logoSrc} alt="" className="max-h-full max-w-full object-contain" />
@@ -339,37 +457,25 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
                   onClick={() =>
                     onPickImage(partnersSection.id, ['items', idx, 'imageId'], rawLogo)
                   }
-                  className="absolute bottom-1 right-1 rounded bg-slate-900/85 px-1.5 py-0.5 text-[10px] font-bold text-white hover:bg-orange-600 cursor-pointer"
+                  className="absolute bottom-1 right-1 rounded border border-slate-200 bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-800 shadow-xs transition-colors hover:border-orange-600 hover:bg-orange-600 hover:text-white dark:border-slate-700 dark:bg-slate-800/95 dark:text-slate-100 cursor-pointer"
                 >
                   Đổi Logo
                 </button>
               </div>
-              <div className="flex items-center gap-1">
-                <input
-                  type="text"
-                  value={String(item?.name ?? '')}
-                  onChange={(e) =>
-                    onUpdateSectionConfig(
-                      partnersSection.id,
-                      ['items', idx, 'name'],
-                      e.target.value
-                    )
-                  }
-                  placeholder="Tên hãng..."
-                  className="min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = items.filter((_, i) => i !== idx);
-                    onUpdateSectionConfig(partnersSection.id, ['items'], next);
-                  }}
-                  className="rounded p-1 text-rose-500 hover:bg-rose-50 cursor-pointer"
-                  title="Xóa"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
+
+              <input
+                type="text"
+                value={String(item?.name ?? '')}
+                onChange={(e) =>
+                  onUpdateSectionConfig(
+                    partnersSection.id,
+                    ['items', idx, 'name'],
+                    e.target.value
+                  )
+                }
+                placeholder="Tên hãng..."
+                className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
             </div>
           );
         })}

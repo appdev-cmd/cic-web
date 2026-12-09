@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   Briefcase,
+  ChevronLeft,
+  ChevronRight,
   Database,
   Handshake,
   Layers,
@@ -70,7 +72,11 @@ interface PageBuilderDataDrawerProps {
     source: NonNullable<PageBuilderSection['references']>[number]['source']
   ) => void;
   onUpdateSectionStructure: (sectionId: string, action: 'toggle' | 'up' | 'down') => void;
+  onReorderSection?: (fromSectionId: string, toSectionId: string) => void;
 }
+
+const DRAG_EDGE_THRESHOLD_PX = 76;
+const DRAG_MAX_SCROLL_STEP_PX = 16;
 
 export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
   open,
@@ -89,6 +95,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
   onUpdateReference,
   onUpdateReferenceSource,
   onUpdateSectionStructure,
+  onReorderSection,
 }) => {
   const heroSection = page.draft.sections.find(
     (s) => s.sectionKey === 'home.hero' && Array.isArray(s.config.slides)
@@ -230,6 +237,49 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
   };
 
   const [activeTab, setActiveTab] = useState<DataDrawerTab>(resolveSmartInitialTab);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const tabStripRef = useRef<HTMLDivElement | null>(null);
+  const tabButtonRefs = useRef<Partial<Record<DataDrawerTab, HTMLButtonElement | null>>>({});
+  const bodyScrollRef = useRef<HTMLDivElement | null>(null);
+  const autoScrollRafRef = useRef<number | null>(null);
+  const autoScrollSpeedRef = useRef<number>(0);
+
+  const stopDragAutoScroll = useCallback(() => {
+    autoScrollSpeedRef.current = 0;
+    if (autoScrollRafRef.current !== null) {
+      window.cancelAnimationFrame(autoScrollRafRef.current);
+      autoScrollRafRef.current = null;
+    }
+  }, []);
+
+  const ensureAutoScrollLoop = useCallback(() => {
+    if (autoScrollRafRef.current !== null) return;
+    const step = () => {
+      const container = bodyScrollRef.current;
+      const speed = autoScrollSpeedRef.current;
+      if (!container || speed === 0) {
+        autoScrollRafRef.current = null;
+        return;
+      }
+      container.scrollTop += speed;
+      autoScrollRafRef.current = window.requestAnimationFrame(step);
+    };
+    autoScrollRafRef.current = window.requestAnimationFrame(step);
+  }, []);
+
+  const updateTabScrollIndicators = useCallback(() => {
+    const el = tabStripRef.current;
+    if (!el) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    const maxScrollLeft = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(maxScrollLeft - el.scrollLeft > 4);
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -239,19 +289,97 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
   }, [open, initialTab, selectedSectionId]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      stopDragAutoScroll();
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const onGlobalDragFinish = () => stopDragAutoScroll();
+
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    window.addEventListener('dragend', onGlobalDragFinish);
+    window.addEventListener('drop', onGlobalDragFinish);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('dragend', onGlobalDragFinish);
+      window.removeEventListener('drop', onGlobalDragFinish);
+      stopDragAutoScroll();
+    };
+  }, [open, onClose, stopDragAutoScroll]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = tabStripRef.current;
+    if (!el) return;
+
+    updateTabScrollIndicators();
+    el.addEventListener('scroll', updateTabScrollIndicators, { passive: true });
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => updateTabScrollIndicators())
+        : null;
+    observer?.observe(el);
+
+    return () => {
+      el.removeEventListener('scroll', updateTabScrollIndicators);
+      observer?.disconnect();
+    };
+  }, [open, availableTabs.length, updateTabScrollIndicators]);
+
+  useEffect(() => {
+    if (!open) return;
+    const activeButton = tabButtonRefs.current[activeTab];
+    activeButton?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+    bodyScrollRef.current?.scrollTo({ top: 0 });
+  }, [open, activeTab]);
 
   if (!open) return null;
 
   const selectedSection =
     page.draft.sections.find((s) => s.id === selectedSectionId) ?? page.draft.sections[0];
   const activeRefEntry = referenceEntries.find((e) => e.tabId === activeTab);
+
+  const handleTabStripWheel = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = tabStripRef.current;
+    if (!el || el.scrollWidth <= el.clientWidth) return;
+    if (Math.abs(e.deltaY) > 0 && Math.abs(e.deltaX) === 0) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+  };
+
+  const scrollTabsBy = (delta: number) => {
+    tabStripRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const handleBodyDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    const container = bodyScrollRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    const distTop = e.clientY - rect.top;
+    const distBottom = rect.bottom - e.clientY;
+
+    if (distTop >= 0 && distTop < DRAG_EDGE_THRESHOLD_PX) {
+      const ratio = (DRAG_EDGE_THRESHOLD_PX - distTop) / DRAG_EDGE_THRESHOLD_PX;
+      autoScrollSpeedRef.current = -Math.max(3, Math.ceil(ratio * DRAG_MAX_SCROLL_STEP_PX));
+      ensureAutoScrollLoop();
+    } else if (distBottom >= 0 && distBottom < DRAG_EDGE_THRESHOLD_PX) {
+      const ratio = (DRAG_EDGE_THRESHOLD_PX - distBottom) / DRAG_EDGE_THRESHOLD_PX;
+      autoScrollSpeedRef.current = Math.max(3, Math.ceil(ratio * DRAG_MAX_SCROLL_STEP_PX));
+      ensureAutoScrollLoop();
+    } else {
+      stopDragAutoScroll();
+    }
+  };
+
+  const handleBodyDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    const related = e.relatedTarget as Node | null;
+    if (!related || !bodyScrollRef.current?.contains(related)) {
+      stopDragAutoScroll();
+    }
+  };
 
   return (
     <div
@@ -262,11 +390,11 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
       aria-label="Quản lý Slide Banner, Nguồn dữ liệu DB và Bố cục trang"
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+        className="flex h-[min(86vh,760px)] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
           <div>
             <h2 className="text-sm font-extrabold text-slate-950 dark:text-white">
               Quản lý Dữ liệu Trang &amp; Chọn nguồn hiển thị — {page.name}
@@ -278,49 +406,92 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
             <span>Đóng</span>
           </button>
         </div>
 
-        {/* Clean Horizontal Tab Pills */}
-        <div className="flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-slate-50/90 px-4 py-2 dark:border-slate-800 dark:bg-slate-950/60">
-          {availableTabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
+        {/* Clean Horizontal Tab Strip with fixed height & smooth scroll */}
+        <div className="relative flex shrink-0 items-center border-b border-slate-200 bg-slate-50/90 dark:border-slate-800 dark:bg-slate-950/60">
+          {canScrollLeft && (
+            <div className="flex shrink-0 items-center pl-2 pr-1">
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
-                  active
-                    ? 'bg-orange-600 text-white shadow-2xs'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
-                }`}
+                onClick={() => scrollTabsBy(-220)}
+                aria-label="Cuộn danh sách tab sang trái"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-                {tab.badge !== undefined && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold ${
-                      active
-                        ? 'bg-white/20 text-white'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                    }`}
-                  >
-                    {tab.badge}
-                  </span>
-                )}
+                <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
+            </div>
+          )}
+
+          <div
+            ref={tabStripRef}
+            onWheel={handleTabStripWheel}
+            className="flex flex-1 items-center gap-1.5 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {availableTabs.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(node) => {
+                    tabButtonRefs.current[tab.id] = node;
+                  }}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition cursor-pointer ${
+                    active
+                      ? 'border-orange-600 bg-orange-600 text-white shadow-2xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-none ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      }`}
+                    >
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {canScrollRight && (
+            <div className="flex shrink-0 items-center pl-1 pr-2">
+              <button
+                type="button"
+                onClick={() => scrollTabsBy(220)}
+                aria-label="Cuộn danh sách tab sang phải"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs transition hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Modal Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        {/* Modal Body with stable scrollbar gutter & drag edge auto-scroll */}
+        <div
+          ref={bodyScrollRef}
+          onDragOver={handleBodyDragOver}
+          onDrop={stopDragAutoScroll}
+          onDragEnd={stopDragAutoScroll}
+          onDragLeave={handleBodyDragLeave}
+          style={{ scrollbarGutter: 'stable' }}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5"
+        >
           {activeTab === 'slides' && heroSection && (
             <HeroSlidesDrawerTab
               heroSection={heroSection}
@@ -385,6 +556,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
               onSelectSection={onSelectSection}
               onClose={onClose}
               onUpdateSectionStructure={onUpdateSectionStructure}
+              onReorderSection={onReorderSection}
             />
           )}
 

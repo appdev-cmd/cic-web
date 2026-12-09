@@ -1,8 +1,9 @@
-import React from 'react';
-import { ArrowDown, ArrowUp, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback } from 'react';
+import { ArrowDown, ArrowUp, GripVertical, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
 import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
 import { resolvePreviewImageUrl } from './drawerUtils';
+import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
 interface HeroSlidesDrawerTabProps {
   heroSection: PageBuilderSection;
@@ -27,8 +28,43 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
   onUpdateSectionConfig,
   onPickImage,
 }) => {
-  if (!Array.isArray(heroSection.config.slides)) return null;
-  const slidesArr = heroSection.config.slides as Array<Record<string, PageBuilderConfigValue>>;
+  const isValidSlides = Array.isArray(heroSection.config.slides);
+  const slidesArr = isValidSlides
+    ? (heroSection.config.slides as Array<Record<string, PageBuilderConfigValue>>)
+    : [];
+  const tickerArr = Array.isArray(heroSection.config.tickerItems)
+    ? heroSection.config.tickerItems
+    : [];
+
+  const handleReorderSlides = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      const next = reorderArray(slidesArr, fromIndex, toIndex);
+      onUpdateSectionConfig(heroSection.id, ['slides'], next);
+      if (activeHeroSlide === fromIndex) {
+        onActiveHeroSlideChange(toIndex);
+      } else if (fromIndex < activeHeroSlide && activeHeroSlide <= toIndex) {
+        onActiveHeroSlideChange(activeHeroSlide - 1);
+      } else if (toIndex <= activeHeroSlide && activeHeroSlide < fromIndex) {
+        onActiveHeroSlideChange(activeHeroSlide + 1);
+      }
+    },
+    [activeHeroSlide, heroSection.id, onActiveHeroSlideChange, onUpdateSectionConfig, slidesArr]
+  );
+
+  const handleReorderTickers = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex) return;
+      const next = reorderArray(tickerArr, fromIndex, toIndex);
+      onUpdateSectionConfig(heroSection.id, ['tickerItems'], next);
+    },
+    [heroSection.id, onUpdateSectionConfig, tickerArr]
+  );
+
+  const slideDrag = useDrawerDragReorder(handleReorderSlides);
+  const tickerDrag = useDrawerDragReorder(handleReorderTickers);
+
+  if (!isValidSlides) return null;
 
   return (
     <div className="space-y-5">
@@ -38,7 +74,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
             Danh sách Slide mở đầu ({slidesArr.length} Slide)
           </h3>
           <p className="text-xs text-slate-500">
-            Nhấp vào từng Slide để xem ngay trên Canvas, đổi ảnh nền hoặc sửa tiêu đề / mô tả.
+            Nhấp vào từng Slide để xem ngay trên Canvas, kéo thả để đổi vị trí, đổi ảnh nền hoặc sửa tiêu đề / mô tả.
           </p>
         </div>
         <button
@@ -75,6 +111,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
           return (
             <div
               key={idx}
+              {...slideDrag.getItemProps(idx)}
               onClick={() => {
                 onSelectSection(heroSection.id);
                 onActiveHeroSlideChange(idx);
@@ -83,7 +120,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                 isActiveSlide
                   ? 'border-orange-500 ring-2 ring-orange-500/20'
                   : 'border-slate-200 hover:border-orange-300 dark:border-slate-800'
-              }`}
+              } ${slideDrag.getItemDragClassName(idx)}`}
             >
               <div className="group relative aspect-[16/10] w-full overflow-hidden bg-slate-100 dark:bg-slate-900">
                 <img
@@ -93,13 +130,16 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-900/45 via-transparent to-transparent" />
                 <span
-                  className={`absolute left-2.5 top-2.5 rounded-md px-2 py-0.5 text-[10px] font-extrabold shadow-xs ${
+                  data-drag-handle="true"
+                  title="Kéo để sắp xếp thứ tự Slide"
+                  className={`absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-extrabold shadow-xs cursor-grab active:cursor-grabbing ${
                     isActiveSlide
                       ? 'bg-orange-600 text-white'
                       : 'border border-slate-200/80 bg-white/95 text-slate-700 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100'
                   }`}
                 >
-                  Slide {idx + 1} {isActiveSlide ? '• Đang xem' : ''}
+                  <GripVertical className="h-3 w-3 opacity-80" />
+                  <span>Slide {idx + 1} {isActiveSlide ? '• Đang xem' : ''}</span>
                 </span>
 
                 <div className="absolute right-2 top-2 flex items-center gap-1">
@@ -108,10 +148,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                     disabled={idx === 0}
                     onClick={(e) => {
                       e.stopPropagation();
-                      const next = [...slidesArr];
-                      [next[idx - 1], next[idx]] = [next[idx]!, next[idx - 1]!];
-                      onUpdateSectionConfig(heroSection.id, ['slides'], next);
-                      onActiveHeroSlideChange(idx - 1);
+                      handleReorderSlides(idx, idx - 1);
                     }}
                     className="rounded border border-slate-200/80 bg-white/95 p-1 text-slate-700 shadow-xs transition-colors hover:border-orange-600 hover:bg-orange-600 hover:text-white disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 cursor-pointer"
                     title="Đưa lên trước"
@@ -123,10 +160,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                     disabled={idx === slidesArr.length - 1}
                     onClick={(e) => {
                       e.stopPropagation();
-                      const next = [...slidesArr];
-                      [next[idx + 1], next[idx]] = [next[idx]!, next[idx + 1]!];
-                      onUpdateSectionConfig(heroSection.id, ['slides'], next);
-                      onActiveHeroSlideChange(idx + 1);
+                      handleReorderSlides(idx, idx + 1);
                     }}
                     className="rounded border border-slate-200/80 bg-white/95 p-1 text-slate-700 shadow-xs transition-colors hover:border-orange-600 hover:bg-orange-600 hover:text-white disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 cursor-pointer"
                     title="Đưa ra sau"
@@ -141,7 +175,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                     e.stopPropagation();
                     onPickImage(heroSection.id, ['slides', idx, 'backgroundImageId'], rawImg);
                   }}
-                  className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-md hover:bg-orange-600 hover:text-white cursor-pointer"
+                  className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-900 shadow-md hover:border-orange-600 hover:bg-orange-600 hover:text-white cursor-pointer"
                 >
                   <ImageIcon className="h-3 w-3" />
                   Đổi ảnh Slide {idx + 1}
@@ -201,10 +235,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
           <button
             type="button"
             onClick={() => {
-              const curr = Array.isArray(heroSection.config.tickerItems)
-                ? [...heroSection.config.tickerItems]
-                : [];
-              curr.push('Thông báo tin tức nổi bật mới của CIC');
+              const curr = [...tickerArr, 'Thông báo tin tức nổi bật mới của CIC'];
               onUpdateSectionConfig(heroSection.id, ['tickerItems'], curr);
             }}
             className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-orange-700 ring-1 ring-slate-200 hover:bg-orange-50 dark:bg-slate-900 dark:text-orange-300 dark:ring-slate-700 cursor-pointer"
@@ -214,11 +245,19 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
           </button>
         </div>
         <div className="space-y-1.5">
-          {(Array.isArray(heroSection.config.tickerItems)
-            ? heroSection.config.tickerItems
-            : []
-          ).map((txt, tIdx, arr) => (
-            <div key={tIdx} className="flex items-center gap-2">
+          {tickerArr.map((txt, tIdx, arr) => (
+            <div
+              key={tIdx}
+              {...tickerDrag.getItemProps(tIdx)}
+              className={`flex items-center gap-2 rounded-lg border border-transparent p-0.5 transition ${tickerDrag.getItemDragClassName(tIdx)}`}
+            >
+              <span
+                data-drag-handle="true"
+                title="Kéo để sắp xếp thứ tự tin chạy"
+                className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
+              >
+                <GripVertical className="h-3.5 w-3.5" />
+              </span>
               <input
                 type="text"
                 value={String(txt)}

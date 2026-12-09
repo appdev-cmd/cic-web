@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, GripVertical, Search } from 'lucide-react';
 import type {
   PageBuilderEntityOption,
@@ -7,6 +7,7 @@ import type {
 } from '../../pageBuilderTypes';
 import { entityTypeLabels, sectionDefinitions } from '../../pageBuilderRegistry';
 import { ENTITY_MODULE_LINKS } from './drawerUtils';
+import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
 interface EntitySourceDrawerTabProps {
   section: PageBuilderSection;
@@ -28,7 +29,6 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
   onUpdateReferenceSource,
 }) => {
   const [sourceSearch, setSourceSearch] = useState<Record<string, string>>({});
-  const [draggedRankIndex, setDraggedRankIndex] = useState<number | null>(null);
 
   const def = sectionDefinitions[sec.sectionKey];
   const defaultMax = def?.referenceLimit?.[entityType] ?? 4;
@@ -88,13 +88,15 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
     }
   };
 
-  const moveSelected = (fromIdx: number, toIdx: number) => {
-    if (toIdx < 0 || toIdx >= ref.entityIds.length || fromIdx === toIdx) return;
-    const next = [...ref.entityIds];
-    const [moved] = next.splice(fromIdx, 1);
-    next.splice(toIdx, 0, moved!);
-    onUpdateReference(sec.id, entityType, next);
-  };
+  const moveSelected = useCallback(
+    (fromIdx: number, toIdx: number) => {
+      if (toIdx < 0 || toIdx >= ref.entityIds.length || fromIdx === toIdx) return;
+      onUpdateReference(sec.id, entityType, reorderArray(ref.entityIds, fromIdx, toIdx));
+    },
+    [entityType, onUpdateReference, ref.entityIds, sec.id]
+  );
+
+  const drag = useDrawerDragReorder(moveSelected);
 
   const selectedSet = new Set(ref.entityIds);
   const rankedSelectedOptions: PageBuilderEntityOption[] = ref.entityIds
@@ -271,28 +273,23 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
             />
           </div>
 
-          <div className="grid max-h-80 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {rankedSelectedOptions.map((opt) => {
               const rankIdx = ref.entityIds.indexOf(opt.id);
               return (
                 <div
                   key={`sel-${opt.id}`}
-                  draggable
-                  onDragStart={() => setDraggedRankIndex(rankIdx)}
-                  onDragOver={(e) => {
-                    if (draggedRankIndex !== null) e.preventDefault();
-                  }}
-                  onDrop={() => {
-                    if (draggedRankIndex !== null) {
-                      moveSelected(draggedRankIndex, rankIdx);
-                    }
-                    setDraggedRankIndex(null);
-                  }}
-                  onDragEnd={() => setDraggedRankIndex(null)}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-orange-400 bg-orange-50/50 px-3 py-2 text-xs shadow-2xs dark:border-orange-700 dark:bg-orange-950/25 cursor-grab active:cursor-grabbing"
+                  {...drag.getItemProps(rankIdx)}
+                  className={`flex items-center justify-between gap-2 rounded-xl border border-orange-400 bg-orange-50/50 px-3 py-2 text-xs shadow-2xs transition dark:border-orange-700 dark:bg-orange-950/25 ${drag.getItemDragClassName(rankIdx)}`}
                 >
                   <label className="flex min-w-0 flex-1 items-center gap-2 cursor-pointer">
-                    <GripVertical className="h-3.5 w-3.5 shrink-0 text-orange-400" />
+                    <span
+                      data-drag-handle="true"
+                      title="Kéo để sắp xếp thứ tự ưu tiên"
+                      className="inline-flex h-5 w-4 shrink-0 items-center justify-center text-orange-400 hover:text-orange-600 cursor-grab active:cursor-grabbing"
+                    >
+                      <GripVertical className="h-3.5 w-3.5" />
+                    </span>
                     <input
                       type="checkbox"
                       checked

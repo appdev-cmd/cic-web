@@ -1,5 +1,5 @@
-import React from 'react';
-import { AlertCircle, ArrowDown, ArrowUp, Eye, EyeOff } from 'lucide-react';
+import React, { useCallback } from 'react';
+import { AlertCircle, ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Lock } from 'lucide-react';
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
 import type {
   PageBuilderConfigValue,
@@ -9,6 +9,7 @@ import type {
 import { sectionDefinitions } from '../../pageBuilderRegistry';
 import { ConfigField } from '../../editor/ConfigField';
 import { HIDDEN_CONFIG_KEYS } from './drawerUtils';
+import { useDrawerDragReorder } from './useDrawerDragReorder';
 
 interface SectionLayoutDrawerTabProps {
   sections: PageBuilderSection[];
@@ -17,6 +18,7 @@ interface SectionLayoutDrawerTabProps {
   onSelectSection: (sectionId: string) => void;
   onClose: () => void;
   onUpdateSectionStructure: (sectionId: string, action: 'toggle' | 'up' | 'down') => void;
+  onReorderSection?: (fromSectionId: string, toSectionId: string) => void;
 }
 
 export const SectionLayoutDrawerTab: React.FC<SectionLayoutDrawerTabProps> = ({
@@ -26,121 +28,171 @@ export const SectionLayoutDrawerTab: React.FC<SectionLayoutDrawerTabProps> = ({
   onSelectSection,
   onClose,
   onUpdateSectionStructure,
-}) => (
-  <div className="space-y-2">
-    <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
-      Bật/tắt hiển thị từng khu vực hoặc đổi thứ tự xuất hiện trên trang. Nhấp vào tên khu vực để cuộn nhanh tới khu vực đó.
-    </p>
-    {sections.map((sec, idx) => {
-      const def = sectionDefinitions[sec.sectionKey] ?? {
-        label: sec.sectionKey,
-        description: '',
-      };
-      const isSelected = sec.id === selectedSectionId;
-      const isVisible = sec.visible !== false;
-      const hasIssue = Boolean(issues[sec.id]?.length);
+  onReorderSection,
+}) => {
+  const canMoveIndex = useCallback(
+    (index: number) => {
+      const sec = sections[index];
+      if (!sec) return false;
+      return Boolean(sectionDefinitions[sec.sectionKey]?.canMove);
+    },
+    [sections]
+  );
 
-      return (
-        <div
-          key={sec.id}
-          className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition ${
-            isSelected
-              ? 'border-orange-400 bg-orange-50/40 dark:border-orange-700 dark:bg-orange-950/20'
-              : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => {
-              onSelectSection(sec.id);
-              onClose();
-            }}
-            className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
+  const handleReorder = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (!onReorderSection) return;
+      const fromSec = sections[fromIndex];
+      const toSec = sections[toIndex];
+      if (!fromSec || !toSec) return;
+      onReorderSection(fromSec.id, toSec.id);
+    },
+    [onReorderSection, sections]
+  );
+
+  const drag = useDrawerDragReorder(handleReorder, {
+    canDrag: (idx) => Boolean(onReorderSection) && canMoveIndex(idx),
+    canDrop: (fromIdx, toIdx) =>
+      Boolean(onReorderSection) && canMoveIndex(fromIdx) && canMoveIndex(toIdx),
+  });
+
+  return (
+    <div className="space-y-2">
+      <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+        Bật/tắt hiển thị từng khu vực, kéo thả hoặc bấm mũi tên để đổi thứ tự xuất hiện trên trang. Nhấp vào tên khu vực để cuộn nhanh tới khu vực đó.
+      </p>
+      {sections.map((sec, idx) => {
+        const def = sectionDefinitions[sec.sectionKey] ?? {
+          label: sec.sectionKey,
+          description: '',
+        };
+        const isSelected = sec.id === selectedSectionId;
+        const isVisible = sec.visible !== false;
+        const hasIssue = Boolean(issues[sec.id]?.length);
+        const movable = Boolean(def.canMove);
+
+        return (
+          <div
+            key={sec.id}
+            {...drag.getItemProps(idx)}
+            className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 transition ${
+              isSelected
+                ? 'border-orange-400 bg-orange-50/40 dark:border-orange-700 dark:bg-orange-950/20'
+                : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950'
+            } ${drag.getItemDragClassName(idx)}`}
           >
-            <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${
-                isSelected
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-              }`}
-            >
-              {sec.position}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              {movable && onReorderSection ? (
                 <span
-                  className={`truncate text-xs font-bold ${
-                    isVisible
-                      ? 'text-slate-900 dark:text-white'
-                      : 'line-through text-slate-400'
-                  }`}
+                  data-drag-handle="true"
+                  title="Kéo để đổi vị trí khu vực"
+                  className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
                 >
-                  {def.label}
+                  <GripVertical className="h-3.5 w-3.5" />
                 </span>
-                {!isVisible && (
-                  <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                    Đang ẩn
-                  </span>
-                )}
-                {hasIssue && (
-                  <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
-                    Cần kiểm tra
-                  </span>
-                )}
-              </div>
-              <p className="truncate text-[11px] text-slate-500">{def.description}</p>
-            </div>
-          </button>
+              ) : (
+                <span
+                  title="Khu vực cố định vị trí"
+                  className="inline-flex h-6 w-5 shrink-0 items-center justify-center text-slate-300 dark:text-slate-600"
+                >
+                  <Lock className="h-3 w-3" />
+                </span>
+              )}
 
-          <div className="flex shrink-0 items-center gap-1">
-            {def.canHide && (
               <button
                 type="button"
-                onClick={() => onUpdateSectionStructure(sec.id, 'toggle')}
-                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
-                  isVisible
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
-                    : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
-                }`}
+                onClick={() => {
+                  onSelectSection(sec.id);
+                  onClose();
+                }}
+                className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer"
               >
-                {isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
-                <span>{isVisible ? 'Đang hiện' : 'Đang ẩn'}</span>
+                <span
+                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-xs font-extrabold ${
+                    isSelected
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                  }`}
+                >
+                  {sec.position}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`truncate text-xs font-bold ${
+                        isVisible
+                          ? 'text-slate-900 dark:text-white'
+                          : 'line-through text-slate-400'
+                      }`}
+                    >
+                      {def.label}
+                    </span>
+                    {!isVisible && (
+                      <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                        Đang ẩn
+                      </span>
+                    )}
+                    {hasIssue && (
+                      <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                        Cần kiểm tra
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-[11px] text-slate-500">{def.description}</p>
+                </div>
               </button>
-            )}
-            {def.canMove && (
-              <>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              {def.canHide && (
                 <button
                   type="button"
-                  disabled={
-                    idx === 0 ||
-                    !sectionDefinitions[sections[idx - 1]?.sectionKey ?? '']?.canMove
-                  }
-                  onClick={() => onUpdateSectionStructure(sec.id, 'up')}
-                  className="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
-                  title="Di chuyển lên"
+                  onClick={() => onUpdateSectionStructure(sec.id, 'toggle')}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold cursor-pointer ${
+                    isVisible
+                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400'
+                  }`}
                 >
-                  <ArrowUp className="h-3.5 w-3.5" />
+                  {isVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                  <span>{isVisible ? 'Đang hiện' : 'Đang ẩn'}</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={
-                    idx === sections.length - 1 ||
-                    !sectionDefinitions[sections[idx + 1]?.sectionKey ?? '']?.canMove
-                  }
-                  onClick={() => onUpdateSectionStructure(sec.id, 'down')}
-                  className="rounded-lg border border-slate-200 p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300 cursor-pointer"
-                  title="Di chuyển xuống"
-                >
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
-              </>
-            )}
+              )}
+              {def.canMove && (
+                <>
+                  <button
+                    type="button"
+                    disabled={
+                      idx === 0 ||
+                      !sectionDefinitions[sections[idx - 1]?.sectionKey ?? '']?.canMove
+                    }
+                    onClick={() => onUpdateSectionStructure(sec.id, 'up')}
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    title="Di chuyển lên"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={
+                      idx === sections.length - 1 ||
+                      !sectionDefinitions[sections[idx + 1]?.sectionKey ?? '']?.canMove
+                    }
+                    onClick={() => onUpdateSectionStructure(sec.id, 'down')}
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    title="Di chuyển xuống"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
-        </div>
-      );
-    })}
-  </div>
-);
+        );
+      })}
+    </div>
+  );
+};
 
 interface SelectedSectionDrawerTabProps {
   sections: PageBuilderSection[];

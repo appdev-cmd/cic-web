@@ -592,6 +592,31 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
     });
   };
 
+  const reorderSection = useCallback(
+    (fromSectionId: string, toSectionId: string) => {
+      if (!fromSectionId || !toSectionId || fromSectionId === toSectionId) return;
+      commitWorkingPage((current) => {
+        const sections = current.draft.sections.map((section) => ({ ...section }));
+        const fromIdx = sections.findIndex((section) => section.id === fromSectionId);
+        const toIdx = sections.findIndex((section) => section.id === toSectionId);
+        if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return current;
+
+        const fromDef = sectionDefinitions[sections[fromIdx]!.sectionKey];
+        const toDef = sectionDefinitions[sections[toIdx]!.sectionKey];
+        if (!fromDef?.canMove || !toDef?.canMove) return current;
+
+        const [moved] = sections.splice(fromIdx, 1);
+        if (!moved) return current;
+        sections.splice(toIdx, 0, moved);
+        sections.forEach((section, position) => {
+          section.position = position + 1;
+        });
+        return { ...current, draft: { ...current.draft, sections } };
+      });
+    },
+    [commitWorkingPage]
+  );
+
   const restoreVersion = async (version: PageBuilderVersion) => {
     let resolvedVersion = version;
     if ((!version.sections || version.sections.length === 0) && onRestoreRevision) {
@@ -1046,6 +1071,7 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
         onUpdateReference={updateReference}
         onUpdateReferenceSource={updateReferenceSource}
         onUpdateSectionStructure={updateSectionStructure}
+        onReorderSection={reorderSection}
       />
 
       {/* ENTITY PICKER MODAL */}

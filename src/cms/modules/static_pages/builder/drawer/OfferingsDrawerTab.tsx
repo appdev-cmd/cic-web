@@ -1,11 +1,12 @@
-import React from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import React, { useCallback } from 'react';
+import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
 import {
   ABOUT_OFFERING_ICON_OPTIONS,
   ABOUT_OFFERING_ICON_ORDER,
   type AboutOfferingIconKey,
 } from '@/shared/page-content/aboutOfferingsDefaults';
 import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
+import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
 interface OfferingsDrawerTabProps {
   section: PageBuilderSection;
@@ -24,13 +25,15 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
     ? (section.config.items as Array<Record<string, PageBuilderConfigValue>>)
     : [];
 
-  const moveItem = (fromIndex: number, toIndex: number) => {
-    if (toIndex < 0 || toIndex >= items.length) return;
-    const next = [...items];
-    const [moved] = next.splice(fromIndex, 1);
-    next.splice(toIndex, 0, moved);
-    onUpdateSectionConfig(section.id, ['items'], next);
-  };
+  const moveItem = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex === toIndex || toIndex < 0 || toIndex >= items.length) return;
+      onUpdateSectionConfig(section.id, ['items'], reorderArray(items, fromIndex, toIndex));
+    },
+    [items, onUpdateSectionConfig, section.id]
+  );
+
+  const drag = useDrawerDragReorder(moveItem);
 
   const removeItem = (targetIndex: number) => {
     onUpdateSectionConfig(
@@ -59,7 +62,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
             Sản phẩm &amp; Dịch vụ cung cấp ({items.length} khối)
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Chỉnh sửa tiêu đề, mô tả, biểu tượng hoặc sắp xếp thứ tự các khối hiển thị trên trang Giới thiệu.
+            Chỉnh sửa tiêu đề, mô tả, biểu tượng, hoặc kéo thả / dùng nút mũi tên để sắp xếp thứ tự trên trang Giới thiệu.
           </p>
         </div>
         <button
@@ -84,10 +87,18 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
           return (
             <div
               key={idx}
-              className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950"
+              {...drag.getItemProps(idx)}
+              className={`space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition dark:border-slate-800 dark:bg-slate-950 ${drag.getItemDragClassName(idx)}`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    data-drag-handle="true"
+                    title="Kéo để sắp xếp thứ tự"
+                    className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className="h-3.5 w-3.5" />
+                  </span>
                   <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md bg-orange-50 px-1.5 text-xs font-extrabold text-orange-700 border border-orange-200">
                     #{idx + 1}
                   </span>
