@@ -11,7 +11,7 @@ import {
 import {
   ResponsiveContainer,
   ComposedChart,
-  Bar,
+  Area,
   Line,
   XAxis,
   YAxis,
@@ -304,8 +304,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               aria-pressed={visibleSeries.requests}
               title={
                 isEn
-                  ? 'Click to toggle Customer Requests bars · Hover to highlight'
-                  : 'Nhấn để bật/tắt cột Yêu cầu khách hàng · Rê chuột để làm nổi bật'
+                  ? 'Click to toggle Customer Requests line · Hover to highlight'
+                  : 'Nhấn để bật/tắt đường Yêu cầu khách hàng · Rê chuột để làm nổi bật'
               }
               onClick={() => toggleSeries('requests')}
               onMouseEnter={() => visibleSeries.requests && setHoveredSeries('requests')}
@@ -316,7 +316,10 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through opacity-70'
               }`}
             >
-              <span className="w-2 h-2.5 rounded-[2px] bg-orange-600 inline-block shrink-0" aria-hidden="true" />
+              <span className="relative flex items-center justify-center w-3.5 h-2 shrink-0" aria-hidden="true">
+                <span className="h-0.5 w-3.5 rounded-full bg-orange-600 block" />
+                <span className="absolute w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-900 border-[1.5px] border-orange-600" />
+              </span>
               <span>{isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}</span>
             </button>
 
@@ -325,8 +328,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
               aria-pressed={visibleSeries.contentUpdates}
               title={
                 isEn
-                  ? 'Click to toggle Published Content bars · Hover to highlight'
-                  : 'Nhấn để bật/tắt cột Nội dung xuất bản · Rê chuột để làm nổi bật'
+                  ? 'Click to toggle Published Content line · Hover to highlight'
+                  : 'Nhấn để bật/tắt đường Nội dung xuất bản · Rê chuột để làm nổi bật'
               }
               onClick={() => toggleSeries('contentUpdates')}
               onMouseEnter={() => visibleSeries.contentUpdates && setHoveredSeries('contentUpdates')}
@@ -337,25 +340,16 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through opacity-70'
               }`}
             >
-              <span className="w-2 h-2.5 rounded-[2px] bg-sky-600 inline-block shrink-0" aria-hidden="true" />
+              <span className="relative flex items-center justify-center w-3.5 h-2 shrink-0" aria-hidden="true">
+                <span className="h-0.5 w-3.5 rounded-full bg-sky-600 block" />
+                <span className="absolute w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-900 border-[1.5px] border-sky-600" />
+              </span>
               <span>{isEn ? 'Published Content' : 'Nội dung xuất bản'}</span>
             </button>
           </div>
         </div>
 
-        {/* Axis Unit Header */}
-        {hasAnySeries && (
-          <div className="flex items-center justify-between text-[10px] font-medium mb-1 px-1">
-            <span className={hasLeftSeries ? 'text-slate-500 dark:text-slate-400' : 'opacity-0 select-none'}>
-              {isEn ? 'Count (Requests / Published)' : 'Số lượng (Yêu cầu / Xuất bản)'}
-            </span>
-            <span className={visibleSeries.traffic ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-0 select-none'}>
-              {isEn ? 'Page Views' : 'Lượt xem trang'}
-            </span>
-          </div>
-        )}
-
-        {/* Combo Bar + Line Recharts Container */}
+        {/* Clean Single-Fill Area + Crisp Multi-Line Recharts Container */}
         <div className="h-64 sm:h-72 w-full pt-1">
           {!hasAnySeries ? (
             <div className="h-full w-full rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 flex flex-col items-center justify-center gap-2.5 text-center px-4">
@@ -374,22 +368,32 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
                 data={metrics.trendSeries}
-                margin={{ top: 10, right: 8, left: -16, bottom: 4 }}
-                barGap={4}
-                barCategoryGap="28%"
+                margin={{ top: 12, right: 12, left: -20, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800" />
+                <defs>
+                  <linearGradient id="heroTrafficGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
+                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  yAxisId={hasLeftSeries ? 'left' : 'right'}
+                  strokeDasharray="3 3"
+                  vertical={false}
+                  stroke="#e2e8f0"
+                  strokeOpacity={0.85}
+                  className="dark:stroke-slate-800"
+                />
                 <XAxis
                   dataKey="date"
-                  padding={{ left: 10, right: 10 }}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: '#94a3b8' }}
                   axisLine={{ stroke: '#e2e8f0', strokeWidth: 1 }}
                   tickLine={false}
                 />
-                {/* Left Y-Axis for discrete daily counts (Requests & Published Content) */}
+                {/* Left Y-Axis for Requests & Published Content */}
                 <YAxis
                   yAxisId="left"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  tick={{ fontSize: 11, fill: '#94a3b8' }}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
@@ -399,14 +403,14 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  tick={{ fontSize: 11, fill: '#059669' }}
+                  tick={{ fontSize: 11, fill: '#10b981' }}
                   axisLine={false}
                   tickLine={false}
                   allowDecimals={false}
                   hide={!visibleSeries.traffic}
                 />
                 <RechartsTooltip
-                  cursor={{ fill: 'rgba(148, 163, 184, 0.10)' }}
+                  cursor={{ stroke: '#cbd5e1', strokeWidth: 1, strokeDasharray: '3 3' }}
                   content={({ active, payload, label }) => {
                     if (active && payload && payload.length) {
                       return (
@@ -436,46 +440,66 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                     return null;
                   }}
                 />
+                {visibleSeries.traffic && (
+                  <Area
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey="traffic"
+                    stroke="#10b981"
+                    strokeWidth={hoveredSeries === 'traffic' ? 3 : 2.5}
+                    strokeOpacity={getSeriesOpacity('traffic')}
+                    fill="url(#heroTrafficGrad)"
+                    fillOpacity={hoveredSeries && hoveredSeries !== 'traffic' ? 0.2 : 1}
+                    dot={{
+                      r: 3.5,
+                      fill: '#ffffff',
+                      stroke: '#10b981',
+                      strokeWidth: 2,
+                      strokeOpacity: getSeriesOpacity('traffic'),
+                      fillOpacity: getSeriesOpacity('traffic'),
+                    }}
+                    activeDot={{ r: 5.5, fill: '#10b981', stroke: '#ffffff', strokeWidth: 2 }}
+                    name={isEn ? 'Page Views' : 'Lượt xem trang'}
+                  />
+                )}
                 {visibleSeries.requests && (
-                  <Bar
+                  <Line
                     yAxisId="left"
+                    type="monotone"
                     dataKey="requests"
-                    fill="#ea580c"
-                    fillOpacity={hoveredSeries && hoveredSeries !== 'requests' ? 0.18 : 0.88}
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={22}
+                    stroke="#ea580c"
+                    strokeWidth={hoveredSeries === 'requests' ? 2.4 : 1.75}
+                    strokeOpacity={getSeriesOpacity('requests')}
+                    dot={{
+                      r: 3,
+                      fill: '#ffffff',
+                      stroke: '#ea580c',
+                      strokeWidth: 1.75,
+                      strokeOpacity: getSeriesOpacity('requests'),
+                      fillOpacity: getSeriesOpacity('requests'),
+                    }}
+                    activeDot={{ r: 5, fill: '#ea580c', stroke: '#ffffff', strokeWidth: 2 }}
                     name={isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}
                   />
                 )}
                 {visibleSeries.contentUpdates && (
-                  <Bar
-                    yAxisId="left"
-                    dataKey="contentUpdates"
-                    fill="#0284c7"
-                    fillOpacity={hoveredSeries && hoveredSeries !== 'contentUpdates' ? 0.18 : 0.82}
-                    radius={[4, 4, 0, 0]}
-                    maxBarSize={22}
-                    name={isEn ? 'Published Content' : 'Nội dung xuất bản'}
-                  />
-                )}
-                {visibleSeries.traffic && (
                   <Line
-                    yAxisId="right"
-                    type="linear"
-                    dataKey="traffic"
-                    stroke="#10b981"
-                    strokeWidth={hoveredSeries === 'traffic' ? 2.8 : 2.2}
-                    strokeOpacity={getSeriesOpacity('traffic')}
+                    yAxisId="left"
+                    type="monotone"
+                    dataKey="contentUpdates"
+                    stroke="#0284c7"
+                    strokeWidth={hoveredSeries === 'contentUpdates' ? 2.4 : 1.75}
+                    strokeOpacity={getSeriesOpacity('contentUpdates')}
                     dot={{
-                      r: 3.5,
-                      fill: '#10b981',
-                      stroke: '#ffffff',
-                      strokeWidth: 1.8,
-                      fillOpacity: getSeriesOpacity('traffic'),
-                      strokeOpacity: getSeriesOpacity('traffic'),
+                      r: 3,
+                      fill: '#ffffff',
+                      stroke: '#0284c7',
+                      strokeWidth: 1.75,
+                      strokeOpacity: getSeriesOpacity('contentUpdates'),
+                      fillOpacity: getSeriesOpacity('contentUpdates'),
                     }}
-                    activeDot={{ r: 5.5, fill: '#10b981', stroke: '#ffffff', strokeWidth: 2 }}
-                    name={isEn ? 'Page Views' : 'Lượt xem trang'}
+                    activeDot={{ r: 5, fill: '#0284c7', stroke: '#ffffff', strokeWidth: 2 }}
+                    name={isEn ? 'Published Content' : 'Nội dung xuất bản'}
                   />
                 )}
               </ComposedChart>
