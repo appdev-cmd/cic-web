@@ -99,6 +99,16 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
 
   const hasLeftSeries = visibleSeries.requests || visibleSeries.contentUpdates;
   const hasAnySeries = visibleSeries.traffic || hasLeftSeries;
+  const maxLeftValue = metrics.trendSeries.reduce((maxVal, item) => {
+    const req = visibleSeries.requests ? item.requests : 0;
+    const content = visibleSeries.contentUpdates ? item.contentUpdates : 0;
+    return Math.max(maxVal, req, content);
+  }, 0);
+  const rawLeftCeiling = Math.max(4, Math.ceil(maxLeftValue * 1.75));
+  const leftStep = Math.max(1, Math.ceil(rawLeftCeiling / 4));
+  const leftAxisMax = leftStep * 4;
+  const leftTicks = [0, leftStep, leftStep * 2, leftStep * 3, leftAxisMax];
+
   const getSeriesOpacity = (key: SeriesKey): number =>
     hoveredSeries && hoveredSeries !== key ? 0.18 : 1;
 
@@ -390,9 +400,11 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                   axisLine={{ stroke: '#e2e8f0', strokeWidth: 1 }}
                   tickLine={false}
                 />
-                {/* Left Y-Axis for Requests & Published Content */}
+                {/* Left Y-Axis for Requests & Published Content (with headroom so primary Page Views stays prominent) */}
                 <YAxis
                   yAxisId="left"
+                  domain={[0, leftAxisMax]}
+                  ticks={leftTicks}
                   tick={{ fontSize: 11, fill: '#94a3b8' }}
                   axisLine={false}
                   tickLine={false}
@@ -468,13 +480,13 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                     type="monotone"
                     dataKey="requests"
                     stroke="#ea580c"
-                    strokeWidth={hoveredSeries === 'requests' ? 2.4 : 1.75}
+                    strokeWidth={hoveredSeries === 'requests' ? 2.2 : 1.6}
                     strokeOpacity={getSeriesOpacity('requests')}
                     dot={{
                       r: 3,
                       fill: '#ffffff',
                       stroke: '#ea580c',
-                      strokeWidth: 1.75,
+                      strokeWidth: 1.6,
                       strokeOpacity: getSeriesOpacity('requests'),
                       fillOpacity: getSeriesOpacity('requests'),
                     }}
@@ -488,13 +500,13 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
                     type="monotone"
                     dataKey="contentUpdates"
                     stroke="#0284c7"
-                    strokeWidth={hoveredSeries === 'contentUpdates' ? 2.4 : 1.75}
+                    strokeWidth={hoveredSeries === 'contentUpdates' ? 2.2 : 1.6}
                     strokeOpacity={getSeriesOpacity('contentUpdates')}
                     dot={{
                       r: 3,
                       fill: '#ffffff',
                       stroke: '#0284c7',
-                      strokeWidth: 1.75,
+                      strokeWidth: 1.6,
                       strokeOpacity: getSeriesOpacity('contentUpdates'),
                       fillOpacity: getSeriesOpacity('contentUpdates'),
                     }}

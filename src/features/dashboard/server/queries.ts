@@ -587,11 +587,44 @@ function computeMetricDelta(current: number, previous: number): DashboardMetricD
   };
 }
 
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function getVietnamYmd(date: Date): { year: number; month: number; day: number } {
+  const shifted = new Date(date.getTime() + VN_OFFSET_MS);
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+  };
+}
+
+function makeVietnamDayStart(year: number, month: number, day: number): Date {
+  return new Date(Date.UTC(year, month - 1, day, 0, 0, 0, 0) - VN_OFFSET_MS);
+}
+
+function makeVietnamDayEnd(year: number, month: number, day: number): Date {
+  return new Date(Date.UTC(year, month - 1, day, 23, 59, 59, 999) - VN_OFFSET_MS);
+}
+
+function shiftVietnamDay(
+  year: number,
+  month: number,
+  day: number,
+  deltaDays: number
+): { year: number; month: number; day: number } {
+  const d = new Date(Date.UTC(year, month - 1, day + deltaDays));
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+  };
+}
+
 function formatDisplayDate(d: Date): string {
-  const day = String(d.getDate()).padStart(2, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const year = d.getFullYear();
-  return `${day}/${month}/${year}`;
+  const ymd = getVietnamYmd(d);
+  const day = String(ymd.day).padStart(2, '0');
+  const month = String(ymd.month).padStart(2, '0');
+  return `${day}/${month}/${ymd.year}`;
 }
 
 export interface DashboardFilterOptions {
@@ -616,6 +649,7 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
   const nAliasCol = isEn ? `COALESCE(NULLIF(btrim(alias_en), ''), alias)` : 'alias';
 
   const now = new Date();
+  const todayVn = getVietnamYmd(now);
   let startTime: Date;
   let endTime: Date;
   let prevStartTime: Date;
@@ -623,32 +657,35 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
   let filterLabel = '';
 
   if (filterType === 'today') {
-    startTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    endTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    prevStartTime = new Date(startTime.getTime() - 24 * 60 * 60 * 1000);
-    prevEndTime = new Date(endTime.getTime() - 24 * 60 * 60 * 1000);
+    startTime = makeVietnamDayStart(todayVn.year, todayVn.month, todayVn.day);
+    endTime = makeVietnamDayEnd(todayVn.year, todayVn.month, todayVn.day);
+    const prevYmd = shiftVietnamDay(todayVn.year, todayVn.month, todayVn.day, -1);
+    prevStartTime = makeVietnamDayStart(prevYmd.year, prevYmd.month, prevYmd.day);
+    prevEndTime = makeVietnamDayEnd(prevYmd.year, prevYmd.month, prevYmd.day);
     filterLabel = isEn ? 'Today' : 'Hôm nay';
   } else if (filterType === '30d') {
-    endTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    startTime = new Date(endTime.getTime() - 29 * 24 * 60 * 60 * 1000);
-    startTime.setHours(0, 0, 0, 0);
+    endTime = makeVietnamDayEnd(todayVn.year, todayVn.month, todayVn.day);
+    const startYmd = shiftVietnamDay(todayVn.year, todayVn.month, todayVn.day, -29);
+    startTime = makeVietnamDayStart(startYmd.year, startYmd.month, startYmd.day);
     prevEndTime = new Date(startTime.getTime() - 1);
-    prevStartTime = new Date(prevEndTime.getTime() - 29 * 24 * 60 * 60 * 1000);
-    prevStartTime.setHours(0, 0, 0, 0);
+    const prevStartYmd = shiftVietnamDay(startYmd.year, startYmd.month, startYmd.day, -30);
+    prevStartTime = makeVietnamDayStart(prevStartYmd.year, prevStartYmd.month, prevStartYmd.day);
     filterLabel = isEn ? 'Past 30 Days' : '30 ngày qua';
   } else if (filterType === 'month') {
-    startTime = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-    endTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    const dayOfMonth = now.getDate();
-    prevStartTime = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
-    const maxDayInPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-    prevEndTime = new Date(now.getFullYear(), now.getMonth() - 1, Math.min(dayOfMonth, maxDayInPrevMonth), 23, 59, 59, 999);
+    startTime = makeVietnamDayStart(todayVn.year, todayVn.month, 1);
+    endTime = makeVietnamDayEnd(todayVn.year, todayVn.month, todayVn.day);
+    const prevMonthRef = new Date(Date.UTC(todayVn.year, todayVn.month - 2, 1));
+    const prevYear = prevMonthRef.getUTCFullYear();
+    const prevMonth = prevMonthRef.getUTCMonth() + 1;
+    const maxDayInPrevMonth = new Date(Date.UTC(prevYear, prevMonth, 0)).getUTCDate();
+    prevStartTime = makeVietnamDayStart(prevYear, prevMonth, 1);
+    prevEndTime = makeVietnamDayEnd(prevYear, prevMonth, Math.min(todayVn.day, maxDayInPrevMonth));
     filterLabel = isEn ? 'This Month' : 'Tháng này';
   } else if (filterType === 'custom' && options.fromDate && options.toDate) {
     const [sy, sm, sd] = options.fromDate.split('-').map(Number);
     const [ey, em, ed] = options.toDate.split('-').map(Number);
-    startTime = new Date(sy, sm - 1, sd, 0, 0, 0, 0);
-    endTime = new Date(ey, em - 1, ed, 23, 59, 59, 999);
+    startTime = makeVietnamDayStart(sy, sm, sd);
+    endTime = makeVietnamDayEnd(ey, em, ed);
     if (startTime.getTime() > endTime.getTime()) {
       const temp = startTime;
       startTime = endTime;
@@ -659,13 +696,13 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
     prevStartTime = new Date(prevEndTime.getTime() - durationMs + 1);
     filterLabel = isEn ? 'Custom Range' : 'Tùy chọn';
   } else {
-    // 7d default
-    endTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-    startTime = new Date(endTime.getTime() - 6 * 24 * 60 * 60 * 1000);
-    startTime.setHours(0, 0, 0, 0);
+    // 7d default (exact 7 calendar days ending today in Vietnam timezone)
+    endTime = makeVietnamDayEnd(todayVn.year, todayVn.month, todayVn.day);
+    const startYmd = shiftVietnamDay(todayVn.year, todayVn.month, todayVn.day, -6);
+    startTime = makeVietnamDayStart(startYmd.year, startYmd.month, startYmd.day);
     prevEndTime = new Date(startTime.getTime() - 1);
-    prevStartTime = new Date(prevEndTime.getTime() - 6 * 24 * 60 * 60 * 1000);
-    prevStartTime.setHours(0, 0, 0, 0);
+    const prevStartYmd = shiftVietnamDay(startYmd.year, startYmd.month, startYmd.day, -7);
+    prevStartTime = makeVietnamDayStart(prevStartYmd.year, prevStartYmd.month, prevStartYmd.day);
     filterLabel = isEn ? 'Past 7 Days' : '7 ngày qua';
   }
 
@@ -673,8 +710,6 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
   const endIso = endTime.toISOString();
   const prevStartIso = prevStartTime.toISOString();
   const prevEndIso = prevEndTime.toISOString();
-
-  const totalDays = Math.min(60, Math.max(0, Math.round((endTime.getTime() - startTime.getTime()) / (24 * 60 * 60 * 1000))));
 
   const isTodayFilter = filterType === 'today';
 
@@ -766,9 +801,23 @@ export async function getDashboardOperationsMetrics(options: DashboardFilterOpti
           content_updates_count: number;
           traffic_count: number;
         }>>(`
-          WITH days AS (
-            SELECT (('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + i) AS day
-            FROM generate_series(0, ${totalDays}) AS i
+          WITH bounds AS (
+            SELECT
+              ('${startIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS start_day,
+              LEAST(
+                ('${endIso}'::timestamptz AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,
+                (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+              ) AS end_day
+          ),
+          days AS (
+            SELECT gs::date AS day
+            FROM bounds b,
+                 generate_series(
+                   GREATEST(b.start_day, b.end_day - 60),
+                   b.end_day,
+                   interval '1 day'
+                 ) AS gs
+            WHERE b.start_day <= b.end_day
           ),
           req_daily AS (
             SELECT day, count(*)::int AS cnt FROM (
