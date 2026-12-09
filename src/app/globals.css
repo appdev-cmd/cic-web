@@ -1031,6 +1031,54 @@ body::-webkit-scrollbar-corner,
   border-bottom-color: rgba(255, 255, 255, 0.16);
 }
 
+@layer components {
+  /* Automatic editorial justification for body prose across all detail pages & CMS editor */
+  :where(.article-rich-content, .event-rich-content, .service-cms-content, .legal-article-content, .cms-ckeditor .ck-content)
+    :where(p, li) {
+    text-align: justify;
+    text-justify: inter-word;
+  }
+
+  /* Structural exclusions: never stretch headings, tables, quotes, code, contact boxes, embeds, or multi-line <br> blocks */
+  :where(.article-rich-content, .event-rich-content, .service-cms-content, .legal-article-content, .cms-ckeditor .ck-content)
+    :where(
+      h1, h2, h3, h4, h5, h6,
+      blockquote, blockquote :where(p, li),
+      table, th, td, th :where(p, li), td :where(p, li),
+      pre, pre :where(p, li), code,
+      .legal-contact-box, .legal-contact-box :where(p, li),
+      [data-rich-embed="true"], [data-rich-embed="true"] :where(p, li),
+      p:has(> br:not(:last-child))
+    ) {
+    text-align: start;
+  }
+
+  /* Media-only paragraphs and figure captions stay cleanly centered */
+  :where(.article-rich-content, .event-rich-content, .service-cms-content, .legal-article-content, .cms-ckeditor .ck-content)
+    :where(
+      figcaption, figcaption p,
+      p:has(> a > img), p:has(> picture), p:has(> iframe), p:has(> video)
+    ) {
+    text-align: center;
+  }
+
+  /* Honor legacy HTML align="..." attributes cleanly */
+  :where(.article-rich-content, .event-rich-content, .service-cms-content, .legal-article-content, .cms-ckeditor .ck-content)
+    :where(p, li, td, th)[align="left"] {
+    text-align: left;
+  }
+
+  :where(.article-rich-content, .event-rich-content, .service-cms-content, .legal-article-content, .cms-ckeditor .ck-content)
+    :where(p, li, td, th)[align="center"] {
+    text-align: center;
+  }
+
+  :where(.article-rich-content, .event-rich-content, .service-cms-content, .legal-article-content, .cms-ckeditor .ck-content)
+    :where(p, li, td, th)[align="right"] {
+    text-align: right;
+  }
+}
+
 /* Keep justified text neat on short last lines without breaking center/<br> or justify alignment */
 .article-rich-content [style*="text-align: justify"],
 .article-rich-content [style*="text-align:justify"],
@@ -1041,11 +1089,11 @@ body::-webkit-scrollbar-corner,
   text-align-last: left;
 }
 
-.article-rich-content p[style*="justify"]:has(br),
-.event-rich-content p[style*="justify"]:has(br),
-.service-cms-content p[style*="justify"]:has(br),
-.legal-article-content p[style*="justify"]:has(br),
-.cms-ckeditor .ck-content p[style*="justify"]:has(br) {
+.article-rich-content p[style*="justify"]:has(> br:not(:last-child)),
+.event-rich-content p[style*="justify"]:has(> br:not(:last-child)),
+.service-cms-content p[style*="justify"]:has(> br:not(:last-child)),
+.legal-article-content p[style*="justify"]:has(> br:not(:last-child)),
+.cms-ckeditor .ck-content p[style*="justify"]:has(> br:not(:last-child)) {
   text-align: left !important;
 }
 
@@ -1053,22 +1101,32 @@ body::-webkit-scrollbar-corner,
 .article-rich-content h2[style*="justify"],
 .article-rich-content h3[style*="justify"],
 .article-rich-content h4[style*="justify"],
+.article-rich-content h5[style*="justify"],
+.article-rich-content h6[style*="justify"],
 .event-rich-content h1[style*="justify"],
 .event-rich-content h2[style*="justify"],
 .event-rich-content h3[style*="justify"],
 .event-rich-content h4[style*="justify"],
+.event-rich-content h5[style*="justify"],
+.event-rich-content h6[style*="justify"],
 .service-cms-content h1[style*="justify"],
 .service-cms-content h2[style*="justify"],
 .service-cms-content h3[style*="justify"],
 .service-cms-content h4[style*="justify"],
+.service-cms-content h5[style*="justify"],
+.service-cms-content h6[style*="justify"],
 .legal-article-content h1[style*="justify"],
 .legal-article-content h2[style*="justify"],
 .legal-article-content h3[style*="justify"],
 .legal-article-content h4[style*="justify"],
+.legal-article-content h5[style*="justify"],
+.legal-article-content h6[style*="justify"],
 .cms-ckeditor .ck-content h1[style*="justify"],
 .cms-ckeditor .ck-content h2[style*="justify"],
 .cms-ckeditor .ck-content h3[style*="justify"],
-.cms-ckeditor .ck-content h4[style*="justify"] {
+.cms-ckeditor .ck-content h4[style*="justify"],
+.cms-ckeditor .ck-content h5[style*="justify"],
+.cms-ckeditor .ck-content h6[style*="justify"] {
   text-align: left !important;
 }
 

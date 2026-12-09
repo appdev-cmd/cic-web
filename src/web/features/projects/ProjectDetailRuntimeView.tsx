@@ -137,7 +137,7 @@ export function ProjectDetailRuntimeView({
                     <h2 className="text-base sm:text-lg font-bold text-slate-950 uppercase tracking-tight pb-2 border-b border-slate-100">
                       {isEn ? 'Project Overview' : 'Tổng quan dự án'}
                     </h2>
-                    <p className="text-sm text-slate-700 leading-relaxed font-normal">
+                    <p className="text-sm text-slate-700 leading-relaxed font-normal text-justify">
                       {project.summary}
                     </p>
                   </div>

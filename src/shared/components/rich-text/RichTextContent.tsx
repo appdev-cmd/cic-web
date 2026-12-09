@@ -76,7 +76,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
   }) => {
     if (embed.kind === 'cta') {
       return (
-        <div className={`my-5 ${ALIGN_WRAPPER_CLASS[embed.alignment]}`}>
+        <div data-rich-embed="true" className={`my-5 ${ALIGN_WRAPPER_CLASS[embed.alignment]}`}>
           <RuntimeCtaButton
             code={embed.referenceId}
             workspace={workspace}
@@ -90,6 +90,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
 
     return (
       <div
+        data-rich-embed="true"
         className={
           embed.alignment === 'full'
             ? 'my-6 w-full'

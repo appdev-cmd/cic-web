@@ -368,7 +368,7 @@ export function NewsArticleMain({
                       <span className="h-5 w-5 bg-orange-100 text-orange-700 border border-orange-200 flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
                         {iIdx + 1}
                       </span>
-                      <span className="flex-1">{renderFormattedText(item)}</span>
+                      <span className="flex-1 text-justify">{renderFormattedText(item)}</span>
                     </li>
                   ))}
                 </ol>
@@ -380,7 +380,7 @@ export function NewsArticleMain({
                   {block.items.map((item, iIdx) => (
                     <li key={iIdx} className="flex items-start gap-2.5 text-slate-700 text-xs md:text-sm leading-relaxed">
                       <span className="w-1.5 h-1.5 rounded-full bg-slate-700 shrink-0 mt-2"></span>
-                      <span className="flex-1">{renderFormattedText(item)}</span>
+                      <span className="flex-1 text-justify">{renderFormattedText(item)}</span>
                     </li>
                   ))}
                 </ul>
