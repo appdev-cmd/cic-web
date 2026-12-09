@@ -10,8 +10,9 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
-  AreaChart,
-  Area,
+  ComposedChart,
+  Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -28,18 +29,21 @@ interface WebsiteOperationsHeroProps {
   onNavigate?: (path: string, title: string) => void;
 }
 
+type SeriesKey = 'traffic' | 'requests' | 'contentUpdates';
+
 export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
   metrics,
   workspaceLocale,
 }) => {
   const isEn = workspaceLocale === 'en';
 
-  // Series visibility toggles for Chart
-  const [visibleSeries, setVisibleSeries] = useState({
+  // Series visibility toggles & hover spotlight for Chart
+  const [visibleSeries, setVisibleSeries] = useState<Record<SeriesKey, boolean>>({
     traffic: true,
     requests: true,
     contentUpdates: true,
   });
+  const [hoveredSeries, setHoveredSeries] = useState<SeriesKey | null>(null);
 
   // Top-viewed pages drawer (Card 1 click) & immediate route-transition indicator
   const [isTopPagesOpen, setIsTopPagesOpen] = useState(false);
@@ -93,6 +97,21 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
   const unprocessedQuotes = metrics.unprocessedBacklog.unprocessedQuotes ?? 0;
   const unprocessedContacts = metrics.unprocessedBacklog.unprocessedContacts ?? 0;
 
+  const hasLeftSeries = visibleSeries.requests || visibleSeries.contentUpdates;
+  const hasAnySeries = visibleSeries.traffic || hasLeftSeries;
+  const getSeriesOpacity = (key: SeriesKey): number =>
+    hoveredSeries && hoveredSeries !== key ? 0.18 : 1;
+
+  const toggleSeries = (key: SeriesKey) => {
+    setVisibleSeries((prev) => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (!next[key] && hoveredSeries === key) {
+        setHoveredSeries(null);
+      }
+      return next;
+    });
+  };
+
   return (
     <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 shadow-2xs space-y-5">
       {/* 1. TOP SECTION: 4 STANDARDIZED BUSINESS KPIs */}
@@ -106,7 +125,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
         >
           <div className="w-full">
             <div className="flex items-center justify-between gap-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                 <span>{isEn ? 'Page Views' : 'Lượt xem trang'}</span>
                 <ArrowUpRight className="w-3 h-3 opacity-0 -translate-y-0.5 group-hover:opacity-100 group-hover:translate-y-0 transition-all" />
               </span>
@@ -143,7 +163,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
         >
           <div>
             <div className="flex items-center justify-between gap-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-orange-600 dark:text-orange-400">
+                <span className="w-2 h-2 rounded-full bg-orange-600 shrink-0" />
                 <span>{isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}</span>
                 {navigatingCard === 'requests' ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -180,7 +201,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
         >
           <div>
             <div className="flex items-center justify-between gap-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
+                <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0" />
                 <span>{isEn ? 'Published Content' : 'Nội dung xuất bản'}</span>
                 {navigatingCard === 'content' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-sky-600" />
@@ -210,7 +232,8 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
         >
           <div>
             <div className="flex items-center justify-between gap-1">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 group-hover:text-red-600 dark:group-hover:text-red-400 transition-colors">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${totalBacklog > 0 ? 'bg-red-500' : 'bg-slate-400'}`} />
                 <span>{isEn ? 'Pending Replies' : 'Chờ phản hồi'}</span>
                 {navigatingCard === 'pending' ? (
                   <Loader2 className="w-3 h-3 animate-spin text-red-600" />
@@ -250,158 +273,214 @@ export const WebsiteOperationsHero: React.FC<WebsiteOperationsHeroProps> = ({
             </p>
           </div>
 
-          {/* Series Toggles (Non-technical, clear labels) */}
+          {/* Interactive Series Toggles + Hover Spotlight */}
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => setVisibleSeries((s) => ({ ...s, traffic: !s.traffic }))}
+              aria-pressed={visibleSeries.traffic}
+              title={
+                isEn
+                  ? 'Click to toggle Page Views line · Hover to highlight'
+                  : 'Nhấn để bật/tắt đường Lượt xem trang · Rê chuột để làm nổi bật'
+              }
+              onClick={() => toggleSeries('traffic')}
+              onMouseEnter={() => visibleSeries.traffic && setHoveredSeries('traffic')}
+              onMouseLeave={() => setHoveredSeries(null)}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
                 visibleSeries.traffic
-                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/60 hover:border-emerald-400'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through opacity-70'
               }`}
             >
-              <span className="w-2 h-2 rounded-xs bg-emerald-500 inline-block"></span>
+              <span className="relative flex items-center justify-center w-3.5 h-2 shrink-0" aria-hidden="true">
+                <span className="h-0.5 w-3.5 rounded-full bg-emerald-500 block" />
+                <span className="absolute w-1.5 h-1.5 rounded-full bg-emerald-500 ring-1 ring-white dark:ring-slate-900" />
+              </span>
               <span>{isEn ? 'Page Views' : 'Lượt xem trang'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setVisibleSeries((s) => ({ ...s, requests: !s.requests }))}
+              aria-pressed={visibleSeries.requests}
+              title={
+                isEn
+                  ? 'Click to toggle Customer Requests bars · Hover to highlight'
+                  : 'Nhấn để bật/tắt cột Yêu cầu khách hàng · Rê chuột để làm nổi bật'
+              }
+              onClick={() => toggleSeries('requests')}
+              onMouseEnter={() => visibleSeries.requests && setHoveredSeries('requests')}
+              onMouseLeave={() => setHoveredSeries(null)}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
                 visibleSeries.requests
-                  ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800/60'
+                  ? 'bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border-orange-200 dark:border-orange-800/60 hover:border-orange-400'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through opacity-70'
               }`}
             >
-              <span className="w-2 h-2 rounded-xs bg-orange-600 inline-block"></span>
+              <span className="w-2 h-2.5 rounded-[2px] bg-orange-600 inline-block shrink-0" aria-hidden="true" />
               <span>{isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setVisibleSeries((s) => ({ ...s, contentUpdates: !s.contentUpdates }))}
+              aria-pressed={visibleSeries.contentUpdates}
+              title={
+                isEn
+                  ? 'Click to toggle Published Content bars · Hover to highlight'
+                  : 'Nhấn để bật/tắt cột Nội dung xuất bản · Rê chuột để làm nổi bật'
+              }
+              onClick={() => toggleSeries('contentUpdates')}
+              onMouseEnter={() => visibleSeries.contentUpdates && setHoveredSeries('contentUpdates')}
+              onMouseLeave={() => setHoveredSeries(null)}
               className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1.5 ${
                 visibleSeries.contentUpdates
-                  ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800/60'
+                  ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-400 border-sky-200 dark:border-sky-800/60 hover:border-sky-400'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-400 border-slate-200 dark:border-slate-700 line-through opacity-70'
               }`}
             >
-              <span className="w-2 h-2 rounded-xs bg-sky-600 inline-block"></span>
+              <span className="w-2 h-2.5 rounded-[2px] bg-sky-600 inline-block shrink-0" aria-hidden="true" />
               <span>{isEn ? 'Published Content' : 'Nội dung xuất bản'}</span>
             </button>
           </div>
         </div>
 
-        {/* Large, Airy Recharts Container with Dual Y-Axis */}
+        {/* Axis Unit Header */}
+        {hasAnySeries && (
+          <div className="flex items-center justify-between text-[10px] font-medium mb-1 px-1">
+            <span className={hasLeftSeries ? 'text-slate-500 dark:text-slate-400' : 'opacity-0 select-none'}>
+              {isEn ? 'Count (Requests / Published)' : 'Số lượng (Yêu cầu / Xuất bản)'}
+            </span>
+            <span className={visibleSeries.traffic ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-0 select-none'}>
+              {isEn ? 'Page Views' : 'Lượt xem trang'}
+            </span>
+          </div>
+        )}
+
+        {/* Combo Bar + Line Recharts Container */}
         <div className="h-64 sm:h-72 w-full pt-1">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={metrics.trendSeries} margin={{ top: 12, right: 12, left: -24, bottom: 4 }}>
-              <defs>
-                <linearGradient id="heroRequestsGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ea580c" stopOpacity={0.25} />
-                  <stop offset="95%" stopColor="#ea580c" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="heroContentGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#0284c7" stopOpacity={0.2} />
-                  <stop offset="95%" stopColor="#0284c7" stopOpacity={0.0} />
-                </linearGradient>
-                <linearGradient id="heroTrafficGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.15} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" className="dark:stroke-slate-800/80" />
-              <XAxis
-                dataKey="date"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-                axisLine={{ stroke: '#e2e8f0', strokeWidth: 1 }}
-                tickLine={false}
-              />
-              {/* Left Y-Axis for Requests & Content */}
-              <YAxis
-                yAxisId="left"
-                tick={{ fontSize: 11, fill: '#94a3b8' }}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-              />
-              {/* Right Y-Axis for Traffic */}
-              <YAxis
-                yAxisId="right"
-                orientation="right"
-                tick={{ fontSize: 11, fill: '#10b981' }}
-                axisLine={false}
-                tickLine={false}
-                allowDecimals={false}
-                hide={!visibleSeries.traffic}
-              />
-              <RechartsTooltip
-                content={({ active, payload, label }) => {
-                  if (active && payload && payload.length) {
-                    return (
-                      <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs text-slate-800 dark:text-white p-3 rounded-lg text-xs shadow-xl border border-slate-200 dark:border-slate-700/80 min-w-48">
-                        <p className="font-semibold text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-700/60 pb-1 font-mono">
-                          {label}
-                        </p>
-                        <div className="space-y-1.5 font-mono text-[11px]">
-                          {payload.map((entry, idx) => (
-                            <div key={idx} className="flex items-center justify-between gap-3">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className="w-2 h-2 rounded-full inline-block"
-                                  style={{ backgroundColor: entry.color }}
-                                />
-                                <span className="font-sans text-slate-600 dark:text-slate-300">{entry.name}:</span>
-                              </div>
-                              <span className="font-bold text-slate-900 dark:text-white">{entry.value}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  }
-                  return null;
-                }}
-              />
-              {visibleSeries.traffic && (
-                <Area
+          {!hasAnySeries ? (
+            <div className="h-full w-full rounded-xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 flex flex-col items-center justify-center gap-2.5 text-center px-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {isEn ? 'All chart metrics are currently hidden.' : 'Tất cả chỉ số trên biểu đồ đang được ẩn.'}
+              </p>
+              <button
+                type="button"
+                onClick={() => setVisibleSeries({ traffic: true, requests: true, contentUpdates: true })}
+                className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-orange-500 hover:text-orange-600 transition-colors cursor-pointer"
+              >
+                {isEn ? 'Show all metrics' : 'Hiển thị lại tất cả chỉ số'}
+              </button>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart
+                data={metrics.trendSeries}
+                margin={{ top: 10, right: 8, left: -16, bottom: 4 }}
+                barGap={4}
+                barCategoryGap="28%"
+              >
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800" />
+                <XAxis
+                  dataKey="date"
+                  padding={{ left: 10, right: 10 }}
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  axisLine={{ stroke: '#e2e8f0', strokeWidth: 1 }}
+                  tickLine={false}
+                />
+                {/* Left Y-Axis for discrete daily counts (Requests & Published Content) */}
+                <YAxis
+                  yAxisId="left"
+                  tick={{ fontSize: 11, fill: '#64748b' }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                  hide={!hasLeftSeries}
+                />
+                {/* Right Y-Axis for Page Views */}
+                <YAxis
                   yAxisId="right"
-                  type="monotone"
-                  dataKey="traffic"
-                  stroke="#10b981"
-                  strokeWidth={1.8}
-                  fillOpacity={1}
-                  fill="url(#heroTrafficGrad)"
-                  name={isEn ? 'Page Views' : 'Lượt xem trang'}
+                  orientation="right"
+                  tick={{ fontSize: 11, fill: '#059669' }}
+                  axisLine={false}
+                  tickLine={false}
+                  allowDecimals={false}
+                  hide={!visibleSeries.traffic}
                 />
-              )}
-              {visibleSeries.requests && (
-                <Area
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="requests"
-                  stroke="#ea580c"
-                  strokeWidth={2.2}
-                  fillOpacity={1}
-                  fill="url(#heroRequestsGrad)"
-                  name={isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}
+                <RechartsTooltip
+                  cursor={{ fill: 'rgba(148, 163, 184, 0.10)' }}
+                  content={({ active, payload, label }) => {
+                    if (active && payload && payload.length) {
+                      return (
+                        <div className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs text-slate-800 dark:text-white p-3 rounded-lg text-xs shadow-xl border border-slate-200 dark:border-slate-700/80 min-w-48">
+                          <p className="font-semibold text-slate-600 dark:text-slate-300 mb-2 border-b border-slate-100 dark:border-slate-700/60 pb-1 font-mono">
+                            {label}
+                          </p>
+                          <div className="space-y-1.5 font-mono text-[11px]">
+                            {payload.map((entry, idx) => (
+                              <div key={idx} className="flex items-center justify-between gap-3">
+                                <div className="flex items-center gap-1.5">
+                                  <span
+                                    className="w-2 h-2 rounded-full inline-block"
+                                    style={{ backgroundColor: entry.color }}
+                                  />
+                                  <span className="font-sans text-slate-600 dark:text-slate-300">{entry.name}:</span>
+                                </div>
+                                <span className="font-bold text-slate-900 dark:text-white">
+                                  {formatNumber(Number(entry.value ?? 0))}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    }
+                    return null;
+                  }}
                 />
-              )}
-              {visibleSeries.contentUpdates && (
-                <Area
-                  yAxisId="left"
-                  type="monotone"
-                  dataKey="contentUpdates"
-                  stroke="#0284c7"
-                  strokeWidth={1.8}
-                  fillOpacity={1}
-                  fill="url(#heroContentGrad)"
-                  name={isEn ? 'Published Content' : 'Nội dung xuất bản'}
-                />
-              )}
-            </AreaChart>
-          </ResponsiveContainer>
+                {visibleSeries.requests && (
+                  <Bar
+                    yAxisId="left"
+                    dataKey="requests"
+                    fill="#ea580c"
+                    fillOpacity={hoveredSeries && hoveredSeries !== 'requests' ? 0.18 : 0.88}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={22}
+                    name={isEn ? 'Customer Requests' : 'Yêu cầu khách hàng'}
+                  />
+                )}
+                {visibleSeries.contentUpdates && (
+                  <Bar
+                    yAxisId="left"
+                    dataKey="contentUpdates"
+                    fill="#0284c7"
+                    fillOpacity={hoveredSeries && hoveredSeries !== 'contentUpdates' ? 0.18 : 0.82}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={22}
+                    name={isEn ? 'Published Content' : 'Nội dung xuất bản'}
+                  />
+                )}
+                {visibleSeries.traffic && (
+                  <Line
+                    yAxisId="right"
+                    type="linear"
+                    dataKey="traffic"
+                    stroke="#10b981"
+                    strokeWidth={hoveredSeries === 'traffic' ? 2.8 : 2.2}
+                    strokeOpacity={getSeriesOpacity('traffic')}
+                    dot={{
+                      r: 3.5,
+                      fill: '#10b981',
+                      stroke: '#ffffff',
+                      strokeWidth: 1.8,
+                      fillOpacity: getSeriesOpacity('traffic'),
+                      strokeOpacity: getSeriesOpacity('traffic'),
+                    }}
+                    activeDot={{ r: 5.5, fill: '#10b981', stroke: '#ffffff', strokeWidth: 2 }}
+                    name={isEn ? 'Page Views' : 'Lượt xem trang'}
+                  />
+                )}
+              </ComposedChart>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
 
