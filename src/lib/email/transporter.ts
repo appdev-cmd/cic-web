@@ -1,49 +1,12 @@
-import nodemailer from 'nodemailer';
+import 'server-only';
 import { resolveMailRuntimeConfig } from '@/features/system-settings/server/integrationsResolver';
 import { AppError } from '@/server/errors';
 import { escapeHtml } from './tokens';
 import { resolveEmailProvider } from './providers';
-import { getEmailLogById, recordEmailAttempt, updateEmailLogAttempt } from './logs';
+import { claimEmailLogForRetry, getEmailLogById, recordEmailAttempt, updateEmailLogAttempt } from './logs';
 import type { EmailLogDetail, ProviderSendOutcome, SendMailOptions, SendMailResult } from './types';
 
 export type { SendMailOptions, SendMailResult } from './types';
-
-const isConfigured = Boolean(
-  process.env.SMTP_HOST &&
-  process.env.SMTP_USER &&
-  process.env.SMTP_PASS
-);
-
-export const mailTransporter = isConfigured
-  ? nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 465,
-      secure: process.env.SMTP_SECURE === 'true' || Number(process.env.SMTP_PORT) === 465,
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-      },
-    })
-  : null;
-
-export function getMailTransporter() {
-  const configured = Boolean(
-    process.env.SMTP_HOST &&
-    process.env.SMTP_USER &&
-    process.env.SMTP_PASS
-  );
-  if (!configured) return null;
-
-  return nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT) || 587,
-    secure: process.env.SMTP_SECURE === 'true' || Number(process.env.SMTP_PORT) === 465,
-    auth: {
-      user: process.env.SMTP_USER,
-      pass: process.env.SMTP_PASS,
-    },
-  });
-}
 
 function normalizeEmailArray(input: string | string[] | undefined): string[] {
   if (!input) return [];
@@ -83,26 +46,27 @@ export async function verifyAndSendTestEmail(recipientEmail: string): Promise<Se
   const provider = resolveEmailProvider(cfg);
   const toRecipients = normalizeEmailArray(recipientEmail);
 
-  const safeHost = escapeHtml(cfg.host || 'not-configured');
-  const subject = '[CIC CMS] Kiểm tra kết nối Email SMTP thành công';
+  const safeProviderLabel = escapeHtml(provider.displayName);
+  const safeTargetLabel = escapeHtml(provider.describeTarget());
+  const subject = `[CIC CMS] Kiểm tra kết nối Email ${provider.displayName} thành công`;
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 10px;">
-      <h3 style="color: #ea580c; margin-top: 0;">Kiểm tra cấu hình Email SMTP — CIC CMS</h3>
+      <h3 style="color: #ea580c; margin-top: 0;">Kiểm tra cấu hình Email ${safeProviderLabel} — CIC CMS</h3>
       <p>Email này được gửi thử nghiệm thành công từ trang <strong>Cấu hình Hệ thống (/cms/settings)</strong>.</p>
-      <p style="font-size: 13px; color: #475569;">Máy chủ SMTP: <code>${safeHost}:${cfg.port}</code> (${cfg.secure ? 'SSL/TLS' : 'STARTTLS / Plain'})</p>
+      <p style="font-size: 13px; color: #475569;">Kênh gửi (${safeProviderLabel}): <code>${safeTargetLabel}</code></p>
     </div>
   `;
-  const text = `Kiem tra cau hinh Email SMTP thanh cong tu CIC CMS (${cfg.host}:${cfg.port}).`;
+  const text = `Kiem tra cau hinh Email ${provider.displayName} thanh cong tu CIC CMS (${provider.describeTarget()}).`;
 
   const meta = {
     sourceModule: 'system_test' as const,
     sourceEntityType: 'system_settings',
-    sourceEntityId: 'integrations:smtp',
+    sourceEntityId: `integrations:${provider.name}`,
     audience: 'system' as const,
   };
 
   if (provider.name === 'simulated') {
-    const errorMessage = 'SMTP chưa được cấu hình đủ Host / Username / Password trong CMS hoặc ENV.';
+    const errorMessage = 'Máy chủ gửi email chưa được cấu hình đầy đủ trong CMS hoặc ENV.';
     const simulatedOutcome: ProviderSendOutcome = {
       provider: 'simulated',
       status: 'simulated',
@@ -133,8 +97,8 @@ export async function verifyAndSendTestEmail(recipientEmail: string): Promise<Se
       status: 'failed',
       accepted: [],
       rejected: toRecipients,
-      error: verifyResult.error || 'Không thể kết nối máy chủ SMTP.',
-      rawResponse: { stage: 'smtp_verify' },
+      error: verifyResult.error || `Không thể kết nối tới ${provider.displayName}.`,
+      rawResponse: { stage: 'provider_verify' },
     };
     const logId = await recordEmailAttempt({
       fromAddress,
@@ -186,6 +150,7 @@ export async function sendEmail({
   metadata,
 }: SendMailOptions): Promise<SendMailResult> {
   const cfg = await resolveMailRuntimeConfig();
+  const provider = resolveEmailProvider(cfg);
   const fromName = cfg.fromName || 'CIC Technology & Consultancy';
   const fromAddress = cfg.fromAddress || 'noreply@cic.com.vn';
 
@@ -206,7 +171,7 @@ export async function sendEmail({
 
   if (toRecipients.length === 0) {
     const failedOutcome: ProviderSendOutcome = {
-      provider: cfg.isConfigured ? 'smtp' : 'simulated',
+      provider: provider.name,
       status: 'failed',
       accepted: [],
       rejected: [],
@@ -228,7 +193,6 @@ export async function sendEmail({
     return outcomeToResult(failedOutcome, logId);
   }
 
-  const provider = resolveEmailProvider(cfg);
   const outcome = await provider.send({
     fromName,
     fromAddress,
@@ -260,48 +224,75 @@ export async function sendEmail({
 export async function retryEmailLog(
   logId: string | number
 ): Promise<{ log: EmailLogDetail; result: SendMailResult }> {
-  const existing = await getEmailLogById(logId);
-  if (!existing) {
-    throw new AppError('Không tìm thấy nhật ký email để gửi lại.', 'NOT_FOUND');
-  }
-
-  if (existing.metadata?.bodyRedacted || existing.sourceModule === 'auth') {
-    throw new AppError(
-      'Email bảo mật (tài khoản/mật khẩu) không lưu nội dung để gửi lại tự động. Vui lòng thao tác lại tại mục Người dùng.',
-      'VALIDATION_ERROR'
-    );
-  }
-
-  if (existing.status === 'sent' || existing.status === 'delivered') {
-    throw new AppError('Email này đã được gửi thành công, không cần gửi lại.', 'VALIDATION_ERROR');
-  }
-
-  if (!existing.toRecipients.length) {
-    throw new AppError('Bản ghi nhật ký không có người nhận hợp lệ.', 'VALIDATION_ERROR');
+  const claimed = await claimEmailLogForRetry(logId);
+  if (!claimed) {
+    const existing = await getEmailLogById(logId);
+    if (!existing) {
+      throw new AppError('Không tìm thấy nhật ký email để gửi lại.', 'NOT_FOUND');
+    }
+    if (existing.status === 'queued') {
+      throw new AppError(
+        'Email này đang được gửi lại bởi một thao tác khác. Vui lòng chờ giây lát.',
+        'CONFLICT'
+      );
+    }
+    if (existing.metadata?.bodyRedacted || existing.sourceModule === 'auth') {
+      throw new AppError(
+        'Email bảo mật (tài khoản/mật khẩu) không lưu nội dung để gửi lại tự động. Vui lòng thao tác lại tại mục Người dùng.',
+        'VALIDATION_ERROR'
+      );
+    }
+    if (existing.status === 'sent' || existing.status === 'delivered') {
+      throw new AppError('Email này đã được gửi thành công, không cần gửi lại.', 'VALIDATION_ERROR');
+    }
+    throw new AppError('Trạng thái hiện tại không cho phép gửi lại email này.', 'VALIDATION_ERROR');
   }
 
   const cfg = await resolveMailRuntimeConfig();
   const provider = resolveEmailProvider(cfg);
   const fromName = cfg.fromName || 'CIC Technology & Consultancy';
-  const fromAddress = cfg.fromAddress || existing.fromAddress || 'noreply@cic.com.vn';
+  const fromAddress = cfg.fromAddress || claimed.fromAddress || 'noreply@cic.com.vn';
 
-  const html = existing.htmlBody || (existing.textBody ? `<pre>${escapeHtml(existing.textBody)}</pre>` : '');
-  const text = existing.textBody || (existing.htmlBody ? existing.htmlBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '');
+  let outcome: ProviderSendOutcome;
+  try {
+    if (!claimed.toRecipients.length) {
+      outcome = {
+        provider: provider.name,
+        status: 'failed',
+        accepted: [],
+        rejected: [],
+        error: 'Bản ghi nhật ký không có người nhận hợp lệ.',
+      };
+    } else {
+      const html = claimed.htmlBody || (claimed.textBody ? `<pre>${escapeHtml(claimed.textBody)}</pre>` : '');
+      const text =
+        claimed.textBody || (claimed.htmlBody ? claimed.htmlBody.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() : '');
 
-  const outcome = await provider.send({
-    fromName,
-    fromAddress,
-    to: existing.toRecipients,
-    bcc: existing.bccRecipients,
-    replyTo: existing.replyTo || fromAddress,
-    subject: existing.subject,
-    html,
-    text,
-  });
+      outcome = await provider.send({
+        fromName,
+        fromAddress,
+        to: claimed.toRecipients,
+        bcc: claimed.bccRecipients,
+        replyTo: claimed.replyTo || fromAddress,
+        subject: claimed.subject,
+        html,
+        text,
+      });
+    }
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Lỗi không xác định khi gửi lại email.';
+    outcome = {
+      provider: provider.name,
+      status: 'failed',
+      accepted: [],
+      rejected: claimed.toRecipients,
+      error: msg,
+    };
+  }
 
-  await updateEmailLogAttempt(existing.id, outcome);
+  await updateEmailLogAttempt(claimed.id, outcome);
 
-  const updated = await getEmailLogById(existing.id);
+  const updated = await getEmailLogById(claimed.id);
   if (!updated) {
     throw new AppError('Không thể đọc lại nhật ký email sau khi thử gửi lại.', 'UNEXPECTED');
   }

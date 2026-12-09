@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -121,8 +121,13 @@ export const EmailLogsPanel: React.FC<Props> = ({ canRetry = true }) => {
   const [retryingId, setRetryingId] = useState<string | null>(null);
   const [detailLog, setDetailLog] = useState<EmailLogDetail | null>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const fetchAbortRef = useRef<AbortController | null>(null);
 
   const fetchLogs = useCallback(async () => {
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+
     setIsLoading(true);
     try {
       const params = new URLSearchParams({
@@ -135,26 +140,39 @@ export const EmailLogsPanel: React.FC<Props> = ({ canRetry = true }) => {
         params.set('search', searchQuery.trim());
       }
 
-      const res = await fetch(`/api/cms/email-logs?${params.toString()}`, { cache: 'no-store' });
+      const res = await fetch(`/api/cms/email-logs?${params.toString()}`, {
+        cache: 'no-store',
+        signal: controller.signal,
+      });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data?.error || 'Không thể tải lịch sử gửi email.');
       }
 
+      if (controller.signal.aborted) return;
       const result = data as EmailLogListResult;
       setLogs(result.logs || []);
       setTotal(Number(result.total ?? 0));
       setStats(result.stats || EMPTY_STATS);
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (typeof err === 'object' && err !== null && 'name' in err && (err as { name?: string }).name === 'AbortError') {
+        return;
+      }
       const msg = err instanceof Error ? err.message : 'Lỗi khi tải lịch sử gửi email.';
       toast.error(msg);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   }, [page, pageSize, statusFilter, sourceFilter, searchQuery, toast]);
 
   useEffect(() => {
     void fetchLogs();
+    return () => {
+      fetchAbortRef.current?.abort();
+    };
   }, [fetchLogs]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -540,7 +558,13 @@ export const EmailLogsPanel: React.FC<Props> = ({ canRetry = true }) => {
                   </div>
                   <div>
                     <span className="text-slate-400">SMTP Rejected:</span>{' '}
-                    <span className="text-rose-700 dark:text-rose-400">
+                    <span
+                      className={
+                        detailLog.rejectedRecipients.length > 0
+                          ? 'text-rose-700 dark:text-rose-400 font-medium'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }
+                    >
                       {detailLog.rejectedRecipients.join(', ') || 'Không có'}
                     </span>
                   </div>

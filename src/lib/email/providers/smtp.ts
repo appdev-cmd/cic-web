@@ -23,10 +23,15 @@ function normalizeRecipientAddresses(list: unknown): string[] {
 
 export class SmtpEmailProvider implements IEmailProvider {
   readonly name = 'smtp' as const;
+  readonly displayName = 'SMTP';
   private readonly cfg: ResolvedMailRuntimeConfig;
 
   constructor(cfg: ResolvedMailRuntimeConfig) {
     this.cfg = cfg;
+  }
+
+  describeTarget(): string {
+    return `${this.cfg.host}:${this.cfg.port} (${this.cfg.secure ? 'SSL/TLS' : 'STARTTLS / Plain'})`;
   }
 
   private createTransporter() {

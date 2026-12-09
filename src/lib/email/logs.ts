@@ -252,16 +252,75 @@ export async function updateEmailLogAttempt(logId: string | number, outcome: Pro
 }
 
 /**
+ * Atomically claims an eligible email log row for retry by setting status = 'queued'.
+ * Returns null if the row does not exist, is already being retried ('queued'), has already
+ * succeeded ('sent' | 'delivered'), or is a redacted auth email.
+ */
+export async function claimEmailLogForRetry(logId: string | number): Promise<EmailLogDetail | null> {
+  const numericId = Number(logId);
+  if (!Number.isSafeInteger(numericId) || numericId <= 0) return null;
+
+  const sql = getPostgresClient();
+  const [row] = await sql<EmailLogRow[]>`
+    UPDATE public.cic_email_logs
+    SET
+      status = 'queued',
+      updated_at = now()
+    WHERE id = ${numericId}
+      AND status IN ('failed', 'simulated', 'bounced')
+      AND source_module <> 'auth'
+      AND COALESCE((metadata->>'bodyRedacted')::boolean, false) = false
+    RETURNING
+      id,
+      provider,
+      provider_message_id,
+      status,
+      from_address,
+      to_recipients,
+      bcc_recipients,
+      reply_to,
+      subject,
+      html_body,
+      text_body,
+      source_module,
+      source_entity_type,
+      source_entity_id,
+      audience,
+      workspace,
+      template_id,
+      accepted_recipients,
+      rejected_recipients,
+      error_message,
+      provider_response,
+      metadata,
+      attempt_count,
+      last_attempt_at,
+      sent_at,
+      delivered_at,
+      bounced_at,
+      webhook_events,
+      created_at,
+      updated_at
+  `;
+
+  return row ? mapDetailRow(row) : null;
+}
+
+/**
  * Level 2 webhook updater (e.g. Resend / SendGrid / SES delivery & bounce webhooks).
+ * Guarantees atomic idempotency via eventId and monotonic status transitions so late
+ * delivered events cannot downgrade bounced or complained statuses.
  */
 export async function applyEmailWebhookEvent(event: EmailWebhookEventInput): Promise<boolean> {
   if (!event.providerMessageId.trim()) return false;
 
   const sql = getPostgresClient();
   const occurredAt = event.occurredAt || new Date().toISOString();
+  const eventId = event.eventId?.trim() || null;
   const newStatus: EmailDeliveryStatus = event.eventType;
   const eventEntry: EmailWebhookEventRecord[] = [
     {
+      ...(eventId ? { eventId } : {}),
       type: event.eventType,
       occurredAt,
       payload: event.payload,
@@ -271,7 +330,14 @@ export async function applyEmailWebhookEvent(event: EmailWebhookEventInput): Pro
   const updated = await sql<Array<{ id: string | number }>>`
     UPDATE public.cic_email_logs
     SET
-      status = ${newStatus},
+      status = CASE
+        WHEN ${newStatus}::text = 'complained' THEN 'complained'
+        WHEN ${newStatus}::text = 'bounced' THEN
+          CASE WHEN status = 'complained' THEN status ELSE 'bounced' END
+        WHEN ${newStatus}::text = 'delivered' THEN
+          CASE WHEN status IN ('bounced', 'complained') THEN status ELSE 'delivered' END
+        ELSE status
+      END,
       error_message = COALESCE(${event.errorMessage ?? null}, error_message),
       delivered_at = CASE WHEN ${event.eventType === 'delivered'} THEN COALESCE(delivered_at, ${occurredAt}::timestamptz) ELSE delivered_at END,
       bounced_at = CASE WHEN ${event.eventType === 'bounced' || event.eventType === 'complained'} THEN COALESCE(bounced_at, ${occurredAt}::timestamptz) ELSE bounced_at END,
@@ -279,6 +345,14 @@ export async function applyEmailWebhookEvent(event: EmailWebhookEventInput): Pro
       updated_at = now()
     WHERE provider = ${event.provider}
       AND provider_message_id = ${event.providerMessageId}
+      AND (
+        ${eventId}::text IS NULL
+        OR NOT EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(COALESCE(webhook_events, '[]'::jsonb)) AS elem
+          WHERE elem->>'eventId' = ${eventId}
+        )
+      )
     RETURNING id
   `;
 
@@ -329,68 +403,68 @@ export async function listEmailLogs(filters: EmailLogListFilters = {}): Promise<
   const providerFilter = filters.provider && filters.provider !== 'all' ? filters.provider : null;
   const searchTerm = filters.search?.trim() ? `%${filters.search.trim()}%` : null;
 
-  const [countRow] = await sql<Array<{ total: number }>>`
-    SELECT COUNT(*)::int AS total
-    FROM public.cic_email_logs
-    WHERE (${statusFilter}::text IS NULL OR status = ${statusFilter})
-      AND (${sourceFilter}::text IS NULL OR source_module = ${sourceFilter})
-      AND (${providerFilter}::text IS NULL OR provider = ${providerFilter})
-      AND (
-        ${searchTerm}::text IS NULL
-        OR subject ILIKE ${searchTerm}
-        OR COALESCE(provider_message_id, '') ILIKE ${searchTerm}
-        OR array_to_string(to_recipients, ',') ILIKE ${searchTerm}
-      )
-  `;
-
-  const rows = await sql<EmailLogRow[]>`
-    SELECT
-      id,
-      provider,
-      provider_message_id,
-      status,
-      from_address,
-      to_recipients,
-      bcc_recipients,
-      reply_to,
-      subject,
-      NULL::text AS html_body,
-      NULL::text AS text_body,
-      source_module,
-      source_entity_type,
-      source_entity_id,
-      audience,
-      workspace,
-      template_id,
-      accepted_recipients,
-      rejected_recipients,
-      error_message,
-      NULL::jsonb AS provider_response,
-      metadata,
-      attempt_count,
-      last_attempt_at,
-      sent_at,
-      delivered_at,
-      bounced_at,
-      '[]'::jsonb AS webhook_events,
-      created_at,
-      updated_at
-    FROM public.cic_email_logs
-    WHERE (${statusFilter}::text IS NULL OR status = ${statusFilter})
-      AND (${sourceFilter}::text IS NULL OR source_module = ${sourceFilter})
-      AND (${providerFilter}::text IS NULL OR provider = ${providerFilter})
-      AND (
-        ${searchTerm}::text IS NULL
-        OR subject ILIKE ${searchTerm}
-        OR COALESCE(provider_message_id, '') ILIKE ${searchTerm}
-        OR array_to_string(to_recipients, ',') ILIKE ${searchTerm}
-      )
-    ORDER BY created_at DESC, id DESC
-    LIMIT ${pageSize}
-    OFFSET ${offset}
-  `;
-
-  const stats = await getEmailLogStats();
+  const [[countRow], rows, stats] = await Promise.all([
+    sql<Array<{ total: number }>>`
+      SELECT COUNT(*)::int AS total
+      FROM public.cic_email_logs
+      WHERE (${statusFilter}::text IS NULL OR status = ${statusFilter})
+        AND (${sourceFilter}::text IS NULL OR source_module = ${sourceFilter})
+        AND (${providerFilter}::text IS NULL OR provider = ${providerFilter})
+        AND (
+          ${searchTerm}::text IS NULL
+          OR subject ILIKE ${searchTerm}
+          OR COALESCE(provider_message_id, '') ILIKE ${searchTerm}
+          OR array_to_string(to_recipients, ',') ILIKE ${searchTerm}
+        )
+    `,
+    sql<EmailLogRow[]>`
+      SELECT
+        id,
+        provider,
+        provider_message_id,
+        status,
+        from_address,
+        to_recipients,
+        bcc_recipients,
+        reply_to,
+        subject,
+        NULL::text AS html_body,
+        NULL::text AS text_body,
+        source_module,
+        source_entity_type,
+        source_entity_id,
+        audience,
+        workspace,
+        template_id,
+        accepted_recipients,
+        rejected_recipients,
+        error_message,
+        NULL::jsonb AS provider_response,
+        metadata,
+        attempt_count,
+        last_attempt_at,
+        sent_at,
+        delivered_at,
+        bounced_at,
+        '[]'::jsonb AS webhook_events,
+        created_at,
+        updated_at
+      FROM public.cic_email_logs
+      WHERE (${statusFilter}::text IS NULL OR status = ${statusFilter})
+        AND (${sourceFilter}::text IS NULL OR source_module = ${sourceFilter})
+        AND (${providerFilter}::text IS NULL OR provider = ${providerFilter})
+        AND (
+          ${searchTerm}::text IS NULL
+          OR subject ILIKE ${searchTerm}
+          OR COALESCE(provider_message_id, '') ILIKE ${searchTerm}
+          OR array_to_string(to_recipients, ',') ILIKE ${searchTerm}
+        )
+      ORDER BY created_at DESC, id DESC
+      LIMIT ${pageSize}
+      OFFSET ${offset}
+    `,
+    getEmailLogStats(),
+  ]);
 
   return {
     logs: rows.map(mapSummaryRow),

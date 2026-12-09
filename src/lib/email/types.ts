@@ -80,11 +80,14 @@ export interface ProviderSendOutcome {
 
 export interface IEmailProvider {
   readonly name: EmailProviderName;
+  readonly displayName: string;
+  describeTarget(): string;
   verify(): Promise<{ ok: boolean; error?: string }>;
   send(input: ProviderSendInput): Promise<ProviderSendOutcome>;
 }
 
 export interface EmailWebhookEventRecord {
+  eventId?: string;
   type: string;
   occurredAt: string;
   payload?: Record<string, unknown>;
@@ -93,6 +96,7 @@ export interface EmailWebhookEventRecord {
 export interface EmailWebhookEventInput {
   provider: EmailProviderName;
   providerMessageId: string;
+  eventId?: string;
   eventType: 'delivered' | 'bounced' | 'complained';
   occurredAt?: string;
   errorMessage?: string;

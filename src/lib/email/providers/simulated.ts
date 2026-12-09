@@ -3,6 +3,11 @@ import type { IEmailProvider, ProviderSendInput, ProviderSendOutcome } from '../
 
 export class SimulatedEmailProvider implements IEmailProvider {
   readonly name = 'simulated' as const;
+  readonly displayName = 'Mô phỏng';
+
+  describeTarget(): string {
+    return 'Chưa cấu hình';
+  }
 
   async verify(): Promise<{ ok: boolean; error?: string }> {
     return {
