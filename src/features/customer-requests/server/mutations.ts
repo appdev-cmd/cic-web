@@ -323,6 +323,13 @@ export async function reassignCustomerRequests(
                 <p style="font-size: 13px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 24px;">Hệ thống Quản lý Yêu cầu Khách hàng CIC Technology</p>
               </div>
             `,
+            metadata: {
+              sourceModule: 'customer_request_reassign',
+              sourceEntityType: 'customer_request',
+              sourceEntityId: unifiedIds[0] || null,
+              audience: 'internal',
+              extra: { unifiedIds, targetUserId },
+            },
           });
         }
       } catch (emailErr) {

@@ -423,6 +423,14 @@ export async function registerEventAction(payload: unknown) {
           <p style="font-size: 13px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; margin: 0;">Đã lưu vào danh sách Yêu cầu khách hàng CMS.</p>
         </div>
       `,
+      metadata: {
+        sourceModule: 'event_registration',
+        sourceEntityType: 'event',
+        sourceEntityId: String(input.eventId),
+        audience: 'internal',
+        workspace: 'vi',
+        extra: { contactId: String(data.id), eventTitle: input.eventTitle },
+      },
     });
 
     // 2. Customer Confirmation Email
@@ -447,6 +455,14 @@ export async function registerEventAction(payload: unknown) {
             <p style="font-size: 13px; color: #64748b; margin: 0;">Trân trọng,<br/><strong>Ban Tổ chức Sự kiện CIC Technology</strong></p>
           </div>
         `,
+        metadata: {
+          sourceModule: 'event_registration',
+          sourceEntityType: 'event',
+          sourceEntityId: String(input.eventId),
+          audience: 'customer',
+          workspace: 'vi',
+          extra: { contactId: String(data.id), eventTitle: input.eventTitle },
+        },
       });
     }
   } catch (emailErr) {

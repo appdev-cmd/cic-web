@@ -4,6 +4,7 @@ import type { IDestinationAdapter, FormSubmissionContext, DeliveryResult } from 
 import { dispatchTemplatedEmail } from '@/lib/email/dispatcher';
 import { getResolvedAdminNotificationEmail, sendEmail } from '@/lib/email/transporter';
 import { escapeHtml } from '@/lib/email/tokens';
+import type { SendMailResult } from '@/lib/email/types';
 
 export class EmailDestinationAdapter implements IDestinationAdapter {
   readonly type = 'email';
@@ -17,7 +18,10 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
         destinationType: this.type,
         destinationName: destination.name,
         status: 'success',
-        responseMetadata: { note: 'Không có tùy chọn gửi email nào được bật trong cấu hình.' },
+        responseMetadata: {
+          skipped: true,
+          note: 'Không có tùy chọn gửi email nào được bật trong cấu hình.',
+        },
       };
     }
 
@@ -27,20 +31,49 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
         formattedValues[f.label || key] = String(f.value ?? '');
       }
 
+      const workspace: 'vi' | 'en' = context.workspace === 'en' ? 'en' : 'vi';
       const errors: string[] = [];
+      const logIds: string[] = [];
+      const messageIds: string[] = [];
+
+      let attemptedCount = 0;
+      let sentCount = 0;
+      let anySimulated = false;
+      let lastProvider: string | undefined;
+      let adminResult: SendMailResult | null = null;
+      let customerResult: SendMailResult | null = null;
+
+      const trackOutcome = (roleLabel: string, res: SendMailResult) => {
+        attemptedCount += 1;
+        lastProvider = res.provider;
+        if (res.logId) logIds.push(res.logId);
+        if (res.messageId) messageIds.push(res.messageId);
+        if (res.simulated) anySimulated = true;
+
+        if (res.success) {
+          sentCount += 1;
+        } else if (res.simulated) {
+          errors.push(
+            `${roleLabel}: Chưa cấu hình máy chủ gửi email (SMTP) — email chỉ được mô phỏng.`
+          );
+        } else {
+          errors.push(`${roleLabel}: ${res.error || 'Lỗi gửi email'}`);
+        }
+      };
 
       // 1. Admin Email Notification
       if (config.sendAdminEmail) {
         try {
-          const adminRecipients = Array.isArray(config.adminEmails) && config.adminEmails.length > 0
-            ? config.adminEmails
-            : [await getResolvedAdminNotificationEmail()];
+          const adminRecipients =
+            Array.isArray(config.adminEmails) && config.adminEmails.length > 0
+              ? config.adminEmails
+              : [await getResolvedAdminNotificationEmail()];
 
           const adminTemplateId = config.adminEmailTemplateId ? Number(config.adminEmailTemplateId) : null;
 
           if (adminTemplateId && Number.isSafeInteger(adminTemplateId) && adminTemplateId > 0) {
-            await dispatchTemplatedEmail({
-              workspace: context.workspace === 'en' ? 'en' : 'vi',
+            adminResult = await dispatchTemplatedEmail({
+              workspace,
               templateId: adminTemplateId,
               audience: 'internal',
               to: adminRecipients,
@@ -52,6 +85,15 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
                 '{{submission.id}}': context.submissionId,
                 ...formattedValues,
               },
+              metadata: {
+                sourceModule: 'form_submission',
+                sourceEntityType: 'form_submission',
+                sourceEntityId: context.submissionId,
+                audience: 'internal',
+                workspace,
+                templateId: adminTemplateId,
+                extra: { formId: context.formId, formCode: context.formCode, destinationId: destination.id },
+              },
             });
           } else {
             const tableRows = Object.entries(formattedValues)
@@ -61,7 +103,7 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
               )
               .join('');
 
-            await sendEmail({
+            adminResult = await sendEmail({
               to: adminRecipients,
               subject: `[Biểu mẫu] Lượt gửi mới: ${context.formTitle} - ${context.customerName}`,
               html: `
@@ -72,11 +114,22 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
                   <p style="font-size: 13px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 12px; margin: 0;">Mã lượt gửi: ${escapeHtml(context.submissionId)} · Đã lưu vào CSDL hệ thống.</p>
                 </div>
               `,
+              metadata: {
+                sourceModule: 'form_submission',
+                sourceEntityType: 'form_submission',
+                sourceEntityId: context.submissionId,
+                audience: 'internal',
+                workspace,
+                extra: { formId: context.formId, formCode: context.formCode, destinationId: destination.id },
+              },
             });
           }
+
+          trackOutcome('Email quản trị', adminResult);
         } catch (adminErr: any) {
           console.error('[EmailAdapter] Admin email dispatch error:', adminErr);
-          errors.push(`Admin email: ${adminErr?.message || 'Lỗi gửi mail'}`);
+          attemptedCount += 1;
+          errors.push(`Email quản trị: ${adminErr?.message || 'Lỗi gửi mail'}`);
         }
       }
 
@@ -90,23 +143,32 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
             : null;
 
           if (confirmTemplateId && Number.isSafeInteger(confirmTemplateId) && confirmTemplateId > 0) {
-            await dispatchTemplatedEmail({
-              workspace: context.workspace === 'en' ? 'en' : 'vi',
+            customerResult = await dispatchTemplatedEmail({
+              workspace,
               templateId: confirmTemplateId,
               audience: 'customer',
-              to: context.customerEmail,
+              to: safeCustomerEmail,
               variables: {
                 '{{customer.full_name}}': context.customerName,
-                '{{customer.email}}': context.customerEmail,
+                '{{customer.email}}': safeCustomerEmail,
                 '{{customer.phone}}': context.customerPhone,
                 '{{form.title}}': context.formTitle,
                 '{{submission.id}}': context.submissionId,
                 ...formattedValues,
               },
+              metadata: {
+                sourceModule: 'form_submission',
+                sourceEntityType: 'form_submission',
+                sourceEntityId: context.submissionId,
+                audience: 'customer',
+                workspace,
+                templateId: confirmTemplateId,
+                extra: { formId: context.formId, formCode: context.formCode, destinationId: destination.id },
+              },
             });
           } else {
-            await sendEmail({
-              to: context.customerEmail,
+            customerResult = await sendEmail({
+              to: safeCustomerEmail,
               subject: `[CIC Technology] Tiếp nhận biểu mẫu: ${context.formTitle}`,
               html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -117,13 +179,65 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
                   <p style="font-size: 13px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 20px;">Trân trọng,<br/><strong>CIC Technology</strong></p>
                 </div>
               `,
+              metadata: {
+                sourceModule: 'form_submission',
+                sourceEntityType: 'form_submission',
+                sourceEntityId: context.submissionId,
+                audience: 'customer',
+                workspace,
+                extra: { formId: context.formId, formCode: context.formCode, destinationId: destination.id },
+              },
             });
           }
+
+          trackOutcome('Email khách hàng', customerResult);
         } catch (customerErr: any) {
           console.error('[EmailAdapter] Customer confirmation email error:', customerErr);
-          errors.push(`Customer email: ${customerErr?.message || 'Lỗi gửi mail'}`);
+          attemptedCount += 1;
+          errors.push(`Email khách hàng: ${customerErr?.message || 'Lỗi gửi mail'}`);
         }
       }
+
+      if (attemptedCount === 0) {
+        return {
+          destinationId: destination.id,
+          destinationType: this.type,
+          destinationName: destination.name,
+          status: 'success',
+          responseMetadata: {
+            skipped: true,
+            note: 'Khách hàng không cung cấp email hợp lệ và không bật gửi email quản trị.',
+          },
+        };
+      }
+
+      const responseMetadata: Record<string, any> = {
+        sentAt: errors.length === 0 ? new Date().toISOString() : undefined,
+        provider: lastProvider || 'smtp',
+        simulated: anySimulated,
+        emailsAttempted: attemptedCount,
+        emailsSent: sentCount,
+        emailLogIds: logIds,
+        messageIds,
+        admin: adminResult
+          ? {
+              status: adminResult.status,
+              provider: adminResult.provider,
+              logId: adminResult.logId,
+              messageId: adminResult.messageId,
+              error: adminResult.error,
+            }
+          : null,
+        customer: customerResult
+          ? {
+              status: customerResult.status,
+              provider: customerResult.provider,
+              logId: customerResult.logId,
+              messageId: customerResult.messageId,
+              error: customerResult.error,
+            }
+          : null,
+      };
 
       if (errors.length > 0) {
         return {
@@ -131,7 +245,8 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
           destinationType: this.type,
           destinationName: destination.name,
           status: 'failed',
-          lastError: errors.join('; '),
+          lastError: errors.join(' | '),
+          responseMetadata,
         };
       }
 
@@ -140,11 +255,7 @@ export class EmailDestinationAdapter implements IDestinationAdapter {
         destinationType: this.type,
         destinationName: destination.name,
         status: 'success',
-        responseMetadata: {
-          sentAt: new Date().toISOString(),
-          adminEmailCount: config.sendAdminEmail ? config.adminEmails?.length || 1 : 0,
-          customerEmailSent: Boolean(config.sendConfirmationEmail && context.customerEmail),
-        },
+        responseMetadata,
       };
     } catch (err: any) {
       console.error('[EmailAdapter Delivery Error]', err);

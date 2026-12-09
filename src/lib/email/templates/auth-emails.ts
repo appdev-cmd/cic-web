@@ -259,6 +259,13 @@ export async function sendWelcomeUserEmail(params: WelcomeEmailParams): Promise<
         to: params.to,
         subject,
         html,
+        metadata: {
+          sourceModule: 'auth',
+          sourceEntityType: 'user',
+          audience: 'system',
+          redactBody: true,
+          extra: { username: params.username, authEvent: 'welcome' },
+        },
       });
     }
   } catch (error) {
@@ -292,6 +299,13 @@ Website: https://www.cic.com.vn
     subject: '[CIC Portal] Thông tin tài khoản quản trị hệ thống của bạn',
     html,
     text,
+    metadata: {
+      sourceModule: 'auth',
+      sourceEntityType: 'user',
+      audience: 'system',
+      redactBody: true,
+      extra: { username: params.username, authEvent: 'welcome' },
+    },
   });
 }
 
@@ -318,6 +332,13 @@ export async function sendPasswordResetEmail(params: PasswordResetEmailParams): 
         to: params.to,
         subject,
         html,
+        metadata: {
+          sourceModule: 'auth',
+          sourceEntityType: 'user',
+          audience: 'system',
+          redactBody: true,
+          extra: { username: params.username, authEvent: 'password_reset' },
+        },
       });
     }
   } catch (error) {
@@ -347,5 +368,12 @@ Website: https://www.cic.com.vn
     subject: '[CIC Portal] Yêu cầu thiết lập lại mật khẩu tài khoản',
     html,
     text,
+    metadata: {
+      sourceModule: 'auth',
+      sourceEntityType: 'user',
+      audience: 'system',
+      redactBody: true,
+      extra: { username: params.username, authEvent: 'password_reset' },
+    },
   });
 }

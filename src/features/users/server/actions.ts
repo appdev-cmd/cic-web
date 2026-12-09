@@ -161,12 +161,15 @@ export async function sendCmsPasswordResetAction(id: string) {
 
     if (actionLink) {
       // 2. Gửi thư HTML chuẩn thương hiệu CIC qua hệ thống email CIC
-      await sendPasswordResetEmail({
+      const mailRes = await sendPasswordResetEmail({
         to: user.email!,
         fullName: String(user.user_metadata?.full_name ?? userLabel),
         username: String(user.user_metadata?.username ?? userLabel),
         resetUrl: actionLink,
       });
+      if (!mailRes.success) {
+        throw new Error(mailRes.error || 'Không thể gửi email khôi phục mật khẩu.');
+      }
     } else {
       // Fallback: nếu không sinh được link riêng, dùng resetPasswordForEmail mặc định của Supabase
       const { error } = await admin.auth.resetPasswordForEmail(user.email!, {

@@ -60,27 +60,31 @@ export const FormSubmissionsModal: React.FC<FormSubmissionsModalProps> = ({
         method: 'POST',
       });
       const data = await res.json();
+      const updatedDelivery = data.result as Partial<FormSubmissionDeliveryEntity> | undefined;
+
+      setSubmissions((prev) =>
+        prev.map((sub) => {
+          if (sub.id !== subId) return sub;
+          const updatedDeliveries = (sub.deliveries || []).map((d) => {
+            if (d.id !== delId) return d;
+            const nextStatus = data.success ? ('success' as const) : ('failed' as const);
+            return {
+              ...d,
+              status: nextStatus,
+              lastError: data.success ? null : (updatedDelivery?.lastError ?? data.error ?? d.lastError),
+              responseMetadata: updatedDelivery?.responseMetadata ?? d.responseMetadata,
+              attemptCount: d.attemptCount + 1,
+              deliveredAt: data.success ? new Date().toISOString() : d.deliveredAt,
+            };
+          });
+          return { ...sub, deliveries: updatedDeliveries };
+        })
+      );
+
       if (!res.ok || !data.success) {
-        toast.error(data.error || data.result?.lastError || 'Gửi lại thất bại.');
+        toast.error(data.error || updatedDelivery?.lastError || 'Gửi lại thất bại.');
       } else {
         toast.success('Đã gửi lại dữ liệu biểu mẫu thành công.');
-        // Update local submission state with the new delivery status
-        setSubmissions((prev) =>
-          prev.map((sub) => {
-            if (sub.id !== subId) return sub;
-            const updatedDeliveries = (sub.deliveries || []).map((d) => {
-              if (d.id !== delId) return d;
-              return {
-                ...d,
-                status: 'success' as const,
-                lastError: null,
-                attemptCount: d.attemptCount + 1,
-                deliveredAt: new Date().toISOString(),
-              };
-            });
-            return { ...sub, deliveries: updatedDeliveries };
-          })
-        );
       }
     } catch (err: any) {
       toast.error(err?.message || 'Lỗi khi gửi lại.');
@@ -242,20 +246,30 @@ export const FormSubmissionsModal: React.FC<FormSubmissionsModalProps> = ({
                         }
 
                         if (del.status === 'failed') {
+                          const isSimulated = Boolean(del.responseMetadata?.simulated);
                           return (
                             <span
                               key={del.id}
-                              className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-200 dark:border-rose-800"
-                              title={del.lastError || 'Lỗi gửi'}
+                              className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10.5px] font-semibold border ${
+                                isSimulated
+                                  ? 'bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                                  : 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border-rose-200 dark:border-rose-800'
+                              }`}
+                              title={
+                                del.lastError ||
+                                (isSimulated ? 'Chưa cấu hình máy chủ gửi email (SMTP)' : 'Lỗi gửi')
+                              }
                             >
                               {icon}
-                              <span>{label}: Thất bại</span>
-                              <AlertTriangle className="w-2.5 h-2.5 text-rose-500" />
+                              <span>{isSimulated ? `${label}: Chưa cấu hình SMTP` : `${label}: Thất bại`}</span>
+                              <AlertTriangle className={`w-2.5 h-2.5 ${isSimulated ? 'text-amber-500' : 'text-rose-500'}`} />
                               <button
                                 type="button"
                                 onClick={() => handleRetryDelivery(sub.id, del.id)}
                                 disabled={retryingDeliveryId === del.id}
-                                className="ml-1 text-[10px] text-rose-800 dark:text-rose-200 underline hover:no-underline font-bold cursor-pointer inline-flex items-center gap-0.5"
+                                className={`ml-1 text-[10px] underline hover:no-underline font-bold cursor-pointer inline-flex items-center gap-0.5 ${
+                                  isSimulated ? 'text-amber-900 dark:text-amber-200' : 'text-rose-800 dark:text-rose-200'
+                                }`}
                               >
                                 {retryingDeliveryId === del.id ? (
                                   <Loader2 className="w-2.5 h-2.5 animate-spin" />

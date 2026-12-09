@@ -155,6 +155,14 @@ export async function submitContactAction(payload: unknown) {
           <p style="font-size: 13px; color: #94a3b8; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 12px;">Yêu cầu này đã được đồng bộ vào hệ thống quản lý CMS Yêu cầu khách hàng.</p>
         </div>
       `,
+      metadata: {
+        sourceModule: 'contact',
+        sourceEntityType: 'contact',
+        sourceEntityId: String(data.id),
+        audience: 'internal',
+        workspace: payloadLocale,
+        extra: { formId: formId || 'system-contact-request' },
+      },
     });
 
     // 2. Send confirmation to customer
@@ -175,6 +183,14 @@ export async function submitContactAction(payload: unknown) {
             <p style="font-size: 13px; color: #64748b;">Trân trọng cảm ơn,<br/><strong>Đội ngũ Chăm sóc Khách hàng CIC Technology</strong></p>
           </div>
         `,
+        metadata: {
+          sourceModule: 'contact',
+          sourceEntityType: 'contact',
+          sourceEntityId: String(data.id),
+          audience: 'customer',
+          workspace: payloadLocale,
+          extra: { formId: formId || 'system-contact-request' },
+        },
       });
     }
   } catch (emailErr) {
@@ -329,6 +345,14 @@ export async function submitCustomerInteractionAction(payload: unknown) {
           <p style="font-size: 13px; color: #94a3b8; margin-top: 20px; border-top: 1px solid #e2e8f0; padding-top: 12px;">Đã tự động lưu vào hệ thống Yêu cầu khách hàng (Customer Requests).</p>
         </div>
       `,
+      metadata: {
+        sourceModule: 'customer_interaction',
+        sourceEntityType: 'contact',
+        sourceEntityId: String(data.id),
+        audience: 'internal',
+        workspace: interactionLocale,
+        extra: { formId: input.formId, formName: input.formName, pageUrl: input.source?.pageUrl },
+      },
     });
 
     // 2. Send confirmation to customer if email is present
@@ -349,6 +373,14 @@ export async function submitCustomerInteractionAction(payload: unknown) {
             <p style="font-size: 13px; color: #64748b;">Trân trọng cảm ơn,<br/><strong>Đội ngũ Kỹ thuật & Tư vấn CIC Technology</strong></p>
           </div>
         `,
+        metadata: {
+          sourceModule: 'customer_interaction',
+          sourceEntityType: 'contact',
+          sourceEntityId: String(data.id),
+          audience: 'customer',
+          workspace: interactionLocale,
+          extra: { formId: input.formId, formName: input.formName, pageUrl: input.source?.pageUrl },
+        },
       });
     }
   } catch (emailErr) {

@@ -176,10 +176,11 @@ export class DestinationDispatcher {
             updated_at = now()
         `;
 
-        // Run adapter with 5000ms timeout
-        const timeoutPromise = new Promise<DeliveryResult>((_, reject) =>
-          setTimeout(() => reject(new Error('Quá thời gian xử lý (Timeout 5000ms)')), 5000)
-        );
+        // Run adapter with 12000ms timeout
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
+        const timeoutPromise = new Promise<DeliveryResult>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error('Quá thời gian xử lý (Timeout 12000ms)')), 12_000);
+        });
 
         let deliverResult: DeliveryResult;
         try {
@@ -192,6 +193,8 @@ export class DestinationDispatcher {
             status: 'failed',
             lastError: execErr?.message || 'Lỗi thực thi adapter',
           };
+        } finally {
+          if (timeoutId) clearTimeout(timeoutId);
         }
 
         // Persist final delivery status
