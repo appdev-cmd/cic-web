@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowRight, Users, Bell } from 'lucide-react';
@@ -80,6 +80,27 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
     Math.max(0, heroSlides.length - 1)
   );
   const currentHeroSlide = heroSlides[activeSlideIndex] ?? defaultHeroSlide ?? heroSlides[0];
+
+  const { tickerTrackItems, tickerDurationSec } = useMemo(() => {
+    const cleaned = marqueeTexts.map((t) => String(t ?? '').trim()).filter(Boolean);
+    if (cleaned.length === 0) {
+      return { tickerTrackItems: [] as string[], tickerDurationSec: 28 };
+    }
+
+    // Repeat items inside one half-track until >= 180 chars so the 0% -> -50%
+    // CSS marquee stays seamless across ultra-wide desktop screens without gaps.
+    const singleTrack: string[] = [...cleaned];
+    let chars = singleTrack.reduce((sum, text) => sum + text.length + 6, 0);
+    let repeats = 0;
+    while (chars < 180 && repeats < 6) {
+      singleTrack.push(...cleaned);
+      chars = singleTrack.reduce((sum, text) => sum + text.length + 6, 0);
+      repeats += 1;
+    }
+
+    const duration = Math.max(22, Math.min(60, Math.round(chars * 0.16)));
+    return { tickerTrackItems: singleTrack, tickerDurationSec: duration };
+  }, [marqueeTexts]);
 
   useEffect(() => {
     if (editMode) return undefined;
@@ -197,29 +218,46 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
       )}
 
       {/* Headline Ticker */}
-      <div className="absolute bottom-0 left-0 right-0 bg-slate-950/70 border-t border-white/10 backdrop-blur-md z-30 hidden md:block">
-        <div className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-4 relative overflow-hidden">
-          <div className="flex bg-orange-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 gap-2 items-center z-10 shadow-xs">
-            <div className="relative flex items-center justify-center shrink-0">
-              <Bell size={13} className="animate-[bounce_1.2s_infinite] text-white shrink-0" />
-              <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-300 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-yellow-400"></span>
-              </span>
+      {tickerTrackItems.length > 0 && (
+        <div className="absolute bottom-0 left-0 right-0 bg-slate-950/70 border-t border-white/10 backdrop-blur-md z-30 hidden md:block">
+          <div className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-4 relative overflow-hidden">
+            <div className="flex bg-orange-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 gap-2 items-center z-10 shadow-xs">
+              <div className="relative flex items-center justify-center shrink-0">
+                <Bell size={13} className="animate-[bounce_1.2s_infinite] text-white shrink-0" />
+                <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-300 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-yellow-400"></span>
+                </span>
+              </div>
+              <span>HOT NEWS</span>
             </div>
-            <span>HOT NEWS</span>
-          </div>
-          <div className="flex-1 overflow-hidden relative h-full flex items-center group">
-            <motion.div 
-              animate={{ x: ["100vw", "-100%"] }}
-              transition={{ repeat: Infinity, duration: 25, ease: "linear" }}
-              className="whitespace-nowrap text-sm text-slate-300 font-medium"
-            >
-              {marqueeTexts.join(" • ")}
-            </motion.div>
+            <div className="flex-1 overflow-hidden relative h-full flex items-center [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]">
+              <div
+                className="animate-marquee flex items-center will-change-transform hover:[animation-play-state:paused]"
+                style={{
+                  animationDuration: `${tickerDurationSec}s`,
+                  animationPlayState: editMode ? 'paused' : undefined,
+                }}
+              >
+                {[0, 1].map((copyIdx) => (
+                  <div
+                    key={copyIdx}
+                    aria-hidden={copyIdx === 1 || undefined}
+                    className="flex shrink-0 items-center whitespace-nowrap text-sm text-slate-200 font-medium"
+                  >
+                    {tickerTrackItems.map((text, itemIdx) => (
+                      <span key={`${copyIdx}-${itemIdx}`} className="inline-flex items-center">
+                        <span>{text}</span>
+                        <span className="mx-5 text-orange-400/75" aria-hidden="true">•</span>
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </section>
   );
 };
