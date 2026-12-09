@@ -11,6 +11,15 @@ import type {
 import { resolvePreviewImageUrl } from './drawerUtils';
 import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
+function toEditableSlideText(raw: unknown): string {
+  const str = String(raw ?? '');
+  if (!/<[^>]+>/.test(str)) return str;
+  return str
+    .replace(/<br\s*\/?>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[ \t]{2,}/g, ' ');
+}
+
 interface HeroSlidesDrawerTabProps {
   heroSection: PageBuilderSection;
   activeHeroSlide: number;
@@ -192,7 +201,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
               <div className="flex flex-1 flex-col gap-2 p-3" onClick={(e) => e.stopPropagation()}>
                 <input
                   type="text"
-                  value={String(slide?.title ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}
+                  value={toEditableSlideText(slide?.title)}
                   onChange={(e) =>
                     onUpdateSectionConfig(heroSection.id, ['slides', idx, 'title'], e.target.value)
                   }
@@ -201,7 +210,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                 />
                 <textarea
                   rows={2}
-                  value={String(slide?.subtitle ?? slide?.sub ?? '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}
+                  value={toEditableSlideText(slide?.subtitle ?? slide?.sub)}
                   onChange={(e) =>
                     onUpdateSectionConfig(
                       heroSection.id,
