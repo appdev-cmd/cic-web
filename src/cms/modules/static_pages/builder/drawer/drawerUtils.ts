@@ -11,7 +11,14 @@ export const ENTITY_MODULE_LINKS: Record<PageBuilderEntityType, { label: string;
   partner: { label: 'Quản lý Đối tác gốc', href: '/cms/products' },
 };
 
-export const HIDDEN_CONFIG_KEYS = new Set(['_referenceSources', '_fieldStyles', '_visible']);
+export const HIDDEN_CONFIG_KEYS = new Set([
+  '_referenceSources',
+  '_fieldStyles',
+  '_visible',
+  'tickerMode',
+  'tickerLimit',
+  'tickerNewsIds',
+]);
 
 export function resolvePreviewImageUrl(raw: string, mediaImages: CmsMediaPickerItem[]): string {
   if (!raw) return '';

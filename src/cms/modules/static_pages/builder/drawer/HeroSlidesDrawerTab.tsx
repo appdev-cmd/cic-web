@@ -1,8 +1,13 @@
 import React, { useCallback } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
+import { HotNewsTickerEditor } from '../../editor/HotNewsTickerEditor';
 import { getPageBuilderMediaSpec } from '../../pageBuilderMediaSpecs';
-import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
+import type {
+  PageBuilderConfigValue,
+  PageBuilderEntityOption,
+  PageBuilderSection,
+} from '../../pageBuilderTypes';
 import { resolvePreviewImageUrl } from './drawerUtils';
 import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
@@ -10,6 +15,7 @@ interface HeroSlidesDrawerTabProps {
   heroSection: PageBuilderSection;
   activeHeroSlide: number;
   mediaImages: CmsMediaPickerItem[];
+  entityOptions: PageBuilderEntityOption[];
   onSelectSection: (sectionId: string) => void;
   onActiveHeroSlideChange: (index: number) => void;
   onUpdateSectionConfig: (
@@ -24,6 +30,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
   heroSection,
   activeHeroSlide,
   mediaImages,
+  entityOptions,
   onSelectSection,
   onActiveHeroSlideChange,
   onUpdateSectionConfig,
@@ -53,17 +60,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
     [activeHeroSlide, heroSection.id, onActiveHeroSlideChange, onUpdateSectionConfig, slidesArr]
   );
 
-  const handleReorderTickers = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      if (fromIndex === toIndex) return;
-      const next = reorderArray(tickerArr, fromIndex, toIndex);
-      onUpdateSectionConfig(heroSection.id, ['tickerItems'], next);
-    },
-    [heroSection.id, onUpdateSectionConfig, tickerArr]
-  );
-
   const slideDrag = useDrawerDragReorder(handleReorderSlides);
-  const tickerDrag = useDrawerDragReorder(handleReorderTickers);
   const slideSpec = getPageBuilderMediaSpec(heroSection.sectionKey, ['slides', 0, 'backgroundImageId']);
 
   if (!isValidSlides) return null;
@@ -236,62 +233,15 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
         })}
       </div>
 
-      {/* Hot News Ticker Quick Editor */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/40">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
-            Dòng chữ chạy Tin nóng (HOT NEWS dưới chân Hero)
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              const curr = [...tickerArr, 'Thông báo tin tức nổi bật mới của CIC'];
-              onUpdateSectionConfig(heroSection.id, ['tickerItems'], curr);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-orange-700 ring-1 ring-slate-200 hover:bg-orange-50 dark:bg-slate-900 dark:text-orange-300 dark:ring-slate-700 cursor-pointer"
-          >
-            <Plus className="h-3 w-3" />
-            Thêm tin chạy
-          </button>
-        </div>
-        <div className="space-y-1.5">
-          {tickerArr.map((txt, tIdx, arr) => (
-            <div
-              key={tIdx}
-              {...tickerDrag.getItemProps(tIdx)}
-              className={`flex items-center gap-2 rounded-lg border border-transparent p-0.5 transition ${tickerDrag.getItemDragClassName(tIdx)}`}
-            >
-              <span
-                data-drag-handle="true"
-                title="Kéo để sắp xếp thứ tự tin chạy"
-                className="inline-flex h-6 w-5 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-white hover:text-orange-600 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
-              >
-                <GripVertical className="h-3.5 w-3.5" />
-              </span>
-              <input
-                type="text"
-                value={String(txt)}
-                onChange={(e) => {
-                  const next = [...arr];
-                  next[tIdx] = e.target.value;
-                  onUpdateSectionConfig(heroSection.id, ['tickerItems'], next);
-                }}
-                className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  const next = arr.filter((_, i) => i !== tIdx);
-                  onUpdateSectionConfig(heroSection.id, ['tickerItems'], next);
-                }}
-                className="rounded-lg p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* Hot News Ticker backed by News DB */}
+      <HotNewsTickerEditor
+        items={tickerArr.map(String)}
+        path={['tickerItems']}
+        onChange={(p, val) => onUpdateSectionConfig(heroSection.id, p, val)}
+        entityOptions={entityOptions}
+        sectionConfig={heroSection.config}
+        onUpdateConfig={(p, val) => onUpdateSectionConfig(heroSection.id, p, val)}
+      />
     </div>
   );
 };

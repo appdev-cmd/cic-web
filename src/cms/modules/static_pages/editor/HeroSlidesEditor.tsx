@@ -107,7 +107,7 @@ export function HeroSlidesEditor({
   const mobileAsset = findPageBuilderImage(String(currentSlide.mobileImageId ?? ''), mediaImages);
 
   return (
-    <div className="space-y-4 rounded-2xl border border-orange-200/90 bg-gradient-to-b from-orange-50/50 to-white p-4 shadow-xs dark:border-orange-900/40 dark:from-slate-900/80 dark:to-slate-950 md:col-span-2">
+    <div className="col-span-full min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-orange-200/90 bg-gradient-to-b from-orange-50/50 to-white p-4 shadow-xs dark:border-orange-900/40 dark:from-slate-900/80 dark:to-slate-950">
       {/* Header with Slide Tabs and Add Button */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
         <div className="flex items-center gap-2">
@@ -258,10 +258,15 @@ export function HeroSlidesEditor({
 
           {/* Ảnh nền Slide */}
           <div className="space-y-1.5">
-            <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
-              <Image className="h-3.5 w-3.5 text-orange-600" />
-              Ảnh nền Slide (Máy tính)
-            </span>
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
+                <Image className="h-3.5 w-3.5 text-orange-600" />
+                Ảnh nền Slide (Máy tính)
+              </span>
+              <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                1920×760 (~2.5:1)
+              </span>
+            </div>
             <button
               type="button"
               onClick={() => onPickImage([...path, currentIdx, 'backgroundImageId'], rawBgId)}
@@ -290,8 +295,8 @@ export function HeroSlidesEditor({
           </div>
 
           {/* CTA Buttons in a 2-column layout */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block space-y-1.5">
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            <label className="block min-w-0 space-y-1.5">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 Nút bấm chính
               </span>
@@ -307,7 +312,7 @@ export function HeroSlidesEditor({
               </select>
             </label>
 
-            <label className="block space-y-1.5">
+            <label className="block min-w-0 space-y-1.5">
               <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 Nút bấm phụ
               </span>

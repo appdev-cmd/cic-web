@@ -490,13 +490,14 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
           onDragEnd={stopDragAutoScroll}
           onDragLeave={handleBodyDragLeave}
           style={{ scrollbarGutter: 'stable' }}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5"
+          className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-5"
         >
           {activeTab === 'slides' && heroSection && (
             <HeroSlidesDrawerTab
               heroSection={heroSection}
               activeHeroSlide={activeHeroSlide}
               mediaImages={mediaImages}
+              entityOptions={entityOptions}
               onSelectSection={onSelectSection}
               onActiveHeroSlideChange={onActiveHeroSlideChange}
               onUpdateSectionConfig={onUpdateSectionConfig}

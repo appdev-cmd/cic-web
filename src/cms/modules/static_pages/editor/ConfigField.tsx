@@ -25,6 +25,8 @@ import { getLegacyAboutPageContent } from '@/shared/page-content/legacyPageConte
 
 export interface ConfigFieldProps {
   sectionKey?: string;
+  sectionConfig?: Record<string, PageBuilderConfigValue>;
+  onUpdateConfig?: (path: Array<string | number>, value: PageBuilderConfigValue) => void;
   fieldKey: string;
   value: PageBuilderConfigValue;
   path: Array<string | number>;
@@ -37,6 +39,8 @@ export interface ConfigFieldProps {
 
 export function ConfigField({
   sectionKey,
+  sectionConfig,
+  onUpdateConfig,
   fieldKey,
   value,
   path,
@@ -49,7 +53,7 @@ export function ConfigField({
   if (fieldKey === 'syncWithHome' || typeof value === 'boolean') {
     const isChecked = value !== false;
     return (
-      <div className="flex items-center justify-between p-4 bg-orange-50/60 dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-xl md:col-span-2">
+      <div className="col-span-full min-w-0 flex items-center justify-between p-4 bg-orange-50/60 dark:bg-slate-900 border border-orange-200/70 dark:border-slate-800 rounded-xl">
         <div className="space-y-1 pr-4">
           <span className="text-xs font-bold text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
             {labelFor(fieldKey)}
@@ -86,7 +90,7 @@ export function ConfigField({
 
   if (fieldKey === 'videoUrl') {
     return (
-      <label className="block space-y-1.5 md:col-span-2">
+      <label className="col-span-full min-w-0 block space-y-1.5">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
           {labelFor(fieldKey)} (Link YouTube hoặc video trực tiếp)
         </span>
@@ -119,13 +123,22 @@ export function ConfigField({
   }
 
   if (fieldKey === 'tickerItems' && Array.isArray(value) && value.every((item) => typeof item === 'string')) {
-    return <HotNewsTickerEditor items={value as string[]} path={path} onChange={onChange} entityOptions={entityOptions} />;
+    return (
+      <HotNewsTickerEditor
+        items={value as string[]}
+        path={path}
+        onChange={onChange}
+        entityOptions={entityOptions}
+        sectionConfig={sectionConfig}
+        onUpdateConfig={onUpdateConfig}
+      />
+    );
   }
 
   if (Array.isArray(value)) {
     if (value.every((item) => typeof item === 'string')) {
       return (
-        <label className="block space-y-1.5 md:col-span-2">
+        <label className="col-span-full min-w-0 block space-y-1.5">
           <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{labelFor(fieldKey)}</span>
           <textarea rows={Math.min(5, Math.max(2, value.length))} value={value.join('\n')} onChange={(event) => onChange(path, event.target.value.split('\n').filter(Boolean))} className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950" />
           <span className="block text-[11px] text-slate-400">Mỗi dòng là một mục. Thứ tự dòng là thứ tự hiển thị.</span>
@@ -178,7 +191,7 @@ export function ConfigField({
     };
 
     return (
-      <div className="space-y-3 md:col-span-2">
+      <div className="col-span-full min-w-0 space-y-3">
         <div className="flex items-center justify-between">
           <p className="text-xs font-bold text-slate-900 dark:text-slate-100">{labelFor(fieldKey)} ({value.length} mục)</p>
           <button
@@ -233,11 +246,13 @@ export function ConfigField({
               </div>
             </div>
             {typeof item === 'object' && item !== null ? (
-              <div className="grid gap-3 md:grid-cols-2">
+              <div className="grid gap-3 md:grid-cols-2 min-w-0 [&>*]:min-w-0">
                 {Object.entries(item).map(([key, child]) => (
                   <ConfigField
                     key={key}
                     sectionKey={sectionKey}
+                    sectionConfig={sectionConfig}
+                    onUpdateConfig={onUpdateConfig}
                     fieldKey={key}
                     value={child}
                     path={[...path, index, key]}
@@ -252,6 +267,8 @@ export function ConfigField({
             ) : (
               <ConfigField
                 sectionKey={sectionKey}
+                sectionConfig={sectionConfig}
+                onUpdateConfig={onUpdateConfig}
                 fieldKey={`${fieldKey}_${index + 1}`}
                 value={item}
                 path={[...path, index]}
@@ -269,7 +286,7 @@ export function ConfigField({
   }
 
   if (typeof value === 'object' && value !== null) {
-    return <div className="grid gap-3 md:grid-cols-2">{Object.entries(value).map(([key, child]) => <ConfigField key={key} sectionKey={sectionKey} fieldKey={key} value={child} path={[...path, key]} onChange={onChange} onPickImage={onPickImage} mediaImages={mediaImages} entityOptions={entityOptions} onActiveHeroSlideChange={onActiveHeroSlideChange} />)}</div>;
+    return <div className="grid gap-3 md:grid-cols-2 min-w-0 [&>*]:min-w-0">{Object.entries(value).map(([key, child]) => <ConfigField key={key} sectionKey={sectionKey} sectionConfig={sectionConfig} onUpdateConfig={onUpdateConfig} fieldKey={key} value={child} path={[...path, key]} onChange={onChange} onPickImage={onPickImage} mediaImages={mediaImages} entityOptions={entityOptions} onActiveHeroSlideChange={onActiveHeroSlideChange} />)}</div>;
   }
 
   if (imageKeys.has(fieldKey)) {
@@ -424,7 +441,7 @@ export function ConfigField({
   const isReadOnly = readOnlyKeys.has(fieldKey);
   const commonClass = `w-full rounded-xl border px-3 py-2.5 text-sm outline-none ${isReadOnly ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800' : 'border-slate-200 bg-white focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950'}`;
   return (
-    <label className={`block space-y-1.5 ${longTextKeys.has(fieldKey) ? 'md:col-span-2' : ''}`}>
+    <label className={`block min-w-0 space-y-1.5 ${longTextKeys.has(fieldKey) ? 'col-span-full' : ''}`}>
       <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">{fieldKey.toLowerCase().includes('image') && <Image className="h-3.5 w-3.5 text-slate-400" />}{labelFor(fieldKey)}{isReadOnly && <span className="font-normal text-slate-400">(cố định)</span>}</span>
       {longTextKeys.has(fieldKey) ? (
         <textarea rows={3} disabled={isReadOnly} value={String(value ?? '')} onChange={(event) => onChange(path, event.target.value)} className={commonClass} />

@@ -221,7 +221,7 @@ export const SelectedSectionDrawerTab: React.FC<SelectedSectionDrawerTabProps> =
   onUpdateSectionConfig,
   onPickImage,
 }) => (
-  <div className="space-y-4">
+  <div className="min-w-0 space-y-4">
     <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-800/50">
       <div className="min-w-0">
         <span className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600">
@@ -235,7 +235,7 @@ export const SelectedSectionDrawerTab: React.FC<SelectedSectionDrawerTabProps> =
       <select
         value={selectedSection.id}
         onChange={(e) => onSelectSection(e.target.value)}
-        className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white cursor-pointer"
+        className="max-w-full rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white cursor-pointer"
       >
         {sections.map((sec) => (
           <option key={sec.id} value={sec.id}>
@@ -256,13 +256,17 @@ export const SelectedSectionDrawerTab: React.FC<SelectedSectionDrawerTabProps> =
       </div>
     ) : null}
 
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4 min-w-0 [&>*]:min-w-0">
       {Object.entries(selectedSection.config)
         .filter(([key]) => !HIDDEN_CONFIG_KEYS.has(key))
         .map(([key, value]) => (
           <ConfigField
             key={`${selectedSection.id}-${key}`}
             sectionKey={selectedSection.sectionKey}
+            sectionConfig={selectedSection.config}
+            onUpdateConfig={(path, nextValue) =>
+              onUpdateSectionConfig(selectedSection.id, path, nextValue)
+            }
             fieldKey={key}
             value={value}
             path={[key]}

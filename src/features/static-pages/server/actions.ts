@@ -306,6 +306,7 @@ export async function getPageBuilderEntityOptionsAction(
             category: n.category_name || undefined,
             summary: n.summary || undefined,
             date: n.start_time || n.created_time ? String(n.start_time || n.created_time) : undefined,
+            isHot: Boolean(n.is_hot),
             isFeatured: Boolean(n.is_hot || n.show_in_homepage),
           },
         });

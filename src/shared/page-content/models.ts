@@ -258,6 +258,7 @@ export interface PageBuilderEntityOption {
     client?: string;
     tags?: string[];
     ctaUrl?: string;
+    isHot?: boolean;
     isFeatured?: boolean;
     link?: string;
     slug?: string;
