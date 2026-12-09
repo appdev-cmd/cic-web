@@ -10,6 +10,7 @@ import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { useDialogA11y } from '../activity_logs_trash/useDialogA11y';
 import { AssetCropEditor } from '../media/AssetCropEditor';
+import type { PageBuilderMediaSpec } from './pageBuilderMediaSpecs';
 import {
   filterAndSortMediaAssets,
   findPageBuilderImage,
@@ -37,6 +38,7 @@ interface PageMediaPickerModalProps {
   returnValue?: 'id' | 'url';
   locale?: CmsLocale;
   defaultFolder?: MediaDefaultFolderKey;
+  recommendedSpec?: PageBuilderMediaSpec | null;
 }
 
 export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
@@ -47,6 +49,7 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
   returnValue = 'id',
   locale = 'vi',
   defaultFolder,
+  recommendedSpec,
 }) => {
   const initialSelection = useMemo(() => parseInitialMediaSelection(currentId), [currentId]);
 
@@ -240,6 +243,11 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
                   ? 'Tạo biến thể WebP theo tỉ lệ mong muốn rồi quay lại chọn ngay cho bài viết.'
                   : 'Phân loại theo thư mục, chỉnh thông tin / cắt ảnh trực tiếp hoặc dán link ảnh / YouTube.'}
               </p>
+              {!croppingAsset && recommendedSpec && (
+                <p className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-800 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-200">
+                  Khuyên dùng: {recommendedSpec.recommendedSize} ({recommendedSpec.ratio}) — {recommendedSpec.tip}
+                </p>
+              )}
             </div>
           </div>
 

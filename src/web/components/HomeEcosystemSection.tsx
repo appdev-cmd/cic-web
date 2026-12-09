@@ -82,7 +82,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
             data-page-collection="ecosystem"
             className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 w-full"
           >
-            {items.map((item) => (
+            {items.map((item, idx) => (
               <div
                 key={item.id}
                 data-ecosystem-card
@@ -90,7 +90,14 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
               >
                 <span className="relative block h-[350px] overflow-hidden rounded-[8px] bg-slate-900 sm:h-[390px] lg:h-[410px]">
                   {item.image?.trim() ? (
-                    <img src={item.image.trim()} alt="" loading="lazy" className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out" />
+                    <img
+                      src={item.image.trim()}
+                      alt=""
+                      loading="lazy"
+                      data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
+                      data-page-builder-media-id={item.image.trim()}
+                      className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out"
+                    />
                   ) : null}
                   <span className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/30 to-transparent" aria-hidden="true" />
                   <span className="absolute left-4 top-4 rounded-full bg-orange-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-white shadow-sm">

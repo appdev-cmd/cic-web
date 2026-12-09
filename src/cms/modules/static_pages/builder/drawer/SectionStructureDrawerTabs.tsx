@@ -262,6 +262,7 @@ export const SelectedSectionDrawerTab: React.FC<SelectedSectionDrawerTabProps> =
         .map(([key, value]) => (
           <ConfigField
             key={`${selectedSection.id}-${key}`}
+            sectionKey={selectedSection.sectionKey}
             fieldKey={key}
             value={value}
             path={[key]}

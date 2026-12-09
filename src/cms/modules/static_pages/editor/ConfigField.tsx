@@ -4,6 +4,7 @@ import type { CmsMediaPickerItem } from '../../../data/MediaPickerDataSource';
 import type { PageBuilderConfigValue, PageBuilderEntityOption } from '../pageBuilderTypes';
 import { RichTextEditor } from '../RichTextEditor';
 import { findPageBuilderImage } from '../PageMediaPickerModal';
+import { getPageBuilderMediaSpec } from '../pageBuilderMediaSpecs';
 import { HeroSlidesEditor } from './HeroSlidesEditor';
 import { MilestonesEditor } from './MilestonesEditor';
 import { BranchesEditor } from './BranchesEditor';
@@ -23,6 +24,7 @@ import { deepClone, labelFor } from './editorUtils';
 import { getLegacyAboutPageContent } from '@/shared/page-content/legacyPageContent';
 
 export interface ConfigFieldProps {
+  sectionKey?: string;
   fieldKey: string;
   value: PageBuilderConfigValue;
   path: Array<string | number>;
@@ -34,6 +36,7 @@ export interface ConfigFieldProps {
 }
 
 export function ConfigField({
+  sectionKey,
   fieldKey,
   value,
   path,
@@ -234,6 +237,7 @@ export function ConfigField({
                 {Object.entries(item).map(([key, child]) => (
                   <ConfigField
                     key={key}
+                    sectionKey={sectionKey}
                     fieldKey={key}
                     value={child}
                     path={[...path, index, key]}
@@ -247,6 +251,7 @@ export function ConfigField({
               </div>
             ) : (
               <ConfigField
+                sectionKey={sectionKey}
                 fieldKey={`${fieldKey}_${index + 1}`}
                 value={item}
                 path={[...path, index]}
@@ -264,13 +269,14 @@ export function ConfigField({
   }
 
   if (typeof value === 'object' && value !== null) {
-    return <div className="grid gap-3 md:grid-cols-2">{Object.entries(value).map(([key, child]) => <ConfigField key={key} fieldKey={key} value={child} path={[...path, key]} onChange={onChange} onPickImage={onPickImage} mediaImages={mediaImages} entityOptions={entityOptions} onActiveHeroSlideChange={onActiveHeroSlideChange} />)}</div>;
+    return <div className="grid gap-3 md:grid-cols-2">{Object.entries(value).map(([key, child]) => <ConfigField key={key} sectionKey={sectionKey} fieldKey={key} value={child} path={[...path, key]} onChange={onChange} onPickImage={onPickImage} mediaImages={mediaImages} entityOptions={entityOptions} onActiveHeroSlideChange={onActiveHeroSlideChange} />)}</div>;
   }
 
   if (imageKeys.has(fieldKey)) {
     const currentId = typeof value === 'string' ? value : '';
     const asset = findPageBuilderImage(currentId, mediaImages);
     const displaySrc = asset?.thumbnail_url ?? asset?.url ?? (currentId && (currentId.startsWith('/') || currentId.startsWith('http') || currentId.startsWith('data:')) ? currentId : '');
+    const mediaSpec = getPageBuilderMediaSpec(sectionKey, path);
     return (
       <div className="space-y-1.5">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -280,8 +286,16 @@ export function ConfigField({
         <button
           type="button"
           onClick={() => onPickImage(path, currentId)}
-          className="group w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left hover:border-orange-400 dark:border-slate-700 dark:bg-slate-800"
+          className="group relative w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 text-left hover:border-orange-400 dark:border-slate-700 dark:bg-slate-800 cursor-pointer"
         >
+          {mediaSpec && (
+            <span
+              title={mediaSpec.tip}
+              className="pointer-events-none absolute right-2 top-2 z-10 rounded-md border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+            >
+              {mediaSpec.shortBadge}
+            </span>
+          )}
           {displaySrc ? (
             <>
               <img src={displaySrc} alt="" className="aspect-[16/7] w-full object-contain bg-white p-2" />
@@ -296,6 +310,7 @@ export function ConfigField({
             </span>
           )}
         </button>
+        {mediaSpec && <p className="text-[11px] text-slate-500">{mediaSpec.tip}</p>}
       </div>
     );
   }

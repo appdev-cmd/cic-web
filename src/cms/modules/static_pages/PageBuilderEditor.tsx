@@ -5,6 +5,7 @@ import type { CmsLocale } from '../../data/CmsDataSource';
 import { entityTypeLabels, sectionDefinitions } from './pageBuilderRegistry';
 import { PageEntityPickerModal } from './PageEntityPickerModal';
 import { PageMediaPickerModal } from './PageMediaPickerModal';
+import { getPageBuilderMediaSpec } from './pageBuilderMediaSpecs';
 import { PageBuilderVisualCanvas } from './PageBuilderVisualCanvas';
 import { registerEntityOptions } from '@/shared/page-content/resolveReferenceEntity';
 import {
@@ -1100,37 +1101,44 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
       )}
 
       {/* MEDIA LIBRARY PICKER MODAL */}
-      {mediaPicker && (
-        <PageMediaPickerModal
-          locale={workspaceLocale}
-          defaultFolder={
-            mediaPicker.path[mediaPicker.path.length - 1] === 'logo'
-              ? 'logos-partners'
-              : 'banners-pages'
-          }
-          currentId={mediaPicker.currentId}
-          images={mediaImages}
-          returnValue="url"
-          onClose={() => setMediaPicker(null)}
-          onConfirm={(mediaUrl: string) => {
-            updateSectionConfig(mediaPicker.sectionId, mediaPicker.path, mediaUrl);
-            const lastKey = mediaPicker.path[mediaPicker.path.length - 1];
-            if (mediaPicker.path.length >= 3 && mediaPicker.path[0] === 'items') {
-              const itemIdx = mediaPicker.path[1]!;
-              if (lastKey === 'logo' || lastKey === 'imageId') {
-                updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'logo'], mediaUrl);
-                updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'imageId'], mediaUrl);
-              } else if (lastKey === 'img' || lastKey === 'imageId') {
-                updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'img'], mediaUrl);
-                updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'imageId'], mediaUrl);
-              } else if (lastKey === 'image' || lastKey === 'imageId') {
-                updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'image'], mediaUrl);
-                updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'imageId'], mediaUrl);
-              }
+      {mediaPicker && (() => {
+        const targetSection = workingPage.draft.sections.find(
+          (sec) => sec.id === mediaPicker.sectionId
+        );
+        const activeMediaSpec = getPageBuilderMediaSpec(targetSection?.sectionKey, mediaPicker.path);
+        return (
+          <PageMediaPickerModal
+            locale={workspaceLocale}
+            defaultFolder={
+              mediaPicker.path[mediaPicker.path.length - 1] === 'logo'
+                ? 'logos-partners'
+                : 'banners-pages'
             }
-          }}
-        />
-      )}
+            recommendedSpec={activeMediaSpec}
+            currentId={mediaPicker.currentId}
+            images={mediaImages}
+            returnValue="url"
+            onClose={() => setMediaPicker(null)}
+            onConfirm={(mediaUrl: string) => {
+              updateSectionConfig(mediaPicker.sectionId, mediaPicker.path, mediaUrl);
+              const lastKey = mediaPicker.path[mediaPicker.path.length - 1];
+              if (mediaPicker.path.length >= 3 && mediaPicker.path[0] === 'items') {
+                const itemIdx = mediaPicker.path[1]!;
+                if (lastKey === 'logo' || lastKey === 'imageId') {
+                  updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'logo'], mediaUrl);
+                  updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'imageId'], mediaUrl);
+                } else if (lastKey === 'img' || lastKey === 'imageId') {
+                  updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'img'], mediaUrl);
+                  updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'imageId'], mediaUrl);
+                } else if (lastKey === 'image' || lastKey === 'imageId') {
+                  updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'image'], mediaUrl);
+                  updateSectionConfig(mediaPicker.sectionId, ['items', itemIdx, 'imageId'], mediaUrl);
+                }
+              }
+            }}
+          />
+        );
+      })()}
 
       {/* UNSAVED CHANGES GUARD MODAL */}
       {pendingLeaveAction && (

@@ -5,6 +5,7 @@
 
 import { findPageBuilderImage } from '../PageMediaPickerModal';
 import { draftSectionSchemas } from '../pageBuilderDraftSchema';
+import { getPageBuilderMediaSpec, type PageBuilderMediaSpec } from '../pageBuilderMediaSpecs';
 import { sectionDefinitions } from '../pageBuilderRegistry';
 import { parseLocaleNumber, parseNumberAndSuffix } from '../../../../shared/visual-editing/inlineTextEditing';
 import { serializeInlineElementValue } from '../builder/canvasTextFormatter';
@@ -494,6 +495,39 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     });
   };
 
+  const attachCornerRatioBadge = (
+    host: HTMLElement,
+    spec: PageBuilderMediaSpec,
+    placement: { top?: number; bottom?: number; right?: number } = { top: 10, right: 10 }
+  ) => {
+    if (!isEdit) return;
+    if (host.querySelector(':scope > [data-page-builder-action="media-ratio-badge"]')) return;
+
+    const prevPos = doc.defaultView?.getComputedStyle(host).position;
+    let changedPos = false;
+    if (!prevPos || prevPos === 'static') {
+      host.style.position = 'relative';
+      changedPos = true;
+    }
+
+    const verticalPos =
+      placement.bottom !== undefined
+        ? `bottom:${placement.bottom}px;`
+        : `top:${placement.top ?? 10}px;`;
+    const badge = doc.createElement('span');
+    badge.dataset.pageBuilderAction = 'media-ratio-badge';
+    badge.textContent = spec.shortBadge;
+    badge.title = spec.tip;
+    badge.style.cssText =
+      `position:absolute;z-index:42;right:${placement.right ?? 10}px;${verticalPos}pointer-events:none;border-radius:6px;padding:3px 7px;background:rgba(255,255,255,.93);color:#334155;border:1px solid rgba(148,163,184,.45);font:700 10px/1.2 system-ui;box-shadow:0 2px 8px rgba(15,23,42,.12);backdrop-filter:blur(4px);white-space:nowrap;`;
+    host.appendChild(badge);
+
+    cleanups.push(() => {
+      badge.remove();
+      if (changedPos) host.style.position = '';
+    });
+  };
+
   // Helper to wire media hover + click replacement
   const wireMediaReplace = (
     section: PageBuilderSection,
@@ -507,15 +541,30 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     mediaNode.dataset.pageBuilderMediaPath = JSON.stringify(path);
     mediaNode.dataset.pageBuilderMediaId = currentMediaId;
 
+    const spec = getPageBuilderMediaSpec(section.sectionKey, path);
+    const effectiveLabel = spec ? `${label} · ${spec.shortBadge}` : label;
+
     const trigger = () => {
       onSelect(section.id);
       onEditMedia(section.id, path, currentMediaId);
     };
 
-    const onEnter = () => showFloatingMediaPill(mediaNode, label, trigger);
+    const onEnter = () => showFloatingMediaPill(mediaNode, effectiveLabel, trigger);
     const onLeave = () => scheduleHideFloatingMediaPill();
     mediaNode.addEventListener('mouseenter', onEnter);
     mediaNode.addEventListener('mouseleave', onLeave);
+
+    if (
+      spec &&
+      spec.fit === 'cover' &&
+      section.sectionKey !== 'home.hero' &&
+      section.sectionKey !== 'about.hero'
+    ) {
+      const host = mediaNode.tagName === 'IMG' ? mediaNode.parentElement : mediaNode;
+      if (host) {
+        attachCornerRatioBadge(host, spec, { top: 10, right: 10 });
+      }
+    }
 
     let onClick: ((e: MouseEvent) => void) | null = null;
     if (allowDirectClick) {
@@ -677,6 +726,11 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
 
       node.appendChild(heroPill);
       cleanups.push(() => heroPill.remove());
+
+      const heroSpec = getPageBuilderMediaSpec(section.sectionKey, ['slides', slideIdx, 'backgroundImageId']);
+      if (heroSpec) {
+        attachCornerRatioBadge(node, heroSpec, { bottom: 56, right: 16 });
+      }
     } else if (section.sectionKey === 'about.hero' && onEditMedia) {
       const bgId = String(section.config.backgroundImageId ?? '');
       const aboutHeroPill = doc.createElement('div');
@@ -695,6 +749,11 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       );
       node.appendChild(aboutHeroPill);
       cleanups.push(() => aboutHeroPill.remove());
+
+      const aboutHeroSpec = getPageBuilderMediaSpec(section.sectionKey, ['backgroundImageId']);
+      if (aboutHeroSpec) {
+        attachCornerRatioBadge(node, aboutHeroSpec, { bottom: 12, right: 16 });
+      }
     } else if (onOpenDataDrawer && ['home.projects', 'home.events', 'home.news'].includes(section.sectionKey)) {
       const entityType: PageBuilderEntityType =
         section.sectionKey === 'home.projects'

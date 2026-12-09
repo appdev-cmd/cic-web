@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
+import { getPageBuilderMediaSpec } from '../../pageBuilderMediaSpecs';
 import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
 import { resolvePreviewImageUrl } from './drawerUtils';
 import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
@@ -63,6 +64,7 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
 
   const slideDrag = useDrawerDragReorder(handleReorderSlides);
   const tickerDrag = useDrawerDragReorder(handleReorderTickers);
+  const slideSpec = getPageBuilderMediaSpec(heroSection.sectionKey, ['slides', 0, 'backgroundImageId']);
 
   if (!isValidSlides) return null;
 
@@ -180,6 +182,14 @@ export const HeroSlidesDrawerTab: React.FC<HeroSlidesDrawerTabProps> = ({
                   <ImageIcon className="h-3 w-3" />
                   Đổi ảnh Slide {idx + 1}
                 </button>
+                {slideSpec && (
+                  <span
+                    title={slideSpec.tip}
+                    className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-md border border-slate-200/90 bg-white/95 px-2 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+                  >
+                    {slideSpec.shortBadge}
+                  </span>
+                )}
               </div>
 
               <div className="flex flex-1 flex-col gap-2 p-3" onClick={(e) => e.stopPropagation()}>

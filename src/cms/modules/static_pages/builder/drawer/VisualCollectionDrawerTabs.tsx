@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { Award, GripVertical, Plus, Trash2 } from 'lucide-react';
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
+import { getPageBuilderMediaSpec } from '../../pageBuilderMediaSpecs';
 import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
 import { resolvePreviewImageUrl } from './drawerUtils';
 import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
@@ -35,6 +36,7 @@ export const EcosystemDrawerTab: React.FC<CollectionEditorProps> = ({
   );
 
   const drag = useDrawerDragReorder(handleReorder);
+  const ecoSpec = getPageBuilderMediaSpec(ecosystemSection.sectionKey, ['items', 0, 'imageId']);
 
   if (!Array.isArray(ecosystemSection.config.items)) return null;
 
@@ -113,6 +115,14 @@ export const EcosystemDrawerTab: React.FC<CollectionEditorProps> = ({
               <div className="flex gap-3">
                 <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
                   <img src={imgSrc} alt="" className="h-full w-full object-cover" />
+                  {ecoSpec && (
+                    <span
+                      title={ecoSpec.tip}
+                      className="pointer-events-none absolute left-1 top-1 rounded border border-slate-200/90 bg-white/95 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+                    >
+                      {ecoSpec.compactBadge}
+                    </span>
+                  )}
                   <button
                     type="button"
                     onClick={() =>
@@ -196,6 +206,7 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
   );
 
   const drag = useDrawerDragReorder(handleReorder);
+  const awardSpec = getPageBuilderMediaSpec(awardsSection.sectionKey, ['items', 0, 'imageId']);
 
   return (
     <div className="space-y-4">
@@ -292,6 +303,14 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
                 ) : (
                   <Award className="h-8 w-8 text-slate-300" />
                 )}
+                {awardSpec && (
+                  <span
+                    title={awardSpec.tip}
+                    className="pointer-events-none absolute left-1.5 top-1.5 rounded border border-slate-200/90 bg-white/95 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+                  >
+                    {awardSpec.shortBadge}
+                  </span>
+                )}
                 <button
                   type="button"
                   onClick={() =>
@@ -345,6 +364,7 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
   );
 
   const drag = useDrawerDragReorder(handleReorder);
+  const partnerSpec = getPageBuilderMediaSpec(partnersSection.sectionKey, ['items', 0, 'imageId']);
 
   return (
     <div className="space-y-4">
@@ -451,6 +471,14 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
                   <img src={logoSrc} alt="" className="max-h-full max-w-full object-contain" />
                 ) : (
                   <span className="text-[11px] font-bold text-slate-400">Chưa có Logo</span>
+                )}
+                {partnerSpec && (
+                  <span
+                    title={partnerSpec.tip}
+                    className="pointer-events-none absolute left-1 top-1 rounded border border-slate-200/90 bg-white/95 px-1.5 py-0.5 text-[9px] font-bold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+                  >
+                    {partnerSpec.compactBadge}
+                  </span>
                 )}
                 <button
                   type="button"
