@@ -119,7 +119,8 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
             />
           ) : null}
         </AnimatePresence>
-        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/70 via-60% to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/55 via-slate-950/25 via-40% to-transparent" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-950/50 via-slate-950/20 to-transparent" />
       </div>
 
       <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-12 gap-12 items-center relative z-10 w-full mb-4">
@@ -141,13 +142,13 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
           
           <h1 
             data-page-builder-config-path={JSON.stringify(['slides', activeSlideIndex, 'title'])}
-            className={`${typeHero} text-white mb-4 ${editMode ? 'min-h-[1.2em]' : ''}`}
+            className={`${typeHero} text-white mb-4 drop-shadow-[0_2px_12px_rgba(2,6,23,0.5)] ${editMode ? 'min-h-[1.2em]' : ''}`}
             dangerouslySetInnerHTML={{ __html: sanitizeHtmlContent(formatHeroHeading(currentHeroSlide?.title)) }}
           />
           
           <p
             data-page-builder-config-path={JSON.stringify(['slides', activeSlideIndex, 'subtitle'])}
-            className={`${typeBodyLead} text-slate-300 mb-8 max-w-xl ${editMode ? 'min-h-[1.5em]' : ''}`}
+            className={`${typeBodyLead} text-slate-100/95 drop-shadow-[0_1px_8px_rgba(2,6,23,0.55)] mb-8 max-w-xl ${editMode ? 'min-h-[1.5em]' : ''}`}
             dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(currentHeroSlide?.sub || '') }}
           />
 
@@ -174,7 +175,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
                   return;
                 }
               }}
-              className={`px-5 py-2.5 bg-white/5 text-white rounded-lg ${typeButton} transition-all hover:bg-white/10 border-2 border-white/10 flex items-center justify-center gap-3 btn-modern-interaction cursor-pointer`}
+              className={`px-5 py-2.5 bg-slate-950/30 text-white rounded-lg ${typeButton} transition-all hover:bg-slate-950/45 border-2 border-white/25 backdrop-blur-md flex items-center justify-center gap-3 btn-modern-interaction cursor-pointer`}
             >
               <Users size={20} /> <span>{isEn ? 'About Us' : 'Về chúng tôi'}</span>
             </Link>
@@ -196,7 +197,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
       )}
 
       {/* Headline Ticker */}
-      <div className="absolute bottom-0 left-0 right-0 bg-slate-950/80 border-t border-white/10 backdrop-blur-md z-30 hidden md:block">
+      <div className="absolute bottom-0 left-0 right-0 bg-slate-950/70 border-t border-white/10 backdrop-blur-md z-30 hidden md:block">
         <div className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-4 relative overflow-hidden">
           <div className="flex bg-orange-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 gap-2 items-center z-10 shadow-xs">
             <div className="relative flex items-center justify-center shrink-0">
