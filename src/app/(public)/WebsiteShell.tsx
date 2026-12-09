@@ -11,6 +11,7 @@ import { Constellation } from '@/web/components/Constellation';
 import { Footer } from '@/web/components/Footer';
 import { Header } from '@/web/components/Header';
 import { PublicRouteProgressBar } from '@/web/components/PublicRouteProgressBar';
+import { ScrollToTopButton } from '@/web/components/ScrollToTopButton';
 import type { PublicSystemSettings } from '@/features/system-settings/domain/model';
 import type { NavigationDataResult } from '@/web/features/navigation/navigationData';
 import { I18nProvider, type Locale } from '@/shared/i18n';
@@ -168,6 +169,9 @@ export function WebsiteShell({
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Shared Scroll-to-Top Button (auto-hides when Speed-Dial or Chatbot is open) */}
+        <ScrollToTopButton hidden={isFloatingExpanded || isChatbotOpen} locale={locale} />
 
         {/* Master FAB Trigger Button */}
         <motion.button

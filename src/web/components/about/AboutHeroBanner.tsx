@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Building2, Users, Award } from 'lucide-react';
@@ -18,6 +19,7 @@ interface AboutHeroBannerProps {
   bindingRegistry: ElementBindingRegistry;
   renderPolicy: PageRenderPolicy;
   resolveMediaUrl: (id: string) => string;
+  sticky?: boolean;
 }
 
 export function AboutHeroBanner({
@@ -27,9 +29,11 @@ export function AboutHeroBanner({
   bindingRegistry,
   renderPolicy,
   resolveMediaUrl,
+  sticky = true,
 }: AboutHeroBannerProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   const tabs: Array<{ id: AboutTabKey; label: string }> = [
     { id: 'overview', label: isEn ? 'Corporate Overview' : 'Tổng quan doanh nghiệp' },
@@ -138,7 +142,15 @@ export function AboutHeroBanner({
       </section>
 
       {/* Modern Tab Menu Bar */}
-      <div className="bg-white border-b border-slate-200 z-30 relative shadow-sm">
+      <div ref={sentinelRef} aria-hidden="true" className="h-0 w-full" />
+      <div
+        data-about-sticky-tabs="true"
+        className={
+          sticky
+            ? 'sticky top-[var(--public-header-height)] z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs'
+            : 'bg-white border-b border-slate-200 z-30 relative shadow-sm'
+        }
+      >
         <div className="max-w-7xl mx-auto px-6">
           <div className="flex space-x-1 md:space-x-8 overflow-x-auto scrollbar-hide py-1">
             {tabs.map((tab) => {
@@ -149,7 +161,15 @@ export function AboutHeroBanner({
                   key={tab.id}
                   href={tabHref}
                   onClick={() => {
-                    window.scrollTo({ top: 320, behavior: 'smooth' });
+                    const headerHeight =
+                      document.querySelector('header')?.getBoundingClientRect().height ?? 72;
+                    const sentinelTop = sentinelRef.current
+                      ? sentinelRef.current.getBoundingClientRect().top + window.scrollY
+                      : 320;
+                    const targetTop = Math.max(0, Math.round(sentinelTop - headerHeight));
+                    if (window.scrollY > targetTop + 8) {
+                      window.scrollTo({ top: targetTop, behavior: 'smooth' });
+                    }
                   }}
                   aria-current={active ? 'page' : undefined}
                   className={`relative px-4 py-4 text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap shrink-0 flex items-center gap-2 rounded-[8px] ${

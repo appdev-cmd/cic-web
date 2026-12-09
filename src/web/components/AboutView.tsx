@@ -296,6 +296,7 @@ export const AboutView = ({
         bindingRegistry={bindingRegistry}
         renderPolicy={renderPolicy}
         resolveMediaUrl={resolveMediaUrl}
+        sticky={!editMode}
       />
 
       {/* Main Dynamic View Content Container */}
