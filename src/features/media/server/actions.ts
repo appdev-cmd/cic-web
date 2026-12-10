@@ -18,7 +18,9 @@ import {
   createMediaAsset,
   createMediaFolder,
   deleteMediaAlbum,
+  deleteMediaFolder,
   deleteMediaVariant,
+  renameMediaFolder,
   replaceMediaAsset,
   saveAssetFocalPoint,
   saveMediaAlbum,
@@ -134,6 +136,24 @@ export async function updateMediaMetadataAction(rawId: unknown, payload: unknown
 export async function createMediaFolderAction(payload: unknown) {
   const actor = await requirePermission('media', 'edit');
   const result = await createMediaFolder(mediaFolderInputSchema.parse(payload), actor);
+  refresh();
+  return result;
+}
+
+export async function renameMediaFolderAction(rawId: unknown, payload: unknown) {
+  const actor = await requirePermission('media', 'edit');
+  const result = await renameMediaFolder(
+    mediaIdSchema.parse(rawId),
+    mediaFolderInputSchema.parse(payload),
+    actor
+  );
+  refresh();
+  return result;
+}
+
+export async function deleteMediaFolderAction(rawId: unknown) {
+  const actor = await requirePermission('media', 'delete');
+  const result = await deleteMediaFolder(mediaIdSchema.parse(rawId), actor);
   refresh();
   return result;
 }

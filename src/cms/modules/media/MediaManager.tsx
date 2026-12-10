@@ -24,7 +24,7 @@ import { ReplaceArchiveModal } from './ReplaceArchiveModal';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
-import { autoClassifyUncategorizedMediaAction, createMediaFolderAction, deleteMediaAlbumAction, refreshMediaAction, replaceMediaAssetAction, saveMediaAlbumAction, trashMediaAssetsAction, updateMediaMetadataAction, uploadMediaAction } from '@/features/media/server/actions';
+import { autoClassifyUncategorizedMediaAction, createMediaFolderAction, deleteMediaAlbumAction, deleteMediaFolderAction, refreshMediaAction, renameMediaFolderAction, replaceMediaAssetAction, saveMediaAlbumAction, trashMediaAssetsAction, updateMediaMetadataAction, uploadMediaAction } from '@/features/media/server/actions';
 import { generateMediaMetadataAction } from '@/features/ai-operator/server/shared-actions';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { useDialogA11y } from '../activity_logs_trash/useDialogA11y';
@@ -32,7 +32,7 @@ import { filterMediaAssets } from './mediaFilters';
 import { MediaNavigation } from './MediaNavigation';
 import { MediaFolderPanel } from './MediaFolderPanel';
 import { MediaFilterToolbar } from './MediaFilterToolbar';
-import { MediaFolderDialog, MediaPreviewDialog } from './MediaDialogs';
+import { MediaDeleteFolderDialog, MediaFolderDialog, MediaPreviewDialog } from './MediaDialogs';
 import { CmsTrashConfirmDialog, sanitizeCmsErrorMessage } from '@/shared/ui/cms';
 
 interface MediaManagerProps {
@@ -74,14 +74,23 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
   const [isReplaceModalOpen, setIsReplaceModalOpen] = useState(false);
   const [replaceAssetItem, setReplaceAssetItem] = useState<MediaAsset | null>(null);
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
+  const [renamingFolder, setRenamingFolder] = useState<MediaFolder | null>(null);
   const [folderName, setFolderName] = useState('');
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+  const [deletingFolder, setDeletingFolder] = useState<MediaFolder | null>(null);
+  const [isDeletingFolder, setIsDeletingFolder] = useState(false);
   const [isAutoClassifying, setIsAutoClassifying] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
   const previewDialogRef = useDialogA11y(isPreviewOpen, () => setIsPreviewOpen(false));
   const folderDialogRef = useDialogA11y(isFolderModalOpen, () => {
-    if (!isCreatingFolder) setIsFolderModalOpen(false);
+    if (!isCreatingFolder) {
+      setIsFolderModalOpen(false);
+      setRenamingFolder(null);
+    }
+  });
+  const deleteFolderDialogRef = useDialogA11y(Boolean(deletingFolder), () => {
+    if (!isDeletingFolder) setDeletingFolder(null);
   });
   const applyData = (next: MediaModuleData) => {
     setAssets(next.assets);
@@ -334,29 +343,71 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
       setTrashTargets(targets);
     }
   };
+  const toFolderAlias = (name: string) =>
+    name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'd')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `folder-${Date.now().toString(36)}`;
+
   const handleSubmitFolder = async () => {
     const name = folderName.trim();
     if (!name || isCreatingFolder) return;
-    const alias =
-      name
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/đ/g, 'd')
-        .replace(/Đ/g, 'd')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '') || `folder-${Date.now().toString(36)}`;
+    const alias = toFolderAlias(name);
     setIsCreatingFolder(true);
     try {
-      await createMediaFolderAction({ workspace: workspaceLocale, name, alias });
-      await reload();
-      setFolderName('');
-      setIsFolderModalOpen(false);
-      showToast(`Đã tạo thư mục "${name}".`);
+      if (renamingFolder) {
+        await renameMediaFolderAction(renamingFolder.id, { workspace: workspaceLocale, name, alias });
+        await reload();
+        setFolderName('');
+        setRenamingFolder(null);
+        setIsFolderModalOpen(false);
+        showToast(`Đã đổi tên thư mục thành "${name}".`);
+      } else {
+        await createMediaFolderAction({ workspace: workspaceLocale, name, alias });
+        await reload();
+        setFolderName('');
+        setIsFolderModalOpen(false);
+        showToast(`Đã tạo thư mục "${name}".`);
+      }
     } catch (error) {
-      showToast(sanitizeCmsErrorMessage(error, 'Không thể tạo thư mục.'), 'error');
+      showToast(
+        sanitizeCmsErrorMessage(
+          error,
+          renamingFolder ? 'Không thể đổi tên thư mục.' : 'Không thể tạo thư mục.'
+        ),
+        'error'
+      );
     } finally {
       setIsCreatingFolder(false);
+    }
+  };
+
+  const handleConfirmDeleteFolder = async () => {
+    if (!deletingFolder || isDeletingFolder) return;
+    setIsDeletingFolder(true);
+    try {
+      const targetId = deletingFolder.id;
+      const res = await deleteMediaFolderAction(targetId);
+      if (selectedFolderId === targetId) {
+        setSelectedFolderId('f_all');
+      }
+      await reload();
+      setDeletingFolder(null);
+      if (res.detachedCount > 0) {
+        showToast(
+          `Đã xóa thư mục "${res.name}" và chuyển ${res.detachedCount} tệp về mục Chưa phân loại.`
+        );
+      } else {
+        showToast(`Đã xóa thư mục "${res.name}".`);
+      }
+    } catch (error) {
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể xóa thư mục.'), 'error');
+    } finally {
+      setIsDeletingFolder(false);
     }
   };
 
@@ -516,8 +567,20 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
             assets={assets}
             selectedFolderId={selectedFolderId}
             canCreateFolder={capabilities.edit}
+            canEditFolder={capabilities.edit}
+            canDeleteFolder={capabilities.delete}
             onSelectFolder={setSelectedFolderId}
-            onCreateFolder={() => setIsFolderModalOpen(true)}
+            onCreateFolder={() => {
+              setRenamingFolder(null);
+              setFolderName('');
+              setIsFolderModalOpen(true);
+            }}
+            onRenameFolder={(folder) => {
+              setRenamingFolder(folder);
+              setFolderName(folder.name);
+              setIsFolderModalOpen(true);
+            }}
+            onDeleteFolder={(folder) => setDeletingFolder(folder)}
           />
 
           {/* Right Main Assets Grid/List */}
@@ -627,11 +690,26 @@ export const MediaManager: React.FC<MediaManagerProps> = ({ data, workspaceLocal
         <MediaFolderDialog
           dialogRef={folderDialogRef}
           locale={workspaceLocale}
+          mode={renamingFolder ? 'rename' : 'create'}
           folderName={folderName}
           isSubmitting={isCreatingFolder}
           onFolderNameChange={setFolderName}
-          onClose={() => setIsFolderModalOpen(false)}
+          onClose={() => {
+            setIsFolderModalOpen(false);
+            setRenamingFolder(null);
+          }}
           onSubmit={() => void handleSubmitFolder()}
+        />
+      )}
+
+      {deletingFolder && (
+        <MediaDeleteFolderDialog
+          dialogRef={deleteFolderDialogRef}
+          folder={deletingFolder}
+          assetCount={assets.filter((a) => !a.deleted_at && a.folder_id === deletingFolder.id).length}
+          isDeleting={isDeletingFolder}
+          onClose={() => setDeletingFolder(null)}
+          onConfirm={() => void handleConfirmDeleteFolder()}
         />
       )}
 

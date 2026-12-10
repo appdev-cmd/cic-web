@@ -5,6 +5,7 @@ import { withTransaction } from '@/server/db/postgres';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import type { MediaAlbumInput, MediaMetadataPatch, MediaUploadRegistration } from '../schemas/mediaInput';
+import { isSystemDefaultMediaFolderAlias } from '../folderAliases';
 import { mediaTrashSnapshotSchema } from './trash-contract';
 
 export async function createMediaAsset(input:MediaUploadRegistration,actor:CmsPrincipal) {
@@ -43,10 +44,134 @@ export async function replaceMediaAsset(id:number,input:{storagePath:string;file
 
 export async function createMediaFolder(input:{workspace:'vi'|'en';name:string;alias:string},actor:CmsPrincipal) {
   return withTransaction(async(sql)=>{
+    if (isSystemDefaultMediaFolderAlias(input.alias)) {
+      throw new Error('Tên thư mục trùng với tên thư mục hệ thống mặc định.');
+    }
+    const [duplicate] = await sql`
+      SELECT id FROM cic_media_folders
+      WHERE workspace = ${input.workspace} AND alias = ${input.alias}
+      LIMIT 1
+    `;
+    if (duplicate) {
+      throw new Error('Thư mục cùng tên đã tồn tại trong không gian làm việc này.');
+    }
     const [row]=await sql`INSERT INTO cic_media_folders (workspace,name,alias,ordering) SELECT ${input.workspace},${input.name},${input.alias},coalesce(max(ordering),-1)+1 FROM cic_media_folders WHERE workspace=${input.workspace} RETURNING id`;
     const id=String(row.id);
     await writeAuditEvent(actor,{action:AUDIT_ACTIONS.MEDIA_FOLDER_CREATED,entityType:AUDIT_ENTITY_TYPES.MEDIA_FOLDER,entityId:id,entityTitle:input.name,module:'media',workspace:input.workspace,result:'success',after:{name:input.name,alias:input.alias}},sql);
     return {id};
+  });
+}
+
+/**
+ * Renames a user-created media folder while protecting canonical system folders.
+ */
+export async function renameMediaFolder(
+  id: number,
+  input: { workspace: 'vi' | 'en'; name: string; alias: string },
+  actor: CmsPrincipal
+): Promise<{ id: string; name: string }> {
+  return withTransaction(async (sql) => {
+    const [existing] = await sql`
+      SELECT id, workspace, name, alias
+      FROM cic_media_folders
+      WHERE id = ${id}
+      FOR UPDATE
+    `;
+    if (!existing) throw new Error('Không tìm thấy thư mục.');
+
+    const prevAlias = String(existing.alias ?? '');
+    if (isSystemDefaultMediaFolderAlias(prevAlias)) {
+      throw new Error('Không thể đổi tên thư mục mặc định của hệ thống.');
+    }
+    if (isSystemDefaultMediaFolderAlias(input.alias)) {
+      throw new Error('Tên thư mục trùng với tên thư mục hệ thống mặc định.');
+    }
+
+    const folderWorkspace = existing.workspace === 'en' ? 'en' : 'vi';
+    const [duplicate] = await sql`
+      SELECT id FROM cic_media_folders
+      WHERE workspace = ${folderWorkspace} AND alias = ${input.alias} AND id <> ${id}
+      LIMIT 1
+    `;
+    if (duplicate) {
+      throw new Error('Thư mục cùng tên đã tồn tại trong không gian làm việc này.');
+    }
+
+    await sql`
+      UPDATE cic_media_folders
+      SET name = ${input.name}, alias = ${input.alias}
+      WHERE id = ${id}
+    `;
+
+    await writeAuditEvent(
+      actor,
+      {
+        action: AUDIT_ACTIONS.MEDIA_FOLDER_UPDATED,
+        entityType: AUDIT_ENTITY_TYPES.MEDIA_FOLDER,
+        entityId: String(id),
+        entityTitle: input.name,
+        module: 'media',
+        workspace: folderWorkspace,
+        result: 'success',
+        before: { name: String(existing.name), alias: prevAlias },
+        after: { name: input.name, alias: input.alias },
+      },
+      sql
+    );
+
+    return { id: String(id), name: input.name };
+  });
+}
+
+/**
+ * Deletes a user-created media folder and safely detaches linked media assets into Unassigned.
+ * Never deletes the underlying media assets.
+ */
+export async function deleteMediaFolder(
+  id: number,
+  actor: CmsPrincipal
+): Promise<{ name: string; detachedCount: number }> {
+  return withTransaction(async (sql) => {
+    const [existing] = await sql`
+      SELECT id, workspace, name, alias
+      FROM cic_media_folders
+      WHERE id = ${id}
+      FOR UPDATE
+    `;
+    if (!existing) throw new Error('Không tìm thấy thư mục.');
+
+    const alias = String(existing.alias ?? '');
+    if (isSystemDefaultMediaFolderAlias(alias)) {
+      throw new Error('Không thể xóa thư mục mặc định của hệ thống.');
+    }
+
+    const [{ cnt }] = await sql`
+      SELECT count(*)::int AS cnt
+      FROM cic_media_folder_assets
+      WHERE folder_id = ${id}
+    `;
+    const detachedCount = Number(cnt ?? 0);
+
+    await sql`DELETE FROM cic_media_folder_assets WHERE folder_id = ${id}`;
+    await sql`DELETE FROM cic_media_folders WHERE id = ${id}`;
+
+    const folderWorkspace = existing.workspace === 'en' ? 'en' : 'vi';
+    await writeAuditEvent(
+      actor,
+      {
+        action: AUDIT_ACTIONS.MEDIA_FOLDER_DELETED,
+        entityType: AUDIT_ENTITY_TYPES.MEDIA_FOLDER,
+        entityId: String(id),
+        entityTitle: String(existing.name),
+        module: 'media',
+        workspace: folderWorkspace,
+        result: 'success',
+        after: { name: String(existing.name), alias, detachedCount },
+      },
+      sql
+    );
+
+    return { name: String(existing.name), detachedCount };
   });
 }
 
