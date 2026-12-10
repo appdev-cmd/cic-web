@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { motion } from 'motion/react';
 import { Counter } from '@shared/components/Counter';
+import { RevealItem } from '@shared/motion';
 import { typeMeta, typeStat } from '@shared/components/Typography';
 import { bindElement } from '@shared/visual-editing/bindElement';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
@@ -57,8 +57,12 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
             });
 
             return (
-              <motion.div
+              <RevealItem
                 key={stat.id}
+                index={i}
+                columns={4}
+                variant="up"
+                disabled={!renderPolicy.motionEnabled}
                 {...bindElement<HTMLDivElement>(createElementBinding({
                   sectionKey: 'home.stats',
                   elementPath: itemPath,
@@ -68,12 +72,6 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
                   itemId: stat.id,
                   collectionPath: 'items',
                 }), bindingRegistry)}
-                {...(renderPolicy.motionEnabled ? {
-                  initial: { opacity: 0, y: 40 },
-                  whileInView: { opacity: 1, y: 0 },
-                  viewport: { once: true, margin: "-100px" },
-                  transition: { delay: i * 0.1, duration: 0.8 },
-                } : { initial: false })}
                 className="text-center group"
               >
                 <div className={`${typeStat} text-slate-800 mb-4 flex items-center justify-center h-16 ${renderPolicy.motionEnabled ? 'group-hover:scale-110 group-hover:text-orange-500 transition-all duration-500' : ''}`}>
@@ -102,7 +100,7 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
                 >
                   {stat.label}
                 </div>
-              </motion.div>
+              </RevealItem>
             );
           })}
         </div>

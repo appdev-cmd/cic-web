@@ -21,6 +21,7 @@ import type { PageBuilderConfigValue, PageBuilderPage, PageBuilderSection } from
 import { RichTextEditor } from '../RichTextEditor';
 import { sanitizeHtmlContent } from '../../../../shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
+import { MotionProvider } from '@/shared/motion';
 import { I18nProvider } from '../../../../shared/i18n';
 
 const noop = () => undefined;
@@ -353,5 +354,9 @@ export function WebsitePage({
     );
   };
 
-  return <I18nProvider locale={workspaceLocale}>{renderBody()}</I18nProvider>;
+  return (
+    <I18nProvider locale={workspaceLocale}>
+      <MotionProvider enabled={!editMode}>{renderBody()}</MotionProvider>
+    </I18nProvider>
+  );
 }

@@ -2,9 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
 import { ArrowRight, ArrowUpRight, Play } from 'lucide-react';
 import { typeH2, typeProse } from '@shared/components/Typography';
+import { Reveal } from '@shared/motion';
 import type { HomeIntroModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeHref, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
@@ -109,12 +109,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
     <section data-page-builder-section-key="home.intro" id="about" className="py-10 sm:py-12 bg-white/40 relative overflow-hidden z-10 border-t border-slate-100">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-          <motion.div 
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8 }}
-          >
+          <Reveal variant="up" disabled={editMode}>
             <h2
               data-page-builder-config-path={JSON.stringify(['title'])}
               className={`${typeH2} text-[#0b1b36] mb-4 sm:mb-5 normal-case`}
@@ -190,13 +185,12 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                 {isEn ? "Company Profile" : "Hồ sơ năng lực"} <ArrowUpRight size={15} />
               </a>
             </div>
-          </motion.div>
+          </Reveal>
           
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, margin: "-100px" }}
-            transition={{ duration: 0.8, delay: 0.2 }}
+          <Reveal
+            variant="scale"
+            delay={0.1}
+            disabled={editMode}
             data-page-builder-video-path={JSON.stringify(['videoUrl'])}
             className="relative rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border border-slate-200/90 aspect-video bg-slate-900"
           >
@@ -245,7 +239,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
                 />
               );
             })()}
-          </motion.div>
+          </Reveal>
         </div>
       </div>
     </section>

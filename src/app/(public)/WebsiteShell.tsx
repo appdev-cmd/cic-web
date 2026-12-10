@@ -15,6 +15,7 @@ import { ScrollToTopButton } from '@/web/components/ScrollToTopButton';
 import type { PublicSystemSettings } from '@/features/system-settings/domain/model';
 import type { NavigationDataResult } from '@/web/features/navigation/navigationData';
 import { I18nProvider, type Locale } from '@/shared/i18n';
+import { MotionProvider } from '@/shared/motion';
 import { PublicSettingsProvider } from '@/shared/context/PublicSettingsContext';
 import { captureAttribution } from '@/shared/lib/analytics';
 
@@ -59,6 +60,7 @@ export function WebsiteShell({
 
   return (
     <I18nProvider locale={locale}>
+      <MotionProvider enabled={true}>
       <PublicSettingsProvider settings={settings}>
       <div className="public-shell min-h-screen bg-white text-slate-900 relative selection:bg-orange-500 selection:text-white">
         <PublicRouteProgressBar />
@@ -246,6 +248,7 @@ export function WebsiteShell({
       />
       </div>
       </PublicSettingsProvider>
+      </MotionProvider>
     </I18nProvider>
   );
 }

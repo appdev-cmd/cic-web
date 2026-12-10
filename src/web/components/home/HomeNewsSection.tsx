@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
+import { Reveal } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { sanitizeHref } from '@/shared/lib/sanitize';
@@ -100,7 +101,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
       className="py-10 sm:py-12 bg-slate-50/40 border-t border-slate-100 z-10 relative"
     >
       <div className="max-w-[1384px] mx-auto px-3 sm:px-6">
-        <div className="max-w-7xl mx-auto">
+        <Reveal variant="up" className="max-w-7xl mx-auto">
           <SectionHeader
             title={title || (isEn ? 'News & Insights' : 'Tin tức và Góc nhìn')}
             sub={
@@ -112,9 +113,11 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
             titleProps={{ 'data-page-builder-config-path': JSON.stringify(['title']) } as any}
             subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
           />
-        </div>
+        </Reveal>
 
-        <div
+        <Reveal
+          variant="up"
+          delay={0.08}
           className="flex items-start gap-3 sm:gap-4"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
@@ -228,7 +231,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
               <ChevronRight size={20} />
             </button>
           )}
-        </div>
+        </Reveal>
 
         <div className="text-center mt-6 md:mt-8">
           <Link

@@ -6,6 +6,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { SectionHeader } from '@shared/components/Typography';
+import { Reveal } from '@shared/motion';
 import type { PageRenderPolicy } from '@shared/page-content/models';
 
 interface HomePartnersSectionProps {
@@ -24,15 +25,17 @@ export const HomePartnersSection: React.FC<HomePartnersSectionProps> = ({
   return (
     <section data-page-builder-section-key="home.partners" className="py-10 sm:py-12 bg-white/40 border-t border-slate-100 overflow-hidden relative z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <SectionHeader 
-          title={title || "Đối tác chiến lược"} 
-          sub={subtitle || "Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới"} 
-          titleProps={{ 'data-page-builder-config-path': JSON.stringify(['title']) } as any}
-          subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
-        />
+        <Reveal variant="up" disabled={!renderPolicy.motionEnabled}>
+          <SectionHeader 
+            title={title || "Đối tác chiến lược"} 
+            sub={subtitle || "Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới"} 
+            titleProps={{ 'data-page-builder-config-path': JSON.stringify(['title']) } as any}
+            subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
+          />
+        </Reveal>
       </div>
       
-      <div className="relative group z-10">
+      <Reveal variant="fade" delay={0.08} disabled={!renderPolicy.motionEnabled} className="relative group z-10">
         {/* Gradient Masks */}
         <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-slate-50 to-transparent z-10 pointer-events-none"></div>
         <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-slate-50 to-transparent z-10 pointer-events-none"></div>
@@ -67,7 +70,7 @@ export const HomePartnersSection: React.FC<HomePartnersSectionProps> = ({
             );
           })}
         </motion.div>
-      </div>
+      </Reveal>
     </section>
   );
 };

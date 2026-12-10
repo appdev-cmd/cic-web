@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ArrowUpRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Reveal } from '@/shared/motion';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
 
@@ -130,33 +131,35 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4 lg:sticky lg:top-28">
-            <h2
-              data-page-builder-config-path={JSON.stringify(['title'])}
-              className="max-w-md text-3xl font-black uppercase leading-[1.08] tracking-tighter text-slate-950 sm:text-4xl lg:text-5xl"
-            >
-              {hasSafeInlineHtml(title) ? <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(title) }} /> : title}
-            </h2>
-            <div aria-hidden="true" className="my-5 h-1 w-14 rounded-full bg-orange-600" />
-            <p
-              data-page-builder-config-path={JSON.stringify(['subtitle'])}
-              className="max-w-md text-base leading-7 text-slate-600"
-            >
-              {hasSafeInlineHtml(subtitle) ? <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(subtitle) }} /> : subtitle}
-            </p>
+            <Reveal variant="up">
+              <h2
+                data-page-builder-config-path={JSON.stringify(['title'])}
+                className="max-w-md text-3xl font-black uppercase leading-[1.08] tracking-tighter text-slate-950 sm:text-4xl lg:text-5xl"
+              >
+                {hasSafeInlineHtml(title) ? <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(title) }} /> : title}
+              </h2>
+              <div aria-hidden="true" className="my-5 h-1 w-14 rounded-full bg-orange-600" />
+              <p
+                data-page-builder-config-path={JSON.stringify(['subtitle'])}
+                className="max-w-md text-base leading-7 text-slate-600"
+              >
+                {hasSafeInlineHtml(subtitle) ? <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(subtitle) }} /> : subtitle}
+              </p>
 
-            <div className="mt-7 flex items-center gap-4 sm:mt-9">
-              <div className="flex gap-2.5">
-                <button type="button" onClick={() => move(-1)} disabled={!canScrollLeft} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label={isEn ? "Previous solution" : "Xem giải pháp trước"}>
-                  <ChevronLeft className="size-5" />
-                </button>
-                <button type="button" onClick={() => move(1)} disabled={!canScrollRight} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label={isEn ? "Next solution" : "Xem giải pháp tiếp theo"}>
-                  <ChevronRight className="size-5" />
-                </button>
+              <div className="mt-7 flex items-center gap-4 sm:mt-9">
+                <div className="flex gap-2.5">
+                  <button type="button" onClick={() => move(-1)} disabled={!canScrollLeft} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label={isEn ? "Previous solution" : "Xem giải pháp trước"}>
+                    <ChevronLeft className="size-5" />
+                  </button>
+                  <button type="button" onClick={() => move(1)} disabled={!canScrollRight} className="flex size-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-800 shadow-sm transition-colors hover:border-slate-950 hover:bg-slate-950 hover:text-white disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-300" aria-label={isEn ? "Next solution" : "Xem giải pháp tiếp theo"}>
+                    <ChevronRight className="size-5" />
+                  </button>
+                </div>
               </div>
-            </div>
+            </Reveal>
           </div>
 
-          <div className="min-w-0 lg:col-span-8">
+          <Reveal variant="fade" delay={0.08} className="min-w-0 lg:col-span-8">
             <div ref={trackRef} data-page-collection="ecosystem" onScroll={syncScrollState} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5" style={{ WebkitOverflowScrolling: 'touch' }}>
               {items.map((item) => (
                 <button
@@ -193,7 +196,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                 </button>
               ))}
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

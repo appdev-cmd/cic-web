@@ -8,6 +8,7 @@ import { typeBadge, typeBodyLead, typeButton, typeHero } from '@shared/component
 import type { HomeHeroSlideModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
+import { CIC_EASE, MOTION_DURATION, MOTION_OFFSET } from '@shared/motion';
 import { buildLocalizedStaticHref } from '@/web/utils/publicLinks';
 
 export function formatHeroHeading(rawTitle?: string): string {
@@ -132,10 +133,10 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
               fetchPriority={activeSlideIndex === 0 ? "high" : "auto"}
               loading={activeSlideIndex === 0 ? "eager" : "lazy"}
               decoding="async"
-              initial={editMode || activeSlideIndex === 0 ? false : { opacity: 0, scale: 1.05 }}
+              initial={editMode || activeSlideIndex === 0 ? false : { opacity: 0, scale: 1.03 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={editMode ? undefined : { opacity: 0 }}
-              transition={{ duration: editMode ? 0 : 1.5, ease: "easeInOut" }}
+              transition={{ duration: editMode ? 0 : 0.9, ease: CIC_EASE }}
               className="w-full h-full object-cover animate-none"
             />
           ) : null}
@@ -147,9 +148,9 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
       <div className="max-w-7xl mx-auto px-6 grid lg:grid-cols-12 gap-12 items-center relative z-10 w-full mb-4">
         <motion.div
           key={activeSlideIndex}
-          initial={editMode ? false : { opacity: 0, x: -30 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: editMode ? 0 : 0.8 }}
+          initial={editMode || activeSlideIndex === 0 ? false : { opacity: 0, y: MOTION_OFFSET.sm }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: editMode ? 0 : MOTION_DURATION.base, ease: CIC_EASE }}
           className="lg:col-span-8 xl:col-span-9"
         >
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-white/10 border border-white/20 rounded-lg mb-5 backdrop-blur-md">

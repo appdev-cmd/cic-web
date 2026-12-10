@@ -9,6 +9,7 @@ import { Phone, Mail, ShieldCheck } from 'lucide-react';
 import { submitCustomerInteraction } from '../../services/customerInteractionSubmission';
 import { SYSTEM_FORM_IDS } from '../../../shared/customerInteractionContract';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
+import { Reveal } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
 
 function formatContactHeadingHtml(rawTitle?: string): string {
@@ -129,12 +130,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
       
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
+          <Reveal variant="up">
             <h2
               data-page-builder-config-path={JSON.stringify(['title'])}
               className="text-3xl md:text-5xl font-black text-slate-950 mb-5 leading-[1.1] tracking-tighter"
@@ -173,13 +169,11 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                 </div>
               </div>
             </div>
-          </motion.div>
+          </Reveal>
 
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8, delay: 0.2 }}
+          <Reveal
+            variant="scale"
+            delay={0.1}
             className="bg-slate-50 rounded-[10px] p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 relative"
           >
             <h3 className="text-2xl font-black text-slate-950 mb-8">{isEn ? 'Request a Consultation' : 'Gửi yêu cầu tư vấn'}</h3>
@@ -304,7 +298,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                 {isSubmitting ? (isEn ? 'Submitting...' : 'Đang gửi...') : contactCta?.submitLabel || (isEn ? 'Submit Request' : 'Gửi thông tin ngay')}
               </button>
             </form>
-          </motion.div>
+          </Reveal>
         </div>
       </div>
     </section>
