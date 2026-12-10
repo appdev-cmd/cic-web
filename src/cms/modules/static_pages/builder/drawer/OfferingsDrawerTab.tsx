@@ -1,25 +1,33 @@
 import React, { useCallback } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
 import {
+  ABOUT_OFFERING_DEFAULT_IMAGES,
   ABOUT_OFFERING_ICON_OPTIONS,
   ABOUT_OFFERING_ICON_ORDER,
   type AboutOfferingIconKey,
 } from '@/shared/page-content/aboutOfferingsDefaults';
+import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
+import { getPageBuilderMediaSpec } from '../../pageBuilderMediaSpecs';
 import type { PageBuilderConfigValue, PageBuilderSection } from '../../pageBuilderTypes';
+import { resolvePreviewImageUrl } from './drawerUtils';
 import { reorderArray, useDrawerDragReorder } from './useDrawerDragReorder';
 
 interface OfferingsDrawerTabProps {
   section: PageBuilderSection;
+  mediaImages: CmsMediaPickerItem[];
   onUpdateSectionConfig: (
     sectionId: string,
     path: Array<string | number>,
     value: PageBuilderConfigValue
   ) => void;
+  onPickImage: (sectionId: string, path: Array<string | number>, currentId: string) => void;
 }
 
 export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
   section,
+  mediaImages,
   onUpdateSectionConfig,
+  onPickImage,
 }) => {
   const items = Array.isArray(section.config.items)
     ? (section.config.items as Array<Record<string, PageBuilderConfigValue>>)
@@ -34,6 +42,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
   );
 
   const drag = useDrawerDragReorder(moveItem);
+  const offeringsSpec = getPageBuilderMediaSpec(section.sectionKey, ['items', 0, 'imageId']);
 
   const removeItem = (targetIndex: number) => {
     onUpdateSectionConfig(
@@ -50,6 +59,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
         title: 'Dịch vụ / giải pháp mới',
         desc: 'Mô tả ngắn gọn giá trị giải pháp mang lại cho khách hàng.',
         icon: 'compass',
+        imageId: ABOUT_OFFERING_DEFAULT_IMAGES[items.length % ABOUT_OFFERING_DEFAULT_IMAGES.length],
       },
     ]);
   };
@@ -62,7 +72,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
             Sản phẩm &amp; Dịch vụ cung cấp ({items.length} khối)
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Chỉnh sửa tiêu đề, mô tả, biểu tượng, hoặc kéo thả / dùng nút mũi tên để sắp xếp thứ tự trên trang Giới thiệu.
+            Chỉnh sửa ảnh minh họa, tiêu đề, mô tả, biểu tượng, hoặc kéo thả / dùng nút mũi tên để sắp xếp thứ tự trên trang Giới thiệu.
           </p>
         </div>
         <button
@@ -83,6 +93,15 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
             ABOUT_OFFERING_ICON_OPTIONS.some((opt) => opt.value === item.icon)
               ? (item.icon as AboutOfferingIconKey)
               : fallbackIcon;
+          const fallbackImg =
+            ABOUT_OFFERING_DEFAULT_IMAGES[idx % ABOUT_OFFERING_DEFAULT_IMAGES.length];
+          const rawImg =
+            typeof item?.imageId === 'string' && item.imageId.trim()
+              ? item.imageId.trim()
+              : typeof item?.image === 'string' && item.image.trim()
+                ? item.image.trim()
+                : fallbackImg;
+          const imgSrc = resolvePreviewImageUrl(rawImg, mediaImages) || fallbackImg;
 
           return (
             <div
@@ -99,7 +118,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
                   >
                     <GripVertical className="h-3.5 w-3.5" />
                   </span>
-                  <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md bg-orange-50 px-1.5 text-xs font-extrabold text-orange-700 border border-orange-200">
+                  <span className="inline-flex h-6 min-w-[24px] items-center justify-center rounded-md border border-orange-200 bg-orange-50 px-1.5 text-xs font-extrabold text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/50 dark:text-orange-300">
                     #{idx + 1}
                   </span>
                   <select
@@ -149,6 +168,27 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
+              </div>
+
+              <div className="relative aspect-[2.05/1] w-full overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
+                <img src={imgSrc} alt="" className="h-full w-full object-cover" />
+                {offeringsSpec && (
+                  <span
+                    title={offeringsSpec.tip}
+                    className="pointer-events-none absolute left-1.5 top-1.5 rounded border border-slate-200/90 bg-white/95 px-1.5 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+                  >
+                    {offeringsSpec.compactBadge}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    onPickImage(section.id, ['items', idx, 'imageId'], rawImg)
+                  }
+                  className="absolute bottom-1.5 right-1.5 rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1 text-[11px] font-bold text-slate-800 shadow-xs transition hover:border-orange-600 hover:bg-orange-600 hover:text-white dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-100 dark:hover:border-orange-500 dark:hover:bg-orange-600 dark:hover:text-white cursor-pointer"
+                >
+                  Đổi ảnh
+                </button>
               </div>
 
               <input

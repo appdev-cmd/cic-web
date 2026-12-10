@@ -12,7 +12,12 @@ import type { AboutCapacityModel, AboutPageModel, PageRenderPolicy } from '@shar
 import { productionRenderPolicy } from '@shared/page-content/models';
 import { getLegacyAboutCapacityContent, getLegacyAboutPageContent } from '@shared/page-content/legacyPageContent';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
-import { getDefaultAboutOfferings, type AboutOfferingIconKey, type AboutOfferingItem } from '@/shared/page-content/aboutOfferingsDefaults';
+import {
+  ABOUT_OFFERING_DEFAULT_IMAGES,
+  getDefaultAboutOfferings,
+  type AboutOfferingIconKey,
+  type AboutOfferingItem,
+} from '@/shared/page-content/aboutOfferingsDefaults';
 import type { StoredPartnerMapLayout } from './CountryPartnerNetwork';
 import {
   AboutHeroBanner,
@@ -110,11 +115,24 @@ export const AboutView = ({
   const defaultOfferingsItems = getDefaultAboutOfferings(isEn ? 'en' : 'vi');
   const displayedOfferingsItems: AboutOfferingItem[] =
     Array.isArray(offeringsConfig.items) && offeringsConfig.items.length > 0
-      ? (offeringsConfig.items as Array<Record<string, unknown>>).map((it, idx) => ({
-          title: typeof it?.title === 'string' ? it.title : (defaultOfferingsItems[idx]?.title ?? ''),
-          desc: typeof it?.desc === 'string' ? it.desc : (typeof it?.description === 'string' ? it.description : (defaultOfferingsItems[idx]?.desc ?? '')),
-          icon: typeof it?.icon === 'string' && it.icon ? (it.icon as AboutOfferingIconKey) : defaultOfferingsItems[idx]?.icon,
-        }))
+      ? (offeringsConfig.items as Array<Record<string, unknown>>).map((it, idx) => {
+          const fallbackImg =
+            defaultOfferingsItems[idx]?.imageId ??
+            ABOUT_OFFERING_DEFAULT_IMAGES[idx % ABOUT_OFFERING_DEFAULT_IMAGES.length];
+          const explicitImg =
+            typeof it?.imageId === 'string' && it.imageId.trim()
+              ? it.imageId.trim()
+              : typeof it?.image === 'string' && it.image.trim()
+                ? it.image.trim()
+                : fallbackImg;
+
+          return {
+            title: typeof it?.title === 'string' ? it.title : (defaultOfferingsItems[idx]?.title ?? ''),
+            desc: typeof it?.desc === 'string' ? it.desc : (typeof it?.description === 'string' ? it.description : (defaultOfferingsItems[idx]?.desc ?? '')),
+            icon: typeof it?.icon === 'string' && it.icon ? (it.icon as AboutOfferingIconKey) : defaultOfferingsItems[idx]?.icon,
+            imageId: explicitImg,
+          };
+        })
       : defaultOfferingsItems;
 
   const defaultGalleryImages = [

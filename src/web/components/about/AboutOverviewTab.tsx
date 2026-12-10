@@ -1,24 +1,10 @@
 import { motion } from 'motion/react';
 import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
-import {
-  Building2,
-  Award,
-  ShieldCheck,
-  Globe,
-  Cpu,
-  Box,
-  Lightbulb,
-  Leaf,
-  Compass,
-} from 'lucide-react';
-import {
-  ABOUT_OFFERING_ICON_ORDER,
-  type AboutOfferingIconKey,
-  type AboutOfferingItem,
-} from '@/shared/page-content/aboutOfferingsDefaults';
+import { Award, Globe, ShieldCheck } from 'lucide-react';
+import type { AboutOfferingItem } from '@/shared/page-content/aboutOfferingsDefaults';
 import { SectionHeader } from '@shared/components/Typography';
-import { BIMIcon } from '@shared/components/Icons';
 import { AwardsSlider } from '../AwardsSlider';
+import { AboutOfferingsSection } from './AboutOfferingsSection';
 import { createElementBinding, createCollectionItemPath } from '@shared/visual-editing/elementBindingTypes';
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
@@ -438,78 +424,14 @@ export function AboutOverviewTab({
       </section>
 
       {/* Lĩnh vực kinh doanh */}
-      <section data-page-builder-section-key="about.offerings" id="solutions" className="py-16 bg-transparent text-slate-900 relative overflow-hidden z-10 border-b border-slate-100">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
-            <SectionHeader
-              title={textFrom(offeringsConfig, 'title', isEn ? 'PRODUCTS AND SERVICES OFFERED' : 'SẢN PHẨM VÀ DỊCH VỤ CUNG CẤP')}
-              sub={textFrom(offeringsConfig, 'subtitle', isEn ? 'Affirming capability through core technological solutions' : 'Khẳng định năng lực qua các giải pháp công nghệ cốt lõi')}
-              titleProps={
-                {
-                  ...bindElement<HTMLHeadingElement>(
-                    bindingRegistry,
-                    createElementBinding({ sectionKey: 'about.offerings', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                  ),
-                  'data-page-builder-config-path': JSON.stringify(['title']),
-                } as any
-              }
-              subProps={
-                {
-                  ...bindElement<HTMLParagraphElement>(
-                    bindingRegistry,
-                    createElementBinding({ sectionKey: 'about.offerings', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
-                  ),
-                  'data-page-builder-config-path': JSON.stringify(['subtitle']),
-                } as any
-              }
-            />
-          </Reveal>
-
-          <div data-page-collection="product service" className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {displayedOfferingsItems.map((item, i) => {
-              const iconMap: Record<AboutOfferingIconKey, React.ReactNode> = {
-                bim: <BIMIcon />,
-                shield: <ShieldCheck />,
-                cpu: <Cpu />,
-                building: <Building2 />,
-                box: <Box />,
-                lightbulb: <Lightbulb />,
-                leaf: <Leaf />,
-                compass: <Compass />,
-              };
-              const fallbackKey = ABOUT_OFFERING_ICON_ORDER[i % ABOUT_OFFERING_ICON_ORDER.length];
-              const iconKey = item.icon && item.icon in iconMap ? item.icon : fallbackKey;
-              const icon = iconMap[iconKey];
-              return (
-                <RevealItem
-                  key={i}
-                  index={i}
-                  columns={4}
-                  step={0.08}
-                  maxDelay={0.3}
-                  variant="up"
-                  distance="sm"
-                  duration={MOTION_DURATION.card}
-                  disabled={!renderPolicy.motionEnabled}
-                  className="flex flex-col gap-4 p-5 md:p-6 bg-slate-50 border border-slate-200 rounded-[10px] hover:border-orange-300 hover:shadow-md transition-all"
-                >
-                  <div className="w-14 h-14 shrink-0 rounded-[8px] bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-sm">
-                    {icon}
-                  </div>
-                  <div>
-                    <h3 data-page-builder-config-path={JSON.stringify(['items', i, 'title'])} className="text-lg font-bold text-slate-900 mb-2">
-                      {item.title}
-                    </h3>
-                    <p data-page-builder-config-path={JSON.stringify(['items', i, 'desc'])} className="text-slate-600 text-sm leading-relaxed">
-                      {item.desc}
-                    </p>
-                  </div>
-                </RevealItem>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      <AboutOfferingsSection
+        offeringsConfig={offeringsConfig}
+        displayedOfferingsItems={displayedOfferingsItems}
+        bindingRegistry={bindingRegistry}
+        renderPolicy={renderPolicy}
+        resolveMediaUrl={resolveMediaUrl}
+        isEn={isEn}
+      />
 
       {/* Awards Section */}
       <section data-page-builder-section-key="about.awards" className="py-16 bg-slate-50/60 relative overflow-hidden z-10 border-b border-slate-200">

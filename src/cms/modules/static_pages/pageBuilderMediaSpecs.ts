@@ -90,6 +90,15 @@ const ABOUT_BENTO_SQUARE_SPEC: PageBuilderMediaSpec = {
   tip: 'Ô vuông Bento Grid (1:1), ảnh phủ kín khung.',
 };
 
+const ABOUT_OFFERINGS_SPEC: PageBuilderMediaSpec = {
+  shortBadge: '820×400 (~2:1)',
+  compactBadge: '2:1 · 820×400',
+  ratio: '~2:1',
+  recommendedSize: '820×400 px',
+  fit: 'cover',
+  tip: 'Ảnh minh họa thẻ Sản phẩm & Dịch vụ tỉ lệ ngang ~2:1 (cover). Tránh chi tiết quan trọng ở góc dưới bên trái vì có khung biểu tượng nổi.',
+};
+
 export function getPageBuilderMediaSpec(
   sectionKey: string | undefined,
   path: Array<string | number> = []
@@ -118,6 +127,8 @@ export function getPageBuilderMediaSpec(
       return ABOUT_HERO_SPEC;
     case 'about.strategy':
       return ABOUT_STRATEGY_SPEC;
+    case 'about.offerings':
+      return ABOUT_OFFERINGS_SPEC;
     case 'about.experience':
       return ABOUT_EXPERIENCE_SPEC;
     default:

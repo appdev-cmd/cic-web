@@ -527,7 +527,9 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
           {activeTab === 'offerings' && offeringsSection && (
             <OfferingsDrawerTab
               section={offeringsSection}
+              mediaImages={mediaImages}
               onUpdateSectionConfig={onUpdateSectionConfig}
+              onPickImage={onPickImage}
             />
           )}
 
