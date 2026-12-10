@@ -101,7 +101,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
       className="py-10 sm:py-12 bg-slate-50/40 border-t border-slate-100 z-10 relative"
     >
       <div className="max-w-[1384px] mx-auto px-3 sm:px-6">
-        <Reveal variant="up" className="max-w-7xl mx-auto">
+        <Reveal variant="up" distance="sm" className="max-w-7xl mx-auto">
           <SectionHeader
             title={title || (isEn ? 'News & Insights' : 'Tin tức và Góc nhìn')}
             sub={
@@ -117,7 +117,8 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
 
         <Reveal
           variant="up"
-          delay={0.08}
+          distance="md"
+          delay={0.12}
           className="flex items-start gap-3 sm:gap-4"
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}

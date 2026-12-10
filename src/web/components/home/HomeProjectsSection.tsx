@@ -45,7 +45,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
   return (
     <section data-page-builder-section-key="home.projects" id="projects" className="py-10 sm:py-12 bg-white relative overflow-hidden border-t border-slate-100 z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <Reveal variant="up" disabled={isBuilder}>
+        <Reveal variant="up" distance="sm" disabled={isBuilder}>
           <SectionHeader 
             title={title || "Dự án tiêu biểu"} 
             sub={subtitle || "Kiến tạo hệ sinh thái giải pháp công nghệ kỹ thuật số toàn diện"} 
@@ -55,7 +55,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
         </Reveal>
 
         {/* 3 Cards Container: Static Grid in PageBuilder, Expanding Accordion on Live Site */}
-        <Reveal variant="up" delay={0.08} disabled={isBuilder}>
+        <Reveal variant="up" distance="md" delay={0.12} duration={MOTION_DURATION.slow} disabled={isBuilder}>
         <div 
           data-page-collection="project"
           onMouseLeave={() => {
@@ -318,9 +318,9 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                    ) : null}
                 </motion.div>
                 <motion.div
-                  initial={{ opacity: 0, y: MOTION_OFFSET.md }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: MOTION_DURATION.base, delay: 0.12, ease: CIC_EASE }}
+                  initial={{ opacity: 0, x: MOTION_OFFSET.md }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: MOTION_DURATION.card, delay: 0.15, ease: CIC_EASE }}
                 >
                   <div className="text-orange-600 text-sm font-black uppercase tracking-widest mb-4">{selectedProject.location}</div>
                   <h2 id="project-detail-title" className="text-5xl md:text-6xl font-black text-slate-950 mb-8 leading-tight">{selectedProject.name}</h2>

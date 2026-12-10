@@ -4,7 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Calendar, MapPin, ArrowRight, ChevronRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
-import { Reveal, staggerDelay } from '@shared/motion';
+import { MOTION_DURATION, Reveal, staggerDelay } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { sanitizeHref } from '@/shared/lib/sanitize';
@@ -82,7 +82,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
     <section data-page-builder-section-key="home.events" id="events" className="py-10 sm:py-12 bg-slate-950/90 text-white relative overflow-hidden border-t border-white/5 z-10">
       <div className="absolute inset-0 bg-tech-grid opacity-10 pointer-events-none"></div>
       <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <Reveal variant="up">
+        <Reveal variant="up" distance="sm">
           <SectionHeader 
             title={title || "Sự kiện & Hội thảo"} 
             sub={subtitle || "Kết nối chuyên gia - Chia sẻ tri thức công nghệ"} 
@@ -94,7 +94,8 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
 
         <div data-page-collection="event" className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <Reveal
-            variant="up"
+            variant="left"
+            distance="md"
             data-page-builder-card="event"
             data-page-builder-item-index={0}
             className="lg:col-span-7 bg-slate-900/40 rounded-[10px] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.2)] border border-white/5 group relative"
@@ -169,11 +170,13 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
               <Reveal
                 as="article"
                 key={ev.id || i}
-                variant="up"
-                delay={staggerDelay(i + 1, 4)}
+                variant="right"
+                distance="sm"
+                duration={MOTION_DURATION.card}
+                delay={staggerDelay(i + 1, 4, 0.1, 0.35)}
                 data-page-builder-card="event"
                 data-page-builder-item-index={i + 1}
-                className="flex gap-4 p-4 md:p-4.5 rounded-[10px] border border-transparent hover:border-white/10 hover:bg-slate-800/50 hover:translate-x-1 transition-all duration-300 cursor-pointer group relative shadow-orange-600/10 hover:shadow-xl text-left bg-slate-900/20"
+                className="flex gap-4 p-4 md:p-4.5 rounded-[10px] border border-transparent hover:border-white/10 hover:bg-slate-800/50 hover:translate-x-1.5 transition-all duration-300 cursor-pointer group relative shadow-orange-600/10 hover:shadow-xl text-left bg-slate-900/20"
               >
                 <div className="w-32 sm:w-36 md:w-44 aspect-video rounded-[10px] overflow-hidden shadow-inner flex-shrink-0 relative bg-slate-900">
                   {ev.img ? (

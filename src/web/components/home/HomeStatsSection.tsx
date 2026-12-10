@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Counter } from '@shared/components/Counter';
-import { RevealItem } from '@shared/motion';
+import { MOTION_DURATION, RevealItem } from '@shared/motion';
 import { typeMeta, typeStat } from '@shared/components/Typography';
 import { bindElement } from '@shared/visual-editing/bindElement';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
@@ -61,7 +61,10 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
                 key={stat.id}
                 index={i}
                 columns={4}
+                step={0.1}
                 variant="up"
+                distance="lg"
+                duration={MOTION_DURATION.slow}
                 disabled={!renderPolicy.motionEnabled}
                 {...bindElement<HTMLDivElement>(createElementBinding({
                   sectionKey: 'home.stats',

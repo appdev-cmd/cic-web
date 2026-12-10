@@ -109,7 +109,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
     <section data-page-builder-section-key="home.intro" id="about" className="py-10 sm:py-12 bg-white/40 relative overflow-hidden z-10 border-t border-slate-100">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-          <Reveal variant="up" disabled={editMode}>
+          <Reveal variant="left" distance="md" disabled={editMode}>
             <h2
               data-page-builder-config-path={JSON.stringify(['title'])}
               className={`${typeH2} text-[#0b1b36] mb-4 sm:mb-5 normal-case`}
@@ -189,7 +189,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
           
           <Reveal
             variant="scale"
-            delay={0.1}
+            delay={0.18}
             disabled={editMode}
             data-page-builder-video-path={JSON.stringify(['videoUrl'])}
             className="relative rounded-xl sm:rounded-2xl overflow-hidden shadow-xl border border-slate-200/90 aspect-video bg-slate-900"

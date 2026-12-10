@@ -130,7 +130,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
       
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          <Reveal variant="up">
+          <Reveal variant="left" distance="md">
             <h2
               data-page-builder-config-path={JSON.stringify(['title'])}
               className="text-3xl md:text-5xl font-black text-slate-950 mb-5 leading-[1.1] tracking-tighter"
@@ -172,8 +172,9 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
           </Reveal>
 
           <Reveal
-            variant="scale"
-            delay={0.1}
+            variant="right"
+            distance="md"
+            delay={0.18}
             className="bg-slate-50 rounded-[10px] p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 relative"
           >
             <h3 className="text-2xl font-black text-slate-950 mb-8">{isEn ? 'Request a Consultation' : 'Gửi yêu cầu tư vấn'}</h3>

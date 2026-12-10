@@ -131,7 +131,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-4 lg:sticky lg:top-28">
-            <Reveal variant="up">
+            <Reveal variant="left" distance="md">
               <h2
                 data-page-builder-config-path={JSON.stringify(['title'])}
                 className="max-w-md text-3xl font-black uppercase leading-[1.08] tracking-tighter text-slate-950 sm:text-4xl lg:text-5xl"
@@ -159,7 +159,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
             </Reveal>
           </div>
 
-          <Reveal variant="fade" delay={0.08} className="min-w-0 lg:col-span-8">
+          <Reveal variant="right" distance="md" delay={0.14} className="min-w-0 lg:col-span-8">
             <div ref={trackRef} data-page-collection="ecosystem" onScroll={syncScrollState} className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5" style={{ WebkitOverflowScrolling: 'touch' }}>
               {items.map((item) => (
                 <button

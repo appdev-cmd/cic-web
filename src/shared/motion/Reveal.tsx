@@ -5,7 +5,8 @@ import { motion } from 'motion/react';
 import { useMotionEnabled } from './MotionProvider';
 import { CIC_EASE, MOTION_DURATION, MOTION_OFFSET, MOTION_VIEWPORT, staggerDelay } from './tokens';
 
-export type RevealVariant = 'up' | 'fade' | 'scale';
+export type RevealVariant = 'up' | 'left' | 'right' | 'scale' | 'fade';
+export type RevealDistance = keyof typeof MOTION_OFFSET;
 export type RevealTag = 'div' | 'article' | 'section';
 
 type ConflictingMotionDomProp = 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd';
@@ -13,6 +14,7 @@ type ConflictingMotionDomProp = 'onAnimationStart' | 'onDrag' | 'onDragStart' | 
 export interface RevealProps extends Omit<HTMLAttributes<HTMLElement>, ConflictingMotionDomProp> {
   as?: RevealTag;
   variant?: RevealVariant;
+  distance?: RevealDistance;
   delay?: number;
   duration?: number;
   disabled?: boolean;
@@ -20,7 +22,9 @@ export interface RevealProps extends Omit<HTMLAttributes<HTMLElement>, Conflicti
   [dataAttr: `data-${string}`]: unknown;
 }
 
-function getRevealStates(variant: RevealVariant) {
+function getRevealStates(variant: RevealVariant, distance: RevealDistance) {
+  const offset = MOTION_OFFSET[distance];
+
   switch (variant) {
     case 'fade':
       return {
@@ -29,13 +33,23 @@ function getRevealStates(variant: RevealVariant) {
       };
     case 'scale':
       return {
-        initial: { opacity: 0, y: MOTION_OFFSET.sm, scale: 0.985 },
-        whileInView: { opacity: 1, y: 0, scale: 1 },
+        initial: { opacity: 0, scale: 0.95 },
+        whileInView: { opacity: 1, scale: 1 },
+      };
+    case 'left':
+      return {
+        initial: { opacity: 0, x: -offset },
+        whileInView: { opacity: 1, x: 0 },
+      };
+    case 'right':
+      return {
+        initial: { opacity: 0, x: offset },
+        whileInView: { opacity: 1, x: 0 },
       };
     case 'up':
     default:
       return {
-        initial: { opacity: 0, y: MOTION_OFFSET.md },
+        initial: { opacity: 0, y: offset },
         whileInView: { opacity: 1, y: 0 },
       };
   }
@@ -48,6 +62,7 @@ function getRevealStates(variant: RevealVariant) {
 export function Reveal({
   as = 'div',
   variant = 'up',
+  distance = 'md',
   delay = 0,
   duration,
   disabled = false,
@@ -66,7 +81,7 @@ export function Reveal({
     );
   }
 
-  const states = getRevealStates(variant);
+  const states = getRevealStates(variant, distance);
   const motionProps = {
     initial: states.initial,
     whileInView: states.whileInView,
@@ -125,9 +140,16 @@ export interface RevealItemProps extends Omit<RevealProps, 'delay'> {
 export function RevealItem({
   index,
   columns = 3,
-  step = 0.06,
-  maxDelay = 0.24,
+  step = 0.1,
+  maxDelay = 0.35,
+  duration = MOTION_DURATION.card,
   ...props
 }: Readonly<RevealItemProps>) {
-  return <Reveal delay={staggerDelay(index, columns, step, maxDelay)} {...props} />;
+  return (
+    <Reveal
+      delay={staggerDelay(index, columns, step, maxDelay)}
+      duration={duration}
+      {...props}
+    />
+  );
 }
