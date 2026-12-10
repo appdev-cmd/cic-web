@@ -494,7 +494,7 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
     getPageBuilderEntityOptionsAction(activeLocale)
       .then((res) => {
         if (cancelled) return;
-        if (res.success && res.data && res.data.length > 0) {
+        if (res.success && Array.isArray(res.data)) {
           setEntityOptions(res.data);
         }
       })
@@ -557,10 +557,16 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
   const handleEdit = async (pageListItem: CmsStaticPageListItem, targetLocale = globalWorkspaceLocale) => {
     setIsLoadingDetail(true);
     try {
-      const res = await getCmsPageDetailAction(Number(pageListItem.id));
+      const [res, optionsRes] = await Promise.all([
+        getCmsPageDetailAction(Number(pageListItem.id)),
+        getPageBuilderEntityOptionsAction(targetLocale),
+      ]);
       if (!res.success || !res.data) {
         showToast(res.error ?? 'Không thể tải dữ liệu trang.', 'error');
         return;
+      }
+      if (optionsRes.success && Array.isArray(optionsRes.data)) {
+        setEntityOptions(optionsRes.data);
       }
       const editorPage = toPageBuilderPage(res.data as StaticPageFullDetail);
       setBuilderLocale(targetLocale);

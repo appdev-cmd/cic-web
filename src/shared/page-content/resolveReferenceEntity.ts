@@ -32,6 +32,7 @@ let registeredOptionsList: PageBuilderEntityOption[] = [];
 
 export function registerEntityOptions(options: readonly PageBuilderEntityOption[]) {
   if (!options || !Array.isArray(options)) return;
+  registeredOptionsMap.clear();
   registeredOptionsList = [...options];
   for (const opt of options) {
     registeredOptionsMap.set(`${opt.entityType}:${opt.id}`, opt);

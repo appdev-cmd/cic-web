@@ -221,23 +221,35 @@ export async function getPageBuilderEntityOptionsAction(
         ? await sql`
             SELECT id,
                    COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
-                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
-                   COALESCE(NULLIF(btrim(tagline_en), ''), tagline) AS tagline,
-                   COALESCE(NULLIF(btrim(solution_en), ''), solution) AS solution,
-                   COALESCE(NULLIF(btrim(sector_en), ''), sector) AS sector,
+                   title_en AS title,
+                   NULLIF(btrim(tagline_en), '') AS tagline,
+                   NULLIF(btrim(solution_en), '') AS solution,
+                   NULLIF(btrim(sector_en), '') AS sector,
                    image,
-                   COALESCE(NULLIF(btrim(location_en), ''), location) AS location,
+                   NULLIF(btrim(location_en), '') AS location,
                    is_featured, customer_name, technologies
             FROM cic_projects
-            WHERE published = true
-            ORDER BY is_featured DESC, ordering, id
+            WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
+            ORDER BY
+              CASE WHEN is_featured = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_featured = true AND coalesce(ordering, 0) > 0 THEN ordering
+                   WHEN coalesce(ordering, 0) >= 100 THEN ordering
+                   ELSE 999999 END ASC,
+              coalesce(updated_time, created_time) DESC NULLS LAST,
+              id DESC
             LIMIT 50
           `
         : await sql`
             SELECT id, alias, title, tagline, solution, sector, image, location, is_featured, customer_name, technologies
             FROM cic_projects
-            WHERE published = true
-            ORDER BY is_featured DESC, ordering, id
+            WHERE published = true AND NULLIF(btrim(title), '') IS NOT NULL
+            ORDER BY
+              CASE WHEN is_featured = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_featured = true AND coalesce(ordering, 0) > 0 THEN ordering
+                   WHEN coalesce(ordering, 0) >= 100 THEN ordering
+                   ELSE 999999 END ASC,
+              coalesce(updated_time, created_time) DESC NULLS LAST,
+              id DESC
             LIMIT 50
           `;
       projectRows.forEach((p) => {
@@ -269,22 +281,34 @@ export async function getPageBuilderEntityOptionsAction(
         ? await sql`
             SELECT id,
                    COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
-                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+                   title_en AS title,
                    time_event, specific_time,
-                   COALESCE(NULLIF(btrim(place_en), ''), place) AS place,
+                   NULLIF(btrim(place_en), '') AS place,
                    image,
-                   COALESCE(NULLIF(btrim(summary_en), ''), summary) AS summary,
+                   NULLIF(btrim(summary_en), '') AS summary,
                    is_hot, show_in_homepage, link_dangky
             FROM cic_event
-            WHERE published = true
-            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC
+            WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
+            ORDER BY
+              CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering
+                   WHEN coalesce(ordering, 0) >= 100 THEN ordering
+                   ELSE 999999 END ASC,
+              coalesce(time_event, created_time) DESC NULLS LAST,
+              id DESC
             LIMIT 50
           `
         : await sql`
             SELECT id, alias, title, time_event, specific_time, place, image, summary, is_hot, show_in_homepage, link_dangky
             FROM cic_event
-            WHERE published = true
-            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC
+            WHERE published = true AND NULLIF(btrim(title), '') IS NOT NULL
+            ORDER BY
+              CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering
+                   WHEN coalesce(ordering, 0) >= 100 THEN ordering
+                   ELSE 999999 END ASC,
+              coalesce(time_event, created_time) DESC NULLS LAST,
+              id DESC
             LIMIT 50
           `;
       eventRows.forEach((e) => {
@@ -302,7 +326,7 @@ export async function getPageBuilderEntityOptionsAction(
             time: e.specific_time || undefined,
             summary: e.summary || undefined,
             ctaUrl: e.link_dangky || undefined,
-            isFeatured: Boolean(e.is_hot || e.show_in_homepage),
+            isFeatured: Boolean(e.is_hot),
           },
         });
       });
@@ -316,20 +340,44 @@ export async function getPageBuilderEntityOptionsAction(
         ? await sql`
             SELECT id,
                    COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias,
-                   COALESCE(NULLIF(btrim(title_en), ''), title) AS title,
+                   title_en AS title,
                    category_name, start_time, created_time, image,
-                   COALESCE(NULLIF(btrim(summary_en), ''), summary) AS summary,
+                   NULLIF(btrim(summary_en), '') AS summary,
                    is_hot, show_in_homepage
             FROM cic_news
-            WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
-            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC
+            WHERE published = true
+              AND (start_time IS NULL OR start_time <= NOW())
+              AND coalesce(category_id, 0) <> 11
+              AND coalesce(category_name, '') NOT ILIKE '%cổ đông%'
+              AND coalesce(category_name, '') NOT ILIKE '%báo cáo%'
+              AND coalesce(category_name, '') NOT ILIKE '%điều lệ%'
+              AND NULLIF(btrim(title_en), '') IS NOT NULL
+            ORDER BY
+              CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering
+                   WHEN coalesce(ordering, 0) >= 100 THEN ordering
+                   ELSE 999999 END ASC,
+              coalesce(start_time, created_time) DESC NULLS LAST,
+              id DESC
             LIMIT 50
           `
         : await sql`
             SELECT id, alias, title, category_name, start_time, created_time, image, summary, is_hot, show_in_homepage
             FROM cic_news
             WHERE published = true
-            ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC
+              AND (start_time IS NULL OR start_time <= NOW())
+              AND coalesce(category_id, 0) <> 11
+              AND coalesce(category_name, '') NOT ILIKE '%cổ đông%'
+              AND coalesce(category_name, '') NOT ILIKE '%báo cáo%'
+              AND coalesce(category_name, '') NOT ILIKE '%điều lệ%'
+              AND NULLIF(btrim(title), '') IS NOT NULL
+            ORDER BY
+              CASE WHEN is_hot = true THEN 0 ELSE 1 END ASC,
+              CASE WHEN is_hot = true AND coalesce(ordering, 0) > 0 THEN ordering
+                   WHEN coalesce(ordering, 0) >= 100 THEN ordering
+                   ELSE 999999 END ASC,
+              coalesce(start_time, created_time) DESC NULLS LAST,
+              id DESC
             LIMIT 50
           `;
       newsRows.forEach((n) => {
@@ -346,7 +394,7 @@ export async function getPageBuilderEntityOptionsAction(
             summary: n.summary || undefined,
             date: n.start_time || n.created_time ? String(n.start_time || n.created_time) : undefined,
             isHot: Boolean(n.is_hot),
-            isFeatured: Boolean(n.is_hot || n.show_in_homepage),
+            isFeatured: Boolean(n.is_hot),
           },
         });
       });
