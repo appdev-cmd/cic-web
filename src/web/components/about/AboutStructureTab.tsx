@@ -1,5 +1,5 @@
-import { motion } from 'motion/react';
 import { SectionHeader } from '@shared/components/Typography';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 import { createElementBinding } from '@shared/visual-editing/elementBindingTypes';
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import { useI18n } from '@/shared/i18n';
@@ -15,15 +15,12 @@ export function AboutStructureTab({ orgConfig, bindingRegistry }: AboutStructure
   const isEn = locale === 'en';
 
   return (
-    <motion.div
+    <div
       data-page-builder-section-key="about.organization"
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
       className="space-y-12 relative overflow-hidden z-10"
     >
       {/* Structural Banner */}
-      <div className="relative z-10">
+      <Reveal trigger="mount" variant="up" distance="sm" className="relative z-10">
         <SectionHeader
           title={textFrom(orgConfig, 'title', isEn ? 'Organization Structure' : 'Cơ cấu tổ chức')}
           sub={textFrom(orgConfig, 'subtitle', isEn ? 'Professional and efficient organizational structure chart' : 'Sơ đồ cơ cấu tổ chức chuyên nghiệp và hiệu quả')}
@@ -58,10 +55,16 @@ export function AboutStructureTab({ orgConfig, bindingRegistry }: AboutStructure
             } as any
           }
         />
-      </div>
+      </Reveal>
 
       {/* Sơ đồ cơ cấu tổ chức chuẩn xác theo sơ đồ gốc CIC - Tự động co giãn full chiều ngang không kéo scrollbar trên PC */}
-      <div className="w-full overflow-x-auto lg:overflow-x-visible py-2 relative z-10">
+      <Reveal
+        trigger="mount"
+        variant="scale"
+        delay={0.14}
+        duration={MOTION_DURATION.base}
+        className="w-full overflow-x-auto lg:overflow-x-visible py-2 relative z-10"
+      >
         <div className="w-full max-w-7xl mx-auto">
           <svg
             viewBox="0 0 1600 560"
@@ -277,7 +280,7 @@ export function AboutStructureTab({ orgConfig, bindingRegistry }: AboutStructure
             </g>
           </svg>
         </div>
-      </div>
-    </motion.div>
+      </Reveal>
+    </div>
   );
 }

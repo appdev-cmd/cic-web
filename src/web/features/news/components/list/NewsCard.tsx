@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { MOTION_DURATION, RevealItem } from '@shared/motion';
 import { ArrowRight, Clock, Newspaper } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
@@ -28,12 +28,16 @@ export function NewsCard({
   const detailHref = buildPublicDetailHref(locale, 'news', news.slug || news.id);
 
   return (
-    <motion.article
+    <RevealItem
+      as="article"
       key={news.id}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.3, delay: (index % 3) * 0.08 }}
+      index={index}
+      columns={3}
+      step={0.08}
+      maxDelay={0.24}
+      variant="up"
+      distance="sm"
+      duration={MOTION_DURATION.card}
       className="group relative cursor-pointer bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col overflow-hidden rounded-[12px]"
     >
       {/* Card Image */}
@@ -79,6 +83,6 @@ export function NewsCard({
           <ArrowRight size={14} className="transform group-hover:translate-x-1 transition-transform duration-300 shrink-0" />
         </div>
       </div>
-    </motion.article>
+    </RevealItem>
   );
 }

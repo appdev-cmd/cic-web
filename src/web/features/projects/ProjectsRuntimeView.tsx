@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { Search, ChevronLeft, ChevronRight, ArrowRight, RotateCcw, X } from 'lucide-react';
 import type { ProjectListItemViewModel } from '@/features/projects/types';
 import { useI18n } from '@/shared/i18n';
@@ -115,18 +115,18 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
   };
 
   return (
-    <div className="pt-8 pb-20 relative z-10 bg-slate-50/50">
+    <div className="pt-8 pb-20 relative z-10 bg-slate-50/50 overflow-x-clip">
       <div className="max-w-7xl mx-auto px-6">
         <div className="space-y-12">
           {/* Header section */}
-          <div className="border-l-4 border-orange-600 pl-6 space-y-2">
+          <Reveal trigger="mount" variant="left" distance="sm" className="border-l-4 border-orange-600 pl-6 space-y-2">
             <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
               {t.projects.catalogTitle}
             </h1>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
               {t.projects.catalogSubtitle}
             </p>
-          </div>
+          </Reveal>
 
           {/* SLEEK FILTER & CATEGORY TABS */}
           <div className="space-y-6 pt-2 border-t border-slate-200/80">
@@ -397,27 +397,31 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
                 const projectHref = locale === 'en' ? `/en/projects/${project.slug}` : `/projects/${project.slug}`;
 
                 return (
-                  <motion.div
+                  <RevealItem
                     key={project.id}
-                    initial={{ opacity: 0, y: 40 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: idx * 0.08, duration: 0.6 }}
-                    className={`relative overflow-hidden cursor-pointer group rounded-[10px] bg-slate-900 transition-all duration-500 group-hover/grid:opacity-50 hover:!opacity-100 ${spanClass}`}
+                    index={idx}
+                    columns={2}
+                    step={0.1}
+                    variant="up"
+                    distance="md"
+                    duration={MOTION_DURATION.base}
+                    className={spanClass}
                   >
-                    {onSelectProject ? (
-                      <div
-                        onClick={() => onSelectProject(project.id)}
-                        className="block w-full h-full"
-                      >
-                        {cardContent}
-                      </div>
-                    ) : (
-                      <Link href={projectHref} className="block w-full h-full">
-                        {cardContent}
-                      </Link>
-                    )}
-                  </motion.div>
+                    <div className="relative w-full h-full overflow-hidden cursor-pointer group rounded-[10px] bg-slate-900 transition-all duration-500 group-hover/grid:opacity-50 hover:!opacity-100">
+                      {onSelectProject ? (
+                        <div
+                          onClick={() => onSelectProject(project.id)}
+                          className="block w-full h-full"
+                        >
+                          {cardContent}
+                        </div>
+                      ) : (
+                        <Link href={projectHref} className="block w-full h-full">
+                          {cardContent}
+                        </Link>
+                      )}
+                    </div>
+                  </RevealItem>
                 );
               })}
             </div>

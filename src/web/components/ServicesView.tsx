@@ -7,6 +7,7 @@
 import { useState, useEffect, useMemo, FormEvent } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
+import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { 
   ArrowLeft, 
@@ -467,7 +468,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pt-8 pb-20 relative">
+    <div className="min-h-screen bg-slate-50/60 pt-8 pb-20 relative overflow-x-clip">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8 relative z-10">
         <AnimatePresence mode="wait">
           {!activeService ? (
@@ -479,11 +480,11 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
               className="space-y-12"
             >
               {/* Header section */}
-              <div className="border-l-4 border-orange-600 pl-6 space-y-2">
+              <Reveal trigger="mount" variant="left" distance="sm" className="border-l-4 border-orange-600 pl-6 space-y-2">
                 <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
                   {isEn ? 'TECHNOLOGY SOLUTIONS & SERVICES' : 'GIẢI PHÁP & DỊCH VỤ CÔNG NGHỆ'}
                 </h1>
@@ -492,7 +493,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                     ? 'Drive digital transformation with strategic consulting and cutting-edge engineering from CIC. Connecting traditional infrastructure with future-ready innovation across 5,000+ national projects.'
                     : 'Thúc đẩy chuyển đổi số với tư vấn chiến lược và kỹ thuật công nghệ tiên tiến từ CIC. Chúng tôi kết nối giữa hạ tầng truyền thống và đổi mới sáng tạo sẵn sàng cho tương lai, đồng hành cùng hơn 5.000+ dự án cấp quốc gia.'}
                 </p>
-              </div>
+              </Reveal>
 
               {/* MAIN LAYOUT WITH SIDEBAR (TƯƠNG TỰ FORMAT TRANG SẢN PHẨM) */}
               <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_312px] lg:gap-7 space-y-8 lg:space-y-0">
@@ -561,11 +562,16 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
                         const serviceHref = buildPublicDetailHref(locale, 'services', service.slug || service.id);
                         return (
-                          <motion.article
+                          <RevealItem
+                            as="article"
                             key={service.id}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.05, duration: 0.4 }}
+                            index={idx}
+                            columns={2}
+                            step={0.1}
+                            maxDelay={0.28}
+                            variant="up"
+                            distance="md"
+                            duration={MOTION_DURATION.card}
                             className="bg-transparent border-0 p-0 transition-all duration-300 shadow-none flex flex-col justify-between h-full group cursor-pointer relative"
                           >
                             <div>
@@ -599,7 +605,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                               <span>{isEn ? 'View Service Details' : 'Xem Chi Tiết Dịch Vụ'}</span>
                               <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-1.5" />
                             </div>
-                          </motion.article>
+                          </RevealItem>
                         );
                       })}
                     </div>
@@ -647,7 +653,9 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
 
                 {/* COLUMN RIGHT: STICKY SIDEBAR (FORM ĐĂNG KÝ TƯ VẤN & DEMO) */}
                 <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start space-y-4">
-                  {renderConsultationCard('catalog')}
+                  <Reveal trigger="mount" variant="up" distance="sm" delay={0.14}>
+                    {renderConsultationCard('catalog')}
+                  </Reveal>
                 </aside>
 
               </div>

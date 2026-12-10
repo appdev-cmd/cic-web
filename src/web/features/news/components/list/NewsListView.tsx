@@ -12,6 +12,7 @@ import { ShareholderDocumentList } from './ShareholderDocumentList';
 import { NewsPagination } from './NewsPagination';
 import { NewsCtaSection } from '../shared/NewsCtaSection';
 import { useI18n } from '@/shared/i18n';
+import { Reveal } from '@shared/motion';
 
 export interface NewsListViewProps {
   items: PublicNewsItem[];
@@ -129,18 +130,18 @@ export function NewsListView({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-800">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800 overflow-x-clip">
       <div className="py-8 sm:py-12 border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {/* Main Title & Editorial Headline */}
-          <div className="border-l-4 border-orange-600 pl-6 space-y-2">
+          <Reveal trigger="mount" variant="left" distance="sm" className="border-l-4 border-orange-600 pl-6 space-y-2">
             <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
               {t.news.catalogTitle}
             </h1>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
               {t.news.catalogSubtitle}
             </p>
-          </div>
+          </Reveal>
 
           {/* Running News Ticker */}
           <NewsTicker

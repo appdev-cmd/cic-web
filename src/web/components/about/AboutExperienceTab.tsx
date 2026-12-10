@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { ArrowUpRight } from 'lucide-react';
+import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { GlobalPartnerMap } from '../GlobalPartnerMap';
 import type { StoredPartnerMapLayout } from '../CountryPartnerNetwork';
 import { createElementBinding, createCollectionItemPath } from '@shared/visual-editing/elementBindingTypes';
@@ -52,7 +53,7 @@ export function AboutExperienceTab({
             initial: { opacity: 0, y: 20 },
             animate: { opacity: 1, y: 0 },
             exit: { opacity: 0, y: -20 },
-            transition: { duration: 0.4 },
+            transition: { duration: MOTION_DURATION.fast, ease: CIC_EASE },
           }
         : { initial: false })}
       className="relative z-10 w-full space-y-16"
@@ -61,6 +62,13 @@ export function AboutExperienceTab({
       <div data-page-builder-section-key="about.capacity" className="w-full bg-transparent">
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex flex-col items-center text-center pt-2">
+            <Reveal
+              trigger="mount"
+              variant="up"
+              distance="sm"
+              disabled={!renderPolicy.motionEnabled}
+              className="flex flex-col items-center"
+            >
             <h2
               {...bindElementRuntime<HTMLHeadingElement>(
                 createElementBinding({
@@ -135,6 +143,7 @@ export function AboutExperienceTab({
                     : 'Trải qua 35 năm hình thành và phát triển, CIC đã xây dựng được một đội ngũ nhân sự chất lượng cao, mạng lưới đối tác toàn cầu và danh mục khách hàng rộng khắp, khẳng định vị thế vững chắc trong lĩnh vực công nghệ và xây dựng.')
               )}
             </p>
+            </Reveal>
 
             <div
               {...bindElementRuntime<HTMLDivElement>(
@@ -155,8 +164,15 @@ export function AboutExperienceTab({
                 const metricId = metric.id ?? `cap-${index}`;
                 const itemPath = createCollectionItemPath('metrics', metricId);
                 return (
-                  <div
+                  <RevealItem
                     key={metric.id ? `cap-metric-${metric.id}-${index}` : `cap-metric-${index}`}
+                    index={index}
+                    columns={4}
+                    step={0.1}
+                    variant="up"
+                    distance="md"
+                    duration={MOTION_DURATION.base}
+                    disabled={!renderPolicy.motionEnabled}
                     {...bindElementRuntime<HTMLDivElement>(
                       createElementBinding({
                         sectionKey: 'about.capacity',
@@ -209,17 +225,20 @@ export function AboutExperienceTab({
                     >
                       {metric.label}
                     </div>
-                  </div>
+                  </RevealItem>
                 );
               })}
             </div>
 
-            <div data-page-builder-section-key="about.experience" className="flex flex-col gap-12 lg:gap-16 text-left w-full mb-12">
+            <div data-page-builder-section-key="about.experience" className="flex flex-col gap-12 lg:gap-16 text-left w-full mb-12 overflow-x-clip">
               {displayedExperienceItems.map((item, idx) => {
                 const isEven = idx % 2 === 1;
                 return (
                   <div key={idx} className={`grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-10 items-center ${isEven ? 'md:flex-row-reverse' : ''}`}>
-                    <div
+                    <Reveal
+                      variant={isEven ? 'right' : 'left'}
+                      distance="md"
+                      disabled={!renderPolicy.motionEnabled}
                       data-page-builder-media-path={JSON.stringify(['items', idx, 'imageId'])}
                       data-page-builder-media-id={item.imageId}
                       className={`${isEven ? 'order-1 md:order-2' : ''} rounded-[10px] overflow-hidden shadow-md group relative cursor-pointer bg-slate-100 min-h-[260px] md:min-h-[320px]`}
@@ -290,22 +309,28 @@ export function AboutExperienceTab({
                         return null;
                       })()}
                       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"></div>
-                    </div>
-                    <div className={isEven ? 'order-2 md:order-1' : ''}>
+                    </Reveal>
+                    <Reveal
+                      variant={isEven ? 'left' : 'right'}
+                      distance="md"
+                      delay={0.12}
+                      disabled={!renderPolicy.motionEnabled}
+                      className={isEven ? 'order-2 md:order-1' : ''}
+                    >
                       <h3 data-page-builder-config-path={JSON.stringify(['items', idx, 'title'])} className="text-xl md:text-2xl font-black text-slate-900 mb-4">
                         {item.title}
                       </h3>
                       <p data-page-builder-config-path={JSON.stringify(['items', idx, 'description'])} className="text-slate-600 text-base md:text-lg leading-relaxed">
                         {item.description}
                       </p>
-                    </div>
+                    </Reveal>
                   </div>
                 );
               })}
             </div>
 
             {/* Global Technology Partner Network Map Component */}
-            <div className="mx-auto mb-6 w-full md:mb-8">
+            <Reveal variant="fade" duration={MOTION_DURATION.base} disabled={!renderPolicy.motionEnabled} className="mx-auto mb-6 w-full md:mb-8">
               <GlobalPartnerMap
                 title={textFrom(
                   experienceConfig,
@@ -361,21 +386,23 @@ export function AboutExperienceTab({
                   } as any
                 }
               />
-            </div>
+            </Reveal>
 
-            <a
-              data-page-builder-section-key="about.contact_cta"
-              data-page-builder-cta-key={JSON.stringify(['ctaLabel'])}
-              href={textFrom(ctaConfig, 'ctaUrl', 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-4 bg-orange-600 text-white font-black uppercase tracking-widest text-sm hover:bg-orange-700 transition-colors inline-flex items-center gap-3 rounded-[8px] shadow-lg shadow-orange-600/30 cursor-pointer"
-            >
-              <ArrowUpRight size={20} />
-              <span data-page-builder-config-path={JSON.stringify(['ctaLabel'])}>
-                {textFrom(ctaConfig, 'ctaLabel', textFrom(ctaConfig, 'title', isEn ? 'Company Profile' : 'Hồ sơ năng lực (Profile)'))}
-              </span>
-            </a>
+            <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+              <a
+                data-page-builder-section-key="about.contact_cta"
+                data-page-builder-cta-key={JSON.stringify(['ctaLabel'])}
+                href={textFrom(ctaConfig, 'ctaUrl', 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-8 py-4 bg-orange-600 text-white font-black uppercase tracking-widest text-sm hover:bg-orange-700 transition-colors inline-flex items-center gap-3 rounded-[8px] shadow-lg shadow-orange-600/30 cursor-pointer"
+              >
+                <ArrowUpRight size={20} />
+                <span data-page-builder-config-path={JSON.stringify(['ctaLabel'])}>
+                  {textFrom(ctaConfig, 'ctaLabel', textFrom(ctaConfig, 'title', isEn ? 'Company Profile' : 'Hồ sơ năng lực (Profile)'))}
+                </span>
+              </a>
+            </Reveal>
           </div>
         </div>
       </div>

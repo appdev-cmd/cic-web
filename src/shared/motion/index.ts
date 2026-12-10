@@ -16,5 +16,6 @@ export {
   type RevealItemProps,
   type RevealVariant,
   type RevealDistance,
+  type RevealTrigger,
   type RevealTag,
 } from './Reveal';

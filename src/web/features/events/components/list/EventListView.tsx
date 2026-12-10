@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
+import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { Search, Filter, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { EventCard } from './EventCard';
@@ -107,11 +108,16 @@ export const EventListView: React.FC<EventListViewProps> = ({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
       className="space-y-8"
     >
       {/* PAGE TITLE BANNER */}
-      <div className="border-b border-slate-200 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <Reveal
+        trigger="mount"
+        variant="up"
+        distance="sm"
+        className="border-b border-slate-200 pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4"
+      >
         <div>
           <span className="text-[10px] font-bold uppercase tracking-widest text-orange-600 block">
             {locale === 'en' ? 'CIC Events & Conferences' : 'Sự kiện & Hội thảo CIC'}
@@ -144,7 +150,7 @@ export const EventListView: React.FC<EventListViewProps> = ({
             </span>
           </div>
         </div>
-      </div>
+      </Reveal>
 
       {/* TẦNG 1: HERO EVENT CARD (1 KHỐI SỰ KIỆN NỔI BẬT DUY NHẤT) */}
       {showHeroBlock && heroEvent && (
@@ -229,8 +235,8 @@ export const EventListView: React.FC<EventListViewProps> = ({
         <div className="space-y-8">
           {/* Mixed Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {currentEvents.map((event) => (
-              <EventCard key={event.id} event={event} onSelect={onSelectEvent} />
+            {currentEvents.map((event, idx) => (
+              <EventCard key={event.id} event={event} index={idx} onSelect={onSelectEvent} />
             ))}
           </div>
 

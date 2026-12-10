@@ -4,6 +4,7 @@ import React from 'react';
 import { Download, FileText } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
+import { MOTION_DURATION, RevealItem } from '@shared/motion';
 
 interface ShareholderDocumentListProps {
   items: PublicNewsItem[];
@@ -22,9 +23,16 @@ export function ShareholderDocumentList({
 
   return (
     <div className="space-y-3">
-      {items.map((news) => (
-        <div
+      {items.map((news, idx) => (
+        <RevealItem
           key={news.id}
+          index={idx}
+          columns={6}
+          step={0.05}
+          maxDelay={0.25}
+          variant="up"
+          distance="sm"
+          duration={MOTION_DURATION.card}
           className="group bg-white p-5 rounded-[12px] border border-slate-200 hover:border-orange-500/40 hover:shadow-sm transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
         >
           <div className="flex items-start gap-4 flex-1 min-w-0">
@@ -86,7 +94,7 @@ export function ShareholderDocumentList({
               </span>
             )}
           </div>
-        </div>
+        </RevealItem>
       ))}
     </div>
   );

@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import {
   Building2,
   Award,
@@ -83,28 +84,37 @@ export function AboutOverviewTab({
     <motion.div
       key="overview"
       {...(renderPolicy.motionEnabled
-        ? { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -20 }, transition: { duration: 0.4 } }
+        ? { initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -20 }, transition: { duration: MOTION_DURATION.fast, ease: CIC_EASE } }
         : { initial: false })}
       className="w-full space-y-6 lg:space-y-8"
     >
       {/* 0. Giới Thiệu & Video */}
       <section data-page-builder-section-key="about.overview" className="pb-4 lg:pb-6 bg-transparent relative overflow-hidden z-10 border-b border-slate-100">
         <div className="w-full relative z-10">
-          <SectionHeader
-            title={textFrom(overviewConfig, 'title', isEn ? 'Corporate Overview' : 'Tổng quan doanh nghiệp')}
-            className="!mb-4"
-            titleProps={
-              {
-                ...bindElement<HTMLHeadingElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.overview', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['title']),
-              } as any
-            }
-          />
+          <Reveal trigger="mount" variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+            <SectionHeader
+              title={textFrom(overviewConfig, 'title', isEn ? 'Corporate Overview' : 'Tổng quan doanh nghiệp')}
+              className="!mb-4"
+              titleProps={
+                {
+                  ...bindElement<HTMLHeadingElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.overview', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['title']),
+                } as any
+              }
+            />
+          </Reveal>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-            <div className="space-y-3.5">
+            <Reveal
+              trigger="mount"
+              variant="left"
+              distance="md"
+              delay={0.08}
+              disabled={!renderPolicy.motionEnabled}
+              className="space-y-3.5"
+            >
               {displayedOverviewParagraphs.map((paragraph, index) => (
                 <p
                   key={index}
@@ -114,8 +124,12 @@ export function AboutOverviewTab({
                   {paragraph}
                 </p>
               ))}
-            </div>
-            <div
+            </Reveal>
+            <Reveal
+              trigger="mount"
+              variant="scale"
+              delay={0.18}
+              disabled={!renderPolicy.motionEnabled}
               {...bindElement<HTMLDivElement>(
                 bindingRegistry,
                 createElementBinding({ sectionKey: 'about.overview', elementPath: 'videoUrl', semantic: 'text', ownership: 'section-config', editable: true })
@@ -133,7 +147,7 @@ export function AboutOverviewTab({
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
               ></iframe>
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -141,7 +155,7 @@ export function AboutOverviewTab({
       {/* 3. Tiến Trình Phát Triển (Timeline) */}
       <section data-page-builder-section-key="about.timeline" className="py-6 md:py-8 bg-transparent relative overflow-hidden border-b border-slate-100 z-10">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <div className="text-center mb-6">
+          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled} className="text-center mb-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-orange-50 text-orange-600 rounded-[8px] mb-2">
               <span className={`w-2 h-2 rounded-full bg-orange-600 ${renderPolicy.motionEnabled ? 'animate-pulse' : ''}`}></span>
               <span
@@ -201,7 +215,7 @@ export function AboutOverviewTab({
                   : 'Chặng đường vươn lên trở thành một trong những đơn vị tiên phong trong lĩnh vực công nghệ và tư vấn xây dựng tại Việt Nam.'
               )}
             </p>
-          </div>
+          </Reveal>
 
           <div className="relative max-w-6xl mx-auto px-4 mt-4 md:mt-6">
             {/* Horizontal Line - Thin */}
@@ -219,8 +233,16 @@ export function AboutOverviewTab({
                 const itemId = item.id ?? `ms-${index}`;
                 const itemPath = createCollectionItemPath('milestones', itemId);
                 return (
-                  <div
+                  <RevealItem
                     key={`timeline-item-${itemId}-${index}`}
+                    index={index}
+                    columns={5}
+                    step={0.08}
+                    maxDelay={0.35}
+                    variant="up"
+                    distance="md"
+                    duration={MOTION_DURATION.card}
+                    disabled={!renderPolicy.motionEnabled}
                     {...bindElement(
                       bindingRegistry,
                       createElementBinding({ sectionKey: 'about.timeline', elementPath: itemPath, semantic: 'embedded-item', ownership: 'embedded', editable: false, itemId, collectionPath: 'milestones' })
@@ -259,7 +281,7 @@ export function AboutOverviewTab({
                         {item.description ?? ''}
                       </p>
                     </div>
-                  </div>
+                  </RevealItem>
                 );
               })}
             </div>
@@ -270,32 +292,39 @@ export function AboutOverviewTab({
       {/* 2. Định Hướng Chiến Lược */}
       <section data-page-builder-section-key="about.strategy" className="py-10 bg-slate-50 border-b border-slate-100 z-10 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <SectionHeader
-            title={textFrom(strategyConfig, 'title', isEn ? 'Strategic Direction' : (aboutContent.strategy.title || 'Định hướng chiến lược'))}
-            sub={textFrom(strategyConfig, 'subtitle', isEn ? 'Vision for creating sustainable technology value' : (aboutContent.strategy.subtitle || 'Tầm nhìn kiến tạo giá trị công nghệ bền vững'))}
-            titleProps={
-              {
-                ...bindElement<HTMLHeadingElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.strategy', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['title']),
-              } as any
-            }
-            subProps={
-              {
-                ...bindElement<HTMLParagraphElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.strategy', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['subtitle']),
-              } as any
-            }
-          />
+          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+            <SectionHeader
+              title={textFrom(strategyConfig, 'title', isEn ? 'Strategic Direction' : (aboutContent.strategy.title || 'Định hướng chiến lược'))}
+              sub={textFrom(strategyConfig, 'subtitle', isEn ? 'Vision for creating sustainable technology value' : (aboutContent.strategy.subtitle || 'Tầm nhìn kiến tạo giá trị công nghệ bền vững'))}
+              titleProps={
+                {
+                  ...bindElement<HTMLHeadingElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.strategy', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['title']),
+                } as any
+              }
+              subProps={
+                {
+                  ...bindElement<HTMLParagraphElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.strategy', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['subtitle']),
+                } as any
+              }
+            />
+          </Reveal>
 
           <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-10 items-center">
             {/* Left: Illustration */}
-            <div className="relative aspect-[4/5] rounded-[10px] overflow-hidden shadow-sm group hidden lg:block">
+            <Reveal
+              variant="left"
+              distance="md"
+              disabled={!renderPolicy.motionEnabled}
+              className="relative aspect-[4/5] rounded-[10px] overflow-hidden shadow-sm group hidden lg:block"
+            >
               <img
                 data-page-builder-media-path={JSON.stringify(['imageId'])}
                 data-page-builder-media-id={textFrom(strategyConfig, 'imageId', '')}
@@ -308,11 +337,12 @@ export function AboutOverviewTab({
                 }`}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 to-transparent pointer-events-none"></div>
-            </div>
+            </Reveal>
 
             {/* Right: Content Blocks */}
             <div className="flex flex-col gap-6">
               {/* Sứ mệnh */}
+              <Reveal variant="right" distance="sm" duration={MOTION_DURATION.card} delay={0.08} disabled={!renderPolicy.motionEnabled}>
               <div className="p-8 bg-white rounded-[10px] border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-6 items-start hover:border-orange-200 transition-colors">
                 <div className="w-14 h-14 shrink-0 rounded-[8px] bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100">
                   <ShieldCheck size={28} />
@@ -331,8 +361,10 @@ export function AboutOverviewTab({
                   </p>
                 </div>
               </div>
+              </Reveal>
 
               {/* Tầm nhìn */}
+              <Reveal variant="right" distance="sm" duration={MOTION_DURATION.card} delay={0.16} disabled={!renderPolicy.motionEnabled}>
               <div className="p-8 bg-white rounded-[10px] border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-6 items-start hover:border-blue-200 transition-colors">
                 <div className="w-14 h-14 shrink-0 rounded-[8px] bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100">
                   <Globe size={28} />
@@ -351,8 +383,10 @@ export function AboutOverviewTab({
                   </p>
                 </div>
               </div>
+              </Reveal>
 
               {/* Giá trị cốt lõi */}
+              <Reveal variant="right" distance="sm" duration={MOTION_DURATION.card} delay={0.24} disabled={!renderPolicy.motionEnabled}>
               <div className="p-8 bg-white rounded-[10px] border border-slate-200 shadow-sm flex flex-col sm:flex-row gap-6 items-start hover:border-orange-200 transition-colors">
                 <div className="w-14 h-14 shrink-0 rounded-[8px] bg-orange-50 text-orange-600 flex items-center justify-center border border-orange-100">
                   <Award size={28} />
@@ -397,6 +431,7 @@ export function AboutOverviewTab({
                   </div>
                 </div>
               </div>
+              </Reveal>
             </div>
           </div>
         </div>
@@ -405,28 +440,30 @@ export function AboutOverviewTab({
       {/* Lĩnh vực kinh doanh */}
       <section data-page-builder-section-key="about.offerings" id="solutions" className="py-16 bg-transparent text-slate-900 relative overflow-hidden z-10 border-b border-slate-100">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <SectionHeader
-            title={textFrom(offeringsConfig, 'title', isEn ? 'PRODUCTS AND SERVICES OFFERED' : 'SẢN PHẨM VÀ DỊCH VỤ CUNG CẤP')}
-            sub={textFrom(offeringsConfig, 'subtitle', isEn ? 'Affirming capability through core technological solutions' : 'Khẳng định năng lực qua các giải pháp công nghệ cốt lõi')}
-            titleProps={
-              {
-                ...bindElement<HTMLHeadingElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.offerings', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['title']),
-              } as any
-            }
-            subProps={
-              {
-                ...bindElement<HTMLParagraphElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.offerings', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['subtitle']),
-              } as any
-            }
-          />
+          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+            <SectionHeader
+              title={textFrom(offeringsConfig, 'title', isEn ? 'PRODUCTS AND SERVICES OFFERED' : 'SẢN PHẨM VÀ DỊCH VỤ CUNG CẤP')}
+              sub={textFrom(offeringsConfig, 'subtitle', isEn ? 'Affirming capability through core technological solutions' : 'Khẳng định năng lực qua các giải pháp công nghệ cốt lõi')}
+              titleProps={
+                {
+                  ...bindElement<HTMLHeadingElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.offerings', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['title']),
+                } as any
+              }
+              subProps={
+                {
+                  ...bindElement<HTMLParagraphElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.offerings', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['subtitle']),
+                } as any
+              }
+            />
+          </Reveal>
 
           <div data-page-collection="product service" className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {displayedOfferingsItems.map((item, i) => {
@@ -444,8 +481,16 @@ export function AboutOverviewTab({
               const iconKey = item.icon && item.icon in iconMap ? item.icon : fallbackKey;
               const icon = iconMap[iconKey];
               return (
-                <div
+                <RevealItem
                   key={i}
+                  index={i}
+                  columns={4}
+                  step={0.08}
+                  maxDelay={0.3}
+                  variant="up"
+                  distance="sm"
+                  duration={MOTION_DURATION.card}
+                  disabled={!renderPolicy.motionEnabled}
                   className="flex flex-col gap-4 p-5 md:p-6 bg-slate-50 border border-slate-200 rounded-[10px] hover:border-orange-300 hover:shadow-md transition-all"
                 >
                   <div className="w-14 h-14 shrink-0 rounded-[8px] bg-white border border-slate-200 flex items-center justify-center text-orange-600 shadow-sm">
@@ -459,7 +504,7 @@ export function AboutOverviewTab({
                       {item.desc}
                     </p>
                   </div>
-                </div>
+                </RevealItem>
               );
             })}
           </div>
@@ -469,96 +514,100 @@ export function AboutOverviewTab({
       {/* Awards Section */}
       <section data-page-builder-section-key="about.awards" className="py-16 bg-slate-50/60 relative overflow-hidden z-10 border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <SectionHeader
-            title={textFrom(awardsConfig, 'title', isEn ? 'Achievements & Awards' : 'Thành tựu & Giải thưởng')}
-            sub={textFrom(awardsConfig, 'subtitle', isEn ? 'Testament to relentless efforts' : 'Minh chứng cho nỗ lực không ngừng nghỉ')}
-            titleProps={
-              {
-                ...bindElement<HTMLHeadingElement>(
+          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+            <SectionHeader
+              title={textFrom(awardsConfig, 'title', isEn ? 'Achievements & Awards' : 'Thành tựu & Giải thưởng')}
+              sub={textFrom(awardsConfig, 'subtitle', isEn ? 'Testament to relentless efforts' : 'Minh chứng cho nỗ lực không ngừng nghỉ')}
+              titleProps={
+                {
+                  ...bindElement<HTMLHeadingElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.awards', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['title']),
+                } as any
+              }
+              subProps={
+                {
+                  ...bindElement<HTMLParagraphElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.awards', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['subtitle']),
+                } as any
+              }
+            />
+            <div className="text-center mt-6 mb-12">
+              <p
+                {...bindElement(
                   bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.awards', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['title']),
-              } as any
-            }
-            subProps={
-              {
-                ...bindElement<HTMLParagraphElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.awards', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['subtitle']),
-              } as any
-            }
-          />
-          <div className="text-center mt-6 mb-12">
-            <p
-              {...bindElement(
-                bindingRegistry,
-                createElementBinding({ sectionKey: 'about.awards', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
-              )}
-              data-page-builder-config-path={JSON.stringify(['description'])}
-              className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
-            >
-              {textFrom(
-                awardsConfig,
-                'description',
-                isEn
-                  ? 'Over 35 years of growth, CIC has been honored with numerous certificates of merit, cups, and prestigious awards from state authorities and professional associations - notably the Third-class Labor Order, Prime Minister Certificate of Merit, and prestigious tech awards such as Sao Khue, Vietnam Gold Star, and Vifotec. This is a testament to the product quality and brand reputation that CIC has consistently built throughout its journey with Vietnam construction industry.'
-                  : 'Hơn 35 năm phát triển, CIC vinh dự nhận nhiều bằng khen, cúp và giải thưởng uy tín từ các cơ quan Nhà nước và hiệp hội chuyên ngành – tiêu biểu như Huân chương Lao động hạng Ba, Bằng khen của Thủ tướng Chính phủ, cùng các giải thưởng công nghệ danh giá như Sao Khuê, Sao Vàng Đất Việt và Vifotec. Đây là minh chứng cho chất lượng sản phẩm và uy tín thương hiệu mà CIC đã bền bỉ xây dựng trong suốt hành trình đồng hành cùng ngành Xây dựng Việt Nam.'
-              )}
-            </p>
-          </div>
-          <div className="mt-8">
+                  createElementBinding({ sectionKey: 'about.awards', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
+                )}
+                data-page-builder-config-path={JSON.stringify(['description'])}
+                className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
+              >
+                {textFrom(
+                  awardsConfig,
+                  'description',
+                  isEn
+                    ? 'Over 35 years of growth, CIC has been honored with numerous certificates of merit, cups, and prestigious awards from state authorities and professional associations - notably the Third-class Labor Order, Prime Minister Certificate of Merit, and prestigious tech awards such as Sao Khue, Vietnam Gold Star, and Vifotec. This is a testament to the product quality and brand reputation that CIC has consistently built throughout its journey with Vietnam construction industry.'
+                    : 'Hơn 35 năm phát triển, CIC vinh dự nhận nhiều bằng khen, cúp và giải thưởng uy tín từ các cơ quan Nhà nước và hiệp hội chuyên ngành – tiêu biểu như Huân chương Lao động hạng Ba, Bằng khen của Thủ tướng Chính phủ, cùng các giải thưởng công nghệ danh giá như Sao Khuê, Sao Vàng Đất Việt và Vifotec. Đây là minh chứng cho chất lượng sản phẩm và uy tín thương hiệu mà CIC đã bền bỉ xây dựng trong suốt hành trình đồng hành cùng ngành Xây dựng Việt Nam.'
+                )}
+              </p>
+            </div>
+          </Reveal>
+          <Reveal variant="fade" delay={0.12} disabled={!renderPolicy.motionEnabled} className="mt-8">
             <AwardsSlider paused={!renderPolicy.motionEnabled} awards={displayedAwards} />
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* Partners Section */}
       <section data-page-builder-section-key="about.partners" className="py-10 bg-transparent border-b border-slate-100 overflow-hidden relative z-10">
         <div className="max-w-7xl mx-auto px-6 mb-12 relative z-10">
-          <SectionHeader
-            title={textFrom(partnersConfig, 'title', isEn ? 'Strategic Partners & Key Clients' : 'Đối tác chiến lược & Khách hàng tiêu biểu')}
-            sub={textFrom(partnersConfig, 'subtitle', isEn ? 'Cooperating with leading global tech corporations' : 'Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới')}
-            titleProps={
-              {
-                ...bindElement<HTMLHeadingElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.partners', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['title']),
-              } as any
-            }
-            subProps={
-              {
-                ...bindElement<HTMLParagraphElement>(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.partners', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['subtitle']),
-              } as any
-            }
-          />
+          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+            <SectionHeader
+              title={textFrom(partnersConfig, 'title', isEn ? 'Strategic Partners & Key Clients' : 'Đối tác chiến lược & Khách hàng tiêu biểu')}
+              sub={textFrom(partnersConfig, 'subtitle', isEn ? 'Cooperating with leading global tech corporations' : 'Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới')}
+              titleProps={
+                {
+                  ...bindElement<HTMLHeadingElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.partners', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['title']),
+                } as any
+              }
+              subProps={
+                {
+                  ...bindElement<HTMLParagraphElement>(
+                    bindingRegistry,
+                    createElementBinding({ sectionKey: 'about.partners', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
+                  ),
+                  'data-page-builder-config-path': JSON.stringify(['subtitle']),
+                } as any
+              }
+            />
 
-          <div className="text-center mt-6 mb-12">
-            <p
-              {...bindElement(
-                bindingRegistry,
-                createElementBinding({ sectionKey: 'about.partners', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
-              )}
-              data-page-builder-config-path={JSON.stringify(['description'])}
-              className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
-            >
-              {textFrom(
-                partnersConfig,
-                'description',
-                isEn
-                  ? 'With a nationwide network, CIC is currently a trusted partner of more than 1,000 customers in Vietnam and an official partner of many world-leading technology companies.'
-                  : 'Với mạng lưới khách hàng rộng khắp trên cả nước, CIC hiện là đối tác tin cậy của hơn 1.000 khách hàng tại Việt Nam và là đối tác chính thức của nhiều hãng công nghệ hàng đầu thế giới.'
-              )}
-            </p>
-          </div>
+            <div className="text-center mt-6 mb-12">
+              <p
+                {...bindElement(
+                  bindingRegistry,
+                  createElementBinding({ sectionKey: 'about.partners', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
+                )}
+                data-page-builder-config-path={JSON.stringify(['description'])}
+                className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
+              >
+                {textFrom(
+                  partnersConfig,
+                  'description',
+                  isEn
+                    ? 'With a nationwide network, CIC is currently a trusted partner of more than 1,000 customers in Vietnam and an official partner of many world-leading technology companies.'
+                    : 'Với mạng lưới khách hàng rộng khắp trên cả nước, CIC hiện là đối tác tin cậy của hơn 1.000 khách hàng tại Việt Nam và là đối tác chính thức của nhiều hãng công nghệ hàng đầu thế giới.'
+                )}
+              </p>
+            </div>
+          </Reveal>
 
           {/* Modern Photo Album (Bento Grid 8-4 / 4-8 matching robot-web) */}
           <div className="mt-10 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 auto-rows-[250px] sm:auto-rows-[300px] md:auto-rows-[340px] lg:auto-rows-[380px] mb-12">
@@ -582,8 +631,14 @@ export function AboutOverviewTab({
                 ? JSON.stringify(['activities', slotIdx, 'imageUrl'])
                 : JSON.stringify(['galleryImages', slotIdx]);
               return (
-                <div
+                <RevealItem
                   key={act.id || slotIdx}
+                  index={slotIdx}
+                  columns={2}
+                  step={0.1}
+                  variant="scale"
+                  duration={MOTION_DURATION.base}
+                  disabled={!renderPolicy.motionEnabled}
                   data-page-builder-media-path={mediaPath}
                   data-page-builder-media-id={rawId}
                   className={`${act.colSpan} group relative rounded-[14px] overflow-hidden shadow-xs hover:shadow-xl border border-slate-200/80 transition-all duration-300 bg-slate-100`}
@@ -631,14 +686,17 @@ export function AboutOverviewTab({
                   ) : (
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                   )}
-                </div>
+                </RevealItem>
               );
             })}
           </div>
         </div>
 
         {/* Partner Logos Marquee (Full-color crisp logos, smooth CSS marquee matching robot-web) */}
-        <div
+        <Reveal
+          variant="fade"
+          delay={0.12}
+          disabled={!renderPolicy.motionEnabled}
           data-page-collection="partner"
           className="relative group z-10 overflow-hidden py-4"
         >
@@ -686,7 +744,7 @@ export function AboutOverviewTab({
               </div>
             ))}
           </div>
-        </div>
+        </Reveal>
       </section>
     </motion.div>
   );

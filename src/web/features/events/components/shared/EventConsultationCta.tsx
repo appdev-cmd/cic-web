@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
+import { Reveal } from '@shared/motion';
 
 interface EventConsultationCtaProps {
   onOpenConsultation?: () => void;
@@ -12,7 +13,12 @@ export const EventConsultationCta: React.FC<EventConsultationCtaProps> = ({
   const { locale } = useI18n();
 
   return (
-    <section className="bg-white text-slate-900 px-6 py-6 sm:px-8 sm:py-7 border border-slate-200/90 shadow-sm relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500/[0.03] via-transparent to-transparent">
+    <Reveal
+      as="section"
+      variant="up"
+      distance="sm"
+      className="bg-white text-slate-900 px-6 py-6 sm:px-8 sm:py-7 border border-slate-200/90 shadow-sm relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500/[0.03] via-transparent to-transparent"
+    >
       <div className="max-w-3xl mx-auto text-center space-y-4 relative z-10">
         <div className="space-y-2 sm:space-y-2.5">
           <h2 className="text-xl sm:text-2xl md:text-3xl font-black uppercase tracking-tight leading-tight text-slate-950">
@@ -46,6 +52,6 @@ export const EventConsultationCta: React.FC<EventConsultationCtaProps> = ({
           </button>
         </div>
       </div>
-    </section>
+    </Reveal>
   );
 };

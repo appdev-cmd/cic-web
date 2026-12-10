@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { MOTION_DURATION, RevealItem } from '@shared/motion';
 import { PhoneCall, Download, ShoppingCart, ChevronRight, Layers } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
@@ -33,10 +33,15 @@ export function ProductCard({
   const detailHref = buildPublicDetailHref(locale, 'products', productSlug);
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: idx * 0.04 }}
+    <RevealItem
+      as="article"
+      index={idx}
+      columns={3}
+      step={0.07}
+      maxDelay={0.28}
+      variant="up"
+      distance="sm"
+      duration={MOTION_DURATION.card}
       className="bg-white border border-slate-200/90 hover:border-orange-500 p-4 sm:p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[12px] group flex flex-col justify-between cursor-pointer relative overflow-hidden min-h-[285px] sm:min-h-[300px]"
     >
       <div className="space-y-3">
@@ -135,6 +140,6 @@ export function ProductCard({
         <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
         <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
       </div>
-    </motion.article>
+    </RevealItem>
   );
 }

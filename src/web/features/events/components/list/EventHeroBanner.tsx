@@ -4,6 +4,7 @@ import { Calendar, ExternalLink, MapPin } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventHeroBannerProps {
@@ -26,29 +27,38 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
     <section className="relative bg-white border border-slate-200/80 rounded-[12px] shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden group mb-8">
       <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch min-h-[360px] lg:min-h-[400px]">
         {/* Left: Image Hero Banner (65-70% width) */}
-        <Link
-          href={heroHref}
-          className="lg:col-span-8 relative bg-slate-900 min-h-[260px] sm:min-h-[320px] lg:min-h-[400px] overflow-hidden cursor-pointer flex items-center justify-center select-none"
-        >
-          {heroEvent.img?.trim() ? (
-            <img
-              src={heroEvent.img.trim()}
-              alt={heroEvent.title}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-            />
-          ) : (
-            <Calendar className="w-16 h-16 text-slate-700" />
-          )}
+        <Reveal trigger="mount" variant="fade" duration={MOTION_DURATION.card} className="lg:col-span-8 flex">
+          <Link
+            href={heroHref}
+            className="w-full relative bg-slate-900 min-h-[260px] sm:min-h-[320px] lg:min-h-[400px] overflow-hidden cursor-pointer flex items-center justify-center select-none"
+          >
+            {heroEvent.img?.trim() ? (
+              <img
+                src={heroEvent.img.trim()}
+                alt={heroEvent.title}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            ) : (
+              <Calendar className="w-16 h-16 text-slate-700" />
+            )}
 
-          {/* Overlay gradient for contrast on mobile/tablet */}
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent lg:hidden pointer-events-none" />
-        </Link>
+            {/* Overlay gradient for contrast on mobile/tablet */}
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent lg:hidden pointer-events-none" />
+          </Link>
+        </Reveal>
 
         {/* Right: Content Details & Action (30-35% width) */}
-        <div className="lg:col-span-4 p-6 sm:p-7 lg:p-8 bg-slate-50/70 border-t lg:border-t-0 lg:border-l border-slate-100 flex flex-col justify-between space-y-5">
+        <Reveal
+          trigger="mount"
+          variant="right"
+          distance="sm"
+          delay={0.1}
+          duration={MOTION_DURATION.base}
+          className="lg:col-span-4 p-6 sm:p-7 lg:p-8 bg-slate-50/70 border-t lg:border-t-0 lg:border-l border-slate-100 flex flex-col justify-between space-y-5"
+        >
           <div className="space-y-4">
             {/* Status Badges */}
             <div className="flex items-center gap-2 flex-wrap">
@@ -141,7 +151,7 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
               </Link>
             )}
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

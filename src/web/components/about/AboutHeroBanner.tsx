@@ -6,6 +6,7 @@ import { createElementBinding } from '@shared/visual-editing/elementBindingTypes
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { PageRenderPolicy } from '@shared/page-content/models';
 import { useI18n } from '@/shared/i18n';
+import { Reveal } from '@shared/motion';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { buildAboutTabHref } from '@/web/utils/publicLinks';
 import { bindElement, textFrom } from './aboutUtils';
@@ -68,7 +69,13 @@ export function AboutHeroBanner({
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/40 via-transparent to-slate-950/40"></div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-6 relative z-10 text-center flex flex-col items-center">
+        <Reveal
+          trigger="mount"
+          variant="up"
+          distance="sm"
+          disabled={!renderPolicy.motionEnabled}
+          className="max-w-7xl mx-auto px-6 relative z-10 text-center flex flex-col items-center"
+        >
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900/60 border border-white/20 rounded-[8px] mb-4 lg:mb-6 backdrop-blur-md shadow-lg">
             <span
               className={`flex h-2 w-2 rounded-full bg-orange-600 ${
@@ -138,7 +145,7 @@ export function AboutHeroBanner({
               return hasSafeInlineHtml(rawSubtitle) ? <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(rawSubtitle) }} /> : rawSubtitle;
             })()}
           </p>
-        </div>
+        </Reveal>
       </section>
 
       {/* Modern Tab Menu Bar */}

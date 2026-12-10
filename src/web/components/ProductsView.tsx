@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { motion } from 'motion/react';
+import { Reveal } from '@shared/motion';
 import { SlidersHorizontal } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
@@ -411,26 +411,16 @@ export function ProductsView({
 
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         {/* Banner Section */}
-        <div className="text-center mb-16">
-          <motion.h1
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight mb-4"
-          >
+        <Reveal trigger="mount" variant="up" distance="sm" className="text-center mb-16">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight mb-4">
             <span className="text-slate-900">{locale === 'en' ? 'PORTFOLIO OF ' : 'HỆ THỐNG '}</span>
             <span className="text-orange-600">{t.products.catalogTitle}</span>
-          </motion.h1>
+          </h1>
           <div className="w-16 sm:w-20 h-1 bg-orange-600 mx-auto mb-6" />
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-slate-600 max-w-2xl mx-auto font-medium text-sm md:text-base leading-relaxed"
-          >
+          <p className="text-slate-600 max-w-2xl mx-auto font-medium text-sm md:text-base leading-relaxed">
             {t.products.catalogSubtitle}
-          </motion.p>
-        </div>
+          </p>
+        </Reveal>
 
         {/* Filters and Catalog Grid Layout */}
         <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 items-start">

@@ -7,6 +7,7 @@ import { CIC_EASE, MOTION_DURATION, MOTION_OFFSET, MOTION_VIEWPORT, staggerDelay
 
 export type RevealVariant = 'up' | 'left' | 'right' | 'scale' | 'fade';
 export type RevealDistance = keyof typeof MOTION_OFFSET;
+export type RevealTrigger = 'inView' | 'mount';
 export type RevealTag = 'div' | 'article' | 'section';
 
 type ConflictingMotionDomProp = 'onAnimationStart' | 'onDrag' | 'onDragStart' | 'onDragEnd';
@@ -15,6 +16,7 @@ export interface RevealProps extends Omit<HTMLAttributes<HTMLElement>, Conflicti
   as?: RevealTag;
   variant?: RevealVariant;
   distance?: RevealDistance;
+  trigger?: RevealTrigger;
   delay?: number;
   duration?: number;
   disabled?: boolean;
@@ -29,28 +31,28 @@ function getRevealStates(variant: RevealVariant, distance: RevealDistance) {
     case 'fade':
       return {
         initial: { opacity: 0 },
-        whileInView: { opacity: 1 },
+        target: { opacity: 1 },
       };
     case 'scale':
       return {
         initial: { opacity: 0, scale: 0.95 },
-        whileInView: { opacity: 1, scale: 1 },
+        target: { opacity: 1, scale: 1 },
       };
     case 'left':
       return {
         initial: { opacity: 0, x: -offset },
-        whileInView: { opacity: 1, x: 0 },
+        target: { opacity: 1, x: 0 },
       };
     case 'right':
       return {
         initial: { opacity: 0, x: offset },
-        whileInView: { opacity: 1, x: 0 },
+        target: { opacity: 1, x: 0 },
       };
     case 'up':
     default:
       return {
         initial: { opacity: 0, y: offset },
-        whileInView: { opacity: 1, y: 0 },
+        target: { opacity: 1, y: 0 },
       };
   }
 }
@@ -63,6 +65,7 @@ export function Reveal({
   as = 'div',
   variant = 'up',
   distance = 'md',
+  trigger = 'inView',
   delay = 0,
   duration,
   disabled = false,
@@ -82,17 +85,26 @@ export function Reveal({
   }
 
   const states = getRevealStates(variant, distance);
-  const motionProps = {
-    initial: states.initial,
-    whileInView: states.whileInView,
-    viewport: MOTION_VIEWPORT,
-    transition: {
-      duration: duration ?? MOTION_DURATION.base,
-      delay,
-      ease: CIC_EASE,
-    },
-    className,
+  const transition = {
+    duration: duration ?? MOTION_DURATION.base,
+    delay,
+    ease: CIC_EASE,
   };
+  const motionProps =
+    trigger === 'mount'
+      ? {
+          initial: states.initial,
+          animate: states.target,
+          transition,
+          className,
+        }
+      : {
+          initial: states.initial,
+          whileInView: states.target,
+          viewport: MOTION_VIEWPORT,
+          transition,
+          className,
+        };
 
   if (as === 'article') {
     return (

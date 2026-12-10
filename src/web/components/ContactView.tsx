@@ -33,6 +33,7 @@ import { createCollectionItemPath, createElementBinding } from '@shared/visual-e
 import { submitCustomerInteraction } from '../services/customerInteractionSubmission';
 import { SYSTEM_FORM_IDS } from '../../shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
+import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
@@ -189,11 +190,18 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
 
 
   return (
-    <div className="pt-8 pb-20 relative min-h-screen bg-slate-50/70">
+    <div className="pt-8 pb-20 relative min-h-screen bg-slate-50/70 overflow-x-clip">
       <div className="max-w-7xl mx-auto px-6">
 
         {/* HERO TITLE AREA */}
-        <div data-page-builder-section-key="contact.header" className="border-b border-slate-200 pb-8 mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <Reveal
+          trigger="mount"
+          variant="up"
+          distance="sm"
+          disabled={!renderPolicy.motionEnabled}
+          data-page-builder-section-key="contact.header"
+          className="border-b border-slate-200 pb-8 mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6"
+        >
           <div>
             <h1 className="text-4xl font-black uppercase tracking-tighter text-slate-950">
               {t.contact.pageTitle}
@@ -202,13 +210,20 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
               {t.contact.pageSubtitle}
             </p>
           </div>
-        </div>
+        </Reveal>
 
         {/* TWO COLUMN CONTENT */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
           {/* COLUMN 1: OFFICE LISTS, DEPARTMENTS & INTERACTIVE MAP (7 Cols) */}
-          <div className="lg:col-span-7 space-y-10">
+          <Reveal
+            trigger="mount"
+            variant="left"
+            distance="md"
+            delay={0.08}
+            disabled={!renderPolicy.motionEnabled}
+            className="lg:col-span-7 space-y-10"
+          >
             
             {/* OFFICE BRANCH SELECTOR & INFORMATION */}
             <div {...bindElement(bindingRegistry, createElementBinding({ sectionKey: 'contact.branches', elementPath: 'branches', semantic: 'collection', ownership: 'embedded', editable: false, collectionPath: 'branches' }))} data-page-builder-section-key="contact.branches" className="bg-white border border-slate-200 p-8 shadow-sm space-y-8 rounded-[10px]">
@@ -245,7 +260,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                   initial={renderPolicy.motionEnabled ? { opacity: 0, y: 10 } : false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={renderPolicy.motionEnabled ? { opacity: 0, y: -10 } : undefined}
-                  transition={{ duration: renderPolicy.motionEnabled ? 0.2 : 0 }}
+                  transition={{ duration: renderPolicy.motionEnabled ? MOTION_DURATION.fast : 0, ease: CIC_EASE }}
                   className="space-y-5"
                 >
                   <div key="branch-info" className="space-y-3.5">
@@ -333,10 +348,17 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
 
 
 
-          </div>
+          </Reveal>
 
           {/* COLUMN 2: CONTACT FORM & LEAD PROCESSING SYSTEM (5 Cols) */}
-          <div className="lg:col-span-5 space-y-8">
+          <Reveal
+            trigger="mount"
+            variant="right"
+            distance="md"
+            delay={0.16}
+            disabled={!renderPolicy.motionEnabled}
+            className="lg:col-span-5 space-y-8"
+          >
             
             {/* MAIN CONTACT FORM CARD */}
             <div data-page-builder-section-key="contact.form" className="bg-white border border-slate-200 p-8 shadow-lg space-y-6 relative rounded-[10px]">
@@ -599,7 +621,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
               </p>
             </div>
 
-          </div>
+          </Reveal>
 
         </div>
 

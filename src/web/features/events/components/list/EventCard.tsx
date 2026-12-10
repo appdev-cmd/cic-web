@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { MOTION_DURATION, RevealItem } from '@shared/motion';
 import { Calendar, MapPin } from 'lucide-react';
 import type { EventItem } from '@shared/types';
 import { getDaysRemaining } from '../eventUtils';
@@ -9,10 +9,11 @@ import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventCardProps {
   event: EventItem;
+  index?: number;
   onSelect: (event: EventItem) => void;
 }
 
-export const EventCard: React.FC<EventCardProps> = ({ event, onSelect: _onSelect }) => {
+export const EventCard: React.FC<EventCardProps> = ({ event, index = 0, onSelect: _onSelect }) => {
   const { locale } = useI18n();
   const [isLoaded, setIsLoaded] = React.useState(false);
   const [hasError, setHasError] = React.useState(false);
@@ -20,10 +21,16 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect: _onSelect
   const eventHref = buildPublicDetailHref(locale, 'events', event.slug || event.id);
 
   return (
-    <motion.article
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.25 }}
-      className="relative bg-transparent border-0 p-0 shadow-none transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
+    <RevealItem
+      as="article"
+      index={index}
+      columns={4}
+      step={0.08}
+      maxDelay={0.28}
+      variant="up"
+      distance="sm"
+      duration={MOTION_DURATION.card}
+      className="relative bg-transparent border-0 p-0 shadow-none hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer group"
     >
       <div>
         {/* Thumbnail Image */}
@@ -98,6 +105,6 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onSelect: _onSelect
           </div>
         </div>
       </div>
-    </motion.article>
+    </RevealItem>
   );
 };
