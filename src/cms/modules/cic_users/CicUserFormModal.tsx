@@ -293,7 +293,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
             className={`min-h-11 px-3 sm:px-4 py-2.5 border-b-2 flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'profile'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400 bg-white dark:bg-slate-900 rounded-t-xl'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <User className="w-4 h-4" />
@@ -308,7 +308,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
             className={`min-h-11 px-3 sm:px-4 py-2.5 border-b-2 flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'roles_scopes'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400 bg-white dark:bg-slate-900 rounded-t-xl'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <Shield className="w-4 h-4" />
@@ -323,7 +323,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
             className={`min-h-11 px-3 sm:px-4 py-2.5 border-b-2 flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'effective_access'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400 bg-white dark:bg-slate-900 rounded-t-xl'
-                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
@@ -339,7 +339,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
               className={`min-h-11 px-3 sm:px-4 py-2.5 border-b-2 flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'security'
                   ? 'border-orange-600 text-orange-600 dark:text-orange-400 bg-white dark:bg-slate-900 rounded-t-xl'
-                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               <History className="w-4 h-4" />
@@ -696,7 +696,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSaving}
-            className="min-h-11 w-full sm:w-auto px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer"
+            className="min-h-11 w-full sm:w-auto px-4 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold cursor-pointer"
           >
             Hủy bỏ
           </button>

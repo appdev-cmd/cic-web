@@ -61,7 +61,7 @@ export const ProductSidebarMedia: React.FC<ProductSidebarMediaProps> = ({
               <button
                 type="button"
                 onClick={() => setImage('')}
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400 cursor-pointer"
               >
                 Xóa
               </button>
@@ -145,7 +145,7 @@ export const ProductSidebarMedia: React.FC<ProductSidebarMediaProps> = ({
               <button
                 type="button"
                 onClick={() => setIcon('')}
-                className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 cursor-pointer"
+                className="rounded-xl border border-slate-200 px-3 py-2.5 text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-red-950/50 dark:hover:text-red-400 cursor-pointer"
               >
                 Xóa
               </button>

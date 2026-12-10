@@ -60,7 +60,7 @@ export const AiActionsDropdown: React.FC<AiActionsDropdownProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         disabled={isLoading}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-orange-50/60 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400 text-xs font-semibold hover:bg-orange-100/70 transition-colors shadow-2xs cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-200 dark:border-orange-800/60 bg-orange-50/60 dark:bg-orange-950/30 text-orange-700 dark:text-orange-400 text-xs font-semibold hover:bg-orange-100/70 dark:hover:bg-orange-950/60 dark:hover:text-orange-300 transition-colors shadow-2xs cursor-pointer"
       >
         {isLoading ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />

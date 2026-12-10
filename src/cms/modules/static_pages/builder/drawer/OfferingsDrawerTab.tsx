@@ -123,7 +123,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
                     type="button"
                     disabled={idx === 0}
                     onClick={() => moveItem(idx, idx - 1)}
-                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                     title="Di chuyển lên"
                     aria-label={`Di chuyển khối #${idx + 1} lên`}
                   >
@@ -133,7 +133,7 @@ export const OfferingsDrawerTab: React.FC<OfferingsDrawerTabProps> = ({
                     type="button"
                     disabled={idx === items.length - 1}
                     onClick={() => moveItem(idx, idx + 1)}
-                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-700 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                     title="Di chuyển xuống"
                     aria-label={`Di chuyển khối #${idx + 1} xuống`}
                   >

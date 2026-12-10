@@ -406,7 +406,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />
             <span>Đóng</span>
@@ -447,7 +447,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
                   className={`inline-flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3 text-xs font-bold transition cursor-pointer ${
                     active
                       ? 'border-orange-600 bg-orange-600 text-white shadow-2xs'
-                      : 'border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white'
                   }`}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />

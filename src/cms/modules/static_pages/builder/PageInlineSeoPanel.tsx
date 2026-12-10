@@ -95,7 +95,7 @@ export const PageInlineSeoPanel: React.FC<PageInlineSeoPanelProps> = ({
                   description: seo.description.trim() || defaultDesc,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-orange-700 hover:bg-orange-50 dark:border-orange-800/60 dark:bg-slate-800 dark:text-orange-300 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-orange-700 hover:bg-orange-50 dark:border-orange-800/60 dark:bg-slate-800 dark:text-orange-300 dark:hover:bg-orange-950/60 cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Điền mẫu chuẩn
@@ -114,7 +114,7 @@ export const PageInlineSeoPanel: React.FC<PageInlineSeoPanelProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer"
               aria-label="Đóng bảng SEO"
             >
               {onSaveSeoOnly ? <X className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5 text-emerald-600" />}

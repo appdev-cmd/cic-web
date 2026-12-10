@@ -62,10 +62,10 @@ export function MilestonesEditor({
             className={`flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 font-bold transition ${
               idx === activeIdx
                 ? 'bg-orange-600 text-white shadow-xs'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
             }`}
           >
-            <span className="rounded bg-black/10 px-1 py-0.5 text-[10px]">{m.year || 'Năm'}</span>
+            <span className="rounded bg-black/10 px-1 py-0.5 text-[10px] dark:bg-white/15">{m.year || 'Năm'}</span>
             <span className="max-w-[120px] truncate">{m.title || `Mục ${idx + 1}`}</span>
           </button>
         ))}

@@ -82,14 +82,14 @@ export function CategoryFormDrawer({ item, items, locale, pending, onClose, onSa
         }}
         className="flex h-full w-full max-w-2xl flex-col bg-white shadow-2xl animate-in slide-in-from-right dark:bg-slate-900"
       >
-        <header className="flex items-center justify-between border-b p-4 shadow-md">
+        <header className="flex items-center justify-between border-b border-slate-200 p-4 shadow-md dark:border-slate-800">
           <div>
             <h2 id="drawer-title" className="text-base font-black">
               {item ? 'Chỉnh sửa' : 'Thêm'} danh mục sản phẩm
             </h2>
             <p className="text-xs font-bold text-orange-600">Dùng trong phần thiết lập sản phẩm</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 place-items-center rounded-lg hover:bg-slate-100">
+          <button type="button" onClick={onClose} aria-label="Đóng" className="grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200">
             <X />
           </button>
         </header>

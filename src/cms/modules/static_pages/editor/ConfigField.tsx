@@ -197,7 +197,7 @@ export function ConfigField({
           <button
             type="button"
             onClick={addItem}
-            className="flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300"
+            className="flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-900/50 dark:hover:text-orange-200"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Thêm mục</span>

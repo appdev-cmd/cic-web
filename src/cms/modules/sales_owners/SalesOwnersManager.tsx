@@ -216,7 +216,7 @@ export function SalesOwnersManager({
                 setProduct("all");
                 setPage(1);
               }}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 disabled:opacity-40"
             >
               <RotateCcw className="h-4 w-4" />
               Đặt lại
@@ -520,7 +520,7 @@ function SalesOwnerForm({
                 <button
                   type="button"
                   onClick={() => setAlias(generated)}
-                  className="min-h-11 shrink-0 rounded-xl px-3 font-bold text-orange-600 hover:bg-orange-50"
+                  className="min-h-11 shrink-0 rounded-xl px-3 font-bold text-orange-600 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-950/50"
                 >
                   Tạo tự động
                 </button>

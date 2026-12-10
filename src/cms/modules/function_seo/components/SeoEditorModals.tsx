@@ -209,7 +209,7 @@ export function FacetSeoEditor({
                 key={tag}
                 type="button"
                 onClick={() => insertTag(tag)}
-                className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+                className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 hover:bg-orange-50 hover:border-orange-300 hover:text-orange-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-orange-950/50 dark:hover:border-orange-700 dark:hover:text-orange-300 cursor-pointer"
               >
                 + {tag}
               </button>

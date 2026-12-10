@@ -188,7 +188,7 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
               className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition cursor-pointer ${
                 showGuide
                   ? 'border-orange-300 bg-orange-50 text-orange-700 dark:border-orange-800 dark:bg-orange-950/40 dark:text-orange-300'
-                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                  : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <HelpCircle className="h-3.5 w-3.5 text-orange-600" />
@@ -198,7 +198,7 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
             <button
               type="button"
               onClick={onRefresh}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-orange-600' : ''}`} />
               <span>{isEn ? 'Refresh' : 'Làm mới'}</span>
@@ -243,7 +243,7 @@ export const PageDirectoryListView: React.FC<PageDirectoryListViewProps> = ({
                   className={`rounded-md px-2.5 py-1 transition cursor-pointer ${
                     statusFilter === val
                       ? 'bg-white text-orange-600 shadow-2xs dark:bg-slate-900 dark:text-orange-400'
-                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                      : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
                   {label}

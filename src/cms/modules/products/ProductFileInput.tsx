@@ -114,7 +114,7 @@ export const ProductFileInput: React.FC<ProductFileInputProps> = ({
           <button
             type="button"
             onClick={() => setIsManualEdit(false)}
-            className="h-[42px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 text-xs font-bold shrink-0 flex items-center justify-center cursor-pointer border border-slate-200 dark:border-slate-700"
+            className="h-[42px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold shrink-0 flex items-center justify-center cursor-pointer border border-slate-200 dark:border-slate-700"
             title="Xong"
           >
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -134,7 +134,7 @@ export const ProductFileInput: React.FC<ProductFileInputProps> = ({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="px-2 py-0.5 text-xs font-bold text-orange-600 bg-orange-50 border border-orange-200/60 dark:bg-orange-950/40 dark:border-orange-900/50 rounded-lg hover:bg-orange-100 transition-colors cursor-pointer"
+              className="px-2 py-0.5 text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 border border-orange-200/60 dark:bg-orange-950/40 dark:border-orange-900/50 rounded-lg hover:bg-orange-100 dark:hover:bg-orange-950/70 transition-colors cursor-pointer"
             >
               Đổi tệp
             </button>
@@ -180,7 +180,7 @@ export const ProductFileInput: React.FC<ProductFileInputProps> = ({
               {placeholder}
             </span>
           </div>
-          <span className="text-xs font-bold text-orange-600 px-2 py-0.5 rounded-lg bg-orange-50 border border-orange-200/60 dark:bg-orange-950/40 dark:border-orange-900/50 shrink-0 ml-2 group-hover:bg-orange-100 transition-colors">
+          <span className="text-xs font-bold text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-lg bg-orange-50 border border-orange-200/60 dark:bg-orange-950/40 dark:border-orange-900/50 shrink-0 ml-2 group-hover:bg-orange-100 dark:group-hover:bg-orange-950/70 transition-colors">
             Chọn tệp
           </span>
         </div>

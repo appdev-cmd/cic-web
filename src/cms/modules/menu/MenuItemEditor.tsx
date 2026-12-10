@@ -120,7 +120,7 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
             className={`py-3 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === 'general'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Globe className="w-4 h-4" />
@@ -132,7 +132,7 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
             className={`py-3 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === 'target'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Link className="w-4 h-4" />
@@ -144,7 +144,7 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
             className={`py-3 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === 'appearance'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -156,7 +156,7 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
             className={`py-3 px-3 text-xs font-semibold border-b-2 transition flex items-center gap-1.5 ${
               activeTab === 'visibility'
                 ? 'border-orange-600 text-orange-600 dark:text-orange-400'
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100'
             }`}
           >
             <Eye className="w-4 h-4" />

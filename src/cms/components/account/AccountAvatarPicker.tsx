@@ -61,7 +61,7 @@ export const AccountAvatarPicker: React.FC<AccountAvatarPickerProps> = ({
         <button
           type="button"
           onClick={onOpenMediaLibrary}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-800/70 dark:bg-orange-950/50 dark:text-orange-300 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-800/70 dark:bg-orange-950/50 dark:text-orange-300 dark:hover:bg-orange-900/50 dark:hover:text-orange-200 transition-colors cursor-pointer"
         >
           <FolderOpen className="w-3.5 h-3.5" />
           <span>Chọn từ Thư viện Media</span>
@@ -75,7 +75,7 @@ export const AccountAvatarPicker: React.FC<AccountAvatarPickerProps> = ({
               setUrlError(null);
               onClearAvatar();
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-red-200 bg-white text-red-600 hover:bg-red-50 dark:border-red-900/60 dark:bg-slate-900 dark:text-red-400 dark:hover:bg-red-950/50 transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Xóa ảnh</span>

@@ -542,11 +542,8 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
                   className="w-full px-2.5 py-1.5 text-left text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 rounded-lg flex items-center justify-between cursor-pointer font-medium transition-colors"
                 >
                   <div className="flex items-center gap-2">
-                    {isDarkMode ? (
-                      <Sun className="w-3.5 h-3.5 text-amber-400" />
-                    ) : (
-                      <Moon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                    )}
+                    <Sun className="hidden dark:block w-3.5 h-3.5 text-amber-400" />
+                    <Moon className="block dark:hidden w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>{isDarkMode ? (workspaceLocale === 'en' ? 'Light Mode' : 'Giao diện sáng') : (workspaceLocale === 'en' ? 'Dark Mode' : 'Giao diện tối')}</span>
                   </div>
                   <span className="text-[10px] text-slate-400">

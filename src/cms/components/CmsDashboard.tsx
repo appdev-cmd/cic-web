@@ -49,9 +49,12 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
   initialWorkspaceLocale = 'vi',
   brandLogoUrl,
 }) => {
-  // Theme & Layout States (Default Light on SSR/initial render, then sync from localStorage on mount)
+  // Theme & Layout States (sync from DOM/localStorage on mount; never overwrite saved preference with SSR default)
   const [isDarkMode, setIsDarkMode] = useState<boolean>(false);
-  const [hasHydratedTheme, setHasHydratedTheme] = useState<boolean>(false);
+
+  const applyThemeToDom = (dark: boolean) => {
+    document.documentElement.classList.toggle('dark', dark);
+  };
 
   useEffect(() => {
     let resolvedDark = false;
@@ -63,28 +66,22 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
         resolvedDark = Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       }
     } catch {
-      resolvedDark = false;
+      resolvedDark = document.documentElement.classList.contains('dark');
     }
     setIsDarkMode(resolvedDark);
-    setHasHydratedTheme(true);
+    applyThemeToDom(resolvedDark);
   }, []);
 
-  useEffect(() => {
-    if (!hasHydratedTheme) return;
-    const root = document.documentElement;
-    if (isDarkMode) {
-      root.classList.add('dark');
-      document.body.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-      document.body.classList.remove('dark');
-    }
+  const handleToggleTheme = () => {
+    const nextDark = !isDarkMode;
+    setIsDarkMode(nextDark);
+    applyThemeToDom(nextDark);
     try {
-      localStorage.setItem('cms_theme', isDarkMode ? 'dark' : 'light');
+      localStorage.setItem('cms_theme', nextDark ? 'dark' : 'light');
     } catch {
-      // ignore
+      // ignore storage errors
     }
-  }, [isDarkMode, hasHydratedTheme]);
+  };
 
   useEffect(() => {
     if (navigationPending) {
@@ -208,18 +205,14 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
         }}
       >
         <CmsRouteProgressBar />
-        <div
-          className={`cms-shell min-h-screen transition-colors ${
-            isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'
-          }`}
-        >
+        <div className="cms-shell min-h-screen transition-colors bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
           {/* 1. HEADER */}
           <CmsHeader
             user={currentUser}
             brandLogoUrl={brandLogoUrl}
             initialNotifications={[]}
             isDarkMode={isDarkMode}
-            onToggleTheme={() => setIsDarkMode(!isDarkMode)}
+            onToggleTheme={handleToggleTheme}
             workspaceLocale={workspaceLocale}
             onToggleWorkspaceLocale={handleToggleWorkspaceLocale}
             onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
@@ -261,7 +254,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
             onCloseMobile={() => setIsMobileSidebarOpen(false)}
             user={currentUser}
             isDarkMode={isDarkMode}
-            onToggleTheme={() => setIsDarkMode(!isDarkMode)}
+            onToggleTheme={handleToggleTheme}
             onOpenMyAccount={() => setIsMyAccountOpen(true)}
             onOpenChangePassword={() => setIsChangePasswordOpen(true)}
             onSwitchToWebsite={onSwitchToWebsite}

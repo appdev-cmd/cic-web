@@ -306,14 +306,14 @@ export function RedirectWorkspaceTab({
                 setCurrentPage(1);
               }}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200 cursor-pointer"
             >
               <X className="size-3.5" />
             </button>
           )}
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 font-semibold text-orange-700">
+          <span className="inline-flex items-center rounded-full border border-orange-200 bg-orange-50 px-2.5 py-1 font-semibold text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300">
             {searchQuery.trim()
               ? `${filteredRedirects.length} / ${redirects.length} quy tắc`
               : `${redirects.length} quy tắc chuyển hướng`}

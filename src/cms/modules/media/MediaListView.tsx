@@ -88,7 +88,7 @@ export const MediaListView: React.FC<MediaListViewProps> = ({
       <div className="overflow-x-auto">
         <table className="cms-data-table w-full text-left">
           <thead>
-            <tr className="bg-slate-50 dark:bg-slate-850 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <tr className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
               <th className="p-3 w-10 text-center">
                 <CmsSelectionCheckbox
                   checked={isAllSelected}

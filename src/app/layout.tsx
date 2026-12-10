@@ -68,7 +68,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale = headersList.get('x-locale') || 'vi';
 
   return (
-    <html lang={locale} data-scroll-behavior="smooth" className={roboto.variable}>
+    <html lang={locale} data-scroll-behavior="smooth" className={roboto.variable} suppressHydrationWarning>
       <body className={roboto.className}>
         {children}
         <NetworkStatusNotifier />

@@ -80,7 +80,7 @@ export const PageEntityPickerModal: React.FC<PageEntityPickerModalProps> = ({
             <h2 className="text-base font-bold text-slate-950 dark:text-white">Chọn {entityTypeLabels[entityType]}</h2>
             <p className="mt-1 text-xs text-slate-500">Tìm kiếm, lọc và chọn tối đa {limit} mục từ module gốc.</p>
           </div>
-          <button onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800" aria-label="Đóng">
+          <button onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200" aria-label="Đóng">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -123,8 +123,8 @@ export const PageEntityPickerModal: React.FC<PageEntityPickerModalProps> = ({
                   <div key={id} className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800">
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-bold text-slate-500 dark:bg-slate-900">{index + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{item?.label ?? id}</span>
-                    <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="rounded-lg p-1.5 text-slate-500 hover:bg-white disabled:opacity-25 dark:hover:bg-slate-900" aria-label="Di chuyển lên"><ArrowUp className="h-4 w-4" /></button>
-                    <button type="button" onClick={() => move(index, 1)} disabled={index === draftIds.length - 1} className="rounded-lg p-1.5 text-slate-500 hover:bg-white disabled:opacity-25 dark:hover:bg-slate-900" aria-label="Di chuyển xuống"><ArrowDown className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="rounded-lg p-1.5 text-slate-500 hover:bg-white disabled:opacity-25 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100" aria-label="Di chuyển lên"><ArrowUp className="h-4 w-4" /></button>
+                    <button type="button" onClick={() => move(index, 1)} disabled={index === draftIds.length - 1} className="rounded-lg p-1.5 text-slate-500 hover:bg-white disabled:opacity-25 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100" aria-label="Di chuyển xuống"><ArrowDown className="h-4 w-4" /></button>
                     <button type="button" onClick={() => toggle(id)} className="rounded-lg p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30" aria-label="Bỏ chọn"><X className="h-4 w-4" /></button>
                   </div>
                 );

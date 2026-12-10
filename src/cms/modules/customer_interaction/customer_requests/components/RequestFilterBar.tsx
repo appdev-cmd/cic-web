@@ -103,7 +103,7 @@ export const RequestFilterBar: React.FC<RequestFilterBarProps> = ({
             type="button"
             onClick={onExportCSV}
             disabled={isExporting}
-            className="px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold rounded-xl text-xs flex items-center gap-1.5 shrink-0 shadow-2xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+            className="px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-semibold rounded-xl text-xs flex items-center gap-1.5 shrink-0 shadow-2xs transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             title="Xuất file Excel (.xlsx) chuẩn chia cột danh sách yêu cầu đang lọc (Toàn bộ dữ liệu)"
           >
             {isExporting ? (

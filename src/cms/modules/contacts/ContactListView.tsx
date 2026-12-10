@@ -260,7 +260,7 @@ export const ContactListView: React.FC<ContactListViewProps> = ({
 
                           <button
                             onClick={() => onMarkSpam(contact)}
-                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                            className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/60 dark:hover:text-rose-400 rounded-lg transition-colors"
                             title="Báo Spam"
                           >
                             <ShieldAlert className="w-4 h-4" />

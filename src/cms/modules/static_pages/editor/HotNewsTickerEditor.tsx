@@ -407,7 +407,7 @@ export function HotNewsTickerEditor({
                       className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-orange-200 bg-white px-3 py-2 text-xs shadow-xs dark:border-slate-700 dark:bg-slate-800"
                     >
                       <div className="flex min-w-0 flex-1 items-center gap-2">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-100 text-[10px] font-bold text-orange-700">
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-orange-100 text-[10px] font-bold text-orange-700 dark:bg-orange-950/60 dark:text-orange-300">
                           {idx + 1}
                         </span>
                         <span className="truncate font-semibold text-slate-800 dark:text-slate-200">
@@ -419,7 +419,7 @@ export function HotNewsTickerEditor({
                           type="button"
                           disabled={idx === 0}
                           onClick={() => handleMoveSelected(idx, 'up')}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 dark:hover:bg-slate-700 cursor-pointer"
+                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 cursor-pointer"
                           title="Lên trước"
                         >
                           <MoveUp className="h-3.5 w-3.5" />
@@ -428,7 +428,7 @@ export function HotNewsTickerEditor({
                           type="button"
                           disabled={idx === selectedIds.length - 1}
                           onClick={() => handleMoveSelected(idx, 'down')}
-                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 dark:hover:bg-slate-700 cursor-pointer"
+                          className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 cursor-pointer"
                           title="Xuống sau"
                         >
                           <MoveDown className="h-3.5 w-3.5" />

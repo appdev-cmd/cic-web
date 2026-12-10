@@ -169,7 +169,7 @@ export const TrashItemDetailDrawer: React.FC<TrashItemDetailDrawerProps> = ({
           {canPurge && <button
             onClick={() => onPermanentDelete(item)}
             disabled={item.isLegalHold}
-            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 sm:w-auto"
+            className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/70 sm:w-auto"
           >
             <Trash2 className="w-4 h-4" />
             <span>Xóa Vĩnh viễn (Permanent Delete)</span>

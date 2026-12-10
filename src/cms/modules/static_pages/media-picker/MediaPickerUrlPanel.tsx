@@ -70,7 +70,7 @@ export const MediaPickerUrlPanel: React.FC<MediaPickerUrlPanelProps> = ({
                 setPreviewImgBroken(false);
               }}
               aria-label="Xóa đường dẫn"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
             >
               <X className="h-4 w-4" />
             </button>

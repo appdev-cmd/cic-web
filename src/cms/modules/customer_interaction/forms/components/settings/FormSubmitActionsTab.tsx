@@ -1151,7 +1151,7 @@ export const FormSubmitActionsTab: React.FC<FormSubmitActionsTabProps> = ({
                 href={workspaceLocale === 'en' ? '/en/thank-you?preview=1' : '/thank-you?preview=1'}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-orange-500 hover:text-orange-600 transition-colors shrink-0"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-orange-500 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:border-orange-500 dark:hover:text-orange-400 transition-colors shrink-0"
               >
                 <span>Xem trước trang cảm ơn</span>
                 <ExternalLink className="w-3.5 h-3.5" />

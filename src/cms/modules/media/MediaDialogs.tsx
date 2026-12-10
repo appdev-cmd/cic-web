@@ -137,10 +137,10 @@ export function MediaPreviewDialog({ dialogRef, asset, onClose }: { dialogRef: R
       <button type="button" onClick={onClose} className="absolute right-4 top-4 z-10 flex min-h-11 min-w-11 items-center justify-center rounded-full text-white hover:bg-white/10" aria-label="Đóng xem trước Media"><X className="w-6 h-6" /></button>
       <div className="max-w-4xl max-h-[calc(100dvh-3rem)] text-center space-y-3 min-w-0">
         {asset.type === 'document' ? (
-          <div className="p-12 bg-white rounded-2xl text-slate-900 max-w-md mx-auto">
+          <div className="p-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 max-w-md mx-auto">
             <FileText className="w-16 h-16 text-rose-500 mx-auto mb-3" />
             <h3 className="font-bold text-base mb-1">{asset.title}</h3>
-            <p className="text-xs text-slate-500 font-mono mb-4">{asset.filename}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mb-4">{asset.filename}</p>
             <a href={asset.url} target="_blank" rel="noreferrer" className="px-4 py-2 bg-orange-600 text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5"><Download className="w-4 h-4" /> Tải tài liệu PDF</a>
           </div>
         ) : asset.type === 'video' ? (

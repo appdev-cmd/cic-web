@@ -267,7 +267,7 @@ export const SystemConfiguration = ({ websiteData, integrationsData, capabilitie
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     branchLocale === 'vi'
                       ? 'bg-orange-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   Tiếng Việt ({draftBranches.vi.length})
@@ -279,7 +279,7 @@ export const SystemConfiguration = ({ websiteData, integrationsData, capabilitie
                   className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                     branchLocale === 'en'
                       ? 'bg-orange-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   English ({draftBranches.en.length})

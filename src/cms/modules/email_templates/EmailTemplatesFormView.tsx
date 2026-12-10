@@ -321,7 +321,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
                   className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
                     workspace === 'vi'
                       ? 'bg-orange-600 text-white shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   🇻🇳 Tiếng Việt (VI)
@@ -334,7 +334,7 @@ export const EmailTemplatesFormView: React.FC<Props> = ({
                   className={`rounded-lg px-3 py-1 text-xs font-bold transition-colors cursor-pointer ${
                     workspace === 'en'
                       ? 'bg-orange-600 text-white shadow-2xs'
-                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300'
+                      : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'
                   }`}
                 >
                   🇬🇧 Tiếng Anh (EN)

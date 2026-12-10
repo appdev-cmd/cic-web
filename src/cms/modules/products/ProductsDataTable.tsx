@@ -231,7 +231,7 @@ export const ProductsDataTable: React.FC<ProductsDataTableProps> = ({
                       className={`h-7 w-7 rounded-lg border flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                         featuredRankById.has(p.id)
                           ? 'border-orange-300 bg-orange-50 text-orange-600 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-400'
-                          : 'border-slate-200 bg-white text-slate-400 hover:text-orange-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800'
+                          : 'border-slate-200 bg-white text-slate-400 hover:text-orange-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:hover:text-orange-400'
                       }`}
                     >
                       <Star
@@ -242,7 +242,7 @@ export const ProductsDataTable: React.FC<ProductsDataTableProps> = ({
                     <button
                       type="button"
                       onClick={() => onLoadProductDetail(p, 'edit')}
-                      className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                      className="h-7 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 hover:text-orange-600 dark:hover:border-orange-500 dark:hover:bg-slate-700 dark:hover:text-orange-400 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                     >
                       Sửa
                     </button>

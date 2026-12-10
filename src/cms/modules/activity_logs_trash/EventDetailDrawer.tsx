@@ -522,7 +522,7 @@ export const EventDetailDrawer: React.FC<EventDetailDrawerProps> = ({
                           return (
                             <div
                               key={idx}
-                              className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-850 text-xs"
+                              className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-slate-800/60 text-xs"
                             >
                               {/* Field Header */}
                               <div className="bg-slate-100/80 dark:bg-slate-800 px-3.5 py-2 flex items-center justify-between font-bold">

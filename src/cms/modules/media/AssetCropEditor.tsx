@@ -163,13 +163,13 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
       )}
 
       {/* Toolbar: Aspect Ratio Presets + 90° Rotation + Reset */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-850">
+      <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-800/60">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
               <Scissors className="h-4 w-4 text-orange-500" /> Tỉ lệ khung cắt &amp; Xoay ảnh
             </span>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               Chọn tỉ lệ chuẩn hoặc <strong>Tự do</strong> rồi kéo các góc/cạnh trực tiếp trên ảnh.
             </p>
           </div>
@@ -178,7 +178,7 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
             <button
               type="button"
               onClick={() => handleRotate(-90)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
               title="Xoay trái 90°"
             >
               <RotateCcw className="h-3.5 w-3.5" /> -90°
@@ -186,7 +186,7 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
             <button
               type="button"
               onClick={() => handleRotate(90)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
               title="Xoay phải 90°"
             >
               <RotateCw className="h-3.5 w-3.5" /> +90°
@@ -194,7 +194,7 @@ export const AssetCropEditor: React.FC<AssetCropEditorProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-slate-600 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
             >
               <RefreshCw className="h-3.5 w-3.5" /> Đặt lại
             </button>

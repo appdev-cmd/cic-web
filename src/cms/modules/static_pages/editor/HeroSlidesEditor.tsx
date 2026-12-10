@@ -143,7 +143,7 @@ export function HeroSlidesEditor({
               className={`group flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 font-medium transition-all ${
                 isActive
                   ? 'bg-orange-600 text-white shadow-sm ring-2 ring-orange-400/30'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+                  : 'bg-white text-slate-700 border border-slate-200 hover:border-orange-300 hover:bg-orange-50/50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-orange-500/60 dark:hover:bg-slate-800'
               }`}
             >
               <span className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${

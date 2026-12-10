@@ -1059,7 +1059,7 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
                       type="button"
                       disabled={restoringVersion !== null}
                       onClick={() => void restoreVersion(version)}
-                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 cursor-pointer"
+                      className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:border-orange-700 dark:hover:bg-orange-950/40 dark:hover:text-orange-300 cursor-pointer"
                     >
                       {isRestoringThis && <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-600" />}
                       <span>{isRestoringThis ? 'Đang tải phiên bản...' : 'Khôi phục thành bản nháp'}</span>

@@ -226,7 +226,7 @@ export const AwardsDrawerTab: React.FC<CollectionEditorProps> = ({
                 awardsSection.config.syncWithHome === false
               )
             }
-            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-orange-700 ring-1 ring-orange-300 hover:bg-orange-100 cursor-pointer"
+            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-orange-700 ring-1 ring-orange-300 hover:bg-orange-100 dark:bg-slate-900 dark:text-orange-300 dark:ring-orange-800 dark:hover:bg-orange-950/60 cursor-pointer"
           >
             {awardsSection.config.syncWithHome !== false
               ? 'Chuyển sang chỉnh riêng'
@@ -384,7 +384,7 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
                 partnersSection.config.syncWithHome === false
               )
             }
-            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-orange-700 ring-1 ring-orange-300 hover:bg-orange-100 cursor-pointer"
+            className="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-orange-700 ring-1 ring-orange-300 hover:bg-orange-100 dark:bg-slate-900 dark:text-orange-300 dark:ring-orange-800 dark:hover:bg-orange-950/60 cursor-pointer"
           >
             {partnersSection.config.syncWithHome !== false
               ? 'Chuyển sang chỉnh riêng'

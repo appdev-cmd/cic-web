@@ -597,7 +597,7 @@ export const ContactDetailDrawer: React.FC<ContactDetailDrawerProps> = ({
                         className={`px-2 py-1 text-[11px] rounded-lg border font-semibold transition-all ${
                           contact.priority === p
                             ? 'bg-orange-600 text-white border-orange-600 shadow-xs'
-                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100'
+                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
                         }`}
                       >
                         {p === 'urgent' ? 'Khẩn' : p === 'high' ? 'Cao' : p === 'normal' ? 'Thường' : 'Thấp'}

@@ -402,7 +402,7 @@ function CmsFeaturedOrderModalContent({
                           disabled={idx === 0}
                           onClick={() => handleMovePinned(idx, -1)}
                           title="Đẩy lên trên"
-                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 flex items-center justify-center cursor-pointer"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -411,7 +411,7 @@ function CmsFeaturedOrderModalContent({
                           disabled={idx === pinnedIds.length - 1}
                           onClick={() => handleMovePinned(idx, 1)}
                           title="Hạ xuống dưới"
-                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 flex items-center justify-center cursor-pointer"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -419,7 +419,7 @@ function CmsFeaturedOrderModalContent({
                           type="button"
                           onClick={() => handleUnpinItem(id)}
                           title="Gỡ khỏi Nổi bật (chuyển xuống đầu Nhóm Thường)"
-                          className="px-2 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                          className="px-2 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400 hover:border-rose-200 dark:hover:border-rose-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                         >
                           <X className="h-3 w-3" />
                           <span>Gỡ</span>
@@ -598,7 +598,7 @@ function CmsFeaturedOrderModalContent({
                             )
                           }
                           title="Đẩy lên trên"
-                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 flex items-center justify-center cursor-pointer"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -614,7 +614,7 @@ function CmsFeaturedOrderModalContent({
                             )
                           }
                           title="Hạ xuống dưới"
-                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 disabled:opacity-35 flex items-center justify-center cursor-pointer"
+                          className="h-7 w-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-35 flex items-center justify-center cursor-pointer"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -626,7 +626,7 @@ function CmsFeaturedOrderModalContent({
                               ? 'Thay vào vị trí #1 Nổi bật'
                               : `Ghim lên nhóm Nổi bật (#${pinnedIds.length + 1})`
                           }
-                          className="px-2.5 h-7 rounded-lg border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 hover:bg-orange-600 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                          className="px-2.5 h-7 rounded-lg border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 hover:bg-orange-600 hover:text-white dark:hover:bg-orange-600 dark:hover:text-white text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
                         >
                           <Plus className="h-3 w-3" />
                           <span>
@@ -671,7 +671,7 @@ function CmsFeaturedOrderModalContent({
             type="button"
             disabled={isSaving}
             onClick={onClose}
-            className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 cursor-pointer"
+            className="h-9 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 cursor-pointer"
           >
             Hủy bỏ
           </button>

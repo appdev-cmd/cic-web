@@ -112,7 +112,7 @@ export const WebsiteHealthDrawer: React.FC<WebsiteHealthDrawerProps> = ({
               onClose();
               onNavigate(item.actionPath!, item.title);
             }}
-            className="shrink-0 px-2 py-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 rounded-md transition-colors flex items-center gap-0.5 cursor-pointer"
+            className="shrink-0 px-2 py-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-950/80 rounded-md transition-colors flex items-center gap-0.5 cursor-pointer"
           >
             <span>{item.actionLabel || (isEn ? 'Resolve' : 'Xử lý')}</span>
             <ChevronRight className="w-3 h-3" />

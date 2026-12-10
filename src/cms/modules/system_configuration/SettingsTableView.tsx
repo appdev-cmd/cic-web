@@ -189,7 +189,7 @@ export const SettingsTableView: React.FC<SettingsTableViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onLocateInEditor(item.group, item.key)}
-                        className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 font-bold rounded-xl border border-orange-200 dark:border-orange-900/50 inline-flex items-center gap-1 ml-auto cursor-pointer transition-all shrink-0"
+                        className="px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300 dark:hover:bg-orange-900/50 dark:hover:text-orange-200 font-bold rounded-xl border border-orange-200 dark:border-orange-900/50 inline-flex items-center gap-1 ml-auto cursor-pointer transition-all shrink-0"
                       >
                         <span>Sửa</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />

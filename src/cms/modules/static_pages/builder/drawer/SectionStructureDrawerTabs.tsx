@@ -167,7 +167,7 @@ export const SectionLayoutDrawerTab: React.FC<SectionLayoutDrawerTabProps> = ({
                       !sectionDefinitions[sections[idx - 1]?.sectionKey ?? '']?.canMove
                     }
                     onClick={() => onUpdateSectionStructure(sec.id, 'up')}
-                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                     title="Di chuyển lên"
                   >
                     <ArrowUp className="h-3.5 w-3.5" />
@@ -179,7 +179,7 @@ export const SectionLayoutDrawerTab: React.FC<SectionLayoutDrawerTabProps> = ({
                       !sectionDefinitions[sections[idx + 1]?.sectionKey ?? '']?.canMove
                     }
                     onClick={() => onUpdateSectionStructure(sec.id, 'down')}
-                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-50 disabled:opacity-30 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                     title="Di chuyển xuống"
                   >
                     <ArrowDown className="h-3.5 w-3.5" />

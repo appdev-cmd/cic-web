@@ -118,7 +118,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Search & Actions Header */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-850 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-800">
         <div className="relative flex items-center flex-1 max-w-md">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
             <Search className="w-4 h-4 text-slate-400" />
@@ -235,7 +235,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
         <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs flex justify-end animate-in fade-in duration-200">
           <div ref={editorRef} role="dialog" aria-modal="true" aria-label="Biên tập Album Media" tabIndex={-1} className="w-full max-w-3xl bg-white dark:bg-slate-900 h-dvh flex flex-col shadow-2xl border-l border-slate-200 dark:border-slate-800">
             {/* Header */}
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/70">
               <div className="flex items-center gap-2">
                 <FolderKanban className="w-5 h-5 text-orange-600" />
                 <h2 className="text-base font-bold text-slate-900 dark:text-white">
@@ -329,7 +329,7 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
                     return (
                       <div
                         key={assetId}
-                        className="flex flex-col items-stretch justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-850 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:flex-row sm:items-center"
+                        className="flex flex-col items-stretch justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:flex-row sm:items-center"
                       >
                         <div className="flex items-center gap-3">
                           <GripVertical className="w-4 h-4 text-slate-400 cursor-grab" />
@@ -385,12 +385,12 @@ export const AlbumsView: React.FC<AlbumsViewProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-end gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 flex items-center justify-end gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 disabled={isSavingAlbum}
                 onClick={() => setIsEditorOpen(false)}
-                className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
+                className="min-h-11 px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl text-xs font-bold transition-colors disabled:opacity-50"
               >
                 Hủy
               </button>

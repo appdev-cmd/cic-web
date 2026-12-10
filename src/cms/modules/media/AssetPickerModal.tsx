@@ -62,7 +62,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-200">
       <div className="w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-850">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-800/80">
           <div>
             <h3 className="text-base font-bold text-slate-900 dark:text-white">
               Thư viện Asset Picker ({mode === 'single' ? 'Chọn 1 asset' : 'Chọn nhiều asset'})
@@ -104,7 +104,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
               <div
                 key={asset.id}
                 onClick={() => handleToggleSelect(asset)}
-                className={`group relative bg-slate-50 dark:bg-slate-850 border rounded-xl overflow-hidden cursor-pointer transition-all ${
+                className={`group relative bg-slate-50 dark:bg-slate-800/80 border rounded-xl overflow-hidden cursor-pointer transition-all ${
                   isSelected
                     ? 'border-orange-500 ring-2 ring-orange-500/30'
                     : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
@@ -143,7 +143,7 @@ export const AssetPickerModal: React.FC<AssetPickerModalProps> = ({
 
         {/* Footer */}
         {mode === 'multiple' && (
-          <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-850 flex items-center justify-between">
+          <div className="p-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/80 flex items-center justify-between">
             <span className="text-xs font-bold text-slate-600 dark:text-slate-400">
               Đã chọn {selectedIds.length} tệp
             </span>

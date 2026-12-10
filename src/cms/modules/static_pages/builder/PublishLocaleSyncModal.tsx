@@ -66,7 +66,7 @@ export const PublishLocaleSyncModal: React.FC<PublishLocaleSyncModalProps> = ({
           </button>
         </div>
 
-        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 transition hover:bg-orange-50 dark:border-orange-900/50 dark:bg-orange-950/20">
+        <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-orange-200 bg-orange-50/70 p-3.5 transition hover:bg-orange-50 dark:border-orange-900/50 dark:bg-orange-950/20 dark:hover:bg-orange-950/40">
           <input
             type="checkbox"
             checked={syncToEn}

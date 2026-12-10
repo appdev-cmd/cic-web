@@ -141,7 +141,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 cursor-pointer"
               aria-label="Quay lại Danh sách trang"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -232,7 +232,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
                       disabled={!canMoveUp}
                       onClick={() => onSectionStructureAction(selectedSection.id, 'up')}
                       title="Đưa khu vực này lên trên"
-                      className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 cursor-pointer"
+                      className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
                     >
                       <ArrowUp className="h-3 w-3" />
                     </button>
@@ -241,7 +241,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
                       disabled={!canMoveDown}
                       onClick={() => onSectionStructureAction(selectedSection.id, 'down')}
                       title="Đưa khu vực này xuống dưới"
-                      className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 cursor-pointer"
+                      className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
                     >
                       <ArrowDown className="h-3 w-3" />
                     </button>
@@ -270,7 +270,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
                       className={`rounded-md px-2 py-0.5 text-[11px] font-extrabold transition cursor-pointer ${
                         active
                           ? 'bg-orange-600 text-white shadow-2xs'
-                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300'
+                          : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white'
                       } disabled:cursor-not-allowed disabled:opacity-40`}
                     >
                       {loc === 'vi' ? 'VI (Gốc)' : 'EN'}
@@ -289,7 +289,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
                   disabled={isSyncingLocale}
                   onClick={onSyncFromSourceLocale}
                   title="Kéo ảnh banner, bố cục, thứ tự & nguồn dữ liệu mới nhất từ bản VI vào bản nháp EN (giữ nguyên chữ tiếng Anh)"
-                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 disabled:opacity-50 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300 cursor-pointer"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 disabled:opacity-50 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300 dark:hover:bg-orange-950/60 dark:hover:text-orange-200 cursor-pointer"
                 >
                   <RefreshCw className={`h-3 w-3 ${isSyncingLocale ? 'animate-spin' : ''}`} />
                   <span>{isSyncingLocale ? 'Đang đồng bộ...' : 'Đồng bộ từ VI'}</span>
@@ -302,7 +302,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
               className={`inline-flex h-7 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-bold transition cursor-pointer ${
                 showSeoPanel
                   ? 'border-orange-400 bg-orange-50 text-orange-700 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
             >
               <Globe className="h-3.5 w-3.5 text-orange-600" />
@@ -341,7 +341,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
               className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                 showHistory
                   ? 'border-orange-400 bg-orange-50 text-orange-700 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
               title="Lịch sử phiên bản & Khôi phục"
             >
@@ -353,7 +353,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
               href={publicUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden sm:inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-600 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              className="hidden sm:inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-bold text-slate-600 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-orange-500/70 dark:hover:bg-slate-800 dark:hover:text-orange-400"
               title="Mở trang thật ở tab mới"
             >
               <span className="hidden 2xl:inline">Mở trang thật</span>
@@ -370,7 +370,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
           <button
             type="button"
             onClick={() => setHeaderCollapsed((v) => !v)}
-            className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 cursor-pointer"
+            className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-[11px] font-bold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
             title={headerCollapsed ? 'Mở rộng thanh tiêu đề' : 'Thu gọn thanh tiêu đề'}
           >
             {headerCollapsed ? (
@@ -430,7 +430,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
               className={`inline-flex h-7 items-center gap-1 rounded-lg border px-2 text-xs font-bold transition cursor-pointer ${
                 showLinkToolbar
                   ? 'border-orange-400 bg-orange-50 text-orange-700 dark:border-orange-700 dark:bg-orange-950/50 dark:text-orange-300'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
               }`}
               title="Gắn Link, Số điện thoại, Zalo hoặc đổi Video"
             >
@@ -442,10 +442,10 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
           <button
             type="button"
             onClick={() => onOpenDataDrawer()}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-2.5 text-xs font-extrabold text-orange-800 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300 cursor-pointer"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 px-2.5 text-xs font-extrabold text-orange-800 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300 dark:hover:bg-orange-950/80 dark:hover:text-orange-200 cursor-pointer"
             title="Mở hộp thoại quản lý Slide mở đầu, Chọn danh sách Dự án / Sự kiện / Tin tức & Ẩn/Hiện khu vực"
           >
-            <Database className="h-3.5 w-3.5 text-orange-600" />
+            <Database className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
             <span>{hasHeroSlides || hasDynamicSources ? 'Slide & Nội dung' : 'Nội dung & Bố cục'}</span>
           </button>
 
@@ -454,7 +454,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
               type="button"
               onClick={onUndo}
               disabled={!canUndo}
-              className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-300 cursor-pointer"
+              className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
               aria-label="Hoàn tác"
               title="Hoàn tác (Ctrl+Z)"
             >
@@ -464,7 +464,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
               type="button"
               onClick={onRedo}
               disabled={!canRedo}
-              className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-300 cursor-pointer"
+              className="rounded p-1 text-slate-600 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-30 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white cursor-pointer"
               aria-label="Làm lại"
               title="Làm lại (Ctrl+Y)"
             >
@@ -476,7 +476,7 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
             type="button"
             disabled={isSavingDraft || isPublishing}
             onClick={onSaveDraft}
-            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 cursor-pointer"
+            className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700 cursor-pointer"
           >
             {isSavingDraft ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-orange-600" />

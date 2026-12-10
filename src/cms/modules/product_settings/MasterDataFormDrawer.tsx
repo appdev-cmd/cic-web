@@ -98,16 +98,16 @@ function ProductAssignmentField({
             {visibleSelectedIds.map((id) => {
               const product = options.find((option) => option.id === id);
               return (
-                <span key={id} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700">
+                <span key={id} className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-700 dark:border-orange-900/50 dark:bg-orange-950/40 dark:text-orange-300">
                   <span className="max-w-80 truncate">{product?.name || id}</span>
-                  <button type="button" onClick={() => onChange((current) => current.filter((currentId) => currentId !== id))} aria-label={`Bỏ chọn ${product?.name || id}`} className="rounded p-0.5 hover:bg-orange-100">
+                  <button type="button" onClick={() => onChange((current) => current.filter((currentId) => currentId !== id))} aria-label={`Bỏ chọn ${product?.name || id}`} className="rounded p-0.5 hover:bg-orange-100 dark:hover:bg-orange-900/60">
                     <X className="h-3 w-3" />
                   </button>
                 </span>
               );
             })}
             {!showAllSelected && selectedIds.length > visibleSelectedIds.length && (
-              <button type="button" onClick={() => setShowAllSelected(true)} className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+              <button type="button" onClick={() => setShowAllSelected(true)} className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-bold text-slate-500 hover:border-orange-300 hover:text-orange-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-orange-700 dark:hover:bg-slate-700 dark:hover:text-orange-400">
                 Xem {selectedIds.length - visibleSelectedIds.length} sản phẩm khác
               </button>
             )}

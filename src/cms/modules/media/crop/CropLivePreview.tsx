@@ -152,7 +152,7 @@ export const CropLivePreview: React.FC<CropLivePreviewProps> = ({
           </div>
         )}
 
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-850">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-[11px] text-slate-500 dark:border-slate-800 dark:bg-slate-800/60">
           <p className="mb-1 flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-300">
             <Info className="h-3.5 w-3.5 text-blue-500" /> Ảnh gốc luôn được giữ nguyên
           </p>

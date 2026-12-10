@@ -75,8 +75,8 @@ export const MenuTableView: React.FC<MenuTableViewProps> = ({
                       onClick={() => onToggleVisibility(item.id)}
                       className={`p-1.5 rounded-lg transition ${
                         item.is_visible
-                          ? 'text-emerald-600 hover:bg-emerald-50'
-                          : 'text-slate-400 hover:bg-slate-100'
+                          ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
+                          : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                       }`}
                     >
                       {item.is_visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
@@ -85,7 +85,7 @@ export const MenuTableView: React.FC<MenuTableViewProps> = ({
                   <td className="p-3.5 text-right space-x-1">
                     <button
                       onClick={() => onEditItem(item)}
-                      className="p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
+                      className="p-1.5 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition"
                     >
                       <Edit className="w-4 h-4" />
                     </button>

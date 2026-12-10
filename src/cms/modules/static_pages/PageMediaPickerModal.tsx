@@ -283,8 +283,8 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
                 onClick={() => setActiveTab('library')}
                 className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === 'library'
-                    ? 'border-orange-600 bg-white text-orange-600 dark:bg-slate-900'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                    ? 'border-orange-600 bg-white text-orange-600 dark:bg-slate-900 dark:text-orange-400'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <ImageIcon className="h-4 w-4" />
@@ -295,8 +295,8 @@ export const PageMediaPickerModal: React.FC<PageMediaPickerModalProps> = ({
                 onClick={() => setActiveTab('url')}
                 className={`inline-flex items-center gap-2 rounded-t-xl border-b-2 px-4 py-2 text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === 'url'
-                    ? 'border-orange-600 bg-white text-orange-600 dark:bg-slate-900'
-                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400'
+                    ? 'border-orange-600 bg-white text-orange-600 dark:bg-slate-900 dark:text-orange-400'
+                    : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
                 }`}
               >
                 <Link2 className="h-4 w-4" />

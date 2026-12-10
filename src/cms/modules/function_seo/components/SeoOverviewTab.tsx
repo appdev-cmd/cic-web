@@ -98,7 +98,7 @@ export function SeoOverviewTab({
               type="button"
               onClick={() => onOpenTemplates(item.filter)}
               key={item.label}
-              className="rounded-xl bg-slate-50 p-4 text-left ring-1 ring-inset ring-slate-200/80 transition hover:bg-orange-50 hover:ring-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-slate-800/50 dark:ring-slate-700 cursor-pointer"
+              className="rounded-xl bg-slate-50 p-4 text-left ring-1 ring-inset ring-slate-200/80 transition hover:bg-orange-50 hover:ring-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:bg-slate-800/50 dark:ring-slate-700 dark:hover:bg-orange-950/40 dark:hover:ring-orange-700/70 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">{item.label}</p>

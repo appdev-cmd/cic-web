@@ -70,7 +70,7 @@ export const ReplaceArchiveModal: React.FC<ReplaceArchiveModalProps> = ({
 
         {/* Content */}
         <div className="p-6 space-y-4">
-          <div className="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl border border-slate-200 dark:border-slate-800 text-xs flex items-center gap-3">
+          <div className="p-3 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-800 text-xs flex items-center gap-3">
             <img src={asset.thumbnail_url || asset.url} alt="" className="w-12 h-12 rounded-lg object-cover" />
             <div>
               <p className="font-bold text-slate-900 dark:text-white">{asset.title}</p>
@@ -109,7 +109,7 @@ export const ReplaceArchiveModal: React.FC<ReplaceArchiveModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-850 sm:flex-row sm:items-center sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-slate-200 bg-slate-50 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] dark:border-slate-800 dark:bg-slate-800/80 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             onClick={handleRequestClose}

@@ -442,7 +442,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             type="button"
             disabled={isSubmitting}
             onClick={() => onOpenPreview(formData)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 cursor-pointer"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" /> Xem trước
           </button>

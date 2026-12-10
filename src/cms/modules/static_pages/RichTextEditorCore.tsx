@@ -1093,7 +1093,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                         className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                           referenceAlignment === alignment
                             ? 'border-orange-600 bg-orange-50 text-orange-700 dark:bg-orange-950/30 dark:text-orange-300'
-                            : 'border-slate-300 text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300'
+                            : 'border-slate-300 text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:text-white'
                         }`}
                       >
                         {alignmentLabel[alignment]}
@@ -1114,7 +1114,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                           previewCta.styleVariant === 'outline'
                             ? 'border border-orange-600 text-orange-600'
                             : previewCta.styleVariant === 'secondary'
-                              ? 'border border-slate-300 bg-white text-slate-800'
+                              ? 'border border-slate-300 bg-white text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200'
                               : 'bg-orange-600 text-white'
                         }`}
                       >
