@@ -188,7 +188,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
       setBatchStatusTarget(null);
       router.refresh();
     } catch (error) {
-      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật tài khoản.'));
+      showToast(sanitizeCmsErrorMessage(error, 'Không thể cập nhật tài khoản.'), 'error');
     } finally {
       setIsMutating(false);
     }
@@ -197,7 +197,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
   // Execute Status Change from Prompt Modal
   const confirmStatusChange = async () => {
     if (!statusPromptUser) return;
-    if (!changeReason.trim()) { showToast('Vui lòng nhập lý do thay đổi trạng thái.'); return; }
+    if (!changeReason.trim()) { showToast('Vui lòng nhập lý do thay đổi trạng thái.', 'error'); return; }
     setIsMutating(true);
     try {
       await updateCmsUserStatusAction(statusPromptUser.id, targetStatus, changeReason.trim());
@@ -206,7 +206,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     setStatusPromptUser(null);
     setChangeReason('');
     router.refresh();
-    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể đổi trạng thái tài khoản.')); }
+    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể đổi trạng thái tài khoản.'), 'error'); }
     finally { setIsMutating(false); }
   };
 
@@ -214,7 +214,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
   const handleSendResetPassword = async (user: CicUser) => {
     setIsMutating(true);
     try { await sendCmsPasswordResetAction(user.id); showToast(`Đã gửi liên kết khôi phục mật khẩu tới email: ${user.email}`); }
-    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể gửi email khôi phục.')); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể gửi email khôi phục.'), 'error'); }
     finally { setIsMutating(false); }
   };
 
@@ -226,14 +226,14 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
   const openUserEditor = async (user: CicUser) => {
     setIsMutating(true);
     try { setUserToEdit(await loadUserActivity(user)); setIsModalOpen(true); }
-    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể tải chi tiết tài khoản.')); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể tải chi tiết tài khoản.'), 'error'); }
     finally { setIsMutating(false); }
   };
 
   const openUserActivity = async (user: CicUser) => {
     setIsMutating(true);
     try { setAuditUser(await loadUserActivity(user)); }
-    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể tải nhật ký tài khoản.')); }
+    catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể tải nhật ký tài khoản.'), 'error'); }
     finally { setIsMutating(false); }
   };
 
@@ -263,7 +263,7 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     setIsModalOpen(false);
     setUserToEdit(null);
     router.refresh();
-    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu tài khoản.')); }
+    } catch (error) { showToast(sanitizeCmsErrorMessage(error, 'Không thể lưu tài khoản.'), 'error'); }
     finally { setIsMutating(false); }
   };
 

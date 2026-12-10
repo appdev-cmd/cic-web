@@ -12,7 +12,7 @@ import { createSupabaseServerClient } from '@/server/supabase/server';
 import { getServerEnv } from '@/server/config/env';
 import { sendWelcomeUserEmail, sendPasswordResetEmail } from '@/lib/email/templates/auth-emails';
 import { accountStatusSchema, changeOwnPasswordSchema, createUserInputSchema, updateUserInputSchema } from '../schemas/userInput';
-import { assertActorCanManageTargetUser, createUserRecord, trashUserRecord, updateUserRecord, updateUserStatuses, type AuthSyncTarget } from './repository';
+import { assertActorCanManageTargetUser, assertCreateUserIdentityAvailable, createUserRecord, trashUserRecord, updateUserRecord, updateUserStatuses, type AuthSyncTarget } from './repository';
 import { getCmsUserActivity } from './queries';
 import { generateCmsPasswordLink, generateTemporaryRandomPassword } from './recoveryLink';
 
@@ -40,6 +40,7 @@ async function findAuthUser(target:Pick<AuthSyncTarget,'authUserId'|'email'>){
 export async function createCmsUserAction(payload: unknown) {
   const actor = await requirePermission('users', 'create');
   const input = createUserInputSchema.parse(payload);
+  await assertCreateUserIdentityAvailable(input);
   const admin = createSupabaseAdminClient();
   const hasManualPassword = Boolean(input.password);
   const initialPassword = input.password ?? generateTemporaryRandomPassword();
@@ -53,7 +54,13 @@ export async function createCmsUserAction(payload: unknown) {
     app_metadata: { cms_profile: true },
     ban_duration: banDuration(input.status),
   });
-  if (error || !data.user) throw new Error('Không thể tạo tài khoản xác thực.');
+  if (error || !data.user) {
+    const errMsg = error?.message ?? '';
+    if (error?.code === 'email_exists' || /already.*registered|already.*exists/i.test(errMsg)) {
+      throw new Error('Email này đã tồn tại trên hệ thống xác thực.');
+    }
+    throw new Error('Không thể tạo tài khoản xác thực.');
+  }
 
   let id: number;
   try {

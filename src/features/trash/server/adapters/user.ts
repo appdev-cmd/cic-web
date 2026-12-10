@@ -1,6 +1,8 @@
 import 'server-only';
+import type { User } from '@supabase/supabase-js';
 import type { Sql } from 'postgres';
 import { z } from 'zod';
+import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import type { TrashEntityAdapter, TrashInspection } from '../registry-types';
 
 const userTrashSnapshotSchema = z.object({
@@ -15,6 +17,23 @@ const userTrashSnapshotSchema = z.object({
 });
 
 export type UserTrashSnapshot = z.infer<typeof userTrashSnapshotSchema>;
+
+async function resolveSupabaseAuthUserIdByEmail(email: string): Promise<string | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || normalized.endsWith('@deleted.local')) return null;
+
+  const admin = createSupabaseAdminClient();
+  for (let page = 1; page <= 50; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 100 });
+    if (error) {
+      throw new Error('Không thể kiểm tra tài khoản xác thực trên hệ thống.');
+    }
+    const match = (data.users as User[]).find((u) => u.email?.toLowerCase() === normalized);
+    if (match) return match.id;
+    if (data.users.length < 100) break;
+  }
+  return null;
+}
 
 export async function moveUserToTrash(sql: Sql, userId: number, actorId: number) {
   const [row] = await sql`SELECT id,username,account_status,published,status_online FROM cic_users WHERE id=${userId} FOR UPDATE`;
@@ -44,17 +63,79 @@ export async function moveUserToTrash(sql: Sql, userId: number, actorId: number)
 async function inspectUser(sql: Sql, rawSnapshot: unknown): Promise<TrashInspection> {
   const parsed = userTrashSnapshotSchema.safeParse(rawSnapshot);
   if (!parsed.success) return { status: 'schema_mismatch', details: 'Snapshot tài khoản không đúng phiên bản được hỗ trợ.', restoreModes: [] };
-  const [row] = await sql`SELECT account_status,published FROM cic_users WHERE id=${parsed.data.record.id}`;
-  if (!row) return { status: 'conflict', details: 'Identity tombstone của tài khoản không còn tồn tại; không thể phục hồi an toàn.', restoreModes: [] };
+  const [row] = await sql`SELECT username,account_status,published FROM cic_users WHERE id=${parsed.data.record.id}`;
+  if (!row || String(row.username ?? '').startsWith('deleted_u')) {
+    return { status: 'conflict', details: 'Identity tombstone của tài khoản không còn tồn tại hoặc đã bị xóa vĩnh viễn; không thể phục hồi an toàn.', restoreModes: [] };
+  }
   if (row.account_status !== 'deactivated' || row.published !== false) return { status: 'conflict', details: 'Tài khoản nguồn đã thay đổi sau khi đưa vào Thùng rác.', restoreModes: [] };
   return { status: 'clear', details: 'Tài khoản có thể phục hồi về trạng thái ngừng hoạt động.', restoreModes: ['as_draft'] };
 }
 
+/**
+ * Permanently frees the account's username, email, and Supabase Auth identity
+ * while keeping the numeric row ID anonymized so foreign keys and Audit Logs remain intact.
+ */
+async function purgeUser(sql: Sql, rawSnapshot: unknown): Promise<void> {
+  const snapshot = userTrashSnapshotSchema.parse(rawSnapshot);
+  const userId = snapshot.record.id;
+
+  const [row] = await sql`
+    SELECT id, auth_user_id, username, email, full_name
+    FROM cic_users
+    WHERE id = ${userId}
+    FOR UPDATE
+  `;
+  if (!row) return;
+
+  const currentUsername = String(row.username ?? '');
+  if (currentUsername.startsWith('deleted_u')) {
+    return;
+  }
+
+  const originalEmail = String(row.email ?? '').trim().toLowerCase();
+  const existingAuthUserId = row.auth_user_id ? String(row.auth_user_id) : null;
+  const stamp = Date.now().toString(36);
+  const anonUsername = `deleted_u${userId}_${stamp}`.slice(0, 50);
+  const anonEmail = `deleted+u${userId}.${stamp}@deleted.local`.slice(0, 50);
+  const baseName = String(row.full_name || currentUsername || `#${userId}`).replace(/^\[Đã xóa\]\s*/i, '');
+  const anonFullName = `[Đã xóa] ${baseName}`.slice(0, 100);
+
+  await sql`
+    UPDATE cic_users
+    SET auth_user_id = NULL,
+        username = ${anonUsername},
+        email = ${anonEmail},
+        full_name = ${anonFullName},
+        phone = '',
+        address = '',
+        summary = '',
+        account_status = 'deactivated',
+        published = false,
+        status_online = false,
+        updated_time = now()
+    WHERE id = ${userId}
+  `;
+
+  await sql`
+    UPDATE cic_user_roles
+    SET status = 'inactive'
+    WHERE user_id = ${userId} AND status = 'active'
+  `;
+
+  const targetAuthUserId = existingAuthUserId || (await resolveSupabaseAuthUserIdByEmail(originalEmail));
+  if (targetAuthUserId) {
+    const admin = createSupabaseAdminClient();
+    const { error } = await admin.auth.admin.deleteUser(targetAuthUserId);
+    if (error && error.status !== 404 && error.code !== 'user_not_found') {
+      throw new Error('Không thể xóa tài khoản khỏi hệ thống xác thực; thao tác xóa vĩnh viễn đã được hoàn tác.');
+    }
+  }
+}
+
 export const userTrashAdapter: TrashEntityAdapter = {
   entityType: 'user', module: 'users', label: 'Người dùng', itemType: 'Tài khoản CMS', workspace: 'global',
-  restoreState: 'inactive', supportsPurge: false,
-  getRevalidationTargets: (operation) => operation === 'restore' ? [{ path: '/cms/users' }] : [],
-  purgeBlockedReason: 'Tài khoản đang được giữ làm identity tombstone cho Audit và dữ liệu tác giả; cần identity-cleanup outbox trước khi có thể purge an toàn.',
+  restoreState: 'inactive', supportsPurge: true,
+  getRevalidationTargets: () => [{ path: '/cms/users' }],
   parseSnapshot: (value) => userTrashSnapshotSchema.parse(value),
   inspect: inspectUser,
   restore: async (sql, value, mode) => {
@@ -64,7 +145,7 @@ export const userTrashAdapter: TrashEntityAdapter = {
     await sql`UPDATE cic_users SET account_status='deactivated',published=false,status_online=false,updated_time=now() WHERE id=${snapshot.record.id}`;
     return { title: snapshot.record.username, restoredEntityId: String(snapshot.record.id), restoredState: 'inactive' };
   },
-  purge: async () => { throw new Error('Không hỗ trợ purge tài khoản khi chưa có identity-cleanup outbox.'); },
+  purge: purgeUser,
   presentSnapshot: (value) => {
     const snapshot = userTrashSnapshotSchema.parse(value);
     return { version: snapshot.version, username: snapshot.record.username, previousStatus: snapshot.record.accountStatus, restoreState: 'deactivated' };

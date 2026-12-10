@@ -92,6 +92,14 @@ export async function purgeTrashRecord(id: string, reason: string, actor: CmsPri
   try {
     return await withTransaction(async (sql) => {
       const row = await lockedTrashItem(id, sql);
+      if (row.entity_type === 'user') {
+        if (!actor.isAdministrator) {
+          throw new AppError('Chỉ Quản trị viên cấp cao mới có quyền xóa vĩnh viễn tài khoản.', 'FORBIDDEN');
+        }
+        if (Number(row.entity_id) === actor.legacyUserId) {
+          throw new Error('Không thể xóa vĩnh viễn tài khoản đang đăng nhập.');
+        }
+      }
       if (row.is_legal_hold) throw new Error('Mục này đang bị giữ pháp lý và không thể xóa vĩnh viễn.');
       const adapter = getTrashEntityAdapter(row.entity_type);
       if (adapter.module !== row.module || adapter.workspace !== row.workspace) throw new Error('Trash adapter không khớp source contract.');

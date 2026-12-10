@@ -3,7 +3,7 @@ import type { Sql } from 'postgres';
 import type { CmsPrincipal } from '@/server/auth/guards';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
-import { withTransaction } from '@/server/db/postgres';
+import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { AppError } from '@/server/errors';
 import type { CreateUserInput, UpdateUserInput } from '../schemas/userInput';
 import { moveUserToTrash } from '@/features/trash/server/adapters/user';
@@ -24,10 +24,36 @@ async function validateRelations(sql: Sql, input: Pick<UpdateUserInput, 'roleId'
 }
 
 async function assertUniqueIdentity(sql: Sql, input: Pick<UpdateUserInput, 'username' | 'email'>, excludingId?: number) {
-  const rows = excludingId
-    ? await sql`SELECT id FROM cic_users WHERE id<>${excludingId} AND (lower(username)=lower(${input.username}) OR lower(email)=lower(${input.email})) LIMIT 1`
-    : await sql`SELECT id FROM cic_users WHERE lower(username)=lower(${input.username}) OR lower(email)=lower(${input.email}) LIMIT 1`;
-  if (rows.length) throw new Error('Tên đăng nhập hoặc email đã tồn tại.');
+  const rows = await sql<{ id: number; trashed: boolean }[]>`
+    SELECT u.id,
+           EXISTS (
+             SELECT 1 FROM cic_trash_items ti
+             WHERE ti.entity_type = 'user'
+               AND ti.entity_id = u.id::text
+               AND ti.status = 'trashed'
+           ) AS trashed
+    FROM cic_users u
+    WHERE u.username NOT LIKE 'deleted_u%'
+      ${excludingId ? sql`AND u.id <> ${excludingId}` : sql``}
+      AND (lower(u.username) = lower(${input.username}) OR lower(u.email) = lower(${input.email}))
+    LIMIT 1
+  `;
+  if (rows.length === 0) return;
+  if (rows[0].trashed) {
+    throw new Error(
+      'Tên đăng nhập hoặc email này thuộc tài khoản đang nằm trong Thùng rác. Hãy vào mục Thùng rác để Khôi phục hoặc Xóa vĩnh viễn trước khi tạo mới.'
+    );
+  }
+  throw new Error('Tên đăng nhập hoặc email đã tồn tại.');
+}
+
+/**
+ * Checks username and email uniqueness before provisioning a Supabase Auth identity.
+ */
+export async function assertCreateUserIdentityAvailable(
+  input: Pick<CreateUserInput, 'username' | 'email'>
+): Promise<void> {
+  await assertUniqueIdentity(getPostgresClient(), input);
 }
 
 async function replacePrimaryRole(sql: Sql, userId: number, roleId: number, actorId: number) {
