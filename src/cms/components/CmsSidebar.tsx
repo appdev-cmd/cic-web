@@ -559,12 +559,11 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
             {/* View Website */}
             {onSwitchToWebsite && (
               <div className="py-1 px-1 border-t border-slate-100 dark:border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsUserMenuOpen(false);
-                    onSwitchToWebsite();
-                  }}
+                <a
+                  href={workspaceLocale === 'en' ? '/en' : '/'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsUserMenuOpen(false)}
                   className="w-full px-2.5 py-1.5 text-left text-slate-700 dark:text-slate-200 hover:bg-orange-50 dark:hover:bg-orange-950/40 hover:text-orange-600 dark:hover:text-orange-400 rounded-lg flex items-center justify-between cursor-pointer font-medium transition-colors"
                 >
                   <div className="flex items-center gap-2">
@@ -572,7 +571,7 @@ export const CmsSidebar: React.FC<CmsSidebarProps> = ({
                     <span>{workspaceLocale === 'en' ? 'Visit Public Site' : 'Xem Website'}</span>
                   </div>
                   <span className="text-[10px] text-orange-500 font-semibold">↗</span>
-                </button>
+                </a>
               </div>
             )}
 

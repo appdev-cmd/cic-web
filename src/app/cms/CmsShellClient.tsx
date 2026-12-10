@@ -14,5 +14,5 @@ export function CmsShellClient(props: Readonly<CmsShellClientProps>) {
   if (!props.currentUser?.id || !props.currentUser.email) {
     throw new Error('Authenticated CMS user context is missing or invalid.');
   }
-  return <CmsDashboard {...props} navigationPending={navigationPending} onNavigate={(path) => startNavigation(() => router.push(path))} onSwitchToWebsite={() => startNavigation(() => router.push('/'))} onLogout={() => { void logoutAction(); }} />;
+  return <CmsDashboard {...props} navigationPending={navigationPending} onNavigate={(path) => startNavigation(() => router.push(path))} onSwitchToWebsite={() => { window.open('/', '_blank', 'noopener,noreferrer'); }} onLogout={() => { void logoutAction(); }} />;
 }

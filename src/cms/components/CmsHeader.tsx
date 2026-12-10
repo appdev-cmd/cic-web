@@ -171,14 +171,16 @@ export const CmsHeader: React.FC<CmsHeaderProps> = ({
 
         {/* Direct Link to Live Website */}
         {onSwitchToWebsite && (
-          <button
-            onClick={onSwitchToWebsite}
+          <a
+            href={workspaceLocale === 'en' ? '/en' : '/'}
+            target="_blank"
+            rel="noopener noreferrer"
             className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-orange-600 dark:hover:text-orange-400 bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 transition-colors cursor-pointer"
-            title="Mở giao diện Website công khai"
+            title="Mở giao diện Website công khai trong tab mới"
           >
             <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden md:inline whitespace-nowrap">Xem Website</span>
-          </button>
+          </a>
         )}
 
         {/* Quick + New Dropdown */}
