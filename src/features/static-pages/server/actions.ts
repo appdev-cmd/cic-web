@@ -9,6 +9,8 @@ import {
   createLegalPageRecord,
   getCmsPageDetail,
   getCmsPageRevision,
+  syncPageStructureBetweenLocales,
+  type SyncLocalePageResult,
 } from './repository';
 import { invalidateHomePageCache } from './homeResolver';
 import { invalidateAboutPageCache } from './aboutResolver';
@@ -68,6 +70,36 @@ export async function savePageSeoAction(
   }
 }
 
+function revalidateStaticPagePaths(slug?: string): void {
+  invalidateHomePageCache();
+  invalidateAboutPageCache();
+  revalidatePath('/cms/pages');
+  revalidatePath('/cms/static-pages');
+  revalidatePath('/privacy');
+  revalidatePath('/terms');
+  revalidatePath('/en');
+  revalidatePath('/en', 'page');
+  revalidatePath('/en/privacy');
+  revalidatePath('/en/terms');
+  if (slug) {
+    revalidatePath(slug);
+    if (slug === '/') {
+      revalidatePath('/', 'page');
+    }
+    if (slug.startsWith('/gioi-thieu') || slug.startsWith('/about') || slug.startsWith('/en/about')) {
+      revalidatePath('/gioi-thieu');
+      revalidatePath('/gioi-thieu/co-cau-to-chuc');
+      revalidatePath('/gioi-thieu/nang-luc-kinh-nghiem');
+      revalidatePath('/about');
+      revalidatePath('/about/organization');
+      revalidatePath('/about/capacity-experience');
+      revalidatePath('/en/about');
+      revalidatePath('/en/about/organization');
+      revalidatePath('/en/about/capacity-experience');
+    }
+  }
+}
+
 /**
  * Server Action: Publishes the current draft revision.
  * Requires `static_pages.publish` permission.
@@ -78,34 +110,41 @@ export async function publishPageAction(
   try {
     const actor = await requireStaticPagesPermission('publish');
     const result = await publishPageRecord(pageId, actor);
-
-    // Revalidate CMS and public website paths
-    invalidateHomePageCache();
-    invalidateAboutPageCache();
-    revalidatePath('/cms/pages');
-    revalidatePath('/cms/static-pages');
-    revalidatePath('/privacy');
-    revalidatePath('/terms');
-    revalidatePath('/en');
-    revalidatePath('/en/privacy');
-    revalidatePath('/en/terms');
-    if (result.slug) {
-      revalidatePath(result.slug);
-      if (result.slug === '/') {
-        revalidatePath('/', 'page');
-      }
-      if (result.slug.startsWith('/gioi-thieu') || result.slug.startsWith('/about')) {
-        revalidatePath('/gioi-thieu');
-        revalidatePath('/gioi-thieu/co-cau-to-chuc');
-        revalidatePath('/gioi-thieu/nang-luc-kinh-nghiem');
-        revalidatePath('/about');
-        revalidatePath('/about/organization');
-        revalidatePath('/about/capacity-experience');
-      }
-    }
+    revalidateStaticPagePaths(result.slug);
     return { success: true, data: result };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể xuất bản trang.';
+    return { success: false, error: message };
+  }
+}
+
+/**
+ * Server Action: Syncs language-neutral images, layout order, visibility, stats,
+ * and reference configs from a source locale page to its counterpart locale.
+ */
+export async function syncPageLocaleStructureAction(
+  sourcePageId: number,
+  targetLocale: 'vi' | 'en',
+  options?: { publishIfClean?: boolean }
+): Promise<ActionResult<SyncLocalePageResult>> {
+  try {
+    const publishIfClean = Boolean(options?.publishIfClean);
+    const actor = await requireStaticPagesPermission(publishIfClean ? 'publish' : 'edit');
+    const result = await syncPageStructureBetweenLocales(
+      sourcePageId,
+      targetLocale,
+      { publishIfClean },
+      actor
+    );
+    if (result.publishedTarget) {
+      revalidateStaticPagePaths(result.targetSlug);
+    } else {
+      revalidatePath('/cms/pages');
+      revalidatePath('/cms/static-pages');
+    }
+    return { success: true, data: result };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Không thể đồng bộ sang ngôn ngữ đích.';
     return { success: false, error: message };
   }
 }

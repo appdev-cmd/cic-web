@@ -13,6 +13,7 @@ import type {
   StaticPageSectionItem,
 } from '../types';
 import { CUSTOM_LEGAL_PAGE_CONTRACT } from '../manifest';
+import { mergePageStructureAndMedia, type LocaleSyncStats } from '../localeSync';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { ensureCanonicalSystemPagesSeeded } from './canonicalBootstrap';
 
@@ -742,4 +743,103 @@ export async function createLegalPageRecord(
 
     return { id: String(pageId), code, slug };
   });
+}
+
+export interface SyncLocalePageResult {
+  sourcePageId: string;
+  targetPageId: string;
+  targetLocale: 'vi' | 'en';
+  targetSlug: string;
+  targetDraftVersion: number;
+  targetPublishedVersion: number | null;
+  publishedTarget: boolean;
+  stats: LocaleSyncStats;
+}
+
+/**
+ * Syncs language-neutral images, section ordering, visibility, numeric stats,
+ * and dynamic reference configs from a source locale page into its counterpart locale
+ * while preserving existing target translations and SEO metadata.
+ */
+export async function syncPageStructureBetweenLocales(
+  sourcePageId: number,
+  targetLocale: 'vi' | 'en',
+  options: { publishIfClean: boolean },
+  actor: CmsPrincipal
+): Promise<SyncLocalePageResult> {
+  const sourcePage = await getCmsPageDetail(sourcePageId);
+  if (!sourcePage) {
+    throw new Error('Không tìm thấy trang nguồn để đồng bộ.');
+  }
+  if (sourcePage.pageType === 'legal') {
+    throw new Error('Trang pháp lý không hỗ trợ đồng bộ cấu trúc tự động giữa các ngôn ngữ.');
+  }
+  if (sourcePage.workspace === targetLocale) {
+    throw new Error('Ngôn ngữ đích trùng với ngôn ngữ nguồn.');
+  }
+
+  const sql = getPostgresClient();
+  const [byCode] = await sql`
+    SELECT id FROM cic_content_pages
+    WHERE workspace = ${targetLocale} AND code = ${sourcePage.code}
+    LIMIT 1
+  `;
+  const targetRow =
+    byCode ??
+    (
+      await sql`
+        SELECT id FROM cic_content_pages
+        WHERE workspace = ${targetLocale} AND slug = ${sourcePage.slug}
+        LIMIT 1
+      `
+    )[0];
+
+  if (!targetRow) {
+    throw new Error(`Không tìm thấy trang tương ứng ở ngôn ngữ ${targetLocale.toUpperCase()}.`);
+  }
+
+  const targetId = Number(targetRow.id);
+  const targetPage = await getCmsPageDetail(targetId);
+  if (!targetPage) {
+    throw new Error('Không tải được chi tiết bản nháp của trang đích.');
+  }
+
+  const merged = mergePageStructureAndMedia(sourcePage.draft.sections, targetPage.draft.sections);
+
+  let targetDraftVersion = targetPage.draft.versionNumber;
+  let targetPublishedVersion = targetPage.published?.versionNumber ?? null;
+  let publishedTarget = false;
+
+  if (merged.stats.hasChanges) {
+    const saved = await savePageDraftRecord(
+      targetId,
+      {
+        seo: {
+          title: targetPage.draft.seoTitle,
+          description: targetPage.draft.seoDescription,
+        },
+        sections: merged.sections,
+      },
+      actor
+    );
+    targetDraftVersion = saved.versionNumber;
+
+    if (options.publishIfClean && merged.stats.untranslatedItems.length === 0) {
+      const pub = await publishPageRecord(targetId, actor);
+      targetDraftVersion = pub.versionNumber;
+      targetPublishedVersion = pub.versionNumber;
+      publishedTarget = true;
+    }
+  }
+
+  return {
+    sourcePageId: sourcePage.id,
+    targetPageId: targetPage.id,
+    targetLocale,
+    targetSlug: targetPage.slug,
+    targetDraftVersion,
+    targetPublishedVersion,
+    publishedTarget,
+    stats: merged.stats,
+  };
 }

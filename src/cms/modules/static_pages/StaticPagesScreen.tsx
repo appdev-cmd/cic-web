@@ -38,6 +38,7 @@ import {
   getCmsPageDetailAction,
   getCmsPageRevisionAction,
   getPageBuilderEntityOptionsAction,
+  syncPageLocaleStructureAction,
 } from '@/features/static-pages/server/actions';
 import {
   getLegacyAboutCapacityContent,
@@ -452,6 +453,8 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
   const [editingPage, setEditingPage] = useState<PageBuilderPage | null>(null);
   const activeLocale: CmsLocale = editingPage ? builderLocale : globalWorkspaceLocale;
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [isSyncingLocale, setIsSyncingLocale] = useState(false);
+  const [localeSyncSeq, setLocaleSyncSeq] = useState(0);
   const [previewPage, setPreviewPage] = useState<PageBuilderPage | null>(null);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'has_draft' | 'published'>('all');
@@ -671,7 +674,10 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
     }
   };
 
-  const handlePublish = async (nextPage: PageBuilderPage): Promise<void> => {
+  const handlePublish = async (
+    nextPage: PageBuilderPage,
+    options?: { syncToEn?: boolean }
+  ): Promise<void> => {
     try {
       const input = toSaveDraftInput(nextPage);
       const saveRes = await savePageDraftAction(Number(nextPage.id), input);
@@ -724,6 +730,61 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
             : p
         ),
       }));
+
+      if (options?.syncToEn && builderLocale === 'vi' && nextPage.pageType !== 'legal') {
+        const syncRes = await syncPageLocaleStructureAction(Number(nextPage.id), 'en', {
+          publishIfClean: true,
+        });
+        if (syncRes.success && syncRes.data) {
+          const syncData = syncRes.data;
+          setPagesMap((current) => ({
+            ...current,
+            en: current.en.map((p) =>
+              p.id === syncData.targetPageId
+                ? {
+                    ...p,
+                    draft: {
+                      ...p.draft,
+                      version: syncData.targetDraftVersion,
+                      updatedAt: nowIso,
+                    },
+                    published:
+                      syncData.publishedTarget && syncData.targetPublishedVersion
+                        ? {
+                            ...p.published,
+                            version: syncData.targetPublishedVersion,
+                            publishedAt: nowIso,
+                          }
+                        : p.published,
+                  }
+                : p
+            ),
+          }));
+
+          if (!syncData.stats.hasChanges) {
+            showToast(
+              `Đã xuất bản "${nextPage.name}". Bản EN vốn đã khớp ảnh & bố cục với bản VI.`
+            );
+          } else if (syncData.publishedTarget) {
+            showToast(
+              `Đã xuất bản "${nextPage.name}" và tự động cập nhật ${syncData.stats.sectionsUpdated} khu vực sang bản EN (đã giữ nguyên chữ tiếng Anh).`
+            );
+          } else {
+            const count = syncData.stats.untranslatedItems.length;
+            showToast(
+              `Đã xuất bản "${nextPage.name}". Đã lưu ảnh & bố cục vào Bản nháp EN (${count} mục mới cần dịch tiếng Anh trước khi xuất bản /en).`
+            );
+          }
+          return;
+        }
+
+        showToast(
+          `Đã xuất bản "${nextPage.name}", nhưng đồng bộ sang bản EN gặp lỗi: ${syncRes.error ?? 'Không xác định'}.`,
+          'error'
+        );
+        return;
+      }
+
       const publicPath =
         builderLocale === 'en'
           ? `/en${nextPage.slug === '/' ? '' : nextPage.slug}`
@@ -731,6 +792,70 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
       showToast(`Đã xuất bản thành công! Link công khai: https://www.cic.com.vn${publicPath}`);
     } catch (err: any) {
       showToast(err?.message || 'Có lỗi xảy ra khi xuất bản trang.', 'error');
+    }
+  };
+
+  const handleSyncEnFromVi = async (): Promise<void> => {
+    if (!editingPage || builderLocale !== 'en' || editingPage.pageType === 'legal') return;
+    const viCounterpart = (pagesMap.vi ?? []).find(
+      (p) => p.code === editingPage.code || p.slug === editingPage.slug
+    );
+    if (!viCounterpart) {
+      showToast(`Không tìm thấy bản gốc VI cho trang "${editingPage.name}".`, 'error');
+      return;
+    }
+
+    setIsSyncingLocale(true);
+    try {
+      const syncRes = await syncPageLocaleStructureAction(Number(viCounterpart.id), 'en', {
+        publishIfClean: false,
+      });
+      if (!syncRes.success || !syncRes.data) {
+        showToast(syncRes.error ?? 'Không thể đồng bộ từ bản VI.', 'error');
+        return;
+      }
+
+      const syncData = syncRes.data;
+      if (syncData.stats.hasChanges) {
+        const detailRes = await getCmsPageDetailAction(Number(editingPage.id));
+        if (detailRes.success && detailRes.data) {
+          setEditingPage(toPageBuilderPage(detailRes.data as StaticPageFullDetail));
+          setLocaleSyncSeq((n) => n + 1);
+        }
+        const nowIso = new Date().toISOString();
+        setPagesMap((current) => ({
+          ...current,
+          en: current.en.map((p) =>
+            p.id === syncData.targetPageId
+              ? {
+                  ...p,
+                  draft: {
+                    ...p.draft,
+                    version: syncData.targetDraftVersion,
+                    updatedAt: nowIso,
+                  },
+                }
+              : p
+          ),
+        }));
+      }
+
+      if (!syncData.stats.hasChanges) {
+        showToast('Bản EN hiện đã khớp hoàn toàn với ảnh & bố cục từ bản VI.');
+      } else {
+        const untranslatedCount = syncData.stats.untranslatedItems.length;
+        const extraNote =
+          untranslatedCount > 0
+            ? ` Có ${untranslatedCount} mục mới thêm cần dịch tiếng Anh trước khi xuất bản.`
+            : ' Toàn bộ chữ tiếng Anh hiện có đã được giữ nguyên.';
+        showToast(
+          `Đã đồng bộ ${syncData.stats.sectionsUpdated} khu vực (${syncData.stats.imagesUpdated} ảnh) từ VI vào Bản nháp EN.${extraNote}`
+        );
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Có lỗi xảy ra khi đồng bộ từ bản VI.', 'error');
+    } finally {
+      setIsSyncingLocale(false);
     }
   };
 
@@ -814,10 +939,16 @@ export function StaticPagesScreen({ pagesByLocale, capabilities }: StaticPagesSc
       <>
         {isLoadingDetail && <LoadingOverlay message="Đang chuyển ngôn ngữ trang..." />}
         <PageBuilderEditor
-          key={`${editingPage.id}-${builderLocale}-${editingPage.draft.version}-${editingPage.published.version}`}
+          key={`${editingPage.id}-${builderLocale}-${editingPage.draft.version}-${editingPage.published.version}-${localeSyncSeq}`}
           workspaceLocale={builderLocale}
           hasAvailableCounterpartLocale={hasCounterpart}
           onSwitchLocale={handleSwitchBuilderLocale}
+          onSyncFromSourceLocale={
+            builderLocale === 'en' && hasCounterpart && editingPage.pageType !== 'legal'
+              ? handleSyncEnFromVi
+              : undefined
+          }
+          isSyncingLocale={isSyncingLocale}
           page={editingPage}
           entityOptions={entityOptions}
           mediaImages={mediaImages}

@@ -17,6 +17,7 @@ import {
   Monitor,
   MousePointerClick,
   Redo2,
+  RefreshCw,
   Save,
   Send,
   Smartphone,
@@ -35,6 +36,8 @@ interface PageBuilderToolbarProps {
   workspaceLocale: CmsLocale;
   hasAvailableCounterpartLocale?: boolean;
   onSwitchLocale?: (locale: CmsLocale) => void;
+  onSyncFromSourceLocale?: () => void;
+  isSyncingLocale?: boolean;
   selectedSectionId: string;
   onSelectSection: (sectionId: string) => void;
   onSectionStructureAction: (sectionId: string, action: 'toggle' | 'up' | 'down') => void;
@@ -69,6 +72,8 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
   workspaceLocale,
   hasAvailableCounterpartLocale = false,
   onSwitchLocale,
+  onSyncFromSourceLocale,
+  isSyncingLocale = false,
   selectedSectionId,
   onSelectSection,
   onSectionStructureAction,
@@ -274,6 +279,22 @@ export const PageBuilderToolbar: React.FC<PageBuilderToolbarProps> = ({
                 })}
               </div>
             )}
+
+            {workspaceLocale === 'en' &&
+              hasAvailableCounterpartLocale &&
+              page.pageType !== 'legal' &&
+              onSyncFromSourceLocale && (
+                <button
+                  type="button"
+                  disabled={isSyncingLocale}
+                  onClick={onSyncFromSourceLocale}
+                  title="Kéo ảnh banner, bố cục, thứ tự & nguồn dữ liệu mới nhất từ bản VI vào bản nháp EN (giữ nguyên chữ tiếng Anh)"
+                  className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-2.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-100 disabled:opacity-50 dark:border-orange-900/50 dark:bg-orange-950/30 dark:text-orange-300 cursor-pointer"
+                >
+                  <RefreshCw className={`h-3 w-3 ${isSyncingLocale ? 'animate-spin' : ''}`} />
+                  <span>{isSyncingLocale ? 'Đang đồng bộ...' : 'Đồng bộ từ VI'}</span>
+                </button>
+              )}
 
             <button
               type="button"

@@ -33,6 +33,7 @@ import { PageBuilderToolbar } from './builder/PageBuilderToolbar';
 import { PageInlineSeoPanel } from './builder/PageInlineSeoPanel';
 import { PageBuilderLinkToolbar, type ActiveLinkTarget } from './builder/PageBuilderLinkToolbar';
 import { PageBuilderDataDrawer, type DataDrawerTab } from './builder/PageBuilderDataDrawer';
+import { PublishLocaleSyncModal } from './builder/PublishLocaleSyncModal';
 import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
 
 interface PageBuilderEditorProps {
@@ -40,10 +41,12 @@ interface PageBuilderEditorProps {
   onBack: () => void;
   onSaveDraft: (page: PageBuilderPage) => Promise<void> | void;
   onPreview: (page: PageBuilderPage) => void;
-  onPublish: (page: PageBuilderPage) => Promise<void> | void;
+  onPublish: (page: PageBuilderPage, options?: { syncToEn?: boolean }) => Promise<void> | void;
   onRestoreRevision?: (version: PageBuilderVersion) => Promise<PageBuilderVersion | null>;
   hasAvailableCounterpartLocale?: boolean;
   onSwitchLocale?: (locale: CmsLocale) => void;
+  onSyncFromSourceLocale?: () => Promise<void> | void;
+  isSyncingLocale?: boolean;
   entityOptions: PageBuilderEntityOption[];
   mediaImages: CmsMediaPickerItem[];
   workspaceLocale: CmsLocale;
@@ -141,6 +144,8 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
   onRestoreRevision,
   hasAvailableCounterpartLocale = false,
   onSwitchLocale,
+  onSyncFromSourceLocale,
+  isSyncingLocale = false,
   entityOptions,
   mediaImages,
   workspaceLocale,
@@ -210,6 +215,7 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
   const [restoringVersion, setRestoringVersion] = useState<number | null>(null);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
+  const [publishSyncModalOpen, setPublishSyncModalOpen] = useState(false);
 
   const hasUnsavedEdits = past.length > 0;
   const issues = useMemo(() => validate(workingPage, entityOptions), [entityOptions, workingPage]);
@@ -726,17 +732,29 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
     }
   };
 
+  const executePublish = async (syncToEn: boolean) => {
+    setPublishSyncModalOpen(false);
+    setIsPublishing(true);
+    try {
+      await onPublish(buildPageWithNormalizedSeo(), { syncToEn });
+      clearHistory();
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const handlePublish = async () => {
     setShowValidation(true);
-    if (issueCount === 0) {
-      setIsPublishing(true);
-      try {
-        await onPublish(buildPageWithNormalizedSeo());
-        clearHistory();
-      } finally {
-        setIsPublishing(false);
-      }
+    if (issueCount > 0) return;
+    if (
+      workspaceLocale === 'vi' &&
+      hasAvailableCounterpartLocale &&
+      workingPage.pageType !== 'legal'
+    ) {
+      setPublishSyncModalOpen(true);
+      return;
     }
+    await executePublish(false);
   };
 
   const selectedSection =
@@ -786,6 +804,12 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
             ? (nextLocale) => guardUnsavedThen(() => onSwitchLocale(nextLocale))
             : undefined
         }
+        onSyncFromSourceLocale={
+          onSyncFromSourceLocale
+            ? () => guardUnsavedThen(() => void onSyncFromSourceLocale())
+            : undefined
+        }
+        isSyncingLocale={isSyncingLocale}
         selectedSectionId={selectedSection?.id ?? ''}
         onSelectSection={handleSelectAndScrollSection}
         onSectionStructureAction={updateSectionStructure}
@@ -1199,6 +1223,15 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
           </div>
         </div>
       )}
+
+      {/* PUBLISH & LOCALE SYNC MODAL */}
+      <PublishLocaleSyncModal
+        open={publishSyncModalOpen}
+        pageName={workingPage.name}
+        isPublishing={isPublishing}
+        onCancel={() => setPublishSyncModalOpen(false)}
+        onConfirm={(syncToEn) => void executePublish(syncToEn)}
+      />
 
       {/* PUBLISHING OVERLAY */}
       {isPublishing && (
