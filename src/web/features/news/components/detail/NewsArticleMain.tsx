@@ -18,6 +18,7 @@ import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { injectHeadingIds, type TocItem } from '../../utils/tocHelper';
 import { useI18n } from '@/shared/i18n';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 
 interface NewsArticleMainProps {
@@ -94,7 +95,8 @@ export function NewsArticleMain({
   const isEn = locale === 'en';
 
   return (
-    <main className="bg-white border border-slate-200/80 p-5 sm:p-7 lg:p-8 shadow-sm rounded-[10px] space-y-6">
+    <Reveal trigger="mount" variant="up" distance="sm" delay={0.08} duration={MOTION_DURATION.base}>
+      <main className="bg-white border border-slate-200/80 p-5 sm:p-7 lg:p-8 shadow-sm rounded-[10px] space-y-6">
       {/* Article Summary Lead Paragraph (Tóm tắt trước ảnh) */}
       {article.shortDesc && (
         <p className="text-sm md:text-base text-slate-800 font-medium italic border-l-4 border-orange-500 pl-4 py-2 leading-relaxed bg-white">
@@ -510,6 +512,7 @@ export function NewsArticleMain({
           )}
         </div>
       )}
-    </main>
+      </main>
+    </Reveal>
   );
 }

@@ -9,6 +9,7 @@ import {
 import type { Product } from '@/shared/types';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
+import { Reveal } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface NewsDetailSidebarProps {
@@ -39,7 +40,13 @@ export function NewsDetailSidebar({
     <aside className="lg:col-span-4 space-y-6">
       {/* 1. TIN MỚI NHẤT (4 bài, card thoáng rõ giống robot-web) */}
       {displayedLatest.length > 0 && (
-        <div className="bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3.5">
+        <Reveal
+          trigger="mount"
+          variant="up"
+          distance="sm"
+          delay={0.14}
+          className="bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3.5"
+        >
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-100 pb-2.5 flex items-center gap-2">
             <span className="w-1 h-4 rounded-full bg-orange-600 shrink-0" />
             <span>{isEn ? 'Latest News' : 'Tin mới nhất'}</span>
@@ -78,15 +85,16 @@ export function NewsDetailSidebar({
               </Link>
             ))}
           </div>
-        </div>
+        </Reveal>
       )}
 
       {/* 2. SẢN PHẨM LIÊN QUAN (4 sản phẩm, 1 khung gọn sạch không bọc lồng block, sticky theo cuộn trang) */}
       {displayedProducts.length > 0 && (
         <div
           data-testid="sticky-related-products-block"
-          className="lg:sticky lg:top-24 bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px] space-y-3"
+          className="lg:sticky lg:top-24 bg-white border border-slate-200/80 shadow-sm p-4 sm:p-5 rounded-[12px]"
         >
+          <Reveal trigger="mount" variant="fade" delay={0.2} className="space-y-3">
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-950 border-b border-slate-100 pb-2.5 flex items-center gap-2">
             <span className="w-1 h-4 rounded-full bg-orange-600 shrink-0" />
             <span>{isEn ? 'Related Products' : 'Sản phẩm liên quan'}</span>
@@ -131,6 +139,7 @@ export function NewsDetailSidebar({
               );
             })}
           </div>
+          </Reveal>
         </div>
       )}
     </aside>

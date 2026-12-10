@@ -669,7 +669,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
+              transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
               className="space-y-8"
             >
               {/* Back Button & Breadcrumbs */}
@@ -698,7 +698,13 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_312px] gap-7">
                 
                 {/* Column Left: Main Content */}
-                <div className="space-y-6 bg-white border border-slate-200/90 p-6 sm:p-8 rounded-[16px] shadow-xs min-w-0">
+                <Reveal
+                  trigger="mount"
+                  variant="up"
+                  distance="sm"
+                  delay={0.06}
+                  className="space-y-6 bg-white border border-slate-200/90 p-6 sm:p-8 rounded-[16px] shadow-xs min-w-0"
+                >
                   
                   {/* Header Title & Tagline */}
                   <div className="space-y-3 border-b border-slate-100 pb-5">
@@ -721,47 +727,49 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                     />
                   )}
 
-                </div>
+                </Reveal>
 
                 {/* Column Right: Form & Related Products */}
                 <div className="min-w-0 lg:sticky lg:top-24 lg:self-start space-y-4">
-                  {renderConsultationCard('detail')}
+                  <Reveal trigger="mount" variant="fade" delay={0.14} className="space-y-4">
+                    {renderConsultationCard('detail')}
 
-                  {/* Related Products Widget */}
-                  {currentRelatedProducts.length > 0 && (
-                    <div className="bg-white border border-slate-200/90 p-5 rounded-[14px] space-y-3.5 shadow-xs">
-                      <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-                        {isEn ? 'RELATED SOFTWARE SOLUTIONS' : 'SẢN PHẨM PHẦN MỀM LIÊN QUAN'}
-                      </h4>
+                    {/* Related Products Widget */}
+                    {currentRelatedProducts.length > 0 && (
+                      <div className="bg-white border border-slate-200/90 p-5 rounded-[14px] space-y-3.5 shadow-xs">
+                        <h4 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                          {isEn ? 'RELATED SOFTWARE SOLUTIONS' : 'SẢN PHẨM PHẦN MỀM LIÊN QUAN'}
+                        </h4>
 
-                      <div className="divide-y divide-slate-100">
-                        {currentRelatedProducts.map((prod) => (
-                          <div 
-                            key={prod.id} 
-                            onClick={() => setSelectedProductModal(prod)}
-                            className="py-2.5 flex gap-3 items-center group cursor-pointer hover:bg-slate-50 transition-colors p-1.5 rounded-[8px]"
-                          >
-                            <div className="w-12 h-12 shrink-0 bg-slate-100 border border-slate-200 overflow-hidden relative rounded-[6px]">
-                              {prod.img?.trim() ? (
-                                <img 
-                                  src={prod.img.trim()} 
-                                  alt={prod.name} 
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                                  referrerPolicy="no-referrer"
-                                />
-                              ) : null}
+                        <div className="divide-y divide-slate-100">
+                          {currentRelatedProducts.map((prod) => (
+                            <div 
+                              key={prod.id} 
+                              onClick={() => setSelectedProductModal(prod)}
+                              className="py-2.5 flex gap-3 items-center group cursor-pointer hover:bg-slate-50 transition-colors p-1.5 rounded-[8px]"
+                            >
+                              <div className="w-12 h-12 shrink-0 bg-slate-100 border border-slate-200 overflow-hidden relative rounded-[6px]">
+                                {prod.img?.trim() ? (
+                                  <img 
+                                    src={prod.img.trim()} 
+                                    alt={prod.name} 
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                                    referrerPolicy="no-referrer"
+                                  />
+                                ) : null}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <h5 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors truncate">
+                                  {prod.name}
+                                </h5>
+                                <span className="text-xs text-slate-500 block uppercase font-medium">{prod.brand}</span>
+                              </div>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <h5 className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors truncate">
-                                {prod.name}
-                              </h5>
-                              <span className="text-xs text-slate-500 block uppercase font-medium">{prod.brand}</span>
-                            </div>
-                          </div>
-                        ))}
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
+                  </Reveal>
 
                 </div>
 
@@ -770,7 +778,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
               {/* Related Services Section (Dịch vụ liên quan) */}
               {relatedServices.length > 0 && (
                 <div className="pt-14 border-t border-slate-200 mt-14 space-y-8">
-                  <div>
+                  <Reveal variant="up" distance="sm">
                     <h3 className="text-xl font-extrabold uppercase tracking-tight text-slate-900">
                       {isEn ? 'Related Services' : 'Dịch Vụ Liên Quan'}
                     </h3>
@@ -779,17 +787,23 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                         ? 'Other prominent engineering and digital transformation packages by CIC'
                         : 'Các gói giải pháp và tư vấn chuyển đổi số kỹ thuật nổi bật khác của CIC'}
                     </p>
-                  </div>
+                  </Reveal>
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-                    {relatedServices.map((relService) => {
+                    {relatedServices.map((relService, idx) => {
                       const cleanRelTitle = relService.title
                         .replace("Dịch Vụ ", "")
                         .replace("Toàn Diện của CIC – Bứt Phá Chuyển Đổi Số Ngành Xây Dựng", "");
 
                       return (
-                        <div
+                        <RevealItem
                           key={relService.id}
+                          index={idx}
+                          columns={3}
+                          step={0.1}
+                          variant="up"
+                          distance="sm"
+                          duration={MOTION_DURATION.card}
                           onClick={() => handleServiceSelect(relService.id)}
                           className="bg-white border border-slate-200/90 hover:border-orange-500 p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[14px] group flex flex-col justify-between cursor-pointer relative overflow-hidden"
                         >
@@ -822,7 +836,7 @@ export const ServicesView = ({ initialServiceId = null, onNavigateHome, previewS
                             <span>{isEn ? 'View Service Details' : 'Xem Chi Tiết Dịch Vụ'}</span>
                             <ArrowRight size={15} className="shrink-0 transition-transform group-hover:translate-x-1" />
                           </div>
-                        </div>
+                        </RevealItem>
                       );
                     })}
                   </div>

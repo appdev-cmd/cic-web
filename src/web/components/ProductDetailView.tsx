@@ -10,6 +10,7 @@ import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { motion, AnimatePresence } from 'motion/react';
+import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -262,7 +263,7 @@ export function ProductDetailView({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start mb-12">
           
           {/* Left Column: Interactive Image Slider */}
-          <div className="lg:col-span-6 space-y-4">
+          <Reveal trigger="mount" variant="left" distance="md" className="lg:col-span-6 space-y-4">
             {/* Feature Image */}
             <div className="bg-white p-2 border border-slate-200 shadow-xs relative overflow-hidden group aspect-[4/3] rounded-xl">
               
@@ -277,7 +278,7 @@ export function ProductDetailView({
                       initial={{ opacity: 0, scale: 0.98 }}
                       animate={{ opacity: 1, scale: 1 }}
                       exit={{ opacity: 0, scale: 0.98 }}
-                      transition={{ duration: 0.3 }}
+                      transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-contain"
                     />
@@ -363,10 +364,10 @@ export function ProductDetailView({
                 )}
               </div>
             )}
-          </div>
+          </Reveal>
 
           {/* Right Column: Key Details */}
-          <div className="lg:col-span-6 space-y-6">
+          <Reveal trigger="mount" variant="right" distance="md" delay={0.12} className="lg:col-span-6 space-y-6">
             
             {/* Name */}
             <h1 className="text-2xl md:text-3xl font-extrabold text-[#333] uppercase tracking-tight leading-tight">
@@ -434,14 +435,14 @@ export function ProductDetailView({
               </button>
             </div>
 
-          </div>
+          </Reveal>
         </div>
 
         {/* Tab content and Contact Sidebar Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch pt-4">
           
           {/* Left Block: Switchable Tabs (col-span-9) */}
-          <div className="lg:col-span-9 bg-white border border-slate-200 shadow-sm p-6 md:p-8 space-y-8 rounded-[10px]">
+          <Reveal variant="up" distance="sm" className="lg:col-span-9 bg-white border border-slate-200 shadow-sm p-6 md:p-8 space-y-8 rounded-[10px]">
             
             {/* Tabs Header */}
             <div className="flex border-b border-slate-200 overflow-x-auto gap-1">
@@ -469,8 +470,9 @@ export function ProductDetailView({
             <div>
               {activeTab === 'overview' && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
                   className="space-y-6 text-slate-600 text-sm leading-relaxed"
                 >
                   <CollapsibleContent key={`${product.id}-overview`} maxHeight={450}>
@@ -498,8 +500,9 @@ export function ProductDetailView({
 
               {activeTab === 'features' && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
                   className="space-y-4"
                 >
                   <CollapsibleContent key={`${product.id}-features`} maxHeight={450}>
@@ -523,8 +526,9 @@ export function ProductDetailView({
 
               {activeTab === 'video' && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
                   className="space-y-4 text-center"
                 >
                   {product.videoUrl ? (
@@ -557,8 +561,9 @@ export function ProductDetailView({
 
               {activeTab === 'documents' && (
                 <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
                   className="space-y-3"
                 >
                   {product.documents && product.documents.length > 0 ? (
@@ -599,45 +604,47 @@ export function ProductDetailView({
               )}
             </div>
 
-          </div>
+          </Reveal>
 
           {/* Right Block: Requested Dynamic Contact Sidebar (col-span-3) */}
           <div className="lg:col-span-3 space-y-6">
             
             {/* Contact Widget - Cohesive Light Slate Design */}
-            <div className="bg-white text-slate-900 border border-slate-200 p-5 space-y-5 relative overflow-hidden shadow-sm rounded-[10px] lg:sticky lg:top-24">
+            <div className="bg-white text-slate-900 border border-slate-200 p-5 relative overflow-hidden shadow-sm rounded-[10px] lg:sticky lg:top-24">
               {/* Subtle visual decoration to match the landing page theme */}
               <div className="absolute right-0 top-0 w-24 h-24 bg-orange-600/5 blur-xl pointer-events-none"></div>
               
-              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-                <div className="w-8 h-8 rounded-[8px] bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
-                  <Phone size={16} />
+              <Reveal variant="fade" delay={0.12} className="space-y-5">
+                <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+                  <div className="w-8 h-8 rounded-[8px] bg-orange-100 text-orange-600 flex items-center justify-center shrink-0">
+                    <Phone size={16} />
+                  </div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-950">
+                    {isEn ? 'ONLINE SUPPORT' : 'HỖ TRỢ TRỰC TUYẾN'}
+                  </h3>
                 </div>
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-950">
-                  {isEn ? 'ONLINE SUPPORT' : 'HỖ TRỢ TRỰC TUYẾN'}
-                </h3>
-              </div>
 
-              <div className="space-y-6 text-sm">
-                <ContactGroup label={isEn ? 'Sales Representative' : 'Đại diện Kinh doanh'} contacts={contacts?.sales.length ? contacts.sales : contacts?.contact ?? []} accent />
-                <ContactGroup label={isEn ? 'Technical Support' : 'Hỗ trợ kỹ thuật'} contacts={contacts?.technical ?? []} />
-                <ContactGroup label={isEn ? 'Northern Sales' : 'Kinh doanh Miền Bắc'} contacts={contacts?.northSales ?? []} />
-                <ContactGroup label={isEn ? 'Southern Sales' : 'Kinh doanh Miền Nam'} contacts={contacts?.southSales ?? []} />
-                {!contacts || Object.values(contacts).every((group) => group.length === 0) ? (
-                  <p className="rounded-lg bg-slate-50 p-3 text-xs font-medium text-slate-500">
-                    {isEn ? 'Contact information is being updated. Please submit an inquiry for CIC to reach out.' : 'Thông tin đầu mối đang được cập nhật. Vui lòng gửi yêu cầu để CIC liên hệ lại.'}
+                <div className="space-y-6 text-sm">
+                  <ContactGroup label={isEn ? 'Sales Representative' : 'Đại diện Kinh doanh'} contacts={contacts?.sales.length ? contacts.sales : contacts?.contact ?? []} accent />
+                  <ContactGroup label={isEn ? 'Technical Support' : 'Hỗ trợ kỹ thuật'} contacts={contacts?.technical ?? []} />
+                  <ContactGroup label={isEn ? 'Northern Sales' : 'Kinh doanh Miền Bắc'} contacts={contacts?.northSales ?? []} />
+                  <ContactGroup label={isEn ? 'Southern Sales' : 'Kinh doanh Miền Nam'} contacts={contacts?.southSales ?? []} />
+                  {!contacts || Object.values(contacts).every((group) => group.length === 0) ? (
+                    <p className="rounded-lg bg-slate-50 p-3 text-xs font-medium text-slate-500">
+                      {isEn ? 'Contact information is being updated. Please submit an inquiry for CIC to reach out.' : 'Thông tin đầu mối đang được cập nhật. Vui lòng gửi yêu cầu để CIC liên hệ lại.'}
+                    </p>
+                  ) : null}
+                </div>
+
+                {/* Extra Support Advice */}
+                <div className="pt-4 border-t border-slate-100 text-center space-y-2">
+                  <p className="text-xs text-slate-400 font-medium leading-relaxed">
+                    {isEn
+                      ? 'Please contact our hotline directly or submit a request for prompt technical support within 1 business hour.'
+                      : 'Quý khách vui lòng liên hệ trực tiếp số hotline hoặc gửi yêu cầu để đại diện kỹ thuật CIC hỗ trợ tức thời trong 1 giờ làm việc.'}
                   </p>
-                ) : null}
-              </div>
-
-              {/* Extra Support Advice */}
-              <div className="pt-4 border-t border-slate-100 text-center space-y-2">
-                <p className="text-xs text-slate-400 font-medium leading-relaxed">
-                  {isEn
-                    ? 'Please contact our hotline directly or submit a request for prompt technical support within 1 business hour.'
-                    : 'Quý khách vui lòng liên hệ trực tiếp số hotline hoặc gửi yêu cầu để đại diện kỹ thuật CIC hỗ trợ tức thời trong 1 giờ làm việc.'}
-                </p>
-              </div>
+                </div>
+              </Reveal>
 
             </div>
 
@@ -647,22 +654,29 @@ export function ProductDetailView({
 
         {/* Related Products Section (Sản phẩm liên quan) */}
         <div className="pt-16 border-t border-slate-200 mt-16 space-y-8">
-          <div className="flex justify-between items-center">
+          <Reveal variant="up" distance="sm" className="flex justify-between items-center">
             <h3 className="text-xl font-extrabold uppercase tracking-tight text-[#333]">
               {isEn ? 'Related Products' : 'Sản phẩm liên quan'}
             </h3>
             <span className="text-xs font-bold uppercase tracking-wider text-orange-600">
               {isEn ? 'Most Recommended' : 'Được đề xuất nhiều nhất'}
             </span>
-          </div>
+          </Reveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-            {relatedProducts.map((rel) => {
+            {relatedProducts.map((rel, idx) => {
               const relSlug = (rel as Product & { slug?: string }).slug || rel.id;
               const relHref = buildPublicDetailHref(locale, 'products', relSlug);
               return (
-              <article
+              <RevealItem
+                as="article"
                 key={rel.id}
+                index={idx}
+                columns={3}
+                step={0.1}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
                 className="bg-white border border-slate-200/90 hover:border-orange-500 p-4 sm:p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[12px] group flex flex-col justify-between cursor-pointer relative overflow-hidden min-h-[285px] sm:min-h-[300px]"
               >
                 <div className="space-y-3">
@@ -759,7 +773,7 @@ export function ProductDetailView({
                   <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
                   <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
                 </div>
-              </article>
+              </RevealItem>
               );
             })}
           </div>

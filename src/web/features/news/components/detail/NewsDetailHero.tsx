@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
+import { Reveal } from '@shared/motion';
 
 interface NewsDetailHeroProps {
   article: PublicNewsItem;
@@ -58,7 +59,7 @@ export function NewsDetailHero({
   const { t, locale } = useI18n();
 
   return (
-    <section className="w-full space-y-5">
+    <Reveal as="section" trigger="mount" variant="up" distance="sm" className="w-full space-y-5">
       <div className="space-y-4">
         {/* Breadcrumb Navigation & Back Button */}
         <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500 font-medium">
@@ -170,6 +171,6 @@ export function NewsDetailHero({
           </div>
         </div>
       </div>
-    </section>
+    </Reveal>
   );
 }

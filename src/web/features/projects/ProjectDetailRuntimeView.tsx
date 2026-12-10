@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import {
   ArrowLeft,
   ChevronRight,
@@ -52,16 +52,16 @@ export function ProjectDetailRuntimeView({
   };
 
   return (
-    <div className="pt-8 pb-20 relative z-10 bg-slate-50/50">
+    <div className="pt-8 pb-20 relative z-10 bg-slate-50/50 overflow-x-clip">
       <div className="max-w-7xl mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0 }}
-          className="space-y-8"
-        >
+        <div className="space-y-8">
           {/* Top Back Navigation / Breadcrumbs */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-4">
+          <Reveal
+            trigger="mount"
+            variant="fade"
+            duration={MOTION_DURATION.fast}
+            className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200/80 pb-4"
+          >
             {onBack ? (
               <button
                 type="button"
@@ -106,12 +106,18 @@ export function ProjectDetailRuntimeView({
                 {project.title}
               </span>
             </div>
-          </div>
+          </Reveal>
 
           {/* Main Grid Layout: Wide Article + Sticky Factsheet Sidebar */}
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
             {/* LEFT COLUMN: Main Article Body */}
-            <div className="space-y-5 bg-white border border-slate-200/80 p-6 sm:p-8 rounded-[12px] shadow-xs min-w-0">
+            <Reveal
+              trigger="mount"
+              variant="up"
+              distance="sm"
+              delay={0.06}
+              className="space-y-5 bg-white border border-slate-200/80 p-6 sm:p-8 rounded-[12px] shadow-xs min-w-0"
+            >
               {/* Title & Tagline Header */}
               <div className="space-y-3 border-b border-slate-100 pb-4">
                 <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 uppercase tracking-tight leading-snug">
@@ -143,12 +149,13 @@ export function ProjectDetailRuntimeView({
                   </div>
                 )
               )}
-            </div>
+            </Reveal>
 
             {/* RIGHT COLUMN: Project Factsheet & Metadata Sidebar */}
             <aside className="min-w-0">
-              <div className="bg-white border border-slate-200/80 p-5 sm:p-6 rounded-[12px] shadow-xs space-y-5 lg:sticky lg:top-24">
-                <div className="border-b border-slate-100 pb-3">
+              <div className="bg-white border border-slate-200/80 p-5 sm:p-6 rounded-[12px] shadow-xs lg:sticky lg:top-24">
+                <Reveal trigger="mount" variant="fade" delay={0.14} className="space-y-5">
+                  <div className="border-b border-slate-100 pb-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                     {isEn ? 'Project Information' : 'Thông tin dự án'}
                   </h3>
@@ -255,6 +262,7 @@ export function ProjectDetailRuntimeView({
                 >
                   <MessageSquare size={15} /> {isEn ? 'Request Consultation' : 'Yêu cầu tư vấn ngay'}
                 </button>
+                </Reveal>
               </div>
             </aside>
           </div>
@@ -262,7 +270,7 @@ export function ProjectDetailRuntimeView({
           {/* Related Projects Section */}
           {project.relatedProjects && project.relatedProjects.length > 0 && (
             <section className="space-y-6 pt-6 border-t border-slate-200/80">
-              <div className="flex justify-between items-end">
+              <Reveal variant="up" distance="sm" className="flex justify-between items-end">
                 <div>
                   <span className="text-xs font-bold uppercase tracking-wider text-orange-600 block">
                     {isEn ? 'Other Projects' : 'Dự án khác'}
@@ -271,52 +279,68 @@ export function ProjectDetailRuntimeView({
                     {isEn ? 'Featured Projects' : 'Dự án tiêu biểu'}
                   </h3>
                 </div>
-              </div>
+              </Reveal>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {project.relatedProjects.map((proj) => (
-                  <Link
+                {project.relatedProjects.map((proj, idx) => (
+                  <RevealItem
                     key={proj.id}
-                    href={locale === 'en' ? `/en/projects/${proj.slug}` : `/projects/${proj.slug}`}
-                    className="bg-white border border-slate-200 hover:border-orange-500 group cursor-pointer flex flex-col hover:shadow-md transition-all duration-300 rounded-[10px] overflow-hidden"
+                    index={idx}
+                    columns={3}
+                    step={0.1}
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
+                    className="flex"
                   >
-                    <div className="aspect-video overflow-hidden relative bg-slate-100">
-                      {proj.image ? (
-                        <img
-                          src={proj.image}
-                          alt={proj.title}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                          referrerPolicy="no-referrer"
-                        />
-                      ) : null}
-                    </div>
-                    <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-                      <div className="space-y-1">
-                        {proj.solution && (
-                          <span className="text-xs font-bold uppercase tracking-wider text-orange-600 block">
-                            {proj.solution}
-                          </span>
-                        )}
-                        <h4 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
-                          {proj.title}
-                        </h4>
+                    <Link
+                      href={locale === 'en' ? `/en/projects/${proj.slug}` : `/projects/${proj.slug}`}
+                      className="w-full bg-white border border-slate-200 hover:border-orange-500 group cursor-pointer flex flex-col hover:shadow-md transition-all duration-300 rounded-[10px] overflow-hidden"
+                    >
+                      <div className="aspect-video overflow-hidden relative bg-slate-100">
+                        {proj.image ? (
+                          <img
+                            src={proj.image}
+                            alt={proj.title}
+                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : null}
                       </div>
-                      <span className="text-[13px] font-bold text-orange-600 flex items-center gap-1 pt-2">
-                        {isEn ? 'View details' : 'Xem chi tiết'}{' '}
-                        <ArrowRight
-                          size={14}
-                          className="transition-transform group-hover:translate-x-1 text-orange-600"
-                        />
-                      </span>
-                    </div>
-                  </Link>
+                      <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                        <div className="space-y-1">
+                          {proj.solution && (
+                            <span className="text-xs font-bold uppercase tracking-wider text-orange-600 block">
+                              {proj.solution}
+                            </span>
+                          )}
+                          <h4 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
+                            {proj.title}
+                          </h4>
+                        </div>
+                        <span className="text-[13px] font-bold text-orange-600 flex items-center gap-1 pt-2">
+                          {isEn ? 'View details' : 'Xem chi tiết'}{' '}
+                          <ArrowRight
+                            size={14}
+                            className="transition-transform group-hover:translate-x-1 text-orange-600"
+                          />
+                        </span>
+                      </div>
+                    </Link>
+                  </RevealItem>
                 ))}
               </div>
             </section>
           )}
 
           {/* CTA Section */}
-          <section className="py-12 px-6 sm:px-10 rounded-[12px] bg-gradient-to-br from-orange-600 via-amber-600 to-orange-700 text-white text-center relative overflow-hidden shadow-md space-y-5">
+          <Reveal
+            as="section"
+            variant="up"
+            distance="sm"
+            duration={MOTION_DURATION.base}
+            className="py-12 px-6 sm:px-10 rounded-[12px] bg-gradient-to-br from-orange-600 via-amber-600 to-orange-700 text-white text-center relative overflow-hidden shadow-md space-y-5"
+          >
             <div className="relative z-10 max-w-2xl mx-auto space-y-3">
               <h2 className="text-xl sm:text-2xl font-extrabold leading-tight">
                 {isEn ? 'Ready to digitalize your project journey?' : 'Sẵn sàng khởi đầu hành trình số hóa dự án của bạn?'}
@@ -352,8 +376,8 @@ export function ProjectDetailRuntimeView({
                 )}
               </div>
             </div>
-          </section>
-        </motion.div>
+          </Reveal>
+        </div>
       </div>
 
       <ConsultationModal

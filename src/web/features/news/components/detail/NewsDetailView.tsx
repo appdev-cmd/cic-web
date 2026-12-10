@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import type { EventItem, Product } from '@/shared/types';
 import type {
   NewsRelatedProject,
@@ -259,15 +258,11 @@ export function NewsDetailView({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 text-slate-800">
+    <div className="min-h-screen bg-slate-50/50 text-slate-800 overflow-x-clip">
       <ReadingProgress />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="space-y-6"
-        >
+        <div className="space-y-6">
           {/* HERO HEADER SECTION */}
           <NewsDetailHero
             article={selectedItem}
@@ -353,7 +348,7 @@ export function NewsDetailView({
             pdfDownloaded={pdfDownloaded}
             onDownloadAttachment={handleDownloadAttachment}
           />
-        </motion.div>
+        </div>
       </div>
     </div>
   );

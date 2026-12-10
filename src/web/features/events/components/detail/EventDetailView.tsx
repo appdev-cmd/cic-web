@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { ArrowLeft, Calendar, Clock, MapPin, Download, ArrowRight, ExternalLink } from 'lucide-react';
 import type { EventItem, Product } from '@shared/types';
 import { cleanEventHtml, getStatusLabel } from '../eventUtils';
@@ -44,7 +45,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
       className="space-y-6"
     >
       <button
@@ -57,7 +58,13 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-5 items-stretch">
         {/* MAIN CONTENT COLUMN - SINGLE UNIFIED CONTAINER (matching robot-web) */}
         <div className="min-w-0">
-          <div className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden">
+          <Reveal
+            trigger="mount"
+            variant="up"
+            distance="sm"
+            delay={0.06}
+            className="bg-white border border-slate-200 shadow-sm rounded-[12px] overflow-hidden"
+          >
             {/* Title + Time/Location/Status Strip + Countdown */}
             <div className="p-6 sm:p-8 space-y-6">
               <h1 className="text-2xl md:text-3xl font-extrabold text-slate-950 leading-tight tracking-tight">
@@ -165,14 +172,15 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                 </>
               )}
             </div>
-          </div>
+          </Reveal>
         </div>
 
         {/* FLOATING ACTION SIDEBAR */}
         <div className="min-w-0 space-y-8">
           {/* QUICK CTA BOX */}
-          <div className="bg-white border border-slate-950 p-6 shadow-sm space-y-6 lg:sticky lg:top-24 rounded-[10px]">
-            <div className="text-center pb-4 border-b border-slate-100">
+          <div className="bg-white border border-slate-950 p-6 shadow-sm lg:sticky lg:top-24 rounded-[10px]">
+            <Reveal trigger="mount" variant="fade" delay={0.14} className="space-y-6">
+              <div className="text-center pb-4 border-b border-slate-100">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
                 {locale === 'en' ? 'Event Registration' : 'Đăng ký tham dự'}
               </span>
@@ -272,6 +280,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             >
               {locale === 'en' ? 'Back to list' : 'Quay về danh sách'}
             </button>
+            </Reveal>
           </div>
         </div>
 
@@ -281,16 +290,25 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             {/* SỰ KIỆN LIÊN QUAN */}
             {eventsData.some((e) => e.id !== event.id) && (
               <div className="space-y-4 sm:space-y-5">
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
-                  {locale === 'en' ? 'Related Events' : 'Sự kiện liên quan'}
-                </h3>
+                <Reveal variant="up" distance="sm">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
+                    {locale === 'en' ? 'Related Events' : 'Sự kiện liên quan'}
+                  </h3>
+                </Reveal>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
                   {eventsData
                     .filter((e) => e.id !== event.id)
                     .slice(0, 4)
-                    .map((item) => (
-                      <div
+                    .map((item, idx) => (
+                      <RevealItem
                         key={item.id}
+                        index={idx}
+                        columns={4}
+                        step={0.08}
+                        maxDelay={0.28}
+                        variant="up"
+                        distance="sm"
+                        duration={MOTION_DURATION.card}
                         onClick={() => onSelectEvent(item)}
                         className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 cursor-pointer group flex flex-col gap-3"
                       >
@@ -321,7 +339,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                             <span className="ml-1">→</span>
                           </div>
                         </div>
-                      </div>
+                      </RevealItem>
                     ))}
                 </div>
               </div>
@@ -330,13 +348,22 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             {/* SẢN PHẨM LIÊN QUAN (Card lớn, ảnh sắc nét, thoáng đẹp) */}
             {productsData.length > 0 && (
               <div className="space-y-4 sm:space-y-5">
-                <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
-                  {locale === 'en' ? 'Related Products' : 'Sản phẩm liên quan'}
-                </h3>
+                <Reveal variant="up" distance="sm">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
+                    {locale === 'en' ? 'Related Products' : 'Sản phẩm liên quan'}
+                  </h3>
+                </Reveal>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                  {productsData.slice(0, 4).map((prod) => (
-                    <div
+                  {productsData.slice(0, 4).map((prod, idx) => (
+                    <RevealItem
                       key={prod.id}
+                      index={idx}
+                      columns={4}
+                      step={0.08}
+                      maxDelay={0.28}
+                      variant="up"
+                      distance="sm"
+                      duration={MOTION_DURATION.card}
                       onClick={() => {
                         if (onNavigateToProduct) onNavigateToProduct(String(prod.id));
                       }}
@@ -378,7 +405,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                           </span>
                         </div>
                       </div>
-                    </div>
+                    </RevealItem>
                   ))}
                 </div>
               </div>
