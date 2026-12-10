@@ -9,6 +9,8 @@ interface WelcomeEmailParams {
   password?: string;
   roleName?: string;
   loginUrl: string;
+  activationUrl?: string;
+  requiresPasswordSetup?: boolean;
 }
 
 interface PasswordResetEmailParams {
@@ -53,13 +55,13 @@ function renderCicEmailWrapper(title: string, contentHtml: string): string {
                   <td align="center">
                     <div style="display: inline-block; padding: 8px 16px; background-color: rgba(255, 255, 255, 0.1); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); margin-bottom: 12px;">
                       <span style="color: #ea580c; font-weight: 900; font-size: 20px; letter-spacing: 2px;">CIC</span>
-                      <span style="color: #ffffff; font-weight: 600; font-size: 13px; margin-left: 6px; letter-spacing: 0.5px;">TECHNOLOGY & CONSULTANCY</span>
+                      <span style="color: #ffffff; font-weight: 600; font-size: 13px; margin-left: 6px; letter-spacing: 0.5px;">TECHNOLOGY &amp; CONSULTANCY</span>
                     </div>
                     <h1 style="color: #ffffff; font-size: 18px; font-weight: 700; margin: 0; letter-spacing: 0.3px;">
                       CÔNG TY CỔ PHẦN CÔNG NGHỆ VÀ TƯ VẤN CIC
                     </h1>
                     <p style="color: #94a3b8; font-size: 12px; margin: 4px 0 0; text-transform: uppercase; letter-spacing: 1px;">
-                      Cổng Quản trị Nội dung & Dịch vụ (CIC Portal)
+                      Cổng Quản trị Nội dung &amp; Dịch vụ (CIC Portal)
                     </p>
                   </td>
                 </tr>
@@ -83,9 +85,9 @@ function renderCicEmailWrapper(title: string, contentHtml: string): string {
                     <strong style="color: #0f172a; font-size: 13px;">CÔNG TY CỔ PHẦN CÔNG NGHỆ VÀ TƯ VẤN CIC</strong><br/>
                     <span style="color: #475569;">Trụ sở chính:</span> Số 37 Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội<br/>
                     <span style="color: #475569;">Tổng đài hỗ trợ:</span> <strong style="color: #ea580c;">024 3974 1373</strong> - <strong style="color: #ea580c;">0866 059 659</strong><br/>
-                    <span style="color: #475569;">Email:</span> <a href="mailto:info@cic.com.vn" style="color: #0284c7; text-decoration: none;">info@cic.com.vn</a> | 
+                    <span style="color: #475569;">Email:</span> <a href="mailto:info@cic.com.vn" style="color: #0284c7; text-decoration: none;">info@cic.com.vn</a> |
                     <span style="color: #475569;">Website:</span> <a href="https://www.cic.com.vn" target="_blank" style="color: #0284c7; text-decoration: none;">www.cic.com.vn</a>
-                    
+
                     <div style="margin-top: 14px; padding-top: 12px; border-top: 1px dashed #cbd5e1; font-size: 11px; color: #94a3b8; text-align: center;">
                       Đây là thư điện tử được gửi tự động từ hệ thống quản trị CIC Portal. Vui lòng không phản hồi trực tiếp vào địa chỉ email này.
                     </div>
@@ -103,8 +105,33 @@ function renderCicEmailWrapper(title: string, contentHtml: string): string {
   `.trim();
 }
 
+function renderResolvedDbTemplate(
+  rawSubject: string | null | undefined,
+  defaultSubject: string,
+  rawContent: string,
+  variables: Record<string, string>
+): { subject: string; html: string } | null {
+  const subject = interpolateTokens(rawSubject || defaultSubject, variables, { isHtml: false });
+  const hasHtmlTags = /<[a-z][\s\S]*>/i.test(rawContent);
+  const interpolated = interpolateTokens(rawContent, variables, { isHtml: hasHtmlTags });
+
+  // Never send an email containing unresolved {{placeholder}} tokens (e.g. legacy {{auth.otp_code}})
+  if (/\{\{[^}]+\}\}/.test(subject) || /\{\{[^}]+\}\}/.test(interpolated)) {
+    return null;
+  }
+
+  const html = hasHtmlTags
+    ? interpolated
+    : renderCicEmailWrapper(
+        subject,
+        `<div style="color: #334155; font-size: 14px; line-height: 1.7;">${escapeHtml(interpolated).replace(/\r?\n/g, '<br/>')}</div>`
+      );
+
+  return { subject, html };
+}
+
 /**
- * 1. Mẫu Email Chào mừng & Thông tin tài khoản mới
+ * 1. Mẫu Email Chào mừng & Thiết lập tài khoản mới
  */
 export function renderWelcomeUserEmailHtml(params: WelcomeEmailParams): string {
   const safeName = escapeHtml(params.fullName || 'Thành viên mới');
@@ -112,14 +139,25 @@ export function renderWelcomeUserEmailHtml(params: WelcomeEmailParams): string {
   const safeEmail = escapeHtml(params.to);
   const safePassword = params.password ? escapeHtml(params.password) : null;
   const safeRole = escapeHtml(params.roleName || 'Quản trị viên');
-  const safeLoginUrl = escapeHtml(params.loginUrl);
+  const setupRequired = Boolean(params.requiresPasswordSetup || (params.activationUrl && !safePassword));
+  const primaryActionUrl = escapeHtml(params.activationUrl || params.loginUrl);
+
+  const introCopy = setupRequired
+    ? 'Tài khoản quản trị của bạn trên hệ thống <strong>CIC Portal</strong> đã được khởi tạo. Để đảm bảo bảo mật, vui lòng thiết lập mật khẩu cá nhân trước khi đăng nhập hệ thống:'
+    : 'Tài khoản quản trị của bạn trên hệ thống <strong>CIC Portal</strong> đã được khởi tạo thành công. Dưới đây là thông tin đăng nhập chính thức để truy cập vào hệ thống:';
+
+  const ctaLabel = setupRequired ? 'THIẾT LẬP MẬT KHẨU &amp; KÍCH HOẠT' : 'ĐĂNG NHẬP VÀO HỆ THỐNG';
+
+  const securityNotice = setupRequired
+    ? '<strong>Lưu ý bảo mật:</strong> Liên kết thiết lập mật khẩu chỉ dùng 1 lần và có hiệu lực trong vòng <strong>24 giờ</strong>. Nếu liên kết hết hạn, bạn có thể nhấn <em>Quên mật khẩu</em> tại trang đăng nhập hoặc liên hệ quản trị viên.'
+    : '<strong>Khuyến nghị an toàn:</strong> Vì lý do bảo mật, vui lòng đăng nhập và chủ động thay đổi mật khẩu cá nhân ngay trong lần truy cập đầu tiên. Tuyệt đối không chia sẻ mật khẩu này với người khác.';
 
   const content = `
     <h2 style="color: #0f172a; font-size: 18px; margin: 0 0 16px; font-weight: 700;">
       Kính gửi ${safeName},
     </h2>
     <p style="color: #334155; font-size: 14px; margin: 0 0 20px;">
-      Tài khoản quản trị của bạn trên hệ thống <strong>CIC Portal</strong> đã được khởi tạo thành công. Dưới đây là thông tin đăng nhập chính thức để truy cập vào hệ thống:
+      ${introCopy}
     </p>
 
     <!-- HỘP THÔNG TIN TÀI KHOẢN -->
@@ -135,7 +173,7 @@ export function renderWelcomeUserEmailHtml(params: WelcomeEmailParams): string {
         <td style="padding: 18px 20px;">
           <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="font-size: 14px;">
             <tr>
-              <td style="color: #64748b; padding: 6px 0; width: 140px;">Tên đăng nhập:</td>
+              <td style="color: #64748b; padding: 6px 0; width: 150px;">Tên đăng nhập:</td>
               <td style="color: #0f172a; padding: 6px 0; font-weight: 700; font-family: monospace; font-size: 15px;">
                 ${safeUsername}
               </td>
@@ -158,7 +196,14 @@ export function renderWelcomeUserEmailHtml(params: WelcomeEmailParams): string {
               </td>
             </tr>
             `
-                : ''
+                : `
+            <tr>
+              <td style="color: #64748b; padding: 6px 0;">Mật khẩu truy cập:</td>
+              <td style="color: #c2410c; padding: 6px 0; font-weight: 600;">
+                Chờ thiết lập qua liên kết kích hoạt bên dưới
+              </td>
+            </tr>
+            `
             }
             <tr>
               <td style="color: #64748b; padding: 6px 0;">Vai trò phân quyền:</td>
@@ -171,20 +216,34 @@ export function renderWelcomeUserEmailHtml(params: WelcomeEmailParams): string {
       </tr>
     </table>
 
-    <!-- NÚT BẤM ĐĂNG NHẬP -->
+    <!-- NÚT BẤM HÀNH ĐỘNG -->
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${safeLoginUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 34px; border-radius: 10px; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25); letter-spacing: 0.3px;">
-        ĐĂNG NHẬP VÀO HỆ THỐNG
+      <a href="${primaryActionUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 34px; border-radius: 10px; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25); letter-spacing: 0.3px;">
+        ${ctaLabel}
       </a>
     </div>
 
+    ${
+      setupRequired
+        ? `
+    <p style="color: #64748b; font-size: 12px; margin: 20px 0 0; line-height: 1.6;">
+      Nếu nút bấm trên không hoạt động, bạn có thể sao chép liên kết sau và dán vào thanh địa chỉ trình duyệt:<br/>
+      <a href="${primaryActionUrl}" style="color: #0284c7; word-break: break-all; font-family: monospace; font-size: 11px;">${primaryActionUrl}</a>
+    </p>
+    `
+        : ''
+    }
+
     <!-- KHUYẾN NGHỊ BẢO MẬT -->
     <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; border-radius: 8px; padding: 14px 16px; margin: 24px 0 0; font-size: 13px; color: #92400e; line-height: 1.6;">
-      <strong>Khuyến nghị an toàn:</strong> Vì lý do bảo mật, vui lòng đăng nhập và chủ động thay đổi mật khẩu cá nhân ngay trong lần truy cập đầu tiên. Tuyệt đối không chia sẻ mật khẩu này với người khác.
+      ${securityNotice}
     </div>
   `;
 
-  return renderCicEmailWrapper('Thông tin tài khoản quản trị hệ thống CIC', content);
+  return renderCicEmailWrapper(
+    setupRequired ? 'Kích hoạt & thiết lập mật khẩu tài khoản CIC Portal' : 'Thông tin tài khoản quản trị hệ thống CIC',
+    content
+  );
 }
 
 /**
@@ -208,7 +267,7 @@ export function renderPasswordResetEmailHtml(params: PasswordResetEmailParams): 
 
     <!-- NÚT BẤM THIẾT LẬP MẬT KHẨU -->
     <div style="text-align: center; margin: 30px 0;">
-      <a href="${safeResetUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 34px; border-radius: 10px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25); letter-spacing: 0.3px;">
+      <a href="${safeResetUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); color: #ffffff; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 34px; border-radius: 10px; box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25); letter-spacing: 0.3px;">
         ĐẶT LẠI MẬT KHẨU CỦA BẠN
       </a>
     </div>
@@ -233,9 +292,15 @@ export function renderPasswordResetEmailHtml(params: PasswordResetEmailParams): 
 }
 
 /**
- * Gửi email chào mừng kèm thông tin tài khoản (Tự động nạp mẫu từ DB nếu có, có fallback)
+ * Gửi email chào mừng kèm liên kết kích hoạt / thông tin tài khoản (Luôn tắt BCC quản trị)
  */
 export async function sendWelcomeUserEmail(params: WelcomeEmailParams): Promise<SendMailResult> {
+  const actionUrl = params.activationUrl || params.loginUrl;
+  const setupRequired = Boolean(params.requiresPasswordSetup || (params.activationUrl && !params.password));
+  const defaultSubject = setupRequired
+    ? '[CIC Portal] Kích hoạt tài khoản & thiết lập mật khẩu đăng nhập'
+    : '[CIC Portal] Thông tin tài khoản quản trị hệ thống của bạn';
+
   const variables: Record<string, string> = {
     '{{customer.full_name}}': params.fullName || 'Thành viên mới',
     '{{auth.username}}': params.username,
@@ -243,36 +308,44 @@ export async function sendWelcomeUserEmail(params: WelcomeEmailParams): Promise<
     '{{auth.password}}': params.password || '',
     '{{auth.role_name}}': params.roleName || 'Quản trị viên',
     '{{auth.login_url}}': params.loginUrl,
-    '{{auth.activation_url}}': params.loginUrl,
+    '{{auth.activation_url}}': actionUrl,
     '{{brand.name}}': 'CÔNG TY CỔ PHẦN CÔNG NGHỆ VÀ TƯ VẤN CIC',
     '{{brand.website_url}}': 'https://www.cic.com.vn',
     '{{brand.support_email}}': 'info@cic.com.vn',
     '{{brand.support_phone}}': '024 3974 1373 - 0866 059 659',
   };
 
-  try {
-    const dbTemplate = await getEmailTemplateForEvent('vi', 'auth_activate', 'customer');
-    if (dbTemplate && dbTemplate.content) {
-      const subject = interpolateTokens(dbTemplate.subject || '[CIC Portal] Thông tin tài khoản quản trị hệ thống của bạn', variables, { isHtml: false });
-      const html = interpolateTokens(dbTemplate.content, variables, { isHtml: true });
-      return sendEmail({
-        to: params.to,
-        subject,
-        html,
-        metadata: {
-          sourceModule: 'auth',
-          sourceEntityType: 'user',
-          audience: 'system',
-          redactBody: true,
-          extra: { username: params.username, authEvent: 'welcome' },
-        },
-      });
+  if (!params.password) {
+    try {
+      const dbTemplate = await getEmailTemplateForEvent('vi', 'auth_activate', 'customer');
+      if (dbTemplate && dbTemplate.content) {
+        const resolved = renderResolvedDbTemplate(
+          dbTemplate.subject,
+          defaultSubject,
+          dbTemplate.content,
+          variables
+        );
+        if (resolved) {
+          return sendEmail({
+            to: params.to,
+            bcc: [],
+            subject: resolved.subject,
+            html: resolved.html,
+            metadata: {
+              sourceModule: 'auth',
+              sourceEntityType: 'user',
+              audience: 'system',
+              redactBody: true,
+              extra: { username: params.username, authEvent: 'welcome_setup' },
+            },
+          });
+        }
+      }
+    } catch (error) {
+      console.warn('[sendWelcomeUserEmail] Không thể tải mẫu email từ DB, dùng mẫu mặc định dự phòng:', error);
     }
-  } catch (error) {
-    console.warn('[sendWelcomeUserEmail] Không thể tải mẫu email từ DB, dùng mẫu mặc định dự phòng:', error);
   }
 
-  // Fallback mặc định nếu chưa cấu hình DB hoặc DB có sự cố
   const html = renderWelcomeUserEmailHtml(params);
   const text = `
 Kính gửi ${params.fullName || 'Thành viên mới'},
@@ -281,12 +354,10 @@ Tài khoản quản trị của bạn trên hệ thống CIC Portal đã đượ
 Thông tin đăng nhập:
 - Tên đăng nhập: ${params.username}
 - Email: ${params.to}
-${params.password ? `- Mật khẩu khởi tạo: ${params.password}` : ''}
+${params.password ? `- Mật khẩu khởi tạo: ${params.password}` : '- Mật khẩu: Vui lòng tự thiết lập qua liên kết kích hoạt bên dưới'}
 ${params.roleName ? `- Vai trò: ${params.roleName}` : ''}
 
-Đường dẫn đăng nhập: ${params.loginUrl}
-
-Vui lòng đăng nhập và đổi mật khẩu ngay trong lần truy cập đầu tiên.
+${setupRequired ? 'Liên kết thiết lập mật khẩu & kích hoạt' : 'Đường dẫn đăng nhập'}: ${actionUrl}
 
 Trân trọng,
 Công ty Cổ phần Công nghệ và Tư vấn CIC
@@ -296,7 +367,8 @@ Website: https://www.cic.com.vn
 
   return sendEmail({
     to: params.to,
-    subject: '[CIC Portal] Thông tin tài khoản quản trị hệ thống của bạn',
+    bcc: [],
+    subject: defaultSubject,
     html,
     text,
     metadata: {
@@ -304,15 +376,16 @@ Website: https://www.cic.com.vn
       sourceEntityType: 'user',
       audience: 'system',
       redactBody: true,
-      extra: { username: params.username, authEvent: 'welcome' },
+      extra: { username: params.username, authEvent: setupRequired ? 'welcome_setup' : 'welcome' },
     },
   });
 }
 
 /**
- * Gửi email khôi phục mật khẩu tài khoản (Tự động nạp mẫu từ DB nếu có, có fallback)
+ * Gửi email khôi phục mật khẩu tài khoản (Tự động nạp mẫu sạch từ DB nếu hợp lệ, luôn tắt BCC quản trị)
  */
 export async function sendPasswordResetEmail(params: PasswordResetEmailParams): Promise<SendMailResult> {
+  const defaultSubject = '[CIC Portal] Yêu cầu thiết lập lại mật khẩu tài khoản';
   const variables: Record<string, string> = {
     '{{customer.full_name}}': params.fullName || 'Quý khách',
     '{{auth.username}}': params.username,
@@ -326,26 +399,32 @@ export async function sendPasswordResetEmail(params: PasswordResetEmailParams): 
   try {
     const dbTemplate = await getEmailTemplateForEvent('vi', 'auth_forgot_password', 'customer');
     if (dbTemplate && dbTemplate.content) {
-      const subject = interpolateTokens(dbTemplate.subject || '[CIC Portal] Yêu cầu thiết lập lại mật khẩu tài khoản', variables, { isHtml: false });
-      const html = interpolateTokens(dbTemplate.content, variables, { isHtml: true });
-      return sendEmail({
-        to: params.to,
-        subject,
-        html,
-        metadata: {
-          sourceModule: 'auth',
-          sourceEntityType: 'user',
-          audience: 'system',
-          redactBody: true,
-          extra: { username: params.username, authEvent: 'password_reset' },
-        },
-      });
+      const resolved = renderResolvedDbTemplate(
+        dbTemplate.subject,
+        defaultSubject,
+        dbTemplate.content,
+        variables
+      );
+      if (resolved) {
+        return sendEmail({
+          to: params.to,
+          bcc: [],
+          subject: resolved.subject,
+          html: resolved.html,
+          metadata: {
+            sourceModule: 'auth',
+            sourceEntityType: 'user',
+            audience: 'system',
+            redactBody: true,
+            extra: { username: params.username, authEvent: 'password_reset' },
+          },
+        });
+      }
     }
   } catch (error) {
     console.warn('[sendPasswordResetEmail] Không thể tải mẫu email từ DB, dùng mẫu mặc định dự phòng:', error);
   }
 
-  // Fallback mặc định nếu chưa cấu hình DB hoặc DB có sự cố
   const html = renderPasswordResetEmailHtml(params);
   const text = `
 Kính gửi ${params.fullName || 'Quý khách'},
@@ -365,7 +444,8 @@ Website: https://www.cic.com.vn
 
   return sendEmail({
     to: params.to,
-    subject: '[CIC Portal] Yêu cầu thiết lập lại mật khẩu tài khoản',
+    bcc: [],
+    subject: defaultSubject,
     html,
     text,
     metadata: {

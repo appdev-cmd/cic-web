@@ -250,7 +250,15 @@ export const CicUsersManager: React.FC<{ data: UsersGovernanceData; capabilities
     } else {
       const created = await createCmsUserAction(payload);
       setUsers((prev) => [{ ...savedUser, id: created.id }, ...prev]);
-      showToast(`Đã tạo mới tài khoản "${savedUser.username}" thành công!`);
+      if (created.requiresPasswordSetup) {
+        showToast(
+          created.emailSent
+            ? `Đã tạo tài khoản "${savedUser.username}" và gửi liên kết thiết lập mật khẩu tới email: ${savedUser.email}`
+            : `Đã tạo tài khoản "${savedUser.username}", nhưng gửi email thiết lập mật khẩu chưa thành công. Bạn có thể bấm nút gửi lại liên kết đặt lại mật khẩu.`
+        );
+      } else {
+        showToast(`Đã tạo mới tài khoản "${savedUser.username}" thành công!`);
+      }
     }
     setIsModalOpen(false);
     setUserToEdit(null);

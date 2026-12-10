@@ -14,6 +14,7 @@ import { sendWelcomeUserEmail, sendPasswordResetEmail } from '@/lib/email/templa
 import { accountStatusSchema, changeOwnPasswordSchema, createUserInputSchema, updateUserInputSchema } from '../schemas/userInput';
 import { assertActorCanManageTargetUser, createUserRecord, trashUserRecord, updateUserRecord, updateUserStatuses, type AuthSyncTarget } from './repository';
 import { getCmsUserActivity } from './queries';
+import { generateCmsPasswordLink, generateTemporaryRandomPassword } from './recoveryLink';
 
 const idSchema=z.coerce.number().int().positive();
 const refresh=(authUserId?: string)=>{
@@ -36,18 +37,38 @@ async function findAuthUser(target:Pick<AuthSyncTarget,'authUserId'|'email'>){
   throw new Error('Không tìm thấy tài khoản xác thực tương ứng.');
 }
 
-export async function createCmsUserAction(payload:unknown){
-  const actor=await requirePermission('users','create'); const input=createUserInputSchema.parse(payload); const admin=createSupabaseAdminClient();
-  const {data,error}=await admin.auth.admin.createUser({email:input.email,password:input.password,email_confirm:true,user_metadata:{username:input.username,full_name:`${input.lname} ${input.fname}`.trim()},app_metadata:{cms_profile:true},ban_duration:banDuration(input.status)});
-  if(error||!data.user)throw new Error('Không thể tạo tài khoản xác thực.');
-  let id:number;
-  try{id=await createUserRecord(input,data.user.id,actor);}
-  catch(cause){await admin.auth.admin.deleteUser(data.user.id);throw cause;}
-  // The immutable DB bridge is authoritative. Metadata only accelerates auth
-  // lookup and must never turn a committed profile into an orphaned account.
-  await admin.auth.admin.updateUserById(data.user.id,{app_metadata:{...data.user.app_metadata,cms_profile:true,legacy_user_id:id}});
+export async function createCmsUserAction(payload: unknown) {
+  const actor = await requirePermission('users', 'create');
+  const input = createUserInputSchema.parse(payload);
+  const admin = createSupabaseAdminClient();
+  const hasManualPassword = Boolean(input.password);
+  const initialPassword = input.password ?? generateTemporaryRandomPassword();
+  const fullName = `${input.lname} ${input.fname}`.trim();
 
-  // Gửi email chào mừng kèm thông tin tài khoản chuẩn thương hiệu CIC
+  const { data, error } = await admin.auth.admin.createUser({
+    email: input.email,
+    password: initialPassword,
+    email_confirm: true,
+    user_metadata: { username: input.username, full_name: fullName },
+    app_metadata: { cms_profile: true },
+    ban_duration: banDuration(input.status),
+  });
+  if (error || !data.user) throw new Error('Không thể tạo tài khoản xác thực.');
+
+  let id: number;
+  try {
+    id = await createUserRecord(input, data.user.id, actor);
+  } catch (cause) {
+    await admin.auth.admin.deleteUser(data.user.id);
+    throw cause;
+  }
+
+  await admin.auth.admin.updateUserById(data.user.id, {
+    app_metadata: { ...data.user.app_metadata, cms_profile: true, legacy_user_id: id },
+  });
+
+  // Gửi email thiết lập mật khẩu (khi tạo không cần MK) hoặc thông tin tài khoản chuẩn thương hiệu CIC
+  let emailSent = false;
   try {
     const appUrl = getServerEnv().APP_URL;
     const loginUrl = `${appUrl}/cms/login`;
@@ -55,21 +76,39 @@ export async function createCmsUserAction(payload:unknown){
     const [roleRow] = await sql`SELECT name FROM cic_roles WHERE id = ${input.roleId} LIMIT 1`;
     const roleName = roleRow?.name ? String(roleRow.name) : undefined;
 
-    void sendWelcomeUserEmail({
-      to: input.email,
-      fullName: `${input.lname} ${input.fname}`.trim(),
-      username: input.username,
-      password: input.password,
-      roleName,
-      loginUrl,
-    }).catch((err) => {
-      console.warn('[createCmsUserAction] Không thể gửi email thông tin tài khoản:', err);
-    });
+    if (hasManualPassword) {
+      const mailRes = await sendWelcomeUserEmail({
+        to: input.email,
+        fullName,
+        username: input.username,
+        password: input.password,
+        roleName,
+        loginUrl,
+      });
+      emailSent = mailRes.success;
+    } else {
+      const setupUrl = await generateCmsPasswordLink(admin, input.email, 'setup');
+      const mailRes = await sendWelcomeUserEmail({
+        to: input.email,
+        fullName,
+        username: input.username,
+        roleName,
+        loginUrl,
+        activationUrl: setupUrl,
+        requiresPasswordSetup: true,
+      });
+      emailSent = mailRes.success;
+    }
   } catch (mailErr) {
-    console.warn('[createCmsUserAction] Khởi tạo email thông tin tài khoản thất bại:', mailErr);
+    console.warn('[createCmsUserAction] Không thể gửi email thiết lập tài khoản:', mailErr);
   }
 
-  refresh();return{id:String(id)};
+  refresh();
+  return {
+    id: String(id),
+    requiresPasswordSetup: !hasManualPassword,
+    emailSent,
+  };
 }
 
 export async function updateCmsUserAction(id:string,payload:unknown){
@@ -141,41 +180,15 @@ export async function sendCmsPasswordResetAction(id: string) {
     const { admin, user } = await findAuthUser({ authUserId: null, email: userEmail });
     userLabel = String(user.user_metadata?.username ?? user.email ?? `Tài khoản ${numericId}`);
 
-    const appUrl = getServerEnv().APP_URL;
-    const resetRedirectUrl = `${appUrl}/cms/login`;
-
-    // 1. Tạo liên kết khôi phục mật khẩu an toàn qua Supabase Admin API
-    let actionLink = '';
-    try {
-      const linkRes = await admin.auth.admin.generateLink({
-        type: 'recovery',
-        email: user.email!,
-        options: { redirectTo: resetRedirectUrl },
-      });
-      if (linkRes.data?.properties?.action_link) {
-        actionLink = linkRes.data.properties.action_link;
-      }
-    } catch (linkErr) {
-      console.warn('[sendCmsPasswordResetAction] generateLink fallback:', linkErr);
-    }
-
-    if (actionLink) {
-      // 2. Gửi thư HTML chuẩn thương hiệu CIC qua hệ thống email CIC
-      const mailRes = await sendPasswordResetEmail({
-        to: user.email!,
-        fullName: String(user.user_metadata?.full_name ?? userLabel),
-        username: String(user.user_metadata?.username ?? userLabel),
-        resetUrl: actionLink,
-      });
-      if (!mailRes.success) {
-        throw new Error(mailRes.error || 'Không thể gửi email khôi phục mật khẩu.');
-      }
-    } else {
-      // Fallback: nếu không sinh được link riêng, dùng resetPasswordForEmail mặc định của Supabase
-      const { error } = await admin.auth.resetPasswordForEmail(user.email!, {
-        redirectTo: resetRedirectUrl,
-      });
-      if (error) throw error;
+    const resetUrl = await generateCmsPasswordLink(admin, user.email!, 'reset');
+    const mailRes = await sendPasswordResetEmail({
+      to: user.email!,
+      fullName: String(user.user_metadata?.full_name ?? userLabel),
+      username: String(user.user_metadata?.username ?? userLabel),
+      resetUrl,
+    });
+    if (!mailRes.success) {
+      throw new Error(mailRes.error || 'Không thể gửi email khôi phục mật khẩu.');
     }
 
     await writeAuditEvent(actor, {
@@ -186,7 +199,7 @@ export async function sendCmsPasswordResetAction(id: string) {
       module: 'users',
       workspace: 'global',
       result: 'success',
-      metadata: { delivery: actionLink ? 'cic_smtp_branded' : 'supabase_email', recipient: userEmail },
+      metadata: { delivery: 'cic_smtp_first_party', recipient: userEmail },
     });
     refresh();
   } catch (error) {

@@ -87,7 +87,7 @@ export async function createUserRecord(input: CreateUserInput, authUserId: strin
     await validateRelations(sql, input); await assertUniqueIdentity(sql, input);
     await assertRoleAssignmentPrivilege(sql, actor, null, input.roleId, Boolean(input.password));
     const [{ next_ordering }] = await sql`SELECT coalesce(max(ordering),0)+1 AS next_ordering FROM cic_users`;
-    const [created] = await sql`INSERT INTO cic_users (auth_user_id,username,email,fname,lname,full_name,phone,address,summary,image,account_status,published,ordering,agencies,created_time,updated_time,password_changed_at) VALUES (${authUserId},${input.username},${input.email},${input.fname},${input.lname},${displayName(input)},${input.phone},${input.address},${input.summary},${input.avatar},${input.status},${input.status==='active'},${Number(next_ordering)},${csv(input.agencies)},now(),now(),now()) RETURNING id`;
+    const [created] = await sql`INSERT INTO cic_users (auth_user_id,username,email,fname,lname,full_name,phone,address,summary,image,account_status,published,ordering,agencies,created_time,updated_time,password_changed_at) VALUES (${authUserId},${input.username},${input.email},${input.fname},${input.lname},${displayName(input)},${input.phone},${input.address},${input.summary},${input.avatar},${input.status},${input.status==='active'},${Number(next_ordering)},${csv(input.agencies)},now(),now(),${input.password ? sql`now()` : sql`NULL`}) RETURNING id`;
     const id = Number(created.id);
     await replacePrimaryRole(sql, id, input.roleId, actor.legacyUserId);
     await sql`INSERT INTO cic_user_status_history (user_id,previous_status,new_status,reason,changed_by) VALUES (${id},NULL,${input.status},${input.statusReason || 'Tạo tài khoản'},${actor.legacyUserId})`;

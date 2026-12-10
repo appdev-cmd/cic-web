@@ -15,7 +15,7 @@ const editableUserFields = z.object({
   agencies: z.array(z.coerce.number().int().positive()).max(100),
   statusReason: z.string().trim().max(1000),
 });
-export const createUserInputSchema = editableUserFields.extend({ password: z.string().min(8).max(128) });
+export const createUserInputSchema = editableUserFields.extend({ password: z.string().min(8).max(128).optional() });
 export const updateUserInputSchema = editableUserFields.extend({ password: z.string().min(8).max(128).optional() });
 export const changeOwnPasswordSchema = z
   .object({

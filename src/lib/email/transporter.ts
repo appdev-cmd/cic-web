@@ -158,9 +158,12 @@ export async function sendEmail({
   const hasExplicitAdminBcc =
     cfg.sources.adminNotificationEmail === 'cms' || Boolean(process.env.ADMIN_NOTIFICATION_EMAIL?.trim());
   const configuredAdminBcc = hasExplicitAdminBcc ? cfg.adminNotificationEmail.trim() : undefined;
+  const isSensitiveAuthEmail = Boolean(metadata?.redactBody || metadata?.sourceModule === 'auth');
 
   const effectiveBcc = bcc !== undefined
     ? normalizeEmailArray(bcc)
+    : isSensitiveAuthEmail
+    ? []
     : configuredAdminBcc && toRecipients.length === 1 && toRecipients[0] !== configuredAdminBcc
     ? [configuredAdminBcc]
     : [];

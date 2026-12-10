@@ -102,7 +102,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
       setEmail('');
       setPassword('');
       setConfirmPassword('');
-      setIsChangingPassword(true);
+      setIsChangingPassword(false);
 
       setFname('');
       setLname('');
@@ -167,7 +167,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
       }
     }
 
-    if (!isEditMode || (isEditMode && isChangingPassword)) {
+    if (isChangingPassword) {
       if (!password) newErrors.password = 'Mật khẩu không được để trống';
       else if (password.length < 8) newErrors.password = 'Mật khẩu phải có ít nhất 8 ký tự';
       if (password !== confirmPassword) newErrors.confirmPassword = 'Mật khẩu xác nhận không trùng khớp';
@@ -407,29 +407,46 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
 
                   {/* Password Controls */}
                   <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800/80 space-y-3">
-                    {isEditMode && (
-                      <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
-                        <div>
-                          <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Đổi mật khẩu tài khoản</span>
-                          <p className="text-[11px] text-slate-400">Bật nếu bạn muốn đặt lại mật khẩu mới cho quản trị viên</p>
-                        </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={isChangingPassword}
-                            onChange={(e) => setIsChangingPassword(e.target.checked)}
-                            className="sr-only peer"
-                          />
-                          <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
-                        </label>
+                    {!isEditMode && (
+                      <div className="rounded-xl border border-orange-200 bg-orange-50/70 px-3.5 py-2.5 text-xs leading-relaxed text-slate-700 dark:border-orange-900/50 dark:bg-orange-950/20 dark:text-slate-300">
+                        Không cần nhập mật khẩu. Hệ thống sẽ tự động gửi liên kết thiết lập mật khẩu riêng tới email để người dùng tự đặt mật khẩu mới trước khi đăng nhập.
                       </div>
                     )}
 
-                    {(!isEditMode || isChangingPassword) && (
+                    <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <div>
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                          {isEditMode ? 'Đổi mật khẩu tài khoản' : 'Đặt mật khẩu thủ công ngay (tùy chọn)'}
+                        </span>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                          {isEditMode
+                            ? 'Bật nếu bạn muốn đặt lại mật khẩu mới cho quản trị viên'
+                            : 'Bật nếu bạn muốn cấp sẵn mật khẩu cố định thay vì để người dùng tự đặt qua email'}
+                        </p>
+                      </div>
+                      <label className="relative inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isChangingPassword}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setIsChangingPassword(checked);
+                            if (!checked) {
+                              setPassword('');
+                              setConfirmPassword('');
+                            }
+                          }}
+                          className="sr-only peer"
+                        />
+                        <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                      </label>
+                    </div>
+
+                    {isChangingPassword && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                            Mật khẩu {!isEditMode && <span className="text-red-500">*</span>}
+                            Mật khẩu <span className="text-red-500">*</span>
                           </label>
                           <div className="relative">
                             <input
@@ -454,7 +471,7 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
 
                         <div className="space-y-1">
                           <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                            Xác nhận mật khẩu {!isEditMode && <span className="text-red-500">*</span>}
+                            Xác nhận mật khẩu <span className="text-red-500">*</span>
                           </label>
                           <input
                             type={showPassword ? 'text' : 'password'}
