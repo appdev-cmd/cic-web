@@ -304,7 +304,7 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8 group/grid">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 lg:gap-8">
               {paginatedProjects.map((project, idx) => {
                 const mod = idx % 4;
                 let spanClass = 'col-span-12 md:col-span-7 h-[380px] lg:h-[440px]';
@@ -407,7 +407,7 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
                     duration={MOTION_DURATION.base}
                     className={spanClass}
                   >
-                    <div className="relative w-full h-full overflow-hidden cursor-pointer group rounded-[10px] bg-slate-900 transition-all duration-500 group-hover/grid:opacity-50 hover:!opacity-100">
+                    <div className="relative w-full h-full overflow-hidden cursor-pointer group rounded-[10px] bg-slate-900 transition-all duration-500">
                       {onSelectProject ? (
                         <div
                           onClick={() => onSelectProject(project.id)}

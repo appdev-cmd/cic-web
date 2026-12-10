@@ -142,14 +142,6 @@ export const CTA_PLACEMENTS: Record<string, Record<string, UsageLocation[]>> = {
       { pageId: 'event_detail_en', pageTitle: 'Event Detail (Pass Register)', pagePath: '/en/events/[slug]', placementKey: 'events.detail.register' },
     ],
   },
-  cta_tuvan_tintuc: {
-    vi: [
-      { pageId: 'news_detail', pageTitle: 'Chi tiết bài viết Tin tức (Khối tư vấn)', pagePath: '/news/[slug]', placementKey: 'news.detail.consultation' },
-    ],
-    en: [
-      { pageId: 'news_detail_en', pageTitle: 'News Article Detail (Consultation Block)', pagePath: '/en/news/[slug]', placementKey: 'news.detail.consultation' },
-    ],
-  },
   cta_tuvan_duan: {
     vi: [
       { pageId: 'projects_detail', pageTitle: 'Chi tiết Dự án (Sidebar tư vấn)', pagePath: '/projects/[slug]', placementKey: 'projects.detail.consultation' },
@@ -306,14 +298,6 @@ export const FORM_PLACEMENTS: Record<string, Record<string, UsageLocation[]>> = 
     ],
     en: [
       { pageId: 'events_detail_en', pageTitle: 'Event Detail (Pass Registration)', pagePath: '/en/events/[slug]', placementKey: 'event.register_form' },
-    ],
-  },
-  form_tuvan_tintuc: {
-    vi: [
-      { pageId: 'news_detail', pageTitle: 'Chi tiết bài viết Tin tức (Khối tư vấn)', pagePath: '/news/[slug]', placementKey: 'news.consultation_form' },
-    ],
-    en: [
-      { pageId: 'news_detail_en', pageTitle: 'News Article Detail (Consultation Block)', pagePath: '/en/news/[slug]', placementKey: 'news.consultation_form' },
     ],
   },
 };

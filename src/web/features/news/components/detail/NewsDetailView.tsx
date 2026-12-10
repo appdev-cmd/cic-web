@@ -15,10 +15,7 @@ import { NewsArticleMain } from './NewsArticleMain';
 import { NewsRelatedContent } from './NewsRelatedContent';
 import { NewsDetailSidebar } from './NewsDetailSidebar';
 import { NewsShareholderPdfSection } from './NewsShareholderPdfSection';
-import { submitContactAction } from '@/features/contact/server/actions';
-import { navigateToThankYou } from '@/shared/lib/analytics';
 import { useI18n } from '@/shared/i18n';
-import { validateConsent, validateEmail, validateFullName } from '@/shared/lib/form-validation';
 
 export interface NewsDetailViewProps {
   article: PublicNewsItem;
@@ -57,25 +54,6 @@ export function NewsDetailView({
   // TOC state
   const [isTocOpen, setIsTocOpen] = useState(true);
   const [activeTocId, setActiveTocId] = useState<string | null>(null);
-
-  // Consultation form state
-  const [consultName, setConsultName] = useState('');
-  const [consultEmail, setConsultEmail] = useState('');
-  const [consultMessage, setConsultMessage] = useState('');
-  const [consultConsent, setConsultConsent] = useState(false);
-  const [consultFieldErrors, setConsultFieldErrors] = useState<Record<string, string>>({});
-  const [isConsultSubmitting, setIsConsultSubmitting] = useState(false);
-  const [consultSubmitted, setConsultSubmitted] = useState(false);
-  const [consultError, setConsultError] = useState<string | null>(null);
-
-  const clearConsultFieldError = (field: string) => {
-    setConsultFieldErrors((prev) => {
-      if (!prev[field]) return prev;
-      const next = { ...prev };
-      delete next[field];
-      return next;
-    });
-  };
 
   // PDF download feedback state
   const [pdfDownloaded, setPdfDownloaded] = useState(false);
@@ -191,57 +169,6 @@ export function NewsDetailView({
     }, 600);
   };
 
-  const handleConsultSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (isConsultSubmitting) return;
-
-    const lang = locale === 'en' ? 'en' : 'vi';
-    const nextErrors: Record<string, string> = {};
-    const nameErr = validateFullName(consultName, lang);
-    if (nameErr) nextErrors.name = nameErr;
-    const emailErr = validateEmail(consultEmail, lang, true);
-    if (emailErr) nextErrors.email = emailErr;
-    const consentErr = validateConsent(consultConsent, lang);
-    if (consentErr) nextErrors.consent = consentErr;
-
-    setConsultFieldErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-
-    const trimmedName = consultName.trim();
-    const trimmedEmail = consultEmail.trim();
-
-    setIsConsultSubmitting(true);
-    setConsultError(null);
-    try {
-      const formName = lang === 'en' ? `Consultation: ${selectedItem.title}` : `Tư vấn: ${selectedItem.title}`;
-      const result = await submitContactAction({
-        fullname: trimmedName,
-        email: trimmedEmail,
-        message: consultMessage.trim() || formName,
-        subject: formName,
-        formId: 'news_detail_consultation',
-        formName,
-        locale: lang,
-      });
-      if (!result?.ok) {
-        setConsultError(lang === 'en' ? 'Unable to submit consultation request. Please try again.' : 'Không thể gửi yêu cầu tư vấn. Vui lòng thử lại.');
-        return;
-      }
-      setConsultConsent(false);
-      navigateToThankYou(lang);
-    } catch (err: unknown) {
-      setConsultError(
-        err instanceof Error && err.message
-          ? err.message
-          : lang === 'en'
-          ? 'Server connection error. Please try again later.'
-          : 'Có lỗi kết nối máy chủ. Vui lòng thử lại sau.'
-      );
-    } finally {
-      setIsConsultSubmitting(false);
-    }
-  };
-
   const handleDownloadAttachment = (pdfUrl: string | undefined, title: string) => {
     const cleanUrl = (pdfUrl || '').trim();
     if (!cleanUrl || typeof document === 'undefined') return;
@@ -294,28 +221,6 @@ export function NewsDetailView({
                 tocItems={tocItems}
                 activeTocId={activeTocId}
                 onScrollToSection={scrollToSection}
-                consultName={consultName}
-                setConsultName={(val) => {
-                  setConsultName(val);
-                  clearConsultFieldError('name');
-                }}
-                consultEmail={consultEmail}
-                setConsultEmail={(val) => {
-                  setConsultEmail(val);
-                  clearConsultFieldError('email');
-                }}
-                consultMessage={consultMessage}
-                setConsultMessage={setConsultMessage}
-                consultConsent={consultConsent}
-                setConsultConsent={(checked) => {
-                  setConsultConsent(checked);
-                  clearConsultFieldError('consent');
-                }}
-                consultFieldErrors={consultFieldErrors}
-                isConsultSubmitting={isConsultSubmitting}
-                consultSubmitted={consultSubmitted}
-                consultError={consultError}
-                onConsultSubmit={handleConsultSubmit}
               />
 
               {/* BLOCK 2: RELATED PROJECTS & EVENTS */}

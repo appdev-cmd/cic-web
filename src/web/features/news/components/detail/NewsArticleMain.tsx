@@ -2,10 +2,8 @@
 
 import React from 'react';
 import {
-  Check,
   ChevronUp,
   Percent,
-  Send,
   Sparkles,
 } from 'lucide-react';
 import type {
@@ -19,7 +17,6 @@ import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { injectHeadingIds, type TocItem } from '../../utils/tocHelper';
 import { useI18n } from '@/shared/i18n';
 import { MOTION_DURATION, Reveal } from '@shared/motion';
-import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 
 interface NewsArticleMainProps {
   article: PublicNewsItem;
@@ -29,19 +26,6 @@ interface NewsArticleMainProps {
   tocItems?: TocItem[];
   activeTocId?: string | null;
   onScrollToSection?: (id: string) => void;
-  consultName: string;
-  setConsultName: (name: string) => void;
-  consultEmail: string;
-  setConsultEmail: (email: string) => void;
-  consultMessage: string;
-  setConsultMessage: (message: string) => void;
-  consultConsent: boolean;
-  setConsultConsent: (checked: boolean) => void;
-  consultFieldErrors?: Record<string, string>;
-  isConsultSubmitting: boolean;
-  consultSubmitted: boolean;
-  consultError?: string | null;
-  onConsultSubmit: (e: React.FormEvent) => void;
 }
 
 const renderFormattedText = (text: string) => {
@@ -77,19 +61,6 @@ export function NewsArticleMain({
   tocItems = [],
   activeTocId = null,
   onScrollToSection,
-  consultName,
-  setConsultName,
-  consultEmail,
-  setConsultEmail,
-  consultMessage,
-  setConsultMessage,
-  consultConsent,
-  setConsultConsent,
-  consultFieldErrors = {},
-  isConsultSubmitting,
-  consultSubmitted,
-  consultError,
-  onConsultSubmit,
 }: NewsArticleMainProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
@@ -396,122 +367,6 @@ export function NewsArticleMain({
           });
         })()}
       </div>
-
-      {/* Consultation Form Widget - Inside Main Article Box */}
-      {article.category !== 'recruitment' && (
-        <div className="bg-orange-50/50 border border-orange-200 border-l-4 border-l-orange-500 p-6 md:p-8 space-y-4 shadow-2xs rounded-[10px] my-6">
-          <div className="space-y-1">
-            <h3 className="text-base font-bold uppercase tracking-tight text-slate-900 flex items-center gap-2">
-              <Send size={16} className="text-orange-600" />
-              <span>{locale === 'en' ? 'Request a Consultation' : 'Đăng ký nhận tư vấn'}</span>
-            </h3>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {locale === 'en'
-                ? 'Receive advisory information on engineering software licenses, BIM/CAD solutions, or digital transformation from CIC Tech experts.'
-                : 'Nhận thông tin tư vấn bản quyền enjiCAD, giải pháp phần mềm kỹ thuật hoặc chuyển đổi số từ chuyên gia CIC Tech.'}
-            </p>
-          </div>
-
-          {consultSubmitted ? (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 rounded-[8px]">
-              <Check size={18} className="text-emerald-600 shrink-0" />
-              <span>
-                {locale === 'en'
-                  ? 'Thank you! Your consultation request has been submitted successfully. CIC Tech will contact you shortly.'
-                  : 'Cảm ơn bạn! Yêu cầu tư vấn đã được gửi thành công. CIC Tech sẽ liên hệ lại trong thời gian sớm nhất.'}
-              </span>
-            </div>
-          ) : (
-            <form noValidate onSubmit={onConsultSubmit} className="space-y-3.5">
-              {consultError && (
-                <div role="alert" className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs font-medium rounded-[8px]">
-                  {consultError}
-                </div>
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div className="space-y-1.5">
-                  <label htmlFor="news-consult-name" className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    {locale === 'en' ? 'Full Name *' : 'Họ và tên *'}
-                  </label>
-                  <input
-                    id="news-consult-name"
-                    type="text"
-                    value={consultName}
-                    onChange={(e) => setConsultName(e.target.value)}
-                    aria-required="true"
-                    aria-invalid={!!consultFieldErrors.name}
-                    placeholder={locale === 'en' ? 'Enter your full name' : 'Nhập họ và tên'}
-                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-sm focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
-                      consultFieldErrors.name
-                        ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
-                        : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
-                    }`}
-                  />
-                  <FormFieldError message={consultFieldErrors.name} />
-                </div>
-
-                <div className="space-y-1.5">
-                  <label htmlFor="news-consult-email" className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    {locale === 'en' ? 'Contact Email *' : 'Email liên hệ *'}
-                  </label>
-                  <input
-                    id="news-consult-email"
-                    type="email"
-                    value={consultEmail}
-                    onChange={(e) => setConsultEmail(e.target.value)}
-                    aria-required="true"
-                    aria-invalid={!!consultFieldErrors.email}
-                    placeholder={locale === 'en' ? 'Enter your email' : 'Nhập email liên hệ'}
-                    className={`w-full bg-slate-50 border text-slate-900 placeholder:text-slate-400 p-2.5 text-sm focus:outline-none focus:ring-2 focus:bg-white transition-colors rounded-[8px] ${
-                      consultFieldErrors.email
-                        ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500'
-                        : 'border-slate-200 focus:ring-orange-500 focus:border-orange-500'
-                    }`}
-                  />
-                  <FormFieldError message={consultFieldErrors.email} />
-                </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {locale === 'en' ? 'Message / Requirements' : 'Nội dung yêu cầu'}
-                </label>
-                <textarea
-                  rows={3}
-                  value={consultMessage}
-                  onChange={(e) => setConsultMessage(e.target.value)}
-                  placeholder={locale === 'en' ? 'Describe your requirements...' : 'Mô tả nhu cầu của bạn...'}
-                  className="w-full bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 p-2.5 text-sm focus:outline-none focus:border-orange-500 focus:bg-white resize-none transition-colors rounded-[8px]"
-                />
-              </div>
-
-              <FormConsentCheckbox
-                id="news-consult-consent"
-                checked={consultConsent}
-                onChange={setConsultConsent}
-                error={consultFieldErrors.consent}
-                locale={locale === 'en' ? 'en' : 'vi'}
-                compact
-              />
-
-              <button
-                type="submit"
-                disabled={isConsultSubmitting}
-                className="w-full py-3 bg-[#FC5115] hover:bg-orange-600 text-white text-sm font-bold uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-xs disabled:opacity-50 rounded-[8px] cursor-pointer"
-              >
-                {isConsultSubmitting ? (
-                  <span>{locale === 'en' ? 'Sending request...' : 'Đang gửi thông tin...'}</span>
-                ) : (
-                  <>
-                    <span>{locale === 'en' ? 'Send Request' : 'Gửi yêu cầu tư vấn'}</span>
-                    <Send size={14} />
-                  </>
-                )}
-              </button>
-            </form>
-          )}
-        </div>
-      )}
       </main>
     </Reveal>
   );
