@@ -153,16 +153,8 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
           }}
         >
           {displayMode === 'single' ? (
-            <div className="relative w-full h-full overflow-hidden rounded-[2px] bg-white">
-              <div
-                className={`relative w-full h-full ${
-                  flipAnim
-                    ? flipAnim.direction === 'next'
-                      ? 'fb-single-under-next'
-                      : 'fb-single-under-prev'
-                    : ''
-                }`}
-              >
+            <div className="relative w-full h-full">
+              <div className="relative w-full h-full overflow-hidden rounded-[2px] bg-white">
                 <FlipbookPageSurface
                   pageNumber={baseSpread[0]}
                   width={pageWidth}
@@ -175,8 +167,8 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                 />
                 {flipAnim && (
                   <div
-                    className={`pointer-events-none absolute inset-0 z-20 bg-slate-950 ${
-                      flipAnim.direction === 'next' ? 'fb-scrim-fadeout' : 'fb-scrim-fadein'
+                    className={`pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-slate-950/35 via-slate-950/15 to-transparent ${
+                      flipAnim.direction === 'next' ? 'fb-single-cast-next' : 'fb-single-cast-prev'
                     }`}
                     aria-hidden="true"
                   />
@@ -186,15 +178,19 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
               {flipAnim && (
                 <div
                   key={flipAnim.key}
+                  data-flipbook-turning-leaf="single"
                   onAnimationEnd={(e) => {
                     if (e.currentTarget === e.target) {
                       onFlipAnimationEnd(flipAnim.key);
                     }
                   }}
-                  className={`pointer-events-none absolute inset-0 z-30 shadow-[18px_0_38px_-6px_rgba(15,23,42,0.42)] ${
-                    flipAnim.direction === 'next'
-                      ? 'fb-single-sheet-next'
-                      : 'fb-single-sheet-prev'
+                  style={{
+                    width: pageWidth,
+                    height: pageHeight,
+                    transformOrigin: 'left center',
+                  }}
+                  className={`flipbook-face pointer-events-none absolute inset-0 z-30 rounded-[2px] border-r border-slate-300/80 shadow-[14px_0_32px_rgba(15,23,42,0.34)] ${
+                    flipAnim.direction === 'next' ? 'fb-single-flip-next' : 'fb-single-flip-prev'
                   }`}
                 >
                   <FlipbookPageSurface
@@ -212,7 +208,11 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                     requestPageCanvas={requestPageCanvas}
                   />
                   <div
-                    className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 bg-gradient-to-l from-slate-950/12 via-white/10 to-transparent"
+                    className={`pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-slate-950/30 via-transparent to-white/15 ${
+                      flipAnim.direction === 'next'
+                        ? 'fb-single-leaf-shade-next'
+                        : 'fb-single-leaf-shade-prev'
+                    }`}
                     aria-hidden="true"
                   />
                 </div>

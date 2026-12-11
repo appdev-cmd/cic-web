@@ -16,90 +16,114 @@
   transform: rotateY(180deg);
 }
 
-/* Single-page clipped Paper Sheet Glide (480ms compositor-only) */
-@keyframes fbSingleSheetNext {
+/* Single-page true 3D spine fold (0deg to -90deg, 0px left bleed, 560ms) */
+@keyframes fbSingleFlipNext {
   0% {
-    transform: translate3d(0, 0, 0);
+    transform: rotateY(0deg);
+    opacity: 1;
+  }
+  88% {
+    transform: rotateY(-85deg);
+    opacity: 1;
   }
   100% {
-    transform: translate3d(-102%, 0, 0);
+    transform: rotateY(-90deg);
+    opacity: 0;
   }
 }
 
-@keyframes fbSingleSheetPrev {
+@keyframes fbSingleFlipPrev {
   0% {
-    transform: translate3d(-102%, 0, 0);
+    transform: rotateY(-90deg);
+    opacity: 0;
+  }
+  10% {
+    transform: rotateY(-84deg);
+    opacity: 1;
   }
   100% {
-    transform: translate3d(0, 0, 0);
+    transform: rotateY(0deg);
+    opacity: 1;
   }
 }
 
-@keyframes fbSingleUnderNext {
+@keyframes fbSingleLeafShadeNext {
   0% {
-    transform: scale(0.986);
+    opacity: 0;
   }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes fbSingleUnderPrev {
-  0% {
-    transform: scale(1);
-  }
-  100% {
-    transform: scale(0.986);
-  }
-}
-
-@keyframes fbScrimFadeOut {
-  0% {
+  55% {
     opacity: 0.22;
   }
   100% {
-    opacity: 0;
+    opacity: 0.38;
   }
 }
 
-@keyframes fbScrimFadeIn {
+@keyframes fbSingleLeafShadePrev {
   0% {
-    opacity: 0;
+    opacity: 0.38;
   }
-  100% {
+  45% {
     opacity: 0.20;
   }
+  100% {
+    opacity: 0;
+  }
 }
 
-.fb-single-sheet-next {
-  will-change: transform;
-  animation: fbSingleSheetNext 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes fbSingleCastNext {
+  0% {
+    opacity: 0.32;
+    transform: translate3d(0%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
 }
 
-.fb-single-sheet-prev {
-  will-change: transform;
-  animation: fbSingleSheetPrev 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+@keyframes fbSingleCastPrev {
+  0% {
+    opacity: 0;
+    transform: translate3d(-100%, 0, 0);
+  }
+  60% {
+    opacity: 0.26;
+    transform: translate3d(-20%, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0%, 0, 0);
+  }
 }
 
-.fb-single-under-next {
-  will-change: transform;
-  animation: fbSingleUnderNext 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.fb-single-flip-next {
+  will-change: transform, opacity;
+  animation: fbSingleFlipNext 560ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
 }
 
-.fb-single-under-prev {
-  will-change: transform;
-  animation: fbSingleUnderPrev 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.fb-single-flip-prev {
+  will-change: transform, opacity;
+  animation: fbSingleFlipPrev 560ms cubic-bezier(0.22, 0.88, 0.34, 1) forwards;
 }
 
-.fb-scrim-fadeout {
-  animation: fbScrimFadeOut 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.fb-single-leaf-shade-next {
+  animation: fbSingleLeafShadeNext 560ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
 }
 
-.fb-scrim-fadein {
-  animation: fbScrimFadeIn 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.fb-single-leaf-shade-prev {
+  animation: fbSingleLeafShadePrev 560ms cubic-bezier(0.22, 0.88, 0.34, 1) forwards;
 }
 
-/* Double-page 3D book spread turn (520ms) */
+.fb-single-cast-next {
+  animation: fbSingleCastNext 560ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+
+.fb-single-cast-prev {
+  animation: fbSingleCastPrev 560ms cubic-bezier(0.22, 0.88, 0.34, 1) forwards;
+}
+
+/* Double-page 3D book spread turn (580ms) */
 @keyframes fbTurnNext {
   0% {
     transform: rotateY(0deg);
@@ -131,24 +155,24 @@
 }
 
 .fb-anim-next {
-  animation: fbTurnNext 520ms cubic-bezier(0.25, 0.85, 0.28, 1) forwards;
+  animation: fbTurnNext 580ms cubic-bezier(0.28, 0.12, 0.22, 1) forwards;
 }
 
 .fb-anim-prev-double {
-  animation: fbTurnPrevDouble 520ms cubic-bezier(0.25, 0.85, 0.28, 1) forwards;
+  animation: fbTurnPrevDouble 580ms cubic-bezier(0.28, 0.12, 0.22, 1) forwards;
 }
 
 .fb-shadow-pulse {
-  animation: fbShadowPulse 520ms cubic-bezier(0.25, 0.85, 0.28, 1) forwards;
+  animation: fbShadowPulse 580ms cubic-bezier(0.28, 0.12, 0.22, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fb-single-sheet-next,
-  .fb-single-sheet-prev,
-  .fb-single-under-next,
-  .fb-single-under-prev,
-  .fb-scrim-fadeout,
-  .fb-scrim-fadein,
+  .fb-single-flip-next,
+  .fb-single-flip-prev,
+  .fb-single-leaf-shade-next,
+  .fb-single-leaf-shade-prev,
+  .fb-single-cast-next,
+  .fb-single-cast-prev,
   .fb-anim-next,
   .fb-anim-prev-double,
   .fb-shadow-pulse {
