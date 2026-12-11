@@ -51,6 +51,7 @@
     "src/shared/ui/**/*.tsx",
     "src/instrumentation.ts",
     "src/proxy.ts",
+    "src/types/**/*.d.ts",
     "scripts/check-foundation-env.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
