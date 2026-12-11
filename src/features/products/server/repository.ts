@@ -22,6 +22,7 @@ const TABLES = {
   ar: 'cic_products_applications_rel',
   t: 'cic_products_types',
   rr: 'cic_products_related_rel',
+  im: 'cic_products_images',
 } as const;
 
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
@@ -139,6 +140,15 @@ export async function saveProduct(locale: ProductLocale, id: number | null, valu
         await sql.unsafe(
           `INSERT INTO ${table}(product_id,${column}${table === TABLES.ar || table === TABLES.rr ? ',ordering' : ''}) VALUES($1,$2${table === TABLES.ar || table === TABLES.rr ? ',$3' : ''})`,
           table === TABLES.ar || table === TABLES.rr ? [row.id, relationId, ordering] : [row.id, relationId]
+        );
+      }
+    }
+    if (Array.isArray(value.gallery)) {
+      await sql.unsafe(`DELETE FROM ${TABLES.im} WHERE record_id=$1`, [row.id]);
+      for (const [ordering, imageUrl] of value.gallery.entries()) {
+        await sql.unsafe(
+          `INSERT INTO ${TABLES.im}(record_id,image,ordering) VALUES($1,$2,$3)`,
+          [row.id, imageUrl, ordering]
         );
       }
     }

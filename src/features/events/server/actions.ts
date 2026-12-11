@@ -293,6 +293,7 @@ const eventRegistrationInputSchema = z.object({
   attendeesCount: z.coerce.number().int().min(1).default(1),
   note: z.string().optional(),
   consent: z.boolean().default(true),
+  locale: z.enum(['vi', 'en']).optional().default('vi'),
 });
 
 export type EventRegistrationPayload = z.infer<typeof eventRegistrationInputSchema>;
@@ -331,7 +332,15 @@ export async function registerEventAction(payload: unknown) {
       INSERT INTO cic_contact (
         email, fullname, telephone, subject, message, parts_email, edited_time, created_time, published
       ) VALUES (
-        ${input.email}, ${input.fullName}, ${input.phone}, ${`Đăng ký tham dự sự kiện: ${input.eventTitle}`}, ${detailsNote}, ${partsPayload}, ${now}, ${now}, false
+        ${input.email.slice(0, 255)},
+        ${input.fullName.slice(0, 255)},
+        ${input.phone.slice(0, 255)},
+        ${`Đăng ký tham dự sự kiện: ${input.eventTitle}`.slice(0, 255)},
+        ${detailsNote},
+        ${partsPayload},
+        ${now},
+        ${now},
+        false
       )
       RETURNING id, created_time
     `;
@@ -435,32 +444,29 @@ export async function registerEventAction(payload: unknown) {
 
     // 2. Customer Confirmation Email
     if (input.email) {
+      const { buildEventCustomerEmail, resolveEmailContactFooter } = await import(
+        '@/lib/email/notificationTemplates'
+      );
+      const footer = await resolveEmailContactFooter(input.locale);
+      const customerEmailPayload = buildEventCustomerEmail({
+        locale: input.locale,
+        fullName: input.fullName,
+        eventTitle: input.eventTitle,
+        eventTime: input.eventTime,
+        eventLocation: input.eventLocation,
+        attendeesCount: input.attendeesCount,
+        footer,
+      });
       await sendEventMail({
         to: input.email,
-        subject: `[CIC Technology] Xác nhận đăng ký tham dự sự kiện "${safeTitle}"`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background: #ffffff;">
-            <h2 style="color: #ea580c; margin-top: 0; font-size: 20px;">CIC Technology & Consultancy</h2>
-            <p>Kính gửi <strong>${safeFullName}</strong>,</p>
-            <p>Cảm ơn Quý khách đã quan tâm và đăng ký tham gia sự kiện do <strong>CIC Technology</strong> tổ chức.</p>
-            <div style="background: #fff7ed; border-left: 4px solid #ea580c; padding: 16px; margin: 20px 0; border-radius: 4px;">
-              <p style="margin: 0 0 6px 0; font-size: 15px; color: #9a3412;"><strong>SỰ KIỆN: ${safeTitle}</strong></p>
-              ${safeTime ? `<p style="margin: 0 0 6px 0; font-size: 14px; color: #431407;"><strong>Thời gian:</strong> ${safeTime}</p>` : ''}
-              ${safeLocation ? `<p style="margin: 0 0 6px 0; font-size: 14px; color: #431407;"><strong>Địa điểm:</strong> ${safeLocation}</p>` : ''}
-              <p style="margin: 0; font-size: 14px; color: #431407;"><strong>Số người tham dự:</strong> ${input.attendeesCount} người</p>
-            </div>
-            <p style="font-size: 14px; color: #334155; line-height: 1.6;">Ban tổ chức sẽ liên hệ lại với Quý khách trước ngày diễn ra sự kiện để gửi thông tin tham dự chi tiết hoặc liên kết phòng họp trực tuyến.</p>
-            <p style="font-size: 14px; color: #334155; line-height: 1.6;">Nếu Quý khách có bất kỳ câu hỏi nào, vui lòng liên hệ hotline: <strong>024 3974 1373 - 0866 059 659</strong> hoặc gửi thư về <a href="mailto:info@cic.com.vn">info@cic.com.vn</a>.</p>
-            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-            <p style="font-size: 13px; color: #64748b; margin: 0;">Trân trọng,<br/><strong>Ban Tổ chức Sự kiện CIC Technology</strong></p>
-          </div>
-        `,
+        subject: customerEmailPayload.subject,
+        html: customerEmailPayload.html,
         metadata: {
           sourceModule: 'event_registration',
           sourceEntityType: 'event',
           sourceEntityId: String(input.eventId),
           audience: 'customer',
-          workspace: 'vi',
+          workspace: input.locale,
           extra: { contactId: String(data.id), eventTitle: input.eventTitle },
         },
       });

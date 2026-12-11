@@ -2,11 +2,15 @@
 
 import { headers } from 'next/headers';
 import { contactInputSchema } from '../schemas/contactInput';
-import { getDatabaseClient } from '@/server/db/foundation';
-import { createSupabaseAdminClient } from '@/server/supabase/admin';
 import { getPostgresClient } from '@/server/db/postgres';
 import { customerInteractionInputSchema } from '../schemas/customerInteractionInput';
 import { getResolvedAdminNotificationEmail, sendEmail } from '@/lib/email/transporter';
+import {
+  buildContactCustomerEmail,
+  buildInteractionCustomerEmail,
+  formatInteractionSource,
+  resolveEmailContactFooter,
+} from '@/lib/email/notificationTemplates';
 import { escapeHtml } from '@/lib/email/tokens';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 import { createCmsNotification } from '@/server/notifications/service';
@@ -104,7 +108,15 @@ export async function submitContactAction(payload: unknown) {
       INSERT INTO cic_contact (
         email, fullname, telephone, subject, message, locale, edited_time, created_time, published
       ) VALUES (
-        ${contactData.email}, ${contactData.fullname ?? null}, ${contactData.telephone ?? null}, ${contactData.subject ?? null}, ${contactData.message ?? null}, ${payloadLocale}, ${now}, ${now}, false
+        ${contactData.email.slice(0, 255)},
+        ${contactData.fullname ? contactData.fullname.slice(0, 255) : null},
+        ${contactData.telephone ? contactData.telephone.slice(0, 255) : null},
+        ${contactData.subject ? contactData.subject.slice(0, 255) : null},
+        ${contactData.message ?? null},
+        ${payloadLocale},
+        ${now},
+        ${now},
+        false
       )
       RETURNING id, created_time
     `;
@@ -168,22 +180,18 @@ export async function submitContactAction(payload: unknown) {
 
     // 2. Send confirmation to customer
     if (input.email) {
+      const footer = await resolveEmailContactFooter(payloadLocale);
+      const customerEmailPayload = buildContactCustomerEmail({
+        locale: payloadLocale,
+        customerName: input.fullname || (payloadLocale === 'en' ? 'Customer' : 'Khách hàng'),
+        contactSubject:
+          input.subject || (payloadLocale === 'en' ? 'Contact Request' : 'Yêu cầu liên hệ mới'),
+        footer,
+      });
       await sendEmail({
         to: input.email,
-        subject: `[CIC Technology] Xác nhận tiếp nhận thông tin liên hệ của Quý khách`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <h3 style="color: #ea580c; margin-top: 0;">CIC Technology & Consultancy</h3>
-            <p>Kính gửi <strong>${customerName}</strong>,</p>
-            <p>Cảm ơn Quý khách đã gửi thông tin liên hệ tới <strong>Công ty Cổ phần Công nghệ và Tư vấn CIC</strong>.</p>
-            <p>Chúng tôi đã tiếp nhận yêu cầu với nội dung: <em>"${contactSubject}"</em>. Bộ phận chuyên trách của CIC sẽ liên hệ lại với Quý khách trong thời gian sớm nhất.</p>
-            <div style="background-color: #f8fafc; padding: 12px 16px; border-left: 4px solid #ea580c; margin: 16px 0;">
-              <p style="margin: 0; font-size: 14px; color: #475569;"><strong>Hotline hỗ trợ:</strong> 024 3974 1373 - 0866 059 659</p>
-              <p style="margin: 4px 0 0; font-size: 14px; color: #475569;"><strong>Email:</strong> info@cic.com.vn | <strong>Website:</strong> https://www.cic.com.vn</p>
-            </div>
-            <p style="font-size: 13px; color: #64748b;">Trân trọng cảm ơn,<br/><strong>Đội ngũ Chăm sóc Khách hàng CIC Technology</strong></p>
-          </div>
-        `,
+        subject: customerEmailPayload.subject,
+        html: customerEmailPayload.html,
         metadata: {
           sourceModule: 'contact',
           sourceEntityType: 'contact',
@@ -235,13 +243,6 @@ export async function submitCustomerInteractionAction(payload: unknown) {
   }
 
   const now = new Date().toISOString();
-  let client;
-  try {
-    client = createSupabaseAdminClient();
-  } catch {
-    client = await getDatabaseClient();
-  }
-
   const email = typeof values.email === 'string' ? values.email.trim() : '';
 
   const fullname =
@@ -285,7 +286,16 @@ export async function submitCustomerInteractionAction(payload: unknown) {
       INSERT INTO cic_contact (
         email, fullname, telephone, subject, message, parts_email, locale, edited_time, created_time, published
       ) VALUES (
-        ${email}, ${fullname}, ${telephone}, ${subject}, ${message}, ${JSON.stringify({ formId: input.formId, source: input.source, values })}, ${interactionLocale}, ${now}, ${now}, false
+        ${email.slice(0, 255)},
+        ${fullname ? fullname.slice(0, 255) : null},
+        ${telephone ? telephone.slice(0, 255) : null},
+        ${subject.slice(0, 255)},
+        ${message},
+        ${JSON.stringify({ formId: input.formId, source: input.source, values })},
+        ${interactionLocale},
+        ${now},
+        ${now},
+        false
       )
       RETURNING id, created_time
     `;
@@ -325,7 +335,7 @@ export async function submitCustomerInteractionAction(payload: unknown) {
     const formTitle = escapeHtml(input.formName || 'Đăng ký tư vấn');
     const safeEmail = escapeHtml(email || 'Chưa cung cấp');
     const safeTelephone = escapeHtml(telephone || 'Chưa cung cấp');
-    const safeSource = escapeHtml(input.source || 'Trang web');
+    const safeSource = escapeHtml(formatInteractionSource(input.source));
     const safeMessage = escapeHtml(message || 'Không có ghi chú thêm');
 
     // 1. Send notification to admin
@@ -358,22 +368,17 @@ export async function submitCustomerInteractionAction(payload: unknown) {
 
     // 2. Send confirmation to customer if email is present
     if (email && email.includes('@')) {
+      const footer = await resolveEmailContactFooter(interactionLocale);
+      const customerEmailPayload = buildInteractionCustomerEmail({
+        locale: interactionLocale,
+        customerName: fullname || (interactionLocale === 'en' ? 'Customer' : 'Khách hàng'),
+        formTitle: input.formName || (interactionLocale === 'en' ? 'Consultation Request' : 'Đăng ký tư vấn'),
+        footer,
+      });
       await sendEmail({
         to: email,
-        subject: `[CIC Technology] Xác nhận tiếp nhận: ${formTitle}`,
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-            <h3 style="color: #ea580c; margin-top: 0;">CIC Technology & Consultancy</h3>
-            <p>Kính gửi <strong>${customerName}</strong>,</p>
-            <p>Cảm ơn Quý khách đã gửi yêu cầu <strong>${formTitle}</strong> tại website <strong>CIC Technology</strong>.</p>
-            <p>Chúng tôi đã tiếp nhận thông tin và chuyên viên phụ trách sẽ liên hệ tư vấn trong thời gian sớm nhất.</p>
-            <div style="background-color: #f8fafc; padding: 12px 16px; border-left: 4px solid #ea580c; margin: 16px 0;">
-              <p style="margin: 0; font-size: 14px; color: #475569;"><strong>Hotline hỗ trợ:</strong> 024 3974 1373 - 0866 059 659</p>
-              <p style="margin: 4px 0 0; font-size: 14px; color: #475569;"><strong>Email:</strong> info@cic.com.vn | <strong>Website:</strong> https://www.cic.com.vn</p>
-            </div>
-            <p style="font-size: 13px; color: #64748b;">Trân trọng cảm ơn,<br/><strong>Đội ngũ Kỹ thuật & Tư vấn CIC Technology</strong></p>
-          </div>
-        `,
+        subject: customerEmailPayload.subject,
+        html: customerEmailPayload.html,
         metadata: {
           sourceModule: 'customer_interaction',
           sourceEntityType: 'contact',

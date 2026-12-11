@@ -61,6 +61,9 @@ export const toProductInput = (product: Partial<ProductItem>, published: boolean
   tawk_to: normalizeStr(product.tawk_to),
   image: normalizeStr(product.image),
   icon: normalizeStr(product.icon),
+  gallery: Array.isArray(product.gallery)
+    ? product.gallery.map((url) => String(url ?? '').trim()).filter(Boolean)
+    : undefined,
   price: normalizeStr(product.price || product.price_old).trim() || 'Liên hệ',
   tags: (Array.isArray(product.tags) ? product.tags : [])
     .map(String)

@@ -26,7 +26,8 @@ export async function updateDashboardItemStatusAction(
   type: 'contact' | 'registration' | 'pending',
   id: string,
   newStatus: string,
-  note?: string
+  note?: string,
+  contentType?: 'product' | 'news' | 'static_page'
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const access = await requireCmsAccess();
@@ -120,12 +121,13 @@ export async function updateDashboardItemStatusAction(
         },
       });
     } else if (type === 'pending') {
-      const [existingProd] = await sql<Array<{ id: number; name: string | null }>>`
-        SELECT id, name FROM cic_products WHERE id = ${numericId} LIMIT 1
-      `;
-      if (existingProd) {
+      const publishProduct = async (): Promise<string | null> => {
+        const [existingProd] = await sql<Array<{ id: number; name: string | null }>>`
+          SELECT id, name FROM cic_products WHERE id = ${numericId} LIMIT 1
+        `;
+        if (!existingProd) return null;
         if (!can(access, 'products', 'edit')) {
-          return { success: false, error: 'Bạn không có quyền xuất bản sản phẩm.' };
+          return 'Bạn không có quyền xuất bản sản phẩm.';
         }
         await sql`UPDATE cic_products SET published = true WHERE id = ${numericId}`;
         await writeAuditEvent(access, {
@@ -137,15 +139,19 @@ export async function updateDashboardItemStatusAction(
           workspace: 'vi',
           result: 'success',
         });
-      } else {
+        revalidatePath('/products');
+        revalidatePath('/en/products');
+        revalidatePath('/cms/products');
+        return 'ok';
+      };
+
+      const publishNews = async (): Promise<string | null> => {
         const [existingNews] = await sql<Array<{ id: number; title: string | null }>>`
           SELECT id, title FROM cic_news WHERE id = ${numericId} LIMIT 1
         `;
-        if (!existingNews) {
-          return { success: false, error: 'Không tìm thấy nội dung cần xuất bản.' };
-        }
+        if (!existingNews) return null;
         if (!can(access, 'news', 'edit')) {
-          return { success: false, error: 'Bạn không có quyền xuất bản bài viết tin tức.' };
+          return 'Bạn không có quyền xuất bản bài viết tin tức.';
         }
         await sql`UPDATE cic_news SET published = true WHERE id = ${numericId}`;
         await writeAuditEvent(access, {
@@ -157,6 +163,26 @@ export async function updateDashboardItemStatusAction(
           workspace: 'vi',
           result: 'success',
         });
+        revalidatePath('/news');
+        revalidatePath('/en/news');
+        revalidatePath('/cms/news');
+        return 'ok';
+      };
+
+      let outcome: string | null = null;
+      if (contentType === 'news') {
+        outcome = await publishNews();
+      } else if (contentType === 'product') {
+        outcome = await publishProduct();
+      } else {
+        outcome = (await publishProduct()) ?? (await publishNews());
+      }
+
+      if (!outcome) {
+        return { success: false, error: 'Không tìm thấy nội dung cần xuất bản.' };
+      }
+      if (outcome !== 'ok') {
+        return { success: false, error: outcome };
       }
     }
 

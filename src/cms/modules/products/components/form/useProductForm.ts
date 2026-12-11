@@ -48,7 +48,7 @@ export function useProductForm({
 
   const [name, setName] = useState(product?.name || product?.title || '');
   const [alias, setAlias] = useState(product?.alias || '');
-  const [manualAlias, setManualAlias] = useState(false);
+  const [manualAlias, setManualAlias] = useState(() => Boolean(product?.alias?.trim() || product?.id));
   const [code, setCode] = useState(product?.code || product?.sku || '');
   const [otherLanguages1, setOtherLanguages1] = useState(product?.other_languages1 || '');
   const [image, setImage] = useState(product?.image || '');
@@ -530,14 +530,14 @@ export function useProductForm({
       description,
       feature_details: featureDetails,
       video,
-      tawk_to: '',
+      tawk_to: product?.tawk_to ?? '',
       tags: ids(tagsText),
       price_old: priceOld.trim() || 'Liên hệ',
       price: priceOld.trim() || 'Liên hệ',
       is_hot: isHot,
-      teamview: false,
+      teamview: Boolean(product?.teamview),
       ordering: Number(ordering) || 1,
-      landing_page: '',
+      landing_page: product?.landing_page ?? '',
       seo_title: seoTitle,
       seo_keyword: Array.isArray(seoKeyword)
         ? (seoKeyword as string[]).join(', ')

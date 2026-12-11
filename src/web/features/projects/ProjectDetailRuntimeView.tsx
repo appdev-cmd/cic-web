@@ -15,10 +15,12 @@ import {
 } from 'lucide-react';
 import type { ProjectDetailViewModel } from '@/features/projects/types';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
+import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { ConsultationModal } from '@/web/components/ConsultationModal';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { useI18n } from '@/shared/i18n';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface ProjectDetailRuntimeViewProps {
   project: ProjectDetailViewModel;
@@ -38,8 +40,10 @@ export function ProjectDetailRuntimeView({
   onOpenConsultation,
 }: ProjectDetailRuntimeViewProps) {
   const { t, locale } = useI18n();
+  const { settings } = usePublicSettings();
   const isEn = locale === 'en';
   const [isConsultationOpen, setIsConsultationOpen] = useState(false);
+  const hotline = settings?.values?.tel?.trim() || undefined;
 
   const homeHref = locale === 'en' ? '/en' : '/';
   const projectsHref = locale === 'en' ? '/en/projects' : '/projects';
@@ -225,32 +229,42 @@ export function ProjectDetailRuntimeView({
                       {isEn ? 'Related Products & Services' : 'Sản phẩm & Dịch vụ liên quan'}
                     </span>
                     <div className="space-y-2">
-                      {project.relatedLinks.map((link) => (
-                        <div
-                          key={`${link.view}-${link.id}`}
-                          onClick={() => {
-                            if (link.view === 'products' && onNavigateToProduct) {
-                              onNavigateToProduct(link.id);
-                            } else if (link.view === 'services' && onNavigateToService) {
-                              onNavigateToService(String(link.id));
-                            }
-                          }}
-                          className="p-3 bg-slate-50 hover:bg-orange-50/60 border border-slate-200 hover:border-orange-300 rounded-[8px] transition-all flex items-center justify-between group cursor-pointer"
-                        >
-                          <div className="space-y-0.5">
-                            <span className="text-xs font-bold uppercase text-orange-600 block">
-                              {isEn ? (link.view === 'products' ? 'Product' : 'Service') : (link.view === 'products' ? 'Sản Phẩm' : 'Dịch Vụ')}
-                            </span>
-                            <p className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
-                              {link.label}
-                            </p>
-                          </div>
-                          <ArrowRight
-                            size={14}
-                            className="text-slate-400 group-hover:text-orange-600 transition-transform group-hover:translate-x-1"
-                          />
-                        </div>
-                      ))}
+                      {project.relatedLinks.map((link) => {
+                        const href = buildPublicDetailHref(
+                          locale,
+                          link.view,
+                          link.slug || String(link.id)
+                        );
+                        return (
+                          <Link
+                            key={`${link.view}-${link.id}`}
+                            href={href}
+                            onClick={(event) => {
+                              if (link.view === 'products' && onNavigateToProduct) {
+                                event.preventDefault();
+                                onNavigateToProduct(link.id);
+                              } else if (link.view === 'services' && onNavigateToService) {
+                                event.preventDefault();
+                                onNavigateToService(String(link.id));
+                              }
+                            }}
+                            className="p-3 bg-slate-50 hover:bg-orange-50/60 border border-slate-200 hover:border-orange-300 rounded-[8px] transition-all flex items-center justify-between group cursor-pointer"
+                          >
+                            <div className="space-y-0.5">
+                              <span className="text-xs font-bold uppercase text-orange-600 block">
+                                {isEn ? (link.view === 'products' ? 'Product' : 'Service') : (link.view === 'products' ? 'Sản Phẩm' : 'Dịch Vụ')}
+                              </span>
+                              <p className="text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors">
+                                {link.label}
+                              </p>
+                            </div>
+                            <ArrowRight
+                              size={14}
+                              className="text-slate-400 group-hover:text-orange-600 transition-transform group-hover:translate-x-1"
+                            />
+                          </Link>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -384,6 +398,7 @@ export function ProjectDetailRuntimeView({
       <ConsultationModal
         isOpen={isConsultationOpen}
         onClose={() => setIsConsultationOpen(false)}
+        hotline={hotline}
         sourceContext={{
           formId: SYSTEM_FORM_IDS.homeConsultation,
           ctaId: SYSTEM_CTA_IDS.projectConsultation,

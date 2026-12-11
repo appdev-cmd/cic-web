@@ -230,16 +230,16 @@ export const AboutView = ({
   }, [partners, partnersConfig.items, resolveMediaUrl]);
 
   const displayedAwards = useMemo(() => {
-    const syncWithHome = awardsConfig.syncWithHome !== false;
-    if (syncWithHome) return homeAwards;
     const items = Array.isArray(awardsConfig.items) ? awardsConfig.items : [];
-    if (!items.length) return homeAwards;
-    return items.flatMap((item) =>
-      item && typeof item === 'object' && !Array.isArray(item) && typeof item.name === 'string'
-        ? [{ name: item.name, img: resolveMediaUrl((item.imageId || item.img || '') as string) }]
-        : []
-    );
-  }, [awardsConfig.items, awardsConfig.syncWithHome, homeAwards, resolveMediaUrl]);
+    if (items.length > 0) {
+      return items.flatMap((item) =>
+        item && typeof item === 'object' && !Array.isArray(item) && typeof item.name === 'string'
+          ? [{ name: item.name, img: resolveMediaUrl((item.imageId || item.img || '') as string) }]
+          : []
+      );
+    }
+    return homeAwards;
+  }, [awardsConfig.items, homeAwards, resolveMediaUrl]);
 
   // Experience Data Resolvers
   const defaultExperienceItems = isEn

@@ -142,6 +142,7 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
     isEn
       ? sql`
           SELECT p.id,
+                 COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) as alias,
                  p.name_en as label,
                  p.image,
                  COALESCE(NULLIF(btrim(m.name_en), ''), m.name) as brand,
@@ -155,7 +156,7 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
           ORDER BY r.ordering ASC, p.id ASC
         `
       : sql`
-          SELECT p.id, p.name as label, p.image, m.name as brand, a.name as application
+          SELECT p.id, p.alias, p.name as label, p.image, m.name as brand, a.name as application
           FROM cic_projects_products_rel r
           JOIN cic_products p ON p.id = r.product_id
           LEFT JOIN cic_manufactories m ON m.id::text = p.manufactory
@@ -217,6 +218,7 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
   const relatedLinks: ProjectRelationLink[] = [
     ...productRows.map((p: Record<string, unknown>) => ({
       id: Number(p.id),
+      slug: p.alias ? String(p.alias) : undefined,
       label: String(p.label ?? ''),
       view: 'products' as const,
       subLabel: [p.brand, p.application].filter(Boolean).map(String).join(' · '),
@@ -224,6 +226,7 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
     })),
     ...serviceRows.map((s: Record<string, unknown>) => ({
       id: String(s.alias || s.id),
+      slug: s.alias ? String(s.alias) : undefined,
       label: String(s.label ?? ''),
       view: 'services' as const,
       subLabel: serviceSubLabel,

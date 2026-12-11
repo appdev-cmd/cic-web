@@ -167,9 +167,10 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
     type: 'contact' | 'registration' | 'pending',
     id: string,
     newStatus: string,
-    note?: string
+    note?: string,
+    contentType?: 'product' | 'news' | 'static_page'
   ): Promise<boolean> => {
-    const result = await updateDashboardItemStatusAction(type, id, newStatus, note);
+    const result = await updateDashboardItemStatusAction(type, id, newStatus, note, contentType);
     if (!result.success) {
       setToastMessage(result.error || 'Không thể cập nhật trạng thái dữ liệu.', 'error');
       return false;

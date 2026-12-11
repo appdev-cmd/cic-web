@@ -25,7 +25,8 @@ interface CmsRightDrawerProps {
     type: 'contact' | 'registration' | 'pending',
     id: string,
     newStatus: string,
-    note?: string
+    note?: string,
+    contentType?: 'product' | 'news' | 'static_page'
   ) => Promise<boolean>;
 }
 
@@ -72,7 +73,8 @@ const CmsRightDrawerPanel: React.FC<CmsRightDrawerPanelProps> = ({
         item.type,
         item.data.id,
         statusLabel,
-        noteText.trim() || undefined
+        noteText.trim() || undefined,
+        item.type === 'pending' ? item.data.content_type : undefined
       );
       if (ok) {
         setNoteText('');

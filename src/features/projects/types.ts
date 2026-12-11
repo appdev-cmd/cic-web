@@ -19,6 +19,7 @@ export type ProjectListItemViewModel = {
 
 export type ProjectRelationLink = {
   id: string | number;
+  slug?: string;
   label: string;
   view: 'products' | 'services';
   subLabel?: string;

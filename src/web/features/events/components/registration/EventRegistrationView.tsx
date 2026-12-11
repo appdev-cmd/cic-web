@@ -101,6 +101,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
         attendeesCount: formData.attendeesCount,
         note: formData.note,
         consent: formData.consent,
+        locale: isEn ? 'en' : 'vi',
       });
 
       setRegistrationResult(result);
