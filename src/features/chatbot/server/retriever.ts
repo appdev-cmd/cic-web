@@ -273,8 +273,8 @@ interface SearchSignals {
 
 function isFollowUpMessage(message: string): boolean {
   const ascii = stripVietnameseDiacritics(message);
-  if (ascii.length <= 55) return true;
-  return /\b(ban nay|san pham nay|cai nay|goi nay|dich vu nay|du an nay|su kien nay|no|gia sao|bao gia|tich hop|xuat file|ho tro gi|this|that|it|price|quote|licensing|feature)\b/i.test(
+  if (ascii.length <= 35) return true;
+  return /\b(ban nay|san pham nay|cai nay|con nay|con dau tien|con thu|phan mem nay|goi nay|dich vu nay|du an nay|su kien nay|no|gia sao|bao gia|this|that|it|first one|price|quote|licensing)\b/i.test(
     ascii
   );
 }
@@ -625,28 +625,36 @@ async function searchProductsBySignals(
   const sql = getPostgresClient();
   const params: string[] = [];
   const clauses: string[] = [];
-  const nameMatchClauses: string[] = [];
+  const scoreExpressions: string[] = [];
 
   for (const brand of signals.matchedBrands) {
     params.push(`%${brand}%`);
     const idx = params.length;
     clauses.push(`(manufactory_name ILIKE $${idx} OR name ILIKE $${idx})`);
-    nameMatchClauses.push(`name ILIKE $${idx}`);
+    scoreExpressions.push(
+      `CASE WHEN (manufactory_name ILIKE $${idx} OR name ILIKE $${idx}) THEN 4 ELSE 0 END`
+    );
   }
 
-  for (const kw of signals.keywords.slice(0, 5)) {
+  for (const kw of signals.keywords.slice(0, 6)) {
     params.push(`%${kw}%`);
     const idx = params.length;
     clauses.push(
       `(name ILIKE $${idx} OR COALESCE(name_en,'') ILIKE $${idx} OR COALESCE(category_name,'') ILIKE $${idx} OR COALESCE(tags,'') ILIKE $${idx} OR COALESCE(summary,'') ILIKE $${idx} OR COALESCE(summary_en,'') ILIKE $${idx})`
     );
-    nameMatchClauses.push(`(name ILIKE $${idx} OR COALESCE(name_en,'') ILIKE $${idx})`);
+    scoreExpressions.push(
+      `CASE WHEN (name ILIKE $${idx} OR COALESCE(name_en,'') ILIKE $${idx}) THEN 3 ELSE 0 END`,
+      `CASE WHEN (COALESCE(category_name,'') ILIKE $${idx} OR COALESCE(tags,'') ILIKE $${idx}) THEN 1 ELSE 0 END`
+    );
   }
 
-  for (const slugTerm of signals.slugTerms.slice(0, 5)) {
+  for (const slugTerm of signals.slugTerms.slice(0, 6)) {
     params.push(`%${slugTerm}%`);
     const idx = params.length;
     clauses.push(`(COALESCE(alias,'') ILIKE $${idx} OR COALESCE(alias_en,'') ILIKE $${idx})`);
+    scoreExpressions.push(
+      `CASE WHEN (COALESCE(alias,'') ILIKE $${idx} OR COALESCE(alias_en,'') ILIKE $${idx}) THEN 2 ELSE 0 END`
+    );
   }
 
   const localeGuard = locale === 'en' ? `AND NULLIF(btrim(name_en), '') IS NOT NULL` : '';
@@ -654,9 +662,7 @@ async function searchProductsBySignals(
   if (clauses.length > 0) {
     const whereMatch = clauses.join(' OR ');
     const rankOrder =
-      nameMatchClauses.length > 0
-        ? `CASE WHEN (${nameMatchClauses.join(' OR ')}) THEN 0 ELSE 1 END ASC,`
-        : '';
+      scoreExpressions.length > 0 ? `(${scoreExpressions.join(' + ')}) DESC,` : '';
     const query = `
       SELECT id, name, name_en, alias, alias_en, summary, summary_en,
              feature_details, feature_details_en, description, description_en,

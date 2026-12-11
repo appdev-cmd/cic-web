@@ -174,8 +174,8 @@ export class RuleFallbackChatbotEngine implements ChatbotEngine {
     if (/\b(xin chao|chao|hello|hi|hey)\b/i.test(ascii) && ascii.length < 40) {
       intent = 'GREETING';
       reply = isEn
-        ? 'Hello! CIC Technology specializes in Construction/BIM engineering software and digital transformation consulting in Vietnam. What solution can I help you look up today?'
-        : 'Xin chào! Tôi là Trợ lý AI của CIC Technology — đơn vị hàng đầu về phần mềm bản quyền Xây dựng, Kết cấu, BIM và dịch vụ chuyển đổi số tại Việt Nam. Bạn đang quan tâm đến giải pháp nào?';
+        ? 'Hello! CIC Assistant is ready to help with Construction/BIM engineering software and digital transformation consulting in Vietnam. What solution can CIC help you look up today?'
+        : 'Xin chào! Trợ lý CIC luôn sẵn sàng hỗ trợ bạn về phần mềm bản quyền Xây dựng, Kết cấu, BIM và dịch vụ chuyển đổi số tại Việt Nam. Bạn đang quan tâm đến giải pháp nào?';
       actionBtn = {
         type: 'navigate',
         label: isEn ? 'View Product Catalog' : 'Xem Danh mục Sản phẩm',
