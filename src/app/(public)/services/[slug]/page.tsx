@@ -14,6 +14,7 @@ const view = (service: NonNullable<Awaited<ReturnType<typeof getPublishedService
   shortDesc: service.summary,
   category: 'Dịch vụ CIC',
   image: service.image,
+  tags: service.tags,
   htmlContent: service.content,
   relatedProductIds: service.relatedProductIds,
 });

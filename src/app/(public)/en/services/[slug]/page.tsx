@@ -15,6 +15,7 @@ const view = (s: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug
   shortDesc: s.summary,
   category: 'CIC Consulting Services',
   image: s.image,
+  tags: s.tags,
   htmlContent: s.content,
   relatedProductIds: s.relatedProductIds,
 });

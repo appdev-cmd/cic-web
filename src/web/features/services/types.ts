@@ -7,6 +7,7 @@ export interface ServiceDetail {
   /** Presentation grouping used by the current mockup; not a Service DB relation. */
   category: string;
   image: string;
+  tags?: string[];
   htmlContent: string;
   relatedProductIds?: number[];
   whyNeedTitle?: string;
