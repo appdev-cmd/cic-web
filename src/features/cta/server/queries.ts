@@ -1,6 +1,11 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getCtaPlacements } from '@/features/customer-interaction/placements';
+import {
+  loadDynamicCustomerInteractionUsage,
+  mergeUsageLocations,
+  type DynamicInteractionUsageIndex,
+} from '@/features/customer-interaction/server/usageAndMetrics';
 import type { CtaEntity, CtaFilterParams, CtaWorkspace } from '../types';
 
 interface RawCtaRow {
@@ -26,7 +31,10 @@ interface RawCtaRow {
   creator_name?: string | null;
 }
 
-function mapRowToCtaEntity(row: RawCtaRow): CtaEntity {
+function mapRowToCtaEntity(
+  row: RawCtaRow,
+  usageIndex?: DynamicInteractionUsageIndex,
+): CtaEntity {
   const isSystem = Boolean(row.is_system);
   const actionConfig = typeof row.action_config === 'object' && row.action_config !== null
     ? { ...row.action_config }
@@ -39,8 +47,14 @@ function mapRowToCtaEntity(row: RawCtaRow): CtaEntity {
   if (row.media_asset_id != null) actionConfig.fileId = String(row.media_asset_id);
   if (row.email_template_id != null) actionConfig.emailTemplateId = String(row.email_template_id);
 
+  const rowIdStr = String(row.id);
+  const usedByPages = mergeUsageLocations(getCtaPlacements(row.code, row.workspace), [
+    usageIndex?.ctaByRef.get(rowIdStr),
+    usageIndex?.ctaByRef.get(row.code.trim().toLowerCase()),
+  ]);
+
   return {
-    id: String(row.id),
+    id: rowIdStr,
     workspace: row.workspace as CtaWorkspace,
     code: row.code,
     isSystem,
@@ -59,8 +73,8 @@ function mapRowToCtaEntity(row: RawCtaRow): CtaEntity {
     createdAt: new Date(row.created_at).toISOString(),
     updatedAt: new Date(row.updated_at).toISOString(),
     deletedAt: row.deleted_at ? new Date(row.deleted_at).toISOString() : null,
-    usedByCount: getCtaPlacements(row.code, row.workspace).length,
-    usedByPages: getCtaPlacements(row.code, row.workspace),
+    usedByCount: usedByPages.length,
+    usedByPages,
     analytics: {
       impressions: 0,
       clicks: 0,
@@ -78,30 +92,33 @@ export async function listCtas(params: CtaFilterParams): Promise<CtaEntity[]> {
   const sql = getPostgresClient();
   const workspace = params.workspace || 'vi';
 
-  const rows = await sql<RawCtaRow[]>`
-    SELECT 
-      c.*,
-      COALESCE(u.full_name, u.username) AS creator_name
-    FROM cic_ctas c
-    LEFT JOIN cic_users u ON u.id = c.created_by
-    WHERE c.workspace = ${workspace}
-      AND c.deleted_at IS NULL
-      ${params.status ? sql`AND c.status = ${params.status}` : sql``}
-      ${params.actionType ? sql`AND c.action_type = ${params.actionType}` : sql``}
-      ${params.search ? sql`AND (
-        lower(c.admin_name) LIKE lower(${`%${params.search}%`})
-        OR lower(c.display_text) LIKE lower(${`%${params.search}%`})
-        OR lower(c.code) LIKE lower(${`%${params.search}%`})
-      )` : sql``}
-      ${params.dateFrom ? sql`AND c.created_at >= ${params.dateFrom}::timestamptz` : sql``}
-      ${params.dateTo ? sql`AND c.created_at <= ${`${params.dateTo} 23:59:59`}::timestamptz` : sql``}
-    ORDER BY 
-      ${params.sortBy === 'oldest' ? sql`c.created_at ASC` :
-        params.sortBy === 'name' ? sql`c.admin_name ASC` :
-        sql`c.updated_at DESC`}
-  `;
+  const [rows, usageIndex] = await Promise.all([
+    sql<RawCtaRow[]>`
+      SELECT 
+        c.*,
+        COALESCE(u.full_name, u.username) AS creator_name
+      FROM cic_ctas c
+      LEFT JOIN cic_users u ON u.id = c.created_by
+      WHERE c.workspace = ${workspace}
+        AND c.deleted_at IS NULL
+        ${params.status ? sql`AND c.status = ${params.status}` : sql``}
+        ${params.actionType ? sql`AND c.action_type = ${params.actionType}` : sql``}
+        ${params.search ? sql`AND (
+          lower(c.admin_name) LIKE lower(${`%${params.search}%`})
+          OR lower(c.display_text) LIKE lower(${`%${params.search}%`})
+          OR lower(c.code) LIKE lower(${`%${params.search}%`})
+        )` : sql``}
+        ${params.dateFrom ? sql`AND c.created_at >= ${params.dateFrom}::timestamptz` : sql``}
+        ${params.dateTo ? sql`AND c.created_at <= ${`${params.dateTo} 23:59:59`}::timestamptz` : sql``}
+      ORDER BY 
+        ${params.sortBy === 'oldest' ? sql`c.created_at ASC` :
+          params.sortBy === 'name' ? sql`c.admin_name ASC` :
+          sql`c.updated_at DESC`}
+    `,
+    loadDynamicCustomerInteractionUsage(workspace === 'en' ? 'en' : 'vi'),
+  ]);
 
-  return rows.map(mapRowToCtaEntity);
+  return rows.map((row) => mapRowToCtaEntity(row, usageIndex));
 }
 
 export async function getCtaById(id: string | number): Promise<CtaEntity | null> {
@@ -120,7 +137,8 @@ export async function getCtaById(id: string | number): Promise<CtaEntity | null>
   `;
 
   if (!row) return null;
-  return mapRowToCtaEntity(row);
+  const usageIndex = await loadDynamicCustomerInteractionUsage(row.workspace === 'en' ? 'en' : 'vi');
+  return mapRowToCtaEntity(row, usageIndex);
 }
 
 export async function getCtaByCode(workspace: CtaWorkspace, codeOrId: string): Promise<CtaEntity | null> {

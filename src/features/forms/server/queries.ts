@@ -1,6 +1,12 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getFormPlacements } from '@/features/customer-interaction/placements';
+import {
+  loadContactSubmissionsForForm,
+  loadDynamicCustomerInteractionUsage,
+  loadSystemFormSubmissionCounts,
+  mergeUsageLocations,
+} from '@/features/customer-interaction/server/usageAndMetrics';
 import type {
   FormEntity,
   FormFieldDefinition,
@@ -90,7 +96,8 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
   }
 
   const formIds = formRows.map((r) => Number(r.id));
-  const [fieldRows, destRows] = await Promise.all([
+  const ws = workspace === 'en' ? 'en' : 'vi';
+  const [fieldRows, destRows, usageIndex, systemSubmissionCounts] = await Promise.all([
     sql<RawFieldRow[]>`
       SELECT *
       FROM cic_form_fields
@@ -112,6 +119,8 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
       WHERE form_id IN ${sql(formIds)} AND deleted_at IS NULL
       ORDER BY id ASC
     `,
+    loadDynamicCustomerInteractionUsage(ws),
+    loadSystemFormSubmissionCounts(ws),
   ]);
 
   const fieldIds = fieldRows.map((f) => Number(f.id));
@@ -165,9 +174,13 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
     });
   }
 
-  return formRows.map((r) => {
+  const items = formRows.map((r) => {
     const strId = String(r.id);
-    const subCount = Number(r.submission_count || 0);
+    const subCount = Number(r.submission_count || 0) + (systemSubmissionCounts.get(r.code.toLowerCase()) ?? 0);
+    const usedByPages = mergeUsageLocations(getFormPlacements(r.code, r.workspace), [
+      usageIndex.formByRef.get(strId),
+      usageIndex.formByRef.get(r.code.trim().toLowerCase()),
+    ]);
     return {
       id: strId,
       workspace: r.workspace as FormWorkspace,
@@ -202,10 +215,15 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
         submissions: subCount,
         conversionRate: 0,
       },
-      usedByCount: getFormPlacements(r.code, r.workspace).length,
-      usedByPages: getFormPlacements(r.code, r.workspace),
+      usedByCount: usedByPages.length,
+      usedByPages,
     };
   });
+
+  if (params.sortBy === 'submissions') {
+    items.sort((a, b) => (b.stats?.submissions ?? 0) - (a.stats?.submissions ?? 0));
+  }
+  return items;
 }
 
 export async function getFormById(id: string | number): Promise<FormEntity | null> {
@@ -230,7 +248,8 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
 
   if (!row) return null;
 
-  const [fieldRows, destRows] = await Promise.all([
+  const ws = row.workspace === 'en' ? 'en' : 'vi';
+  const [fieldRows, destRows, usageIndex, systemSubmissionCounts] = await Promise.all([
     sql<RawFieldRow[]>`
       SELECT *
       FROM cic_form_fields
@@ -252,6 +271,8 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
       WHERE form_id = ${numId} AND deleted_at IS NULL
       ORDER BY id ASC
     `,
+    loadDynamicCustomerInteractionUsage(ws),
+    loadSystemFormSubmissionCounts(ws),
   ]);
 
   const fieldIds = fieldRows.map((f) => Number(f.id));
@@ -267,10 +288,15 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
     }
   }
 
-  const subCount = Number(row.submission_count || 0);
+  const strId = String(row.id);
+  const subCount = Number(row.submission_count || 0) + (systemSubmissionCounts.get(row.code.toLowerCase()) ?? 0);
+  const usedByPages = mergeUsageLocations(getFormPlacements(row.code, row.workspace), [
+    usageIndex.formByRef.get(strId),
+    usageIndex.formByRef.get(row.code.trim().toLowerCase()),
+  ]);
 
   return {
-    id: String(row.id),
+    id: strId,
     workspace: row.workspace as FormWorkspace,
     code: row.code,
     isSystem: row.is_system,
@@ -325,8 +351,8 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
       submissions: subCount,
       conversionRate: 0,
     },
-    usedByCount: getFormPlacements(row.code, row.workspace).length,
-    usedByPages: getFormPlacements(row.code, row.workspace),
+    usedByCount: usedByPages.length,
+    usedByPages,
   };
 }
 
@@ -335,25 +361,40 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
   const numId = Number(formId);
   if (!Number.isSafeInteger(numId) || numId <= 0) return [];
 
-  const submissionRows = await sql<Array<{
-    id: number | string;
-    form_id: number;
-    form_version: number;
-    source_type: string | null;
-    source_id: number | null;
-    source_path: string | null;
-    cta_id: number | null;
-    placement_key: string | null;
-    submitted_at: string;
-  }>>`
-    SELECT *
-    FROM cic_form_submissions
-    WHERE form_id = ${numId}
-    ORDER BY submitted_at DESC
-    LIMIT ${limit}
-  `;
+  const [formMetaRows, submissionRows] = await Promise.all([
+    sql<Array<{ code: string; workspace: string }>>`
+      SELECT code, workspace FROM cic_forms WHERE id = ${numId} LIMIT 1
+    `,
+    sql<Array<{
+      id: number | string;
+      form_id: number;
+      form_version: number;
+      source_type: string | null;
+      source_id: number | null;
+      source_path: string | null;
+      cta_id: number | null;
+      placement_key: string | null;
+      submitted_at: string;
+    }>>`
+      SELECT *
+      FROM cic_form_submissions
+      WHERE form_id = ${numId}
+      ORDER BY submitted_at DESC
+      LIMIT ${limit}
+    `,
+  ]);
 
-  if (submissionRows.length === 0) return [];
+  const formMeta = formMetaRows[0];
+  const contactSubmissions = formMeta
+    ? await loadContactSubmissionsForForm(
+        String(numId),
+        formMeta.code,
+        formMeta.workspace === 'en' ? 'en' : 'vi',
+        limit,
+      )
+    : [];
+
+  if (submissionRows.length === 0) return contactSubmissions;
 
   const subIds = submissionRows.map((s) => Number(s.id));
   const valRows = await sql<Array<{
@@ -456,7 +497,7 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
     });
   }
 
-  return submissionRows.map((s) => {
+  const dynamicSubmissions: FormSubmissionDetail[] = submissionRows.map((s) => {
     const sId = Number(s.id);
     const rawVals = valuesBySub.get(sId) || [];
     const delivs = deliveriesBySub.get(sId) || [];
@@ -492,6 +533,10 @@ export async function getFormSubmissions(formId: string | number, limit = 50): P
       phone: phoneVal,
     };
   });
+
+  return [...dynamicSubmissions, ...contactSubmissions]
+    .sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime())
+    .slice(0, limit);
 }
 
 export interface PublicFormDefinition {
