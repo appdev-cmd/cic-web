@@ -525,7 +525,7 @@ export const servicesData: ServiceDetail[] = [
           <li style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;">Xây dựng mô hình số song sinh (Digital Twins), hỗ trợ giám sát, quản lý và bảo trì công trình sau khi đưa vào vận hành</span></span></li>
         </ul>
 
-        <p style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;">Dưới đây là hồ sơ năng lực giới thiệu về hồ sơ năng lực Trung tâm BIM <a href="https://www.cic.com.vn/flipbooks/index.html?pdf=bim.pdf" target="_blank" rel="noopener noreferrer">tại đây</a></span></span></p>
+        <p style="text-align: justify;"><span style="font-size:18px;"><span style="font-family:Times New Roman,Times,serif;">Dưới đây là hồ sơ năng lực giới thiệu về hồ sơ năng lực Trung tâm BIM <a href="/flipbook/ho-so-nang-luc-bim" target="_blank" rel="noopener noreferrer">tại đây</a></span></span></p>
       </div>
     `
   },

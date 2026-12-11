@@ -1,4 +1,5 @@
 import { getHomeData } from '@web/features/home/homeData';
+import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/shared/customerInteractionContract';
 import type { AboutCapacityModel, AboutPageModel, ContactPageModel, HomePageModel, HomeStatModel } from './models';
 
 interface LegacyHomeStat {
@@ -53,7 +54,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
           'We deliver comprehensive solutions ranging from authentic engineering software licensing, BIM/GIS digital transformation advisory, specialized corporate training to bespoke software engineering.',
         ],
         videoUrl: 'https://www.youtube.com/embed/hdLFK_09-tU?start=448',
-        profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
+        profilePdfUrl: DEFAULT_PROFILE_FLIPBOOK_HREF.en,
       },
       stats: {
         items: [
@@ -118,7 +119,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
         'Chúng tôi cung cấp giải pháp toàn diện từ phần mềm bản quyền chính hãng, tư vấn chuyển đổi số BIM/GIS, đào tạo chuyên sâu đến phát triển phần mềm may đo theo yêu cầu.',
       ],
       videoUrl: 'https://www.youtube.com/embed/hdLFK_09-tU?start=448',
-      profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
+      profilePdfUrl: DEFAULT_PROFILE_FLIPBOOK_HREF.vi,
     },
     stats: {
       items: adaptLegacyHomeStats(homeStats),

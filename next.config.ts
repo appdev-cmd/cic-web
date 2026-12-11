@@ -10,6 +10,7 @@ const cspHeader = [
   "media-src 'self' blob: data: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
   "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://loom.com https://www.facebook.com https://web.facebook.com https://www.google.com https://maps.google.com https://drive.google.com https://docs.google.com https://www.canva.com https://canva.com https://www.figma.com https://embed.figma.com https://sketchfab.com https://www.sketchfab.com https://app.powerbi.com https://forms.office.com https://forms.microsoft.com https://onedrive.live.com",
+  "worker-src 'self' blob:",
   `connect-src 'self' https://*.supabase.co https://*.googletagmanager.com https://*.google-analytics.com https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com${isProd ? '' : ' ws: wss:'}`,
   "object-src 'none'",
   "base-uri 'self'",

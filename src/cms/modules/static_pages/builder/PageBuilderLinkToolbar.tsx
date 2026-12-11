@@ -49,7 +49,7 @@ const QUICK_CONTACT_PRESETS = [
   { label: 'Trang Liên hệ', url: '/lien-he', icon: Globe, newTab: false },
   {
     label: 'Hồ sơ năng lực PDF',
-    url: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
+    url: '/flipbook/ho-so-nang-luc',
     icon: FileText,
     newTab: true,
   },

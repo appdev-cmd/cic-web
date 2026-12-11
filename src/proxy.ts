@@ -11,8 +11,13 @@ import {
 import { refreshSupabaseSession } from '@/server/supabase/proxy';
 import { THANK_YOU_COOKIE_NAME, verifyThankYouToken } from '@/server/forms/thankYouGate';
 
-const REDIRECT_BYPASS_PREFIXES = ['/cms', '/api', '/auth', '/_next'];
-const REDIRECT_BYPASS_EXACT = new Set(['/sitemap.xml', '/robots.txt', '/favicon.ico']);
+const REDIRECT_BYPASS_PREFIXES = ['/cms', '/api', '/auth', '/_next', '/flipbook', '/en/flipbook'];
+const REDIRECT_BYPASS_EXACT = new Set([
+  '/sitemap.xml',
+  '/robots.txt',
+  '/favicon.ico',
+  '/pdf.worker.min.mjs',
+]);
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;

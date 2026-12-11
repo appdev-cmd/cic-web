@@ -24,6 +24,11 @@ export const SYSTEM_CTA_IDS = {
   newsletterSubscribe: 'cta_dangky_bantin',
 } as const;
 
+export const DEFAULT_PROFILE_FLIPBOOK_HREF = {
+  vi: '/flipbook/ho-so-nang-luc',
+  en: '/en/flipbook/company-profile',
+} as const;
+
 export type CustomerInteractionOrigin = 'system' | 'custom';
 export type CustomerInteractionEmbed = 'cta' | 'form';
 export type CustomerInteractionPlacement =

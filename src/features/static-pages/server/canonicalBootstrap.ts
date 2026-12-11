@@ -1,6 +1,7 @@
 import 'server-only';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
+import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/features/flipbook/domain/flipbookContract';
 
 interface SeedSectionDef {
   sectionKey: string;
@@ -227,7 +228,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
         const aboutContactCtaCommon = {
           title: isEn ? 'Company Capability Profile' : 'Hồ sơ năng lực (Profile)',
           ctaLabel: isEn ? 'View CIC Profile (PDF)' : 'Hồ sơ năng lực (Profile)',
-          ctaUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
+          ctaUrl: DEFAULT_PROFILE_FLIPBOOK_HREF[locale],
         };
 
         return [
@@ -350,7 +351,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                         'Suốt hơn 35 năm, chúng tôi luôn đi đầu ứng dụng ICT, mang đến dịch vụ tư vấn chuyên sâu cho hàng nghìn doanh nghiệp, đối tác trong nước và quốc tế.',
                       ],
                   videoUrl: 'https://www.youtube.com/watch?v=hdLFK_09-tU&t=448s',
-                  profilePdfUrl: 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf',
+                  profilePdfUrl: DEFAULT_PROFILE_FLIPBOOK_HREF[locale],
                   primaryCtaId: 'cta_about_cic',
                   primaryCtaLabel: isEn ? 'Explore CIC Journey' : 'Khám phá hành trình CIC',
                   primaryCtaUrl: isEn ? '/en/about' : '/gioi-thieu',

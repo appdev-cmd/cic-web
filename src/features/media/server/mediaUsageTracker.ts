@@ -9,8 +9,8 @@ export interface MediaAssetUsageTarget {
   variantPaths: string[];
 }
 
-const API_MEDIA_ID_REGEX = /\/api\/media\/(\d+)(?=$|[^0-9])/g;
-const MEDIA_TEXT_FILTER_PATTERN = '/api/media/|cic-media|supabase\\.co/storage/';
+const API_MEDIA_ID_REGEX = /\/(?:api\/media|flipbook)\/(\d+)(?=$|[^0-9])/g;
+const MEDIA_TEXT_FILTER_PATTERN = '/api/media/|/flipbook/|cic-media|supabase\\.co/storage/';
 const MEDIA_USAGE_CACHE_TAG = 'cms-media-usage';
 const MEDIA_USAGE_CACHE_TTL_MS = 30_000;
 

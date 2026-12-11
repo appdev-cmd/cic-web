@@ -9,6 +9,7 @@ import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindi
 import type { AboutCapacityModel, PageRenderPolicy } from '@shared/page-content/models';
 import { useI18n } from '@/shared/i18n';
 import { resolveAllowedVideoEmbedSrc } from '@/shared/lib/rich-text-embeds';
+import { resolveProfileHref } from '@/features/flipbook/domain/flipbookContract';
 import { textFrom } from './aboutUtils';
 
 interface AboutExperienceTabProps {
@@ -392,7 +393,7 @@ export function AboutExperienceTab({
               <a
                 data-page-builder-section-key="about.contact_cta"
                 data-page-builder-cta-key={JSON.stringify(['ctaLabel'])}
-                href={textFrom(ctaConfig, 'ctaUrl', 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf')}
+                href={resolveProfileHref(textFrom(ctaConfig, 'ctaUrl', ''), locale)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-8 py-4 bg-orange-600 text-white font-black uppercase tracking-widest text-sm hover:bg-orange-700 transition-colors inline-flex items-center gap-3 rounded-[8px] shadow-lg shadow-orange-600/30 cursor-pointer"

@@ -310,7 +310,7 @@ function enrichSectionConfig(
   if (sectionKey === 'about.contact_cta') {
     if (!cfg.title) cfg.title = 'Hồ sơ năng lực (Profile)';
     if (!cfg.ctaLabel) cfg.ctaLabel = 'Hồ sơ năng lực (Profile)';
-    if (!cfg.ctaUrl) cfg.ctaUrl = 'https://www.cic.com.vn/flipbooks/index.html?pdf=CICProfile2024Final.pdf';
+    if (!cfg.ctaUrl) cfg.ctaUrl = '/flipbook/ho-so-nang-luc';
   }
   return cfg;
 }
