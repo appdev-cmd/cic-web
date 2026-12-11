@@ -41,8 +41,8 @@ export const PRODUCT_SPOTLIGHT_SLOT_LABELS = [
 ];
 
 export const SERVICE_SPOTLIGHT_SLOT_LABELS = [
-  'Vị trí #1: Dịch vụ Trọng tâm ưu tiên #1 trên /services',
-  'Vị trí #2: Dịch vụ Trọng tâm ưu tiên #2 trên /services',
-  'Vị trí #3: Dịch vụ Trọng tâm ưu tiên #3 trên /services',
-  'Vị trí #4: Dịch vụ Trọng tâm ưu tiên #4 trên /services',
+  'Vị trí #1: Thẻ nổi bật lớn (trái) đầu hàng Bento trên /services',
+  'Vị trí #2: Thẻ nổi bật lớn (phải) đầu hàng Bento trên /services',
+  'Vị trí #3: Thẻ tiêu chuẩn ưu tiên #1 (hàng 2) trên /services',
+  'Vị trí #4: Thẻ tiêu chuẩn ưu tiên #2 (hàng 2) trên /services',
 ];

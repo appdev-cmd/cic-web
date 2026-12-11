@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
-import { getPublishedServiceProducts,listPublishedServices } from '@/features/services/server/queries';
+import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
+import { getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
-export const dynamic='force-dynamic';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildFunctionPageMetadata({
@@ -17,5 +19,27 @@ export async function generateMetadata(): Promise<Metadata> {
     alternatePaths: BILINGUAL_ROUTE_PAIRS.services,
   });
 }
-const view=(service:Awaited<ReturnType<typeof listPublishedServices>>[number])=>({id:service.id,slug:service.slug,title:service.title,tagline:service.summary,shortDesc:service.summary,category:'Dịch vụ CIC',image:service.image,tags:service.tags,htmlContent:service.content,relatedProductIds:service.relatedProductIds});
-export default async function ServicesPage(){const services=await listPublishedServices('vi'),ids=[...new Set(services.flatMap(item=>item.relatedProductIds))],products=await getPublishedServiceProducts('vi',ids);return <ServicesRuntimeView services={services.map(view)} products={products}/>;}
+
+const view = (service: Awaited<ReturnType<typeof listPublishedServices>>[number]) => ({
+  id: service.id,
+  slug: service.slug,
+  title: service.title,
+  tagline: service.summary,
+  shortDesc: service.summary,
+  category: 'Dịch vụ CIC',
+  domain: service.domain,
+  image: service.image,
+  tags: service.tags,
+  htmlContent: service.content,
+  relatedProductIds: service.relatedProductIds,
+});
+
+export default async function ServicesPage() {
+  const [services, pageConfig] = await Promise.all([
+    listPublishedServices('vi'),
+    getPublicServicesPageConfig('vi'),
+  ]);
+  const ids = [...new Set(services.flatMap((item) => item.relatedProductIds))];
+  const products = await getPublishedServiceProducts('vi', ids);
+  return <ServicesRuntimeView services={services.map(view)} products={products} pageConfig={pageConfig} />;
+}

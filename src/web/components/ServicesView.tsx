@@ -5,6 +5,11 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
+import {
+  DEFAULT_SERVICES_PAGE_CONFIG,
+  pickServicesPageConfigView,
+  type ServicesPageConfigView,
+} from '@/features/services/domain/serviceCatalogContract';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { useI18n } from '@/shared/i18n';
 import type { Product } from '@shared/types';
@@ -28,6 +33,7 @@ interface ServicesViewProps {
   previewService?: ServiceDetail;
   services?: ServiceDetail[];
   products?: Product[];
+  pageConfig?: ServicesPageConfigView;
   onNavigateToService?: (id: string) => void;
   onNavigateToList?: () => void;
 }
@@ -39,12 +45,18 @@ export const ServicesView = ({
   previewService,
   services,
   products,
+  pageConfig,
   onNavigateToService,
   onNavigateToList,
 }: ServicesViewProps) => {
   const { locale } = useI18n();
   const isEn = locale === 'en';
   const { settings } = usePublicSettings();
+
+  const resolvedPageConfig = useMemo(
+    () => pageConfig ?? pickServicesPageConfigView(DEFAULT_SERVICES_PAGE_CONFIG, isEn ? 'en' : 'vi'),
+    [pageConfig, isEn],
+  );
 
   const hotline = settings?.values?.tel?.trim() || '024 3976 1381';
   const email =
@@ -121,11 +133,17 @@ export const ServicesView = ({
 
   return (
     <div className="min-h-screen bg-white">
-      <ServiceHeroSection isEn={isEn} onNavigateHome={onNavigateHome} />
+      <ServiceHeroSection
+        isEn={isEn}
+        pageConfig={resolvedPageConfig}
+        onNavigateHome={onNavigateHome}
+      />
 
       <ServiceCatalogGrid
         services={servicesData}
         locale={locale}
+        catalogTitle={resolvedPageConfig.catalogTitle}
+        catalogSubtitle={resolvedPageConfig.catalogSubtitle}
         activeCategory={activeCategory}
         searchQuery={searchQuery}
         onCategoryChange={setActiveCategory}
@@ -135,6 +153,9 @@ export const ServicesView = ({
 
       <ServiceContactBand
         isEn={isEn}
+        title={resolvedPageConfig.contactTitle}
+        description={resolvedPageConfig.contactDescription}
+        ctaLabel={resolvedPageConfig.contactCtaLabel}
         hotline={hotline}
         onOpenConsultation={handleTriggerConsultation}
       />

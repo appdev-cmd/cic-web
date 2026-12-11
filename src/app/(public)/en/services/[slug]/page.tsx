@@ -14,6 +14,7 @@ const view = (s: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug
   tagline: s.summary,
   shortDesc: s.summary,
   category: 'CIC Consulting Services',
+  domain: s.domain,
   image: s.image,
   tags: s.tags,
   htmlContent: s.content,

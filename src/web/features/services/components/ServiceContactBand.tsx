@@ -6,11 +6,21 @@ import { formatHotlineHref } from './serviceHelpers';
 
 interface ServiceContactBandProps {
   isEn: boolean;
+  title: string;
+  description: string;
+  ctaLabel: string;
   hotline: string;
   onOpenConsultation: () => void;
 }
 
-export function ServiceContactBand({ isEn, hotline, onOpenConsultation }: ServiceContactBandProps) {
+export function ServiceContactBand({
+  isEn,
+  title,
+  description,
+  ctaLabel,
+  hotline,
+  onOpenConsultation,
+}: ServiceContactBandProps) {
   return (
     <section className="pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -18,14 +28,10 @@ export function ServiceContactBand({ isEn, hotline, onOpenConsultation }: Servic
           <div className="bg-slate-50 border border-slate-200/90 border-l-4 border-l-orange-600 rounded-[14px] px-6 py-8 sm:px-10 sm:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
             <div className="max-w-xl">
               <h2 className="text-2xl sm:text-[26px] font-bold text-slate-900 tracking-tight leading-snug">
-                {isEn
-                  ? 'Partner with CIC to build future-ready solutions.'
-                  : 'Cùng CIC kiến tạo giải pháp cho tương lai.'}
+                {title}
               </h2>
               <p className="mt-2.5 text-[15px] text-slate-600 leading-relaxed">
-                {isEn
-                  ? 'Our engineering specialists are ready to advise on digital transformation roadmaps, BIM deployment, and tailored technology solutions for your enterprise.'
-                  : 'Đội ngũ chuyên gia kỹ thuật của CIC sẵn sàng tư vấn lộ trình chuyển đổi số, triển khai BIM và các giải pháp công nghệ phù hợp nhất cho doanh nghiệp của bạn.'}
+                {description}
               </p>
             </div>
 
@@ -35,7 +41,7 @@ export function ServiceContactBand({ isEn, hotline, onOpenConsultation }: Servic
                 onClick={onOpenConsultation}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold shadow-sm shadow-orange-600/20 transition-colors cursor-pointer"
               >
-                <span>{isEn ? 'Request Consultation' : 'Liên hệ tư vấn'}</span>
+                <span>{ctaLabel}</span>
                 <ArrowUpRight size={16} />
               </button>
 

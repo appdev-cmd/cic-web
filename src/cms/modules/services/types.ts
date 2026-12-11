@@ -3,6 +3,8 @@
  * TypeScript Types & Data Schema Specification
  */
 
+import type { ServiceDomainKey } from '@/features/services/domain/serviceCatalogContract';
+
 export type EditorialStatus = 'draft' | 'published';
 
 export interface ServiceItem {
@@ -11,6 +13,7 @@ export interface ServiceItem {
   slug: string;
   summary: string;
   tags?: string;
+  category_key?: ServiceDomainKey;
   description: string;
   thumbnail_url: string;
   meta_title: string;

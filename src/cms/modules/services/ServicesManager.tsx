@@ -31,7 +31,16 @@ import {
   Image as ImageIcon,
   Star,
   ListOrdered,
+  SlidersHorizontal,
 } from 'lucide-react';
+import {
+  DEFAULT_SERVICES_PAGE_CONFIG,
+  getServiceDomainLabel,
+  SERVICE_DOMAINS,
+  type ServiceDomainKey,
+  type ServicesPageConfigBilingual,
+} from '@/features/services/domain/serviceCatalogContract';
+import { ServicePageConfigModal } from './ServicePageConfigModal';
 import {
   ServiceItem,
   EditorialStatus,
@@ -105,6 +114,17 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
   const [filterEditorialStatus, setFilterEditorialStatus] = useState<string>('all');
+  const [filterDomain, setFilterDomain] = useState<'all' | ServiceDomainKey>('all');
+  const [pageConfig, setPageConfig] = useState<ServicesPageConfigBilingual>(
+    () => data?.pageConfig ?? DEFAULT_SERVICES_PAGE_CONFIG,
+  );
+  const [isPageConfigOpen, setIsPageConfigOpen] = useState(false);
+
+  useEffect(() => {
+    if (data?.pageConfig) {
+      setPageConfig(data.pageConfig);
+    }
+  }, [data?.pageConfig]);
 
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
@@ -301,6 +321,9 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         if (filterEditorialStatus !== 'all' && item.editorial_status !== filterEditorialStatus)
           return false;
 
+        if (filterDomain !== 'all' && (item.category_key ?? 'construction_bim') !== filterDomain)
+          return false;
+
         return true;
       })
       .sort((a, b) => {
@@ -320,6 +343,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     services,
     searchTerm,
     filterEditorialStatus,
+    filterDomain,
     featuredRankById,
   ]);
 
@@ -350,11 +374,12 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
     }
   };
 
-  const isFilterActive = Boolean(searchTerm || filterEditorialStatus !== 'all');
+  const isFilterActive = Boolean(searchTerm || filterEditorialStatus !== 'all' || filterDomain !== 'all');
 
   const handleResetFilters = () => {
     setSearchTerm('');
     setFilterEditorialStatus('all');
+    setFilterDomain('all');
     setCurrentPage(1);
   };
 
@@ -369,6 +394,8 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       title: '',
       slug: '',
       summary: '',
+      tags: '',
+      category_key: 'construction_bim',
       description: '',
       thumbnail_url: '',
       meta_title: '',
@@ -397,6 +424,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         summary: updated.summary,
         content: updated.description,
         tags: updated.tags ?? '',
+        categoryKey: updated.category_key ?? 'construction_bim',
         image: updated.thumbnail_url,
         seoTitle: updated.meta_title,
         seoKeywords: updated.meta_keywords,
@@ -471,6 +499,14 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              onClick={() => setIsPageConfigOpen(true)}
+              className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-orange-600" />
+              <span>Cấu hình đầu trang</span>
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setQuickPinServiceId(null);
                 setIsFeaturedModalOpen(true);
@@ -542,6 +578,26 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               <option value="all">{dict.modules.services.statusAll}</option>
               <option value="draft">{dict.modules.services.statusDraft}</option>
               <option value="published">{dict.modules.services.statusPublished}</option>
+            </select>
+          </div>
+
+          {/* Domain Filter */}
+          <div className="min-w-[155px] flex-1 max-w-[210px]">
+            <select
+              value={filterDomain}
+              onChange={(e) => {
+                setFilterDomain(e.target.value as 'all' | ServiceDomainKey);
+                setCurrentPage(1);
+              }}
+              className="w-full h-9.5 px-3 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 rounded-xl text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-orange-500 focus:bg-white dark:focus:bg-slate-900 transition-colors cursor-pointer truncate"
+              title="Lọc theo Lĩnh vực dịch vụ"
+            >
+              <option value="all">Tất cả lĩnh vực</option>
+              {SERVICE_DOMAINS.map((domain) => (
+                <option key={domain.key} value={domain.key}>
+                  {domain.labelVi}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -673,7 +729,10 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                             {item.title}
                           </button>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
-                            <span className="font-mono truncate max-w-[160px] xl:max-w-[200px]">/{item.slug}</span>
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800 shrink-0">
+                              {getServiceDomainLabel(item.category_key ?? 'construction_bim', 'vi')}
+                            </span>
+                            <span className="font-mono truncate max-w-[140px] xl:max-w-[180px]">/{item.slug}</span>
                             {featuredRankById.has(item.id) && (
                               <button
                                 type="button"
@@ -681,7 +740,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                                   setQuickPinServiceId(item.id);
                                   setIsFeaturedModalOpen(true);
                                 }}
-                                title="Nhấn để quản lý thứ tự Dịch vụ Trọng tâm (#1 → #4)"
+                                title="Nhấn để quản lý thứ tự Dịch vụ Trọng tâm (#1–#2 là thẻ lớn Bento)"
                                 className="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 cursor-pointer shrink-0 whitespace-nowrap"
                               >
                                 ★ Nổi bật #{featuredRankById.get(item.id)}
@@ -871,7 +930,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}
         title="Quản lý & Sắp xếp thứ tự Dịch vụ"
-        description="Ghim 4 Dịch vụ Trọng tâm (#1 → #4) phía trên và kéo thả sắp xếp nhóm Thường ngay bên dưới trong cùng 1 bảng."
+        description="Vị trí #1–#2 hiển thị thành 2 thẻ nổi bật lớn đầu trang /services; #3–#4 ưu tiên đầu hàng thẻ tiêu chuẩn."
         maxSlots={FEATURED_CONTENT_LIMITS.service}
         slotLabels={SERVICE_SPOTLIGHT_SLOT_LABELS}
         items={
@@ -897,6 +956,17 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
           setQuickPinServiceId(null);
         }}
         onSaveAll={handleSaveAllOrder}
+      />
+
+      <ServicePageConfigModal
+        isOpen={isPageConfigOpen}
+        initialConfig={pageConfig}
+        canEdit={capabilities.edit}
+        onClose={() => setIsPageConfigOpen(false)}
+        onSaved={(next) => {
+          setPageConfig(next);
+          router.refresh();
+        }}
       />
     </div>
   );

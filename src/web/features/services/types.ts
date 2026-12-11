@@ -1,3 +1,5 @@
+import type { ServiceDomainKey } from '@/features/services/domain/serviceCatalogContract';
+
 export interface ServiceDetail {
   id: string;
   slug?: string;
@@ -6,6 +8,7 @@ export interface ServiceDetail {
   shortDesc: string;
   /** Presentation grouping used by the current mockup; not a Service DB relation. */
   category: string;
+  domain?: ServiceDomainKey;
   image: string;
   tags?: string[];
   htmlContent: string;

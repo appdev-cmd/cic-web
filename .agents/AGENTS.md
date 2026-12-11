@@ -63,3 +63,19 @@ Khi thực hiện viết code hay chỉnh sửa source code, bạn (AI Agent) ho
    - **CẤM** tự tạo state `toastMessage` và thẻ `<div className="fixed bottom-6 right-6 ...">` cục bộ trong từng Manager hoặc Form (tránh lệch giao diện giữa các trang và tránh hiện tượng 2 thông báo đè lên nhau khi lưu/xuất bản).
    - Khi Form gọi callback `onSave` từ Manager: **chỉ 1 nơi (Manager hoặc Form) được bắn toast**, không bắn trùng ở cả 2 lớp.
 
+# Quy tắc Chất lượng Code & Kiến trúc (Bắt buộc)
+
+1. **Cấm Mega Component:**
+   - **TUYỆT ĐỐI KHÔNG** gom nhiều màn hình, nhiều form phức tạp hoặc nhiều trách nhiệm vào một file component khổng lồ.
+   - Chia component rõ ràng, đơn nhiệm: tách riêng helper thuần logic, modal/drawer/form phụ, và các khối giao diện chính để dễ đọc, dễ bảo trì và tránh sửa chéo.
+
+2. **Code sạch, chuẩn Best Practice — Không chắp vá:**
+   - Mọi logic dùng chung giữa Public Web, CMS và Server (như enum phân loại, Zod schema, default config, helper chuẩn hóa) phải đặt ở **1 nguồn duy nhất (Single Source of Truth)** trong `domain/` hoặc `shared/`, không copy-paste ở nhiều file.
+   - Tuân thủ nghiêm ranh giới kiến trúc (`check-foundation-boundaries.mjs`): Client component chỉ gọi `server/actions`, không import trực tiếp module `server/queries` hay DB runtime; dữ liệu nhập/lưu phải validate rõ bằng Zod ở tầng server.
+   - Không vá lỗi kiểu đối phó tạm thời hay hardcode dữ liệu thay cho luồng dữ liệu thật.
+
+3. **Kiểm tra & Nghiệm thu bắt buộc trước khi bàn giao:**
+   - Mọi thay đổi đều phải chạy vượt qua `npm run typecheck:legacy`, `npm run lint -- --max-warnings=0`, và `node scripts/check-foundation-boundaries.mjs`.
+   - Với tính năng liên quan giao diện hoặc luồng lưu dữ liệu: phải test live trực tiếp trên trình duyệt (cả VI & EN, Desktop & Mobile khi cần), kiểm tra không lỗi console, không lỗi HTTP >= 500 trước khi báo hoàn thành.
+
+

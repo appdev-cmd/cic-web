@@ -13,6 +13,7 @@ const view = (service: NonNullable<Awaited<ReturnType<typeof getPublishedService
   tagline: service.summary,
   shortDesc: service.summary,
   category: 'Dịch vụ CIC',
+  domain: service.domain,
   image: service.image,
   tags: service.tags,
   htmlContent: service.content,

@@ -1,14 +1,16 @@
 'use client';
 
 import { ArrowDownRight, ChevronRight } from 'lucide-react';
+import type { ServicesPageConfigView } from '@/features/services/domain/serviceCatalogContract';
 import { Reveal } from '@shared/motion';
 
 interface ServiceHeroSectionProps {
   isEn: boolean;
+  pageConfig: ServicesPageConfigView;
   onNavigateHome?: () => void;
 }
 
-export function ServiceHeroSection({ isEn, onNavigateHome }: ServiceHeroSectionProps) {
+export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: ServiceHeroSectionProps) {
   const handleScrollToCatalog = () => {
     const el = document.getElementById('danh-muc');
     if (el) {
@@ -40,16 +42,12 @@ export function ServiceHeroSection({ isEn, onNavigateHome }: ServiceHeroSectionP
           {/* Left Editorial Column */}
           <Reveal trigger="mount" variant="left" distance="sm">
             <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.14] text-slate-900">
-              {isEn ? 'Engineering Expertise.' : 'Chuyên môn kỹ thuật.'}
-              <span className="block text-orange-600 mt-1">
-                {isEn ? 'Technology Power.' : 'Sức mạnh công nghệ.'}
-              </span>
+              {pageConfig.heroTitleLine1}
+              <span className="block text-orange-600 mt-1">{pageConfig.heroTitleLine2}</span>
             </h1>
 
             <p className="mt-4 text-[15px] text-slate-600 leading-relaxed max-w-[490px]">
-              {isEn
-                ? 'End-to-end engineering consulting spanning BIM implementation, structural simulation, project management software, and sustainable ESG energy solutions.'
-                : 'Đồng hành cùng doanh nghiệp xây dựng và hạ tầng trong chuyển đổi số, triển khai BIM chuẩn quốc tế, mô phỏng kỹ thuật và giải pháp phát triển bền vững.'}
+              {pageConfig.heroDescription}
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -58,7 +56,7 @@ export function ServiceHeroSection({ isEn, onNavigateHome }: ServiceHeroSectionP
                 onClick={handleScrollToCatalog}
                 className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold shadow-sm shadow-orange-600/20 transition-all cursor-pointer group"
               >
-                <span>{isEn ? 'Explore Services' : 'Khám phá dịch vụ'}</span>
+                <span>{pageConfig.heroCtaLabel}</span>
                 <ArrowDownRight
                   size={16}
                   className="transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5"
@@ -73,7 +71,7 @@ export function ServiceHeroSection({ isEn, onNavigateHome }: ServiceHeroSectionP
               {/* Tall Left Tile */}
               <div className="rounded-[12px] overflow-hidden bg-slate-100 h-[230px] sm:h-full relative border border-slate-200/60">
                 <img
-                  src="/images/services/hero-bim-engineer.webp"
+                  src={pageConfig.heroPrimaryImage}
                   alt={isEn ? 'CIC engineering and BIM modeling specialists' : 'Đội ngũ kỹ sư BIM và tư vấn kỹ thuật CIC'}
                   className="w-full h-full object-cover"
                 />
@@ -83,7 +81,7 @@ export function ServiceHeroSection({ isEn, onNavigateHome }: ServiceHeroSectionP
               <div className="grid grid-cols-2 sm:grid-cols-1 sm:grid-rows-2 gap-2.5 h-full">
                 <div className="rounded-[12px] overflow-hidden bg-slate-100 h-[148px] sm:h-full relative border border-slate-200/60">
                   <img
-                    src="/images/services/hero-bim-team.webp"
+                    src={pageConfig.heroSecondaryImage}
                     alt={isEn ? 'CIC BIM Digital Twin Center team' : 'Trung tâm BIM Digital Twin CIC'}
                     className="w-full h-full object-cover"
                   />

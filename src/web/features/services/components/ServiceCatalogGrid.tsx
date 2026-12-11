@@ -19,6 +19,8 @@ import {
 interface ServiceCatalogGridProps {
   services: ServiceDetail[];
   locale: Locale;
+  catalogTitle: string;
+  catalogSubtitle: string;
   activeCategory: ServiceCategoryKey;
   searchQuery: string;
   onCategoryChange: (key: ServiceCategoryKey) => void;
@@ -29,6 +31,8 @@ interface ServiceCatalogGridProps {
 export function ServiceCatalogGrid({
   services,
   locale,
+  catalogTitle,
+  catalogSubtitle,
   activeCategory,
   searchQuery,
   onCategoryChange,
@@ -86,12 +90,10 @@ export function ServiceCatalogGrid({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <h2 className="text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900">
-                {isEn ? 'CIC Services.' : 'Dịch vụ của CIC.'}
+                {catalogTitle}
               </h2>
               <p className="mt-1.5 text-sm sm:text-[15px] text-slate-600 max-w-2xl">
-                {isEn
-                  ? 'Select a domain or search by keyword to find the consulting package tailored to your project.'
-                  : 'Chọn lĩnh vực hoặc tìm kiếm nhanh để xem các gói tư vấn và chuyển giao công nghệ phù hợp với dự án của bạn.'}
+                {catalogSubtitle}
               </p>
             </div>
           </div>

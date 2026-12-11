@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requirePermission } from '@/server/auth/guards';
 import { serviceIdSchema, serviceInputSchema, serviceLocaleSchema } from '../schemas/serviceInput';
 import { saveService, setServicesPublished, trashService } from './repository';
+import { saveServicesPageConfig } from './pageConfig';
 import { getPostgresClient } from '@/server/db/postgres';
 import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
@@ -119,4 +120,11 @@ export async function trashServicesAction(locale: unknown, ids: unknown) {
   }
   refresh();
   return results;
+}
+
+export async function saveServicesPageConfigAction(payload: unknown) {
+  const actor = await requirePermission('services', 'edit');
+  const config = await saveServicesPageConfig(payload, actor);
+  refresh();
+  return { ok: true, config };
 }

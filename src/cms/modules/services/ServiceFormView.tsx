@@ -43,6 +43,7 @@ import {
   suggestRelatedEntitiesAction,
 } from '@/features/ai-operator/server/shared-actions';
 import type { CmsLocale } from '../../data/CmsDataSource';
+import { SERVICE_DOMAINS, type ServiceDomainKey } from '@/features/services/domain/serviceCatalogContract';
 
 interface ServiceFormViewProps {
   service: ServiceItem;
@@ -683,6 +684,27 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             </div>
 
             <div className="grid grid-cols-1 gap-4">
+              <div id="field-category_key">
+                <label
+                  htmlFor="field-category-key-select"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5"
+                >
+                  Lĩnh vực dịch vụ (Tab lọc trên trang /services)
+                </label>
+                <select
+                  id="field-category-key-select"
+                  value={formData.category_key ?? 'construction_bim'}
+                  onChange={(e) => handleChange('category_key', e.target.value as ServiceDomainKey)}
+                  className="w-full px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                >
+                  {SERVICE_DOMAINS.map((domain) => (
+                    <option key={domain.key} value={domain.key}>
+                      {domain.labelVi} ({domain.labelEn})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div id="field-tags">
                 <div className="flex items-center justify-between mb-1.5">
                   <label htmlFor="field-tags-input" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -772,7 +794,14 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Ảnh chính dịch vụ</label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Ảnh chính dịch vụ
+                </label>
+                <span className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-[10px] font-bold text-orange-700 dark:text-orange-300 font-mono">
+                  Khuyên dùng: 1200×750px (~16:10)
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => setIsMediaPickerOpen(true)}
@@ -780,7 +809,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
               >
                 {formData.thumbnail_url ? (
                   <>
-                    <img src={formData.thumbnail_url} alt="Ảnh đại diện dịch vụ" className="aspect-[16/7] w-full object-cover" />
+                    <img src={formData.thumbnail_url} alt="Ảnh đại diện dịch vụ" className="aspect-[16/10] w-full object-cover" />
                     <span className="block px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200">Chọn hoặc tải ảnh khác</span>
                   </>
                 ) : (
@@ -790,6 +819,9 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
                   </span>
                 )}
               </button>
+              <p className="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                Tỷ lệ 16:10 hiển thị sắc nét trên cả 2 thẻ nổi bật lớn (#1–#2) và các thẻ dịch vụ tiêu chuẩn trên trang /services.
+              </p>
             </div>
           </div>
 
@@ -877,7 +909,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
                 }
                 otherFeaturedCount={featuredCount}
                 maxSlots={FEATURED_CONTENT_LIMITS.service}
-                roleDescription="Ghim tối đa 4 Dịch vụ Trọng tâm (#1 → #4) luôn hiển thị ở vị trí ưu tiên đầu trang Dịch vụ (/services)."
+                roleDescription="Ghim #1–#2 = 2 thẻ nổi bật lớn đầu hàng Bento trên /services; #3–#4 = ưu tiên đầu hàng thẻ tiêu chuẩn."
                 onOpenFeaturedModal={onOpenFeaturedModal}
               />
             </div>

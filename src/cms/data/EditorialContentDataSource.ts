@@ -17,8 +17,11 @@ export interface NewsModuleData {
   mediaImages?: CmsMediaPickerItem[];
 }
 
+import type { ServicesPageConfigBilingual } from '@/features/services/domain/serviceCatalogContract';
+
 export interface ServicesModuleData {
-    services: ServiceItem[];
+  pageConfig?: ServicesPageConfigBilingual;
+  services: ServiceItem[];
     productOptions?: Array<{ id: string; label: string; image?: string; published?: boolean }>;
   activityLogs: ServiceActivityLog[];
   versions: ServiceVersion[];

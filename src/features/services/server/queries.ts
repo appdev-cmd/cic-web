@@ -3,30 +3,42 @@ import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { Product } from '@/shared/types';
 import type { ServiceLocale, ServiceViewModel } from '../types';
+import { resolveServiceDomainKey } from '../domain/serviceCatalogContract';
 
 const projection = (locale: ServiceLocale) =>
   locale === 'en'
-    ? `s.id,s.title_en AS title,COALESCE(NULLIF(btrim(s.alias_en),''),s.alias) AS alias,COALESCE(NULLIF(btrim(s.summary_en),''),NULLIF(btrim(s.summary),''),'') AS summary,COALESCE(NULLIF(btrim(s.content_en),''),NULLIF(btrim(s.content),''),'') AS content,s.tags,s.image,s.published,s.ordering,COALESCE(NULLIF(btrim(s.seo_title_en),''),s.title_en) AS seo_title,NULLIF(btrim(s.seo_keyword_en),'') AS seo_keyword,NULLIF(btrim(s.seo_description_en),'') AS seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`
-    : `s.id,s.title,s.alias,s.summary,s.content,s.tags,s.image,s.published,s.ordering,s.seo_title,s.seo_keyword,s.seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`;
+    ? `s.id,s.title_en AS title,COALESCE(NULLIF(btrim(s.alias_en),''),s.alias) AS alias,COALESCE(NULLIF(btrim(s.summary_en),''),NULLIF(btrim(s.summary),''),'') AS summary,COALESCE(NULLIF(btrim(s.content_en),''),NULLIF(btrim(s.content),''),'') AS content,s.tags,s.category_name,s.image,s.published,s.ordering,COALESCE(NULLIF(btrim(s.seo_title_en),''),s.title_en) AS seo_title,NULLIF(btrim(s.seo_keyword_en),'') AS seo_keyword,NULLIF(btrim(s.seo_description_en),'') AS seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`
+    : `s.id,s.title,s.alias,s.summary,s.content,s.tags,s.category_name,s.image,s.published,s.ordering,s.seo_title,s.seo_keyword,s.seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`;
 
-const mapService = (row: Record<string, unknown>): ServiceViewModel => ({
-  id: String(row.id),
-  title: String(row.title ?? ''),
-  slug: String(row.alias ?? ''),
-  summary: String(row.summary ?? ''),
-  content: String(row.content ?? ''),
-  tags: String(row.tags ?? '')
+const mapService = (row: Record<string, unknown>): ServiceViewModel => {
+  const title = String(row.title ?? '');
+  const slug = String(row.alias ?? '');
+  const tags = String(row.tags ?? '')
     .split(',')
     .map((tag) => tag.trim())
-    .filter(Boolean),
-  image: normalizeMediaUrl(String(row.image ?? '')),
-  published: row.published === true || Number(row.published) === 1,
-  ordering: Number(row.ordering ?? 0),
-  seoTitle: String(row.seo_title ?? ''),
-  seoKeywords: String(row.seo_keyword ?? ''),
-  seoDescription: String(row.seo_description ?? ''),
-  relatedProductIds: Array.isArray(row.related_product_ids) ? row.related_product_ids.map(Number) : [],
-});
+    .filter(Boolean);
+  return {
+    id: String(row.id),
+    title,
+    slug,
+    summary: String(row.summary ?? ''),
+    content: String(row.content ?? ''),
+    tags,
+    domain: resolveServiceDomainKey({
+      categoryKey: String(row.category_name ?? ''),
+      slug,
+      title,
+      tags,
+    }),
+    image: normalizeMediaUrl(String(row.image ?? '')),
+    published: row.published === true || Number(row.published) === 1,
+    ordering: Number(row.ordering ?? 0),
+    seoTitle: String(row.seo_title ?? ''),
+    seoKeywords: String(row.seo_keyword ?? ''),
+    seoDescription: String(row.seo_description ?? ''),
+    relatedProductIds: Array.isArray(row.related_product_ids) ? row.related_product_ids.map(Number) : [],
+  };
+};
 
 export async function listPublishedServices(locale: ServiceLocale = 'vi') {
   const sql = getPostgresClient();

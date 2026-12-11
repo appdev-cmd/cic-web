@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { serviceDomainKeySchema } from '../domain/serviceCatalogContract';
 
 export const serviceLocaleSchema = z.enum(['vi', 'en']);
 export const serviceIdSchema = z.coerce.number().int().positive();
@@ -8,6 +9,7 @@ export const serviceInputSchema = z.object({
   summary: z.string().trim().max(10000),
   content: z.string().max(1_000_000),
   tags: z.string().trim().max(255),
+  categoryKey: serviceDomainKeySchema.optional().default('construction_bim'),
   image: z.string().trim().max(2000),
   seoTitle: z.string().trim().max(255),
   seoKeywords: z.string().trim().max(255),

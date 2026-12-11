@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import type { ServicesPageConfigView } from '@/features/services/domain/serviceCatalogContract';
 import { useI18n } from '@/shared/i18n';
 import type { Product } from '@/shared/types';
 import { ServicesView } from '@/web/components/ServicesView';
@@ -11,10 +12,12 @@ export function ServicesRuntimeView({
   services,
   products,
   initialServiceId,
+  pageConfig,
 }: {
   services: ServiceDetail[];
   products: Product[];
   initialServiceId?: string | null;
+  pageConfig?: ServicesPageConfigView;
 }) {
   const router = useRouter();
   const { locale } = useI18n();
@@ -24,6 +27,7 @@ export function ServicesRuntimeView({
     <ServicesView
       services={services}
       products={products}
+      pageConfig={pageConfig}
       initialServiceId={initialServiceId ?? null}
       onNavigateHome={() => router.push(isEn ? '/en' : '/')}
       onNavigateToList={() => router.push(isEn ? '/en/services' : '/services')}
