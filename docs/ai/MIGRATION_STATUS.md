@@ -102,3 +102,10 @@ Connectivity verification: direct PostgreSQL catalog audit và Supabase REST/SDK
 - REMOVE: không xóa React legacy hay business module. Chỉ bỏ logic permission trùng trong CMS page và logout giả chuyển về website.
 
 Verification tĩnh/type/boundary đã chứng minh guest/forbidden/allowed convention ở server. Live authenticated E2E chưa thể kết luận vì `auth.users = 0`, `cic_roles = 0`, `cic_user_roles = 0` và live DB thiếu `cic_role_permissions`. `cic_users_permission*` vẫn giữ nguyên, nhưng foundation không tự suy numeric semantics. Users/Roles/Permissions management UI, provisioning, role assignment, permission parity và schema/policy change cố tình để nhiệm vụ được phê duyệt riêng.
+
+## Public Grounded AI Chatbot checkpoint — 2026-12-11
+
+- Triển khai module `src/features/chatbot/` (`domain/chatbotContract.ts` dùng chung `AppLocale`, `server/retriever.ts`, `server/guardrails.ts`, `server/groundedLlmEngine.ts`, `server/engine.ts`, `server/service.ts`) và nối vào `POST /api/chat` + `ChatbotWidget.tsx`.
+- Tuân thủ strict persistence boundaries: chỉ đọc bản ghi `published` (`cic_products`, `cic_services`, `cic_projects`, `cic_event` trong vòng 90 ngày/sắp tới, `cic_manufactories`, 4 khóa chuẩn `cic_config`), không fallback EN→VI trong retriever, không đọc `cic_news`, không chạy migration/cài `unaccent`.
+- Bảo vệ boundary công khai trên `POST /api/chat`: Node.js runtime, Same-Origin guard (`403`), giới hạn payload `16 KB` (`413`), rate-limit IP (`25 req/60s`), Zod schema (`message` ≤ 600 ký tự, `history` ≤ 6 lượt, `lastCitedIds` ≤ 4).
+- Vận hành production: thiết lập `CHATBOT_GEMINI_API_KEY` riêng trên Vercel Env để cô lập quota RPM/TPM với CMS `ai-operator`. Chi tiết xem `docs/ai/PUBLIC_CHATBOT_ARCHITECTURE.md`.

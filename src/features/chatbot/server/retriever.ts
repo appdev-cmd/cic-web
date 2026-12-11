@@ -116,9 +116,10 @@ declare global {
 const STOP_WORDS = new Set([
   'la', 'gi', 'nao', 'co', 'khong', 'cua', 'cho', 'ben', 'minh', 'toi', 'em', 'anh', 'chi',
   'ban', 'cic', 'duoc', 'voi', 'cac', 'nhung', 'nay', 'do', 'kia', 've', 'phan', 'mem',
-  'giai', 'phap', 'cong', 'ty', 'tu', 'van', 'ho', 'tro', 'the', 'what', 'which', 'how',
-  'does', 'do', 'for', 'and', 'with', 'are', 'you', 'your', 'this', 'that', 'any', 'about',
-  'software', 'solution', 'solutions', 'can', 'is', 'in', 'on', 'to', 'of',
+  'giai', 'phap', 'cong', 'ty', 'tu', 'van', 'ho', 'tro', 'xin', 'hon', 'dung', 'nhat',
+  'tot', 'kem', 'ngoai', 'thi', 'truong', 'hang', 'san', 'pham', 'the', 'what', 'which',
+  'how', 'does', 'do', 'for', 'and', 'with', 'are', 'you', 'your', 'this', 'that', 'any',
+  'about', 'software', 'solution', 'solutions', 'can', 'is', 'in', 'on', 'to', 'of', 'better',
 ]);
 
 function stripHtmlAndCompact(value: string | null | undefined, maxLen: number): string {
@@ -211,7 +212,7 @@ export async function getChatbotMasterContext(): Promise<ChatbotMasterCacheData>
       SELECT name, value, value_en
       FROM cic_config
       WHERE published = true
-        AND name IN ('tel', 'public_email', 'admin_email', 'address', 'chatbot_competitor_blacklist')
+        AND name IN ('tel', 'public_email', 'admin_email', 'address')
     `,
   ]);
 
@@ -239,7 +240,7 @@ export async function getChatbotMasterContext(): Promise<ChatbotMasterCacheData>
       slugVi: String(row.alias || row.id).trim(),
       slugEn: String(row.alias_en || row.alias || row.id).trim(),
       summaryVi: stripHtmlAndCompact(row.summary, 280),
-      summaryEn: stripHtmlAndCompact(row.summary_en || row.summary, 280),
+      summaryEn: stripHtmlAndCompact(row.summary_en, 280),
       category: String(row.category_name || '').trim(),
     })),
     contact: {
@@ -249,10 +250,9 @@ export async function getChatbotMasterContext(): Promise<ChatbotMasterCacheData>
         configMap.get('address')?.value || 'Tầng 4, Tòa nhà VG Building, 235 Nguyễn Trãi, Thanh Xuân, Hà Nội',
       addressEn:
         configMap.get('address')?.valueEn ||
-        configMap.get('address')?.value ||
         '4th Floor, VG Building, 235 Nguyen Trai, Thanh Xuan, Hanoi',
     },
-    configBlacklist: parseBlacklistConfig(configMap.get('chatbot_competitor_blacklist')?.value),
+    configBlacklist: parseBlacklistConfig(process.env.CHATBOT_COMPETITOR_BLACKLIST),
   };
 
   globalThis.__cicChatbotMasterCache = {
@@ -362,7 +362,7 @@ interface ProductRow {
 function mapProductRow(row: ProductRow, locale: ChatbotLocale, pinned: boolean): ChatbotProductRecord | null {
   const id = Number(row.id);
   const name =
-    locale === 'en' ? String(row.name_en || row.name || '').trim() : String(row.name || '').trim();
+    locale === 'en' ? String(row.name_en || '').trim() : String(row.name || '').trim();
   if (!name) return null;
 
   const slug =
@@ -372,11 +372,11 @@ function mapProductRow(row: ProductRow, locale: ChatbotLocale, pinned: boolean):
 
   const rawSummary =
     locale === 'en'
-      ? row.summary_en || row.description_en || row.summary
+      ? row.summary_en || row.description_en
       : row.summary || row.description;
   const rawFeatures =
     locale === 'en'
-      ? row.feature_details_en || row.feature_details
+      ? row.feature_details_en
       : row.feature_details;
 
   return {
@@ -414,7 +414,7 @@ interface ProjectRow {
 function mapProjectRow(row: ProjectRow, locale: ChatbotLocale, pinned: boolean): ChatbotProjectRecord | null {
   const id = Number(row.id);
   const title =
-    locale === 'en' ? String(row.title_en || row.title || '').trim() : String(row.title || '').trim();
+    locale === 'en' ? String(row.title_en || '').trim() : String(row.title || '').trim();
   if (!title) return null;
   const slug =
     locale === 'en'
@@ -425,11 +425,11 @@ function mapProjectRow(row: ProjectRow, locale: ChatbotLocale, pinned: boolean):
     refId: `project:${id}`,
     id,
     title,
-    sector: String((locale === 'en' ? row.sector_en || row.sector : row.sector) || '').trim(),
-    solution: String((locale === 'en' ? row.solution_en || row.solution : row.solution) || '').trim(),
+    sector: String((locale === 'en' ? row.sector_en : row.sector) || '').trim(),
+    solution: String((locale === 'en' ? row.solution_en : row.solution) || '').trim(),
     customer: String(row.customer_name || '').trim(),
-    location: String((locale === 'en' ? row.location_en || row.location : row.location) || '').trim(),
-    summary: stripHtmlAndCompact(locale === 'en' ? row.summary_en || row.summary : row.summary, 240),
+    location: String((locale === 'en' ? row.location_en : row.location) || '').trim(),
+    summary: stripHtmlAndCompact(locale === 'en' ? row.summary_en : row.summary, 240),
     url: buildPublicEntityUrl('project', locale, slug, id),
     pinned,
   };
@@ -451,7 +451,7 @@ interface EventRow {
 function mapEventRow(row: EventRow, locale: ChatbotLocale, pinned: boolean): ChatbotEventRecord | null {
   const id = Number(row.id);
   const title =
-    locale === 'en' ? String(row.title_en || row.title || '').trim() : String(row.title || '').trim();
+    locale === 'en' ? String(row.title_en || '').trim() : String(row.title || '').trim();
   if (!title) return null;
   const slug =
     locale === 'en'
@@ -462,9 +462,9 @@ function mapEventRow(row: EventRow, locale: ChatbotLocale, pinned: boolean): Cha
     refId: `event:${id}`,
     id,
     title,
-    place: String((locale === 'en' ? row.place_en || row.place : row.place) || '').trim(),
+    place: String((locale === 'en' ? row.place_en : row.place) || '').trim(),
     specificTime: String(row.specific_time || '').trim(),
-    summary: stripHtmlAndCompact(locale === 'en' ? row.summary_en || row.summary : row.summary, 220),
+    summary: stripHtmlAndCompact(locale === 'en' ? row.summary_en : row.summary, 220),
     url: buildPublicEntityUrl('event', locale, slug, id),
     pinned,
   };
@@ -625,11 +625,13 @@ async function searchProductsBySignals(
   const sql = getPostgresClient();
   const params: string[] = [];
   const clauses: string[] = [];
+  const nameMatchClauses: string[] = [];
 
   for (const brand of signals.matchedBrands) {
     params.push(`%${brand}%`);
     const idx = params.length;
     clauses.push(`(manufactory_name ILIKE $${idx} OR name ILIKE $${idx})`);
+    nameMatchClauses.push(`name ILIKE $${idx}`);
   }
 
   for (const kw of signals.keywords.slice(0, 5)) {
@@ -638,6 +640,7 @@ async function searchProductsBySignals(
     clauses.push(
       `(name ILIKE $${idx} OR COALESCE(name_en,'') ILIKE $${idx} OR COALESCE(category_name,'') ILIKE $${idx} OR COALESCE(tags,'') ILIKE $${idx} OR COALESCE(summary,'') ILIKE $${idx} OR COALESCE(summary_en,'') ILIKE $${idx})`
     );
+    nameMatchClauses.push(`(name ILIKE $${idx} OR COALESCE(name_en,'') ILIKE $${idx})`);
   }
 
   for (const slugTerm of signals.slugTerms.slice(0, 5)) {
@@ -646,27 +649,51 @@ async function searchProductsBySignals(
     clauses.push(`(COALESCE(alias,'') ILIKE $${idx} OR COALESCE(alias_en,'') ILIKE $${idx})`);
   }
 
-  if (clauses.length === 0) {
-    return [];
+  const localeGuard = locale === 'en' ? `AND NULLIF(btrim(name_en), '') IS NOT NULL` : '';
+
+  if (clauses.length > 0) {
+    const whereMatch = clauses.join(' OR ');
+    const rankOrder =
+      nameMatchClauses.length > 0
+        ? `CASE WHEN (${nameMatchClauses.join(' OR ')}) THEN 0 ELSE 1 END ASC,`
+        : '';
+    const query = `
+      SELECT id, name, name_en, alias, alias_en, summary, summary_en,
+             feature_details, feature_details_en, description, description_en,
+             manufactory_name, category_name, tags, price
+      FROM cic_products
+      WHERE published = true
+        AND name NOT ILIKE '[Du lieu da bi xoa%'
+        ${localeGuard}
+        AND (${whereMatch})
+      ORDER BY ${rankOrder} is_hot DESC NULLS LAST, ordering ASC NULLS LAST, id DESC
+      LIMIT 6
+    `;
+
+    const rows = await sql.unsafe<ProductRow[]>(query, params);
+    const mapped = rows
+      .map((row) => mapProductRow(row, locale, false))
+      .filter((item): item is ChatbotProductRecord => Boolean(item));
+    if (mapped.length > 0) {
+      return mapped;
+    }
   }
 
-  const localeGuard = locale === 'en' ? `AND NULLIF(btrim(name_en), '') IS NOT NULL` : '';
-  const whereMatch = clauses.join(' OR ');
-  const query = `
-    SELECT id, name, name_en, alias, alias_en, summary, summary_en,
-           feature_details, feature_details_en, description, description_en,
-           manufactory_name, category_name, tags, price
-    FROM cic_products
-    WHERE published = true
-      AND name NOT ILIKE '[Du lieu da bi xoa%'
-      ${localeGuard}
-      AND (${whereMatch})
-    ORDER BY is_hot DESC NULLS LAST, ordering ASC NULLS LAST, id DESC
-    LIMIT 6
-  `;
-
-  const rows = await sql.unsafe<ProductRow[]>(query, params);
-  return rows
+  // Flagship portfolio fallback when no specific keyword matched (e.g. external comparison queries)
+  const flagshipRows = await sql.unsafe<ProductRow[]>(
+    `
+      SELECT id, name, name_en, alias, alias_en, summary, summary_en,
+             feature_details, feature_details_en, description, description_en,
+             manufactory_name, category_name, tags, price
+      FROM cic_products
+      WHERE published = true
+        AND name NOT ILIKE '[Du lieu da bi xoa%'
+        ${localeGuard}
+      ORDER BY is_hot DESC NULLS LAST, ordering ASC NULLS LAST, id DESC
+      LIMIT 4
+    `
+  );
+  return flagshipRows
     .map((row) => mapProductRow(row, locale, false))
     .filter((item): item is ChatbotProductRecord => Boolean(item));
 }

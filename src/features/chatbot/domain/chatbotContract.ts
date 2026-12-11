@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import {
+  DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
+  type AppLocale,
+} from '@/shared/i18n/config';
 
 /**
  * Single Source of Truth for Public Chatbot contracts, Zod schemas,
@@ -10,8 +15,8 @@ export const CHATBOT_MAX_HISTORY_TURNS = 6;
 export const CHATBOT_MAX_LAST_CITED_IDS = 4;
 export const CHATBOT_ENTITY_REF_PATTERN = /^(product|service|project|event):(\d+)$/;
 
-export const ChatbotLocaleSchema = z.enum(['vi', 'en']);
-export type ChatbotLocale = z.infer<typeof ChatbotLocaleSchema>;
+export const ChatbotLocaleSchema = z.enum(SUPPORTED_LOCALES);
+export type ChatbotLocale = AppLocale;
 
 export const ChatbotEntityTypeSchema = z.enum(['product', 'service', 'project', 'event']);
 export type ChatbotEntityType = z.infer<typeof ChatbotEntityTypeSchema>;
@@ -53,7 +58,7 @@ export type ChatbotHistoryTurn = z.infer<typeof ChatbotHistoryTurnSchema>;
 export const ChatbotRequestSchema = z.object({
   message: z.string().trim().min(1).max(CHATBOT_MAX_MESSAGE_LENGTH),
   sessionId: z.string().trim().min(1).max(120).optional(),
-  locale: ChatbotLocaleSchema.default('vi'),
+  locale: ChatbotLocaleSchema.default(DEFAULT_LOCALE),
   currentPath: z.string().trim().max(260).optional(),
   history: z.array(ChatbotHistoryTurnSchema).max(CHATBOT_MAX_HISTORY_TURNS).optional().default([]),
   lastCitedIds: z

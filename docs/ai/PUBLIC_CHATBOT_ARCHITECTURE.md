@@ -34,8 +34,9 @@ src/features/chatbot/
 ```
 
 Các điểm đấu nối:
-- **API Route:** `src/app/api/chat/route.ts` — Rate limit `25 req/phút/IP`, validate body bằng `ChatbotRequestSchema`, gọi `handlePublicChatRequest()`.
+- **API Route:** `src/app/api/chat/route.ts` — Chạy trên Node.js runtime, kiểm tra Same-Origin (trả `403` cho cross-origin), giới hạn kích thước body `16 KB` (trả `413`), rate limit `25 req/phút/IP`, validate body bằng `ChatbotRequestSchema`, gọi `handlePublicChatRequest()`.
 - **Shell & UI:** `src/app/(public)/WebsiteShell.tsx` truyền `currentPath` và `onNavigateHref` xuống `src/web/components/ChatbotWidget.tsx` (gửi kèm `history` tối đa 6 lượt + `lastCitedIds` + `currentPath`, timeout client 15s, hiển thị thẻ trích dẫn bấm được và nút mở Form tư vấn).
+- **Strict Locale (`AppLocale`):** Dùng chung `SUPPORTED_LOCALES` / `DEFAULT_LOCALE` từ `src/shared/i18n/config.ts`. Khi `locale === 'en'`, retriever chỉ đọc dữ liệu từ các cột `*_en` và không fallback sang nội dung tiếng Việt ở tầng persistence.
 
 ---
 
@@ -50,7 +51,8 @@ Khách thường hỏi nối tiếp kiểu *"Bản này có xuất báo cáo kh�
 ### 3.2. Tách biệt API Key giữa Public Chatbot & CMS AI Operator
 - Luồng công khai ưu tiên đọc `CHATBOT_GEMINI_API_KEY` (cùng `CHATBOT_GEMINI_MODEL`, `CHATBOT_GEMINI_FALLBACK_MODEL`, `CHATBOT_TIMEOUT_MS`), **độc lập** với `GEMINI_API_KEY` của biên tập viên trong CMS (`cic_system_integrations`).
 - Ngăn chặn tình huống traffic cao hoặc bot spam ngoài trang chủ làm cạn quota RPM/TPM khiến tính năng AI viết bài/dịch bài trong CMS bị gián đoạn.
-- Nếu môi trường dev chưa đặt `CHATBOT_GEMINI_API_KEY`, hệ thống mới fallback sang cấu hình Gemini chung.
+- Thứ tự fallback provider an toàn khi vận hành: `CHATBOT_GEMINI_API_KEY` → cấu hình Gemini chung (`GEMINI_API_KEY` / CMS Integration) → Supabase Edge Function `gemini-proxy` (`SupabaseAiGatewayProvider` cho Vercel khi key lưu ở Supabase Secrets) → `RuleFallbackChatbotEngine`.
+- **Chống nhại câu hỏi trong Fallback:** Mọi thông điệp fallback cứng (`RuleFallbackChatbotEngine` và `ChatbotWidget.tsx`) tuyệt đối **không** nội suy/lặp lại nguyên văn `message` của người dùng để tránh lặp lại nội dung cà khịa hoặc dìm hàng thương hiệu.
 
 ### 3.3. Phạm vi dữ liệu sạch & loại trừ `cic_news`
 - **CHỈ truy vấn dữ liệu đã xuất bản (`published`)** từ:
@@ -59,7 +61,7 @@ Khách thường hỏi nối tiếp kiểu *"Bản này có xuất báo cáo kh�
   - `cic_projects` (`published = true`)
   - `cic_event` (`published = true`, **chỉ lấy sự kiện sắp diễn ra hoặc trong vòng 90 ngày gần nhất**)
   - `cic_manufactories` (83 hãng chính thức làm danh sách whitelist, cache RAM 5 phút)
-  - `cic_config` (hotline, email, địa chỉ, và tùy chọn `chatbot_competitor_blacklist`, cache RAM 5 phút)
+  - `cic_config` (chỉ đọc 4 khóa thuộc manifest: `tel`, `public_email`, `admin_email`, `address`, cache RAM 5 phút)
 - **KHÔNG truy vấn `cic_news` (1.594 bài viết)** trong giai đoạn này để tránh nhiễu thông số kỹ thuật cũ hoặc tên hãng bên ngoài xuất hiện trong tin tức tổng hợp.
 
 ### 3.4. Tìm kiếm tiếng Việt không cần extension `unaccent`
@@ -72,7 +74,7 @@ Khách thường hỏi nối tiếp kiểu *"Bản này có xuất báo cáo kh�
 
 1. **Lớp 1 — Pre-check & Closed-World Prompt (`guardrails.ts`):**
    - Chặn ngay prompt injection thô (`ignore previous instructions`, `quên hướng dẫn`...) và các yêu cầu ngoài lề rõ ràng (viết code, làm thơ, thời tiết...) trước khi tốn token AI.
-   - Ép `temperature = 0.1`, `maxTokens = 700`, đầu vào tối đa `600` ký tự, lịch sử tối đa `6` lượt.
+   - Ép `temperature = 0.1`, `maxTokens = 2048` (đủ headroom cho thinking tokens của Flash, trong khi prompt giới hạn `replyText` ≤ 140 từ), đầu vào tối đa `600` ký tự, lịch sử tối đa `6` lượt.
    - Yêu cầu tuân thủ Thế giới đóng (`<db_context>` là nguồn sự thật duy nhất), không bịa giá nếu DB chưa có, không khen/chê/so sánh với đối thủ ngoài danh mục.
 2. **Lớp 2 — Structured Output (`responseSchema` + `Zod`):**
    - Gemini trả JSON theo `GEMINI_CHATBOT_RESPONSE_SCHEMA` và được kiểm duyệt lại bằng `LlmRawChatbotOutputSchema`.
@@ -80,7 +82,7 @@ Khách thường hỏi nối tiếp kiểu *"Bản này có xuất báo cáo kh�
    - Mọi `citedRefIds` đều được đối chiếu lại với `context.entityIndex` (bản ghi DB thực sự vừa query) — loại bỏ mọi trích dẫn ảo.
 3. **Lớp 3 — Brand & Competitor Post-check + Action CTA:**
    - Tự động **miễn trừ** toàn bộ thương hiệu trong `cic_manufactories` và các chuẩn tương thích file kỹ thuật (`IFC`, `DWG`, `DXF`, `BIM`, `CAD`, `Revit`, `AutoCAD`, `Tekla`...).
-   - Danh sách từ khóa đối thủ cần chặn có thể cấu hình qua `cic_config` (`name = 'chatbot_competitor_blacklist'`, dạng JSON array hoặc phân tách dấu phẩy) mà chưa cần làm UI CMS phức tạp.
+   - Danh sách từ khóa đối thủ cần chặn đọc qua biến môi trường `CHATBOT_COMPETITOR_BLACKLIST` (JSON array hoặc phân tách dấu phẩy), không tạo key mới ngoài `settingsManifest.ts` trong `cic_config`.
    - Tự động gắn `actionBtn` mở `ConsultationModal` khi khách hỏi báo giá/liên hệ hoặc cần chuyên gia hỗ trợ, hoặc link chi tiết trực tiếp tới URL của thực thể được trích dẫn.
 
 ---
@@ -97,6 +99,7 @@ Khách thường hỏi nối tiếp kiểu *"Bản này có xuất báo cáo kh�
 | `CHATBOT_GEMINI_MODEL` | Fallback `GEMINI_MODEL` | Model chính (khuyến nghị `gemini-flash-lite-latest` hoặc `gemini-2.5-flash`) |
 | `CHATBOT_GEMINI_FALLBACK_MODEL` | Fallback `GEMINI_FALLBACK_MODEL` | Model dự phòng khi model chính lỗi/rate-limit |
 | `CHATBOT_TIMEOUT_MS` | `12000` | Timeout phía server (3000–30000 ms) |
+| `CHATBOT_COMPETITOR_BLACKLIST` | *(trống)* | Danh sách tên đối thủ cần chặn (JSON array hoặc phân tách dấu phẩy) |
 | `CIC_CHATBOT_WEBHOOK_URL` | *(trống)* | URL endpoint của API Chatbot AI riêng / n8n / Dify |
 | `CIC_CHATBOT_API_KEY` | *(trống)* | Bearer token gửi kèm khi gọi `CIC_CHATBOT_WEBHOOK_URL` |
 

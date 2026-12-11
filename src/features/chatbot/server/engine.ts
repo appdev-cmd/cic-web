@@ -154,7 +154,7 @@ export class RuleFallbackChatbotEngine implements ChatbotEngine {
       email = master.contact.email;
       address = isEn ? master.contact.addressEn : master.contact.addressVi;
       const titles = master.services
-        .map((s) => (isEn ? s.titleEn || s.titleVi : s.titleVi))
+        .map((s) => (isEn ? s.titleEn : s.titleVi))
         .filter(Boolean)
         .slice(0, 4);
       if (titles.length > 0) {
@@ -218,8 +218,8 @@ export class RuleFallbackChatbotEngine implements ChatbotEngine {
       };
     } else {
       reply = isEn
-        ? `Thank you for reaching out about "${input.message}". Our engineering consultants can provide exact product compatibility, licensing, and technical documentation — please open the consultation form or call Hotline ${hotline}.`
-        : `Cảm ơn bạn đã quan tâm tới "${input.message}". Để được kỹ sư CIC kiểm tra thông số, bản quyền và giải pháp phù hợp nhất với bài toán của bạn, vui lòng đăng ký tư vấn nhanh hoặc gọi Hotline ${hotline}.`;
+        ? `Our automated assistant currently does not have enough catalog context to answer this directly. Please submit a quick consultation request or call Hotline ${hotline} so CIC engineers can recommend the best-fit solution for your workflow.`
+        : `Hiện tại trợ lý tự động chưa có đủ dữ liệu đối chiếu cho câu hỏi này. Để kỹ sư CIC kiểm tra thông số, khả năng tương thích và giải pháp phù hợp nhất với bài toán của bạn, vui lòng đăng ký tư vấn nhanh hoặc gọi Hotline ${hotline}.`;
     }
 
     return {

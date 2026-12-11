@@ -181,8 +181,8 @@ export function ChatbotWidget({
       };
     } else {
       botResponse = isEn
-        ? `Thank you for inquiring about "${query}". CIC technical specialists are ready to provide expert guidance. You can submit a consultation request or contact our Hotline at ${hotline}.`
-        : `Cảm ơn câu hỏi của bạn về "${query}". Đội ngũ chuyên gia kĩ thuật của CIC sẵn sàng hỗ trợ chuyên sâu mọi yêu cầu của bạn. Bạn có thể gửi yêu cầu tư vấn hoặc liên hệ Hotline ${hotline}.`;
+        ? `Our automated assistant is currently unable to match detailed catalog data for this request. You can submit a quick consultation request or call Hotline ${hotline} for direct guidance from CIC specialists.`
+        : `Hiện tại trợ lý tự động chưa thể đối chiếu đầy đủ dữ liệu cho yêu cầu này. Bạn có thể gửi yêu cầu tư vấn nhanh hoặc liên hệ Hotline ${hotline} để đội ngũ kỹ sư CIC hỗ trợ trực tiếp.`;
       suggestions = isEn
         ? ['Direct Consultation Request', `Contact Hotline ${hotline}`, 'View Software Products']
         : ['Đăng ký tư vấn trực tiếp', `Liên hệ Hotline ${hotline}`, 'Xem sản phẩm phần mềm'];
@@ -301,6 +301,7 @@ export function ChatbotWidget({
       if (response.ok) {
         const data = (await response.json()) as Partial<ChatbotResponse> & { reply?: string | null };
         if (typeof data.reply === 'string' && data.reply.trim()) {
+          const navHref = data.actionBtn?.type === 'navigate' ? data.actionBtn.href : undefined;
           const mappedActionBtn: ChatMessage['actionBtn'] =
             data.actionBtn?.type === 'consultation'
               ? {
@@ -310,10 +311,10 @@ export function ChatbotWidget({
                     onOpenConsultation();
                   },
                 }
-              : data.actionBtn?.type === 'navigate' && data.actionBtn.href
+              : navHref && data.actionBtn
                 ? {
                     label: data.actionBtn.label,
-                    action: () => navigateToHref(data.actionBtn!.href!),
+                    action: () => navigateToHref(navHref),
                   }
                 : undefined;
 

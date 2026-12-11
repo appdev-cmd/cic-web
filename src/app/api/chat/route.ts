@@ -3,7 +3,34 @@ import { ChatbotRequestSchema } from '@/features/chatbot/domain/chatbotContract'
 import { handlePublicChatRequest } from '@/features/chatbot/server/service';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 
+export const runtime = 'nodejs';
+
+const MAX_BODY_BYTES = 16 * 1024; // 16 KB
+
+function isAllowedOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return true;
+  const expectedHost = (
+    request.headers.get('x-forwarded-host') ||
+    request.headers.get('host') ||
+    ''
+  ).trim();
+  if (!expectedHost) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === expectedHost.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
+  if (!isAllowedOrigin(request)) {
+    return NextResponse.json(
+      { reply: null, mode: 'forbidden', error: 'Forbidden origin.' },
+      { status: 403 }
+    );
+  }
+
   const ip = getClientIp(request.headers);
   const limit = checkRateLimit(`public-chat:${ip}`, {
     maxRequests: 25,
@@ -21,9 +48,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const contentLength = Number(request.headers.get('content-length') || '0');
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      { reply: null, mode: 'invalid', error: 'Dữ liệu gửi lên vượt quá giới hạn cho phép.' },
+      { status: 413 }
+    );
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
+    const rawText = await request.text();
+    if (Buffer.byteLength(rawText, 'utf8') > MAX_BODY_BYTES) {
+      return NextResponse.json(
+        { reply: null, mode: 'invalid', error: 'Dữ liệu gửi lên vượt quá giới hạn cho phép.' },
+        { status: 413 }
+      );
+    }
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json({ reply: null, mode: 'invalid' }, { status: 400 });
   }
