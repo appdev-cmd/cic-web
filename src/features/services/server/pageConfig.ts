@@ -79,6 +79,7 @@ export async function saveServicesPageConfig(
     heroPrimaryImage,
     heroSecondaryImage,
     heroTertiaryImage,
+    domains: parsed.domains.map((domain) => ({ ...domain })),
     vi: parsed.vi,
     en: parsed.en,
   };
@@ -88,15 +89,32 @@ export async function saveServicesPageConfig(
     heroPrimaryImage,
     heroSecondaryImage,
     heroTertiaryImage,
+    domains: normalized.domains,
   });
   const enPayload = JSON.stringify({
     ...normalized.en,
     heroPrimaryImage,
     heroSecondaryImage,
     heroTertiaryImage,
+    domains: normalized.domains,
   });
 
   await withTransaction(async (sql) => {
+    const allowedDomainKeys = new Set(normalized.domains.map((domain) => domain.key));
+    const usedDomainRows = await sql<Array<{ category_name: string }>>`
+      SELECT DISTINCT btrim(category_name) AS category_name
+      FROM cic_services
+      WHERE category_name IS NOT NULL AND btrim(category_name) <> ''
+    `;
+    const blockedDomain = usedDomainRows.find(
+      (row) => row.category_name && !allowedDomainKeys.has(row.category_name),
+    );
+    if (blockedDomain) {
+      throw new Error(
+        `Không thể xóa lĩnh vực "${blockedDomain.category_name}" vì đang có dịch vụ thuộc lĩnh vực này. Hãy chuyển dịch vụ sang lĩnh vực khác trước.`,
+      );
+    }
+
     const existing = await sql<Array<{ id: number; value: string | null; value_en: string | null }>>`
       SELECT id, value, value_en
       FROM cic_config

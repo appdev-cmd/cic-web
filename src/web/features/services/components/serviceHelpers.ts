@@ -4,6 +4,7 @@ import {
   resolveServiceDomainKey,
   SERVICE_DOMAINS,
   type ServiceDomainKey,
+  type ServiceDomainOption,
 } from '@/features/services/domain/serviceCatalogContract';
 import type { Locale } from '@/shared/i18n';
 import type { ServiceDetail } from '../types';
@@ -16,27 +17,41 @@ export interface ServiceCategoryOption {
   labelEn: string;
 }
 
-export const SERVICE_CATEGORY_OPTIONS: readonly ServiceCategoryOption[] = [
-  { key: 'all', labelVi: 'Tất cả', labelEn: 'All Services' },
-  ...SERVICE_DOMAINS,
-] as const;
+export function buildServiceCategoryOptions(
+  domains: readonly ServiceDomainOption[] = SERVICE_DOMAINS,
+): ServiceCategoryOption[] {
+  return [
+    { key: 'all', labelVi: 'Tất cả', labelEn: 'All Services' },
+    ...domains.map((domain) => ({ ...domain })),
+  ];
+}
+
+export const SERVICE_CATEGORY_OPTIONS: readonly ServiceCategoryOption[] =
+  buildServiceCategoryOptions(SERVICE_DOMAINS);
 
 export const normalizeSearchText = normalizeServiceSearchText;
 
-export function resolveServiceCategoryKey(service: ServiceDetail): Exclude<ServiceCategoryKey, 'all'> {
-  return resolveServiceDomainKey({
-    categoryKey: service.domain,
-    slug: service.slug,
-    title: service.title,
-    tags: service.tags,
-  });
+export function resolveServiceCategoryKey(
+  service: ServiceDetail,
+  domains?: readonly ServiceDomainOption[],
+): Exclude<ServiceCategoryKey, 'all'> {
+  return resolveServiceDomainKey(
+    {
+      categoryKey: service.domain,
+      slug: service.slug,
+      title: service.title,
+      tags: service.tags,
+    },
+    domains,
+  );
 }
 
 export function getServiceCategoryLabel(
   key: Exclude<ServiceCategoryKey, 'all'>,
   locale: Locale,
+  domains: readonly ServiceDomainOption[] = SERVICE_DOMAINS,
 ): string {
-  return getServiceDomainLabel(key, locale === 'en' ? 'en' : 'vi');
+  return getServiceDomainLabel(key, locale === 'en' ? 'en' : 'vi', domains);
 }
 
 export function getCleanServiceTitle(title: string): string {

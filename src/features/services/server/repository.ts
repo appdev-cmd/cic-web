@@ -10,6 +10,10 @@ import type { ServiceLocale } from '../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
 import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
+import {
+  mergeServicesPageConfig,
+  SERVICES_PAGE_CONFIG_KEY,
+} from '../domain/serviceCatalogContract';
 
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
 const nullIfEmpty = (value?: string | null) => {
@@ -44,6 +48,18 @@ async function validate(sql: Sql, locale: ServiceLocale, id: number | null, inpu
   const ids = [...new Set(input.relatedProductIds)];
   if (ids.length && (await sql.unsafe(`SELECT id FROM cic_products WHERE id=ANY($1::int[])`, [ids])).length !== ids.length) {
     throw new Error('Sản phẩm liên quan không hợp lệ.');
+  }
+
+  const configRows = await sql<Array<{ value: string | null; value_en: string | null }>>`
+    SELECT value, value_en
+    FROM cic_config
+    WHERE lower(btrim(name)) = ${SERVICES_PAGE_CONFIG_KEY}
+    ORDER BY id DESC
+    LIMIT 1
+  `;
+  const configured = mergeServicesPageConfig(configRows[0]?.value, configRows[0]?.value_en);
+  if (!configured.domains.some((domain) => domain.key === input.categoryKey)) {
+    throw new Error('Lĩnh vực dịch vụ không hợp lệ hoặc đã bị xóa khỏi cấu hình.');
   }
 }
 

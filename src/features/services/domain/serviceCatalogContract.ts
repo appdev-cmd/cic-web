@@ -2,9 +2,13 @@ import { z } from 'zod';
 import { SYSTEM_CTA_IDS } from '@/shared/customerInteractionContract';
 import type { AppLocale } from '@/shared/i18n/config';
 
-export const SERVICE_DOMAIN_KEYS = ['construction_bim', 'digital', 'sustainability'] as const;
+export const DEFAULT_SERVICE_DOMAIN_KEYS = ['construction_bim', 'digital', 'sustainability'] as const;
 
-export type ServiceDomainKey = (typeof SERVICE_DOMAIN_KEYS)[number];
+export const SERVICE_DOMAIN_KEYS = DEFAULT_SERVICE_DOMAIN_KEYS;
+
+export type ServiceDomainKey = string;
+
+export const SERVICE_DOMAIN_KEY_REGEX = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 
 export interface ServiceDomainOption {
   key: ServiceDomainKey;
@@ -18,14 +22,52 @@ export const SERVICE_DOMAINS: readonly ServiceDomainOption[] = [
   { key: 'sustainability', labelVi: 'Phát triển bền vững', labelEn: 'Sustainability' },
 ] as const;
 
-export const serviceDomainKeySchema = z.enum(SERVICE_DOMAIN_KEYS);
+export const DEFAULT_SERVICE_DOMAINS = SERVICE_DOMAINS;
 
-export function isServiceDomainKey(value: unknown): value is ServiceDomainKey {
-  return typeof value === 'string' && (SERVICE_DOMAIN_KEYS as readonly string[]).includes(value);
+export const serviceDomainKeySchema = z
+  .string()
+  .trim()
+  .min(2)
+  .max(60)
+  .regex(SERVICE_DOMAIN_KEY_REGEX, 'Mã lĩnh vực chỉ gồm chữ thường, số và dấu gạch dưới.')
+  .refine((value) => value !== 'all', 'Không được dùng mã "all".');
+
+export const serviceDomainOptionSchema = z.object({
+  key: serviceDomainKeySchema,
+  labelVi: z.string().trim().min(1).max(80),
+  labelEn: z.string().trim().min(1).max(80),
+});
+
+export const serviceDomainsListSchema = z
+  .array(serviceDomainOptionSchema)
+  .min(1, 'Phải có ít nhất 1 lĩnh vực dịch vụ.')
+  .max(12, 'Tối đa 12 lĩnh vực dịch vụ.')
+  .refine(
+    (items) => new Set(items.map((item) => item.key)).size === items.length,
+    'Mã lĩnh vực không được trùng lặp.',
+  );
+
+export function isServiceDomainKey(
+  value: unknown,
+  domains?: readonly ServiceDomainOption[],
+): value is ServiceDomainKey {
+  if (typeof value !== 'string' || value === 'all' || !SERVICE_DOMAIN_KEY_REGEX.test(value)) {
+    return false;
+  }
+  if (domains && domains.length > 0) {
+    return domains.some((domain) => domain.key === value);
+  }
+  return true;
 }
 
-export function getServiceDomainLabel(key: ServiceDomainKey, locale: 'vi' | 'en'): string {
-  const found = SERVICE_DOMAINS.find((item) => item.key === key) ?? SERVICE_DOMAINS[0];
+export function getServiceDomainLabel(
+  key: ServiceDomainKey,
+  locale: 'vi' | 'en',
+  domains: readonly ServiceDomainOption[] = SERVICE_DOMAINS,
+): string {
+  const found =
+    domains.find((item) => item.key === key) ?? SERVICE_DOMAINS.find((item) => item.key === key);
+  if (!found) return key;
   return locale === 'en' ? found.labelEn : found.labelVi;
 }
 
@@ -39,6 +81,30 @@ export function normalizeServiceSearchText(input: string): string {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
+}
+
+/**
+ * Converts a display domain label into a unique lowercase ASCII snake_case key.
+ */
+export function slugifyServiceDomainKey(
+  label: string,
+  existingKeys: readonly string[] = [],
+): ServiceDomainKey {
+  const normalized = normalizeServiceSearchText(label)
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 50)
+    .replace(/_+$/, '');
+  const base = normalized.length >= 2 && normalized !== 'all' ? normalized : 'linh_vuc';
+  const taken = new Set(existingKeys.map((item) => item.trim().toLowerCase()));
+  if (!taken.has(base)) {
+    return base;
+  }
+  let suffix = 2;
+  while (taken.has(`${base}_${suffix}`)) {
+    suffix += 1;
+  }
+  return `${base}_${suffix}`;
 }
 
 const SUSTAINABILITY_KEYWORDS = [
@@ -96,40 +162,52 @@ const DIGITAL_KEYWORDS = [
   ' ai ',
 ];
 
+function pickFallbackDomainKey(
+  candidate: ServiceDomainKey,
+  domains?: readonly ServiceDomainOption[],
+): ServiceDomainKey {
+  if (!domains || domains.length === 0) return candidate;
+  const matched = domains.find((domain) => domain.key === candidate);
+  return matched ? matched.key : domains[0].key;
+}
+
 /**
  * Single authoritative domain resolver used across DB queries, CMS UI, and public filter tabs.
- * Prefers the persisted DB `category_name` enum key, with deterministic keyword fallback for legacy rows.
+ * Prefers the persisted DB `category_name` domain key, with deterministic keyword fallback for legacy rows.
  */
-export function resolveServiceDomainKey(input: {
-  categoryKey?: string | null;
-  slug?: string | null;
-  title?: string | null;
-  tags?: string[] | null;
-}): ServiceDomainKey {
+export function resolveServiceDomainKey(
+  input: {
+    categoryKey?: string | null;
+    slug?: string | null;
+    title?: string | null;
+    tags?: string[] | null;
+  },
+  domains?: readonly ServiceDomainOption[],
+): ServiceDomainKey {
   const explicitKey = input.categoryKey?.trim();
-  if (isServiceDomainKey(explicitKey)) {
+  if (isServiceDomainKey(explicitKey, domains)) {
     return explicitKey;
   }
 
   const primaryText = ` ${normalizeServiceSearchText(`${input.slug ?? ''} ${input.title ?? ''}`)} `;
   if (SUSTAINABILITY_KEYWORDS.some((kw) => primaryText.includes(kw))) {
-    return 'sustainability';
+    return pickFallbackDomainKey('sustainability', domains);
   }
   if (BIM_CONSTRUCTION_PRIMARY_KEYWORDS.some((kw) => primaryText.includes(kw))) {
-    return 'construction_bim';
+    return pickFallbackDomainKey('construction_bim', domains);
   }
   if (DIGITAL_KEYWORDS.some((kw) => primaryText.includes(kw))) {
-    return 'digital';
+    return pickFallbackDomainKey('digital', domains);
   }
 
   const tagsText = ` ${normalizeServiceSearchText((input.tags ?? []).join(' '))} `;
   if (SUSTAINABILITY_KEYWORDS.some((kw) => tagsText.includes(kw))) {
-    return 'sustainability';
+    return pickFallbackDomainKey('sustainability', domains);
   }
   if (DIGITAL_KEYWORDS.some((kw) => tagsText.includes(kw))) {
-    return 'digital';
+    return pickFallbackDomainKey('digital', domains);
   }
-  return 'construction_bim';
+  return pickFallbackDomainKey('construction_bim', domains);
 }
 
 export const SERVICES_PAGE_CONFIG_KEY = 'services_page_config';
@@ -177,6 +255,7 @@ export const servicesPageConfigSaveSchema = z.object({
   heroPrimaryImage: z.string().trim().min(1).max(1000),
   heroSecondaryImage: z.string().trim().min(1).max(1000),
   heroTertiaryImage: z.string().trim().min(1).max(1000),
+  domains: serviceDomainsListSchema,
   vi: servicesPageLocaleTextSchema,
   en: servicesPageLocaleTextSchema,
 });
@@ -187,6 +266,7 @@ export interface ServicesPageConfigView extends ServicesPageLocaleText {
   heroPrimaryImage: string;
   heroSecondaryImage: string;
   heroTertiaryImage: string;
+  domains: ServiceDomainOption[];
   resolvedContactCta?: ServicesPageResolvedCta | null;
 }
 
@@ -194,6 +274,7 @@ export const DEFAULT_SERVICES_PAGE_CONFIG: ServicesPageConfigBilingual = {
   heroPrimaryImage: '/images/services/hero-bim-engineer.webp',
   heroSecondaryImage: '/images/services/hero-bim-team.webp',
   heroTertiaryImage: '/images/about/offerings/bim-digital-twins.webp',
+  domains: SERVICE_DOMAINS.map((domain) => ({ ...domain })),
   vi: {
     heroTitleLine1: 'Chuyên môn kỹ thuật.',
     heroTitleLine2: 'Sức mạnh công nghệ.',
@@ -243,6 +324,21 @@ function pickString(obj: Record<string, unknown>, key: string, fallback: string)
   return typeof val === 'string' && val.trim().length > 0 ? val.trim() : fallback;
 }
 
+function parseDomainsList(
+  primaryRaw: unknown,
+  secondaryRaw: unknown,
+): ServiceDomainOption[] {
+  const firstTry = serviceDomainsListSchema.safeParse(primaryRaw);
+  if (firstTry.success) {
+    return firstTry.data.map((domain) => ({ ...domain }));
+  }
+  const secondTry = serviceDomainsListSchema.safeParse(secondaryRaw);
+  if (secondTry.success) {
+    return secondTry.data.map((domain) => ({ ...domain }));
+  }
+  return DEFAULT_SERVICES_PAGE_CONFIG.domains.map((domain) => ({ ...domain }));
+}
+
 export function mergeServicesPageConfig(
   rawViJson?: string | null,
   rawEnJson?: string | null,
@@ -265,6 +361,7 @@ export function mergeServicesPageConfig(
     'heroTertiaryImage',
     pickString(enObj, 'heroTertiaryImage', DEFAULT_SERVICES_PAGE_CONFIG.heroTertiaryImage),
   );
+  const domains = parseDomainsList(viObj.domains, enObj.domains);
 
   const mergeText = (
     obj: Record<string, unknown>,
@@ -286,6 +383,7 @@ export function mergeServicesPageConfig(
     heroPrimaryImage,
     heroSecondaryImage,
     heroTertiaryImage,
+    domains,
     vi: mergeText(viObj, DEFAULT_SERVICES_PAGE_CONFIG.vi),
     en: mergeText(enObj, DEFAULT_SERVICES_PAGE_CONFIG.en),
   };
@@ -300,6 +398,7 @@ export function pickServicesPageConfigView(
     heroPrimaryImage: config.heroPrimaryImage,
     heroSecondaryImage: config.heroSecondaryImage,
     heroTertiaryImage: config.heroTertiaryImage,
+    domains: config.domains.map((domain) => ({ ...domain })),
     ...text,
   };
 }

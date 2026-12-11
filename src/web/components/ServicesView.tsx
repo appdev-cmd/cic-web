@@ -150,6 +150,7 @@ export const ServicesView = ({
 
       <ServiceCatalogGrid
         services={servicesData}
+        domains={resolvedPageConfig.domains}
         locale={locale}
         catalogTitle={resolvedPageConfig.catalogTitle}
         catalogSubtitle={resolvedPageConfig.catalogSubtitle}

@@ -104,12 +104,15 @@ export async function getCmsServices(locale: ServiceLocale) {
         slug: resolvedSlug,
         summary: pick(r.summary_en, r.summary),
         tags: rawTags,
-        category_key: resolveServiceDomainKey({
-          categoryKey: String(r.category_name ?? ''),
-          slug: resolvedSlug,
-          title: resolvedTitle,
-          tags: rawTags.split(',').map((t) => t.trim()).filter(Boolean),
-        }),
+        category_key: resolveServiceDomainKey(
+          {
+            categoryKey: String(r.category_name ?? ''),
+            slug: resolvedSlug,
+            title: resolvedTitle,
+            tags: rawTags.split(',').map((t) => t.trim()).filter(Boolean),
+          },
+          pageConfig.domains,
+        ),
         description: pick(r.content_en, r.content),
       thumbnail_url: normalizeMediaUrl(String(r.image ?? '')),
       meta_title: pick(r.seo_title_en, r.seo_title),

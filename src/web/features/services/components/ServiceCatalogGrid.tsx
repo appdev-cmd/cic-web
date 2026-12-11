@@ -2,22 +2,27 @@
 
 import type { MouseEvent } from 'react';
 import { ArrowUpRight, Search, X } from 'lucide-react';
+import {
+  SERVICE_DOMAINS,
+  type ServiceDomainOption,
+} from '@/features/services/domain/serviceCatalogContract';
 import type { Locale } from '@/shared/i18n';
 import { Reveal } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import type { ServiceDetail } from '../types';
 import {
+  buildServiceCategoryOptions,
   getCleanServiceTitle,
   getServiceCategoryLabel,
   getServiceExcerpt,
   normalizeSearchText,
   resolveServiceCategoryKey,
-  SERVICE_CATEGORY_OPTIONS,
   type ServiceCategoryKey,
 } from './serviceHelpers';
 
 interface ServiceCatalogGridProps {
   services: ServiceDetail[];
+  domains?: readonly ServiceDomainOption[];
   locale: Locale;
   catalogTitle: string;
   catalogSubtitle: string;
@@ -30,6 +35,7 @@ interface ServiceCatalogGridProps {
 
 export function ServiceCatalogGrid({
   services,
+  domains,
   locale,
   catalogTitle,
   catalogSubtitle,
@@ -40,21 +46,23 @@ export function ServiceCatalogGrid({
   onSelectService,
 }: ServiceCatalogGridProps) {
   const isEn = locale === 'en';
+  const activeDomains = domains && domains.length > 0 ? domains : SERVICE_DOMAINS;
+  const categoryOptions = buildServiceCategoryOptions(activeDomains);
 
-  const categoryCounts: Record<ServiceCategoryKey, number> = {
+  const categoryCounts: Record<string, number> = {
     all: services.length,
-    construction_bim: 0,
-    digital: 0,
-    sustainability: 0,
   };
+  for (const domain of activeDomains) {
+    categoryCounts[domain.key] = 0;
+  }
   for (const service of services) {
-    const key = resolveServiceCategoryKey(service);
-    categoryCounts[key] += 1;
+    const key = resolveServiceCategoryKey(service, activeDomains);
+    categoryCounts[key] = (categoryCounts[key] ?? 0) + 1;
   }
 
   const normalizedQuery = normalizeSearchText(searchQuery);
   const filteredServices = services.filter((service) => {
-    const categoryKey = resolveServiceCategoryKey(service);
+    const categoryKey = resolveServiceCategoryKey(service, activeDomains);
     if (activeCategory !== 'all' && categoryKey !== activeCategory) {
       return false;
     }
@@ -65,7 +73,7 @@ export function ServiceCatalogGrid({
         service.title,
         service.shortDesc,
         service.tagline ?? '',
-        getServiceCategoryLabel(categoryKey, locale),
+        getServiceCategoryLabel(categoryKey, locale, activeDomains),
         ...(service.tags ?? []),
       ].join(' '),
     );
@@ -106,9 +114,9 @@ export function ServiceCatalogGrid({
             aria-label={isEn ? 'Service domain filters' : 'Lọc theo lĩnh vực dịch vụ'}
             className="flex flex-wrap items-center gap-2"
           >
-            {SERVICE_CATEGORY_OPTIONS.map((option) => {
+            {categoryOptions.map((option) => {
               const isActive = activeCategory === option.key;
-              const count = categoryCounts[option.key];
+              const count = categoryCounts[option.key] ?? 0;
               return (
                 <button
                   key={option.key}
@@ -196,8 +204,8 @@ export function ServiceCatalogGrid({
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-6 gap-5">
             {filteredServices.map((service, index) => {
-              const categoryKey = resolveServiceCategoryKey(service);
-              const categoryLabel = getServiceCategoryLabel(categoryKey, locale);
+              const categoryKey = resolveServiceCategoryKey(service, activeDomains);
+              const categoryLabel = getServiceCategoryLabel(categoryKey, locale, activeDomains);
               const cleanTitle = getCleanServiceTitle(service.title);
               const excerpt = getServiceExcerpt(service);
               const detailHref = buildPublicDetailHref(locale, 'services', service.slug || service.id);

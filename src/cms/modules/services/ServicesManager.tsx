@@ -38,6 +38,7 @@ import {
   getServiceDomainLabel,
   SERVICE_DOMAINS,
   type ServiceDomainKey,
+  type ServiceDomainOption,
   type ServicesPageConfigBilingual,
 } from '@/features/services/domain/serviceCatalogContract';
 import { ServicePageConfigModal } from './ServicePageConfigModal';
@@ -186,6 +187,21 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   const [isFeaturedModalOpen, setIsFeaturedModalOpen] = useState(false);
   const [quickPinServiceId, setQuickPinServiceId] = useState<string | null>(null);
   const [isSavingFeatured, setIsSavingFeatured] = useState(false);
+
+  const availableDomains: readonly ServiceDomainOption[] = useMemo(
+    () => (pageConfig.domains?.length ? pageConfig.domains : SERVICE_DOMAINS),
+    [pageConfig.domains],
+  );
+
+  const domainUsageCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const service of services) {
+      if (service.is_deleted) continue;
+      const key = service.category_key ?? 'construction_bim';
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+  }, [services]);
 
   const orderedFeaturedIds = useMemo(
     () =>
@@ -395,7 +411,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       slug: '',
       summary: '',
       tags: '',
-      category_key: 'construction_bim',
+      category_key: availableDomains[0]?.key ?? 'construction_bim',
       description: '',
       thumbnail_url: '',
       meta_title: '',
@@ -476,6 +492,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
             canEdit={capabilities.edit}
             canPublish={capabilities.edit}
             featuredCount={orderedFeaturedIds.filter((id) => id !== editingService.id).length}
+            domains={availableDomains}
             onBack={() => setEditingService(null)}
             onSave={handleSaveServiceFromForm}
             productOptions={data?.productOptions ?? []}
@@ -593,7 +610,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
               title="Lọc theo Lĩnh vực dịch vụ"
             >
               <option value="all">Tất cả lĩnh vực</option>
-              {SERVICE_DOMAINS.map((domain) => (
+              {availableDomains.map((domain) => (
                 <option key={domain.key} value={domain.key}>
                   {domain.labelVi}
                 </option>
@@ -730,7 +747,11 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                           </button>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
                             <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800 shrink-0">
-                              {getServiceDomainLabel(item.category_key ?? 'construction_bim', 'vi')}
+                              {getServiceDomainLabel(
+                                item.category_key ?? availableDomains[0]?.key ?? 'construction_bim',
+                                'vi',
+                                availableDomains,
+                              )}
                             </span>
                             <span className="font-mono truncate max-w-[140px] xl:max-w-[180px]">/{item.slug}</span>
                             {featuredRankById.has(item.id) && (
@@ -962,10 +983,14 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         isOpen={isPageConfigOpen}
         initialConfig={pageConfig}
         ctaOptionsByLocale={data?.ctaOptionsByLocale}
+        domainUsageCounts={domainUsageCounts}
         canEdit={capabilities.edit}
         onClose={() => setIsPageConfigOpen(false)}
         onSaved={(next) => {
           setPageConfig(next);
+          if (filterDomain !== 'all' && !next.domains.some((d) => d.key === filterDomain)) {
+            setFilterDomain('all');
+          }
           router.refresh();
         }}
       />

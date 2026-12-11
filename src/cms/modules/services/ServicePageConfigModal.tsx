@@ -13,6 +13,7 @@ import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
+import { ServiceDomainsEditorSection } from './ServiceDomainsEditorSection';
 
 interface ServicePageConfigModalProps {
   isOpen: boolean;
@@ -21,6 +22,7 @@ interface ServicePageConfigModalProps {
     vi: ServicesPageCtaOption[];
     en: ServicesPageCtaOption[];
   };
+  domainUsageCounts?: Record<string, number>;
   canEdit: boolean;
   onClose: () => void;
   onSaved: (next: ServicesPageConfigBilingual) => void;
@@ -58,6 +60,7 @@ const cloneConfig = (src: ServicesPageConfigBilingual): ServicesPageConfigBiling
   heroPrimaryImage: src.heroPrimaryImage,
   heroSecondaryImage: src.heroSecondaryImage,
   heroTertiaryImage: src.heroTertiaryImage,
+  domains: src.domains.map((domain) => ({ ...domain })),
   vi: { ...src.vi },
   en: { ...src.en },
 });
@@ -88,6 +91,7 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
   isOpen,
   initialConfig,
   ctaOptionsByLocale,
+  domainUsageCounts,
   canEdit,
   onClose,
   onSaved,
@@ -137,7 +141,15 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
   };
 
   const handleResetDefaults = () => {
-    setDraft(cloneConfig(DEFAULT_SERVICES_PAGE_CONFIG));
+    const resetBase = cloneConfig(DEFAULT_SERVICES_PAGE_CONFIG);
+    const defaultKeys = new Set(resetBase.domains.map((domain) => domain.key));
+    const inUseCustomDomains = draft.domains.filter(
+      (domain) => !defaultKeys.has(domain.key) && (domainUsageCounts?.[domain.key] ?? 0) > 0,
+    );
+    setDraft({
+      ...resetBase,
+      domains: [...resetBase.domains, ...inUseCustomDomains.map((domain) => ({ ...domain }))],
+    });
     showToast('Đã khôi phục nội dung mặc định — bấm "Lưu cấu hình" để áp dụng.');
   };
 
@@ -183,7 +195,7 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
                 Cấu hình trang Dịch vụ (/services &amp; /en/services)
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Chỉnh tiêu đề Hero, 3 ảnh Collage dùng chung VI/EN và khối CTA liên hệ cuối trang.
+                Chỉnh tiêu đề Hero, 3 ảnh Collage dùng chung VI/EN, khối CTA cuối trang và lĩnh vực dịch vụ.
               </p>
             </div>
           </div>
@@ -436,6 +448,19 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
               />
             </div>
           </section>
+
+          {/* 4. Dynamic Service Domains */}
+          <ServiceDomainsEditorSection
+            domains={draft.domains}
+            domainUsageCounts={domainUsageCounts ?? {}}
+            disabled={!canEdit}
+            onChange={(nextDomains) =>
+              setDraft((prev) => ({
+                ...prev,
+                domains: nextDomains,
+              }))
+            }
+          />
         </div>
 
         {/* Footer */}

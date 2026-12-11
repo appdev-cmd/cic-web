@@ -43,7 +43,11 @@ import {
   suggestRelatedEntitiesAction,
 } from '@/features/ai-operator/server/shared-actions';
 import type { CmsLocale } from '../../data/CmsDataSource';
-import { SERVICE_DOMAINS, type ServiceDomainKey } from '@/features/services/domain/serviceCatalogContract';
+import {
+  SERVICE_DOMAINS,
+  type ServiceDomainKey,
+  type ServiceDomainOption,
+} from '@/features/services/domain/serviceCatalogContract';
 
 interface ServiceFormViewProps {
   service: ServiceItem;
@@ -51,6 +55,7 @@ interface ServiceFormViewProps {
   canEdit?: boolean;
   canPublish?: boolean;
   featuredCount?: number;
+  domains?: readonly ServiceDomainOption[];
   onBack: () => void;
   onSave: (updated: ServiceItem) => Promise<void> | void;
   onOpenPreview: (item: ServiceItem) => void;
@@ -73,12 +78,14 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   canEdit = true,
   canPublish = true,
   featuredCount = 0,
+  domains,
   onBack,
   onSave,
   onOpenPreview,
   onOpenFeaturedModal,
   productOptions = [],
 }) => {
+  const domainOptions = domains && domains.length > 0 ? domains : SERVICE_DOMAINS;
   const [formData, setFormData] = useState<ServiceItem>({ ...service });
   const [lastAutosaved, setLastAutosaved] = useState<string>('vừa xong');
   const [isDirty, setIsDirty] = useState<boolean>(false);
@@ -693,11 +700,15 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
                 </label>
                 <select
                   id="field-category-key-select"
-                  value={formData.category_key ?? 'construction_bim'}
+                  value={formData.category_key ?? domainOptions[0]?.key ?? 'construction_bim'}
                   onChange={(e) => handleChange('category_key', e.target.value as ServiceDomainKey)}
                   className="w-full px-3.5 py-2 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-orange-500 cursor-pointer"
                 >
-                  {SERVICE_DOMAINS.map((domain) => (
+                  {formData.category_key &&
+                    !domainOptions.some((domain) => domain.key === formData.category_key) && (
+                      <option value={formData.category_key}>{formData.category_key}</option>
+                    )}
+                  {domainOptions.map((domain) => (
                     <option key={domain.key} value={domain.key}>
                       {domain.labelVi} ({domain.labelEn})
                     </option>
