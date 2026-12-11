@@ -629,7 +629,7 @@ export async function listCustomerRequests(params: CustomerRequestFilterParams):
   // Form type/id condition
   let formCondition = sql`TRUE`;
   if (params.formId) {
-    if (params.formId === 'event_registration') {
+    if (params.formId === 'event_registration' || params.formId === 'form_dangky_sukien') {
       formCondition = isEventRegistrationCondition;
     } else if (params.formId === 'contact') {
       formCondition = sql`(src.source_type = 'contact' AND NOT ${isEventRegistrationCondition})`;

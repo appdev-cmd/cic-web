@@ -11,6 +11,7 @@ import { escapeHtml } from '@/lib/email/tokens';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
 import { createCmsNotification } from '@/server/notifications/service';
 import { issueThankYouCookie, type ThankYouLeadType } from '@/server/forms/thankYouGate';
+import { SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 
 interface ContactStateNotificationInput {
   contactId: number;
@@ -387,13 +388,24 @@ export async function submitCustomerInteractionAction(payload: unknown) {
     console.error('[submitCustomerInteractionAction] Error sending notification email:', emailErr);
   }
 
-  if (input.formId !== 'newsletter_subscription') {
+  const isNewsletter =
+    input.formId === SYSTEM_FORM_IDS.newsletterSubscription ||
+    input.formId === 'newsletter_subscription';
+
+  if (!isNewsletter) {
     const inferredLeadType: ThankYouLeadType =
-      input.formId === 'product-download' || values.requestType === 'download'
+      input.formId === SYSTEM_FORM_IDS.productTrial ||
+      input.formId === 'product-download' ||
+      values.requestType === 'download'
         ? 'download'
-        : isQuoteRequest || input.formId === 'product-contact'
+        : isQuoteRequest ||
+          input.formId === SYSTEM_FORM_IDS.productQuote ||
+          input.formId === SYSTEM_FORM_IDS.productBuy ||
+          input.formId === 'product-contact'
         ? 'quote'
-        : input.formId === 'contact_request' || input.formId === 'system-contact-request'
+        : input.formId === SYSTEM_FORM_IDS.contactRequest ||
+          input.formId === 'contact_request' ||
+          input.formId === 'system-contact-request'
         ? 'contact'
         : 'consultation';
 

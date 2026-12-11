@@ -22,6 +22,7 @@ import type { PublicSystemSettings } from '@/features/system-settings/domain/mod
 import { useI18n } from '@/shared/i18n';
 import { sanitizeHtmlContent, sanitizeHref } from '@/shared/lib/sanitize';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
+import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
 
 interface FooterProps {
@@ -70,7 +71,7 @@ export const Footer = ({
     setIsSubmittingNewsletter(true);
     try {
       const result = await submitCustomerInteractionAction({
-        formId: 'newsletter_subscription',
+        formId: SYSTEM_FORM_IDS.newsletterSubscription,
         formName: 'Đăng ký nhận bản tin',
         values: {
           email: trimmed,
@@ -83,6 +84,8 @@ export const Footer = ({
           pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
           pageTitle: typeof document !== 'undefined' ? document.title : 'CIC',
           placementKey: 'footer.newsletter',
+          ctaId: SYSTEM_CTA_IDS.newsletterSubscribe,
+          ctaName: locale === 'en' ? 'Subscribe Newsletter' : 'Đăng ký nhận tin',
         }),
       });
 
@@ -90,7 +93,7 @@ export const Footer = ({
 
       // Conversion tracking ONLY fires on verified server success
       trackFormConversion({
-        formId: 'newsletter_subscription',
+        formId: SYSTEM_FORM_IDS.newsletterSubscription,
         formName: 'Đăng ký nhận bản tin',
         requestId: `contact:${result.requestId}`,
         leadType: 'newsletter',

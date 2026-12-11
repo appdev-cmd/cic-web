@@ -7,7 +7,11 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Send, Phone, Mail, User, MessageSquare, CheckCircle2, HelpCircle } from 'lucide-react';
 import { submitCustomerInteraction } from '../services/customerInteractionSubmission';
-import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '../../shared/customerInteractionContract';
+import {
+  SYSTEM_CTA_IDS,
+  SYSTEM_FORM_IDS,
+  type ConsultationModalSourceContext,
+} from '../../shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
@@ -22,9 +26,10 @@ interface ConsultationModalProps {
   isOpen: boolean;
   onClose: () => void;
   hotline?: string;
+  sourceContext?: ConsultationModalSourceContext;
 }
 
-export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }: ConsultationModalProps) => {
+export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381', sourceContext }: ConsultationModalProps) => {
   const { t, locale } = useI18n();
 
   const consultationNeedsList = locale === 'en' ? [
@@ -89,19 +94,21 @@ export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381' }
     setSubmitError('');
     setIsSubmitting(true);
     try {
-      const formName = locale === 'en' ? 'Consultation Request' : 'Đăng ký tư vấn';
+      const formName =
+        sourceContext?.formName ||
+        (locale === 'en' ? 'Consultation Request' : 'Đăng ký tư vấn');
       await submitCustomerInteraction({
-        formId: SYSTEM_FORM_IDS.homeConsultation,
+        formId: sourceContext?.formId || SYSTEM_FORM_IDS.homeConsultation,
         formName,
         values: formData,
         source: enrichSubmissionSource({
-          pageType: 'global',
-          pageId: 'consultation-modal',
+          pageType: sourceContext?.pageType || 'global',
+          pageId: sourceContext?.pageId || 'consultation-modal',
           pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
           pageTitle: typeof document !== 'undefined' ? document.title : 'CIC',
-          placementKey: 'global.consultation_modal',
-          ctaId: SYSTEM_CTA_IDS.contact,
-          ctaName: locale === 'en' ? 'Contact Now' : 'Liên hệ ngay',
+          placementKey: sourceContext?.placementKey || 'global.consultation_modal',
+          ctaId: sourceContext?.ctaId || SYSTEM_CTA_IDS.contact,
+          ctaName: sourceContext?.ctaName || (locale === 'en' ? 'Request Consultation' : 'Đăng ký tư vấn'),
         }),
       });
       setFormData({

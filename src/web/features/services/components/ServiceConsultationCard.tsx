@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { CheckCircle2, Loader2, Mail, Phone, Send } from 'lucide-react';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
+import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
@@ -98,7 +99,7 @@ export function ServiceConsultationCard({
     try {
       const pageUrl = typeof window !== 'undefined' ? window.location.href : '/services';
       await submitCustomerInteractionAction({
-        formId: 'services_consultation',
+        formId: SYSTEM_FORM_IDS.serviceConsultation,
         formName: `${isEn ? 'Service Consultation' : 'Tư vấn Dịch vụ'}: ${activeService.title}`,
         values: {
           fullname: formData.fullname.trim(),
@@ -113,8 +114,9 @@ export function ServiceConsultationCard({
           pageId: activeService.id,
           pageUrl,
           pageTitle: activeService.title,
-          ctaId: 'services_form_submit',
-          ctaName: isEn ? 'Request Consultation' : 'Đăng ký tư vấn',
+          placementKey: 'services.detail_form',
+          ctaId: SYSTEM_CTA_IDS.serviceConsultation,
+          ctaName: isEn ? 'Consult Services' : 'Tư vấn dịch vụ',
         }),
       });
 

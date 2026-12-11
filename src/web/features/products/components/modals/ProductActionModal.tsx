@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { X, Check, Download, Loader2 } from 'lucide-react';
 import { Product } from '@shared/types';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
+import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
@@ -125,7 +126,7 @@ export function ProductActionModal({
     try {
       const formName = isEn ? 'Product download request' : 'Yêu cầu tải sản phẩm';
       await submitCustomerInteractionAction({
-        formId: 'product-download',
+        formId: SYSTEM_FORM_IDS.productTrial,
         formName,
         values: {
           ...formData,
@@ -139,7 +140,9 @@ export function ProductActionModal({
           pageId: String(activeProduct.id),
           pageUrl: typeof window !== 'undefined' ? window.location.pathname : '',
           pageTitle: activeProduct.name,
-          placementKey: 'product-download-modal',
+          placementKey: 'product.trial_modal',
+          ctaId: SYSTEM_CTA_IDS.productTrial,
+          ctaName: isEn ? 'Download Trial' : 'Tải bản dùng thử',
         }),
       });
       onClose();
@@ -164,8 +167,33 @@ export function ProductActionModal({
           : modalType === 'buy'
           ? (isEn ? 'Product purchase registration' : 'Đăng ký mua sản phẩm')
           : (isEn ? 'Product download request' : 'Yêu cầu tải sản phẩm');
+      const mappedFormId =
+        modalType === 'contact'
+          ? SYSTEM_FORM_IDS.productQuote
+          : modalType === 'buy'
+          ? SYSTEM_FORM_IDS.productBuy
+          : SYSTEM_FORM_IDS.productTrial;
+      const mappedCtaId =
+        modalType === 'contact'
+          ? SYSTEM_CTA_IDS.productQuote
+          : modalType === 'buy'
+          ? SYSTEM_CTA_IDS.productBuy
+          : SYSTEM_CTA_IDS.productTrial;
+      const mappedCtaName =
+        modalType === 'contact'
+          ? (isEn ? 'Get a Quote' : 'Nhận báo giá')
+          : modalType === 'buy'
+          ? (isEn ? 'Buy License' : 'Đăng ký mua')
+          : (isEn ? 'Download Trial' : 'Tải bản dùng thử');
+      const mappedPlacement =
+        modalType === 'contact'
+          ? 'product.quote_modal'
+          : modalType === 'buy'
+          ? 'product.buy_modal'
+          : 'product.trial_modal';
+
       await submitCustomerInteractionAction({
-        formId: `product-${modalType}`,
+        formId: mappedFormId,
         formName,
         values: {
           ...formData,
@@ -179,7 +207,9 @@ export function ProductActionModal({
           pageId: String(activeProduct.id),
           pageUrl: typeof window !== 'undefined' ? window.location.pathname : '',
           pageTitle: activeProduct.name,
-          placementKey: `product-${modalType}-modal`,
+          placementKey: mappedPlacement,
+          ctaId: mappedCtaId,
+          ctaName: mappedCtaName,
         }),
       });
       onClose();

@@ -1,12 +1,27 @@
 export const SYSTEM_FORM_IDS = {
   homeConsultation: 'form_home_consultation',
+  homeContact: 'form_home_contact',
   contactRequest: 'form_contact_request',
+  productQuote: 'form_baogia_sanpham',
+  productBuy: 'form_dangky_mua',
+  productTrial: 'form_taive_dungthu',
+  serviceConsultation: 'form_tuvan_dichvu',
+  eventRegistration: 'form_dangky_sukien',
+  newsletterSubscription: 'form_dangky_bantin',
 } as const;
 
 export const SYSTEM_CTA_IDS = {
   exploreProducts: 'cta_explore_products',
   aboutCic: 'cta_about_cic',
   contact: 'cta_contact',
+  homeContact: 'cta_lienhe_trangchu',
+  serviceConsultation: 'cta_tuvan_dichvu',
+  productQuote: 'cta_baogia_sanpham',
+  productBuy: 'cta_mua_sanpham',
+  productTrial: 'cta_taive_dungthu',
+  eventRegistration: 'cta_dangky_sukien',
+  projectConsultation: 'cta_tuvan_duan',
+  newsletterSubscribe: 'cta_dangky_bantin',
 } as const;
 
 export type CustomerInteractionOrigin = 'system' | 'custom';
@@ -20,6 +35,16 @@ export interface CustomerInteractionGovernance {
   origin: CustomerInteractionOrigin;
   allowedPlacements: CustomerInteractionPlacement[];
   fixedPlacementKeys?: string[];
+}
+
+export interface ConsultationModalSourceContext {
+  formId?: string;
+  formName?: string;
+  ctaId?: string;
+  ctaName?: string;
+  placementKey?: string;
+  pageType?: string;
+  pageId?: string;
 }
 
 export interface CustomerInteractionSubmissionSource {
@@ -53,4 +78,3 @@ export interface CustomerInteractionSubmissionResult {
 export interface CustomerInteractionSubmissionGateway {
   submit(input: CustomerInteractionSubmissionInput): Promise<CustomerInteractionSubmissionResult>;
 }
-

@@ -14,6 +14,7 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import type { ProjectDetailViewModel } from '@/features/projects/types';
+import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { ConsultationModal } from '@/web/components/ConsultationModal';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
@@ -383,6 +384,14 @@ export function ProjectDetailRuntimeView({
       <ConsultationModal
         isOpen={isConsultationOpen}
         onClose={() => setIsConsultationOpen(false)}
+        sourceContext={{
+          formId: SYSTEM_FORM_IDS.homeConsultation,
+          ctaId: SYSTEM_CTA_IDS.projectConsultation,
+          ctaName: isEn ? 'Request Project Consultation' : 'Yêu cầu tư vấn ngay',
+          placementKey: 'projects.detail.consultation',
+          pageType: 'project_detail',
+          pageId: String(project.id),
+        }}
       />
     </div>
   );

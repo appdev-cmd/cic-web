@@ -11,6 +11,7 @@ import {
   type ServicesPageConfigView,
 } from '@/features/services/domain/serviceCatalogContract';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
+import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import type { Product } from '@shared/types';
 import { getProductsData } from '../features/products/productsData';
@@ -165,6 +166,14 @@ export const ServicesView = ({
           isOpen={isConsultModalOpen}
           onClose={() => setIsConsultModalOpen(false)}
           hotline={hotline}
+          sourceContext={{
+            formId: SYSTEM_FORM_IDS.serviceConsultation,
+            ctaId: SYSTEM_CTA_IDS.serviceConsultation,
+            ctaName: resolvedPageConfig.contactCtaLabel,
+            placementKey: 'services.catalog.cta',
+            pageType: 'services_catalog',
+            pageId: 'services',
+          }}
         />
       )}
     </div>

@@ -7,6 +7,7 @@ import { EventTicketSuccess } from './EventTicketSuccess';
 import { registerEventAction } from '@/features/events/server/actions';
 import { useI18n } from '@/shared/i18n';
 import { trackFormConversion } from '@/shared/lib/analytics';
+import { SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
   validateConsent,
@@ -106,7 +107,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
 
       // Conversion tracking ONLY fires on verified server success
       trackFormConversion({
-        formId: 'event_registration',
+        formId: SYSTEM_FORM_IDS.eventRegistration,
         formName: `Đăng ký sự kiện: ${event.title}`,
         requestId: result.requestId || `event:${result.eventId}`,
         leadType: 'event',

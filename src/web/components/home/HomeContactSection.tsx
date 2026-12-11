@@ -7,7 +7,7 @@ import React, { useState, FormEvent } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Phone, Mail, ShieldCheck } from 'lucide-react';
 import { submitCustomerInteraction } from '../../services/customerInteractionSubmission';
-import { SYSTEM_FORM_IDS } from '../../../shared/customerInteractionContract';
+import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '../../../shared/customerInteractionContract';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { Reveal } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
@@ -89,7 +89,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
 
     try {
       await submitCustomerInteraction({
-        formId: SYSTEM_FORM_IDS.homeConsultation,
+        formId: SYSTEM_FORM_IDS.homeContact,
         formName: isEn ? 'Homepage Consultation' : 'Tư vấn trang chủ',
         values: {
           fullName: trimmedName,
@@ -103,7 +103,9 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
           pageId: 'home',
           pageUrl: typeof window !== 'undefined' ? window.location.pathname : '/',
           pageTitle: typeof document !== 'undefined' ? document.title : 'Trang chủ',
-          placementKey: 'home.contact_cta',
+          placementKey: 'home.contact_section',
+          ctaId: SYSTEM_CTA_IDS.homeContact,
+          ctaName: isEn ? 'Submit Inquiry Now' : 'Gửi thông tin ngay',
         }),
       });
 

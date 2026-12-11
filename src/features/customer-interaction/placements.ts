@@ -300,6 +300,14 @@ export const FORM_PLACEMENTS: Record<string, Record<string, UsageLocation[]>> = 
       { pageId: 'events_detail_en', pageTitle: 'Event Detail (Pass Registration)', pagePath: '/en/events/[slug]', placementKey: 'event.register_form' },
     ],
   },
+  form_dangky_bantin: {
+    vi: [
+      { pageId: 'footer', pageTitle: 'Chân trang (Đăng ký nhận bản tin)', pagePath: 'all', placementKey: 'footer.newsletter' },
+    ],
+    en: [
+      { pageId: 'footer_en', pageTitle: 'Footer (Newsletter Subscription)', pagePath: 'all', placementKey: 'footer.newsletter' },
+    ],
+  },
 };
 
 export function getCtaPlacements(code: string, workspace: string = 'vi'): UsageLocation[] {
