@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
   Download,
+  FileText,
   LayoutGrid,
   Maximize2,
   Minimize2,
@@ -14,44 +16,45 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { formatPdfByteSize, type FlipbookDocumentModel } from '@/features/flipbook/domain/flipbookContract';
+import type { FlipbookDisplayMode } from './FlipbookBookStage';
 
 interface FlipbookToolbarProps {
   doc: FlipbookDocumentModel;
   currentPage: number;
   numPages: number;
-  isPortrait: boolean;
+  displayMode: FlipbookDisplayMode;
+  canToggleDouble: boolean;
+  spreadLabel: string;
+  canPrev: boolean;
+  canNext: boolean;
   zoom: number;
   isFullscreen: boolean;
   isThumbnailsOpen: boolean;
   onPrev: () => void;
   onNext: () => void;
   onJumpToPage: (pageIndex: number) => void;
+  onToggleDisplayMode: () => void;
   onZoomChange: (nextZoom: number) => void;
   onToggleThumbnails: () => void;
   onToggleFullscreen: () => void;
-}
-
-function formatSpreadLabel(currentIndex: number, total: number, isPortrait: boolean): string {
-  if (total <= 0) return '0';
-  const oneBased = currentIndex + 1;
-  if (isPortrait || currentIndex === 0 || oneBased >= total) {
-    return `${oneBased}`;
-  }
-  const nextOneBased = Math.min(total, oneBased + 1);
-  return nextOneBased > oneBased ? `${oneBased}–${nextOneBased}` : `${oneBased}`;
 }
 
 export const FlipbookToolbar: React.FC<FlipbookToolbarProps> = ({
   doc,
   currentPage,
   numPages,
-  isPortrait,
+  displayMode,
+  canToggleDouble,
+  spreadLabel,
+  canPrev,
+  canNext,
   zoom,
   isFullscreen,
   isThumbnailsOpen,
   onPrev,
   onNext,
   onJumpToPage,
+  onToggleDisplayMode,
   onZoomChange,
   onToggleThumbnails,
   onToggleFullscreen,
@@ -76,9 +79,6 @@ export const FlipbookToolbar: React.FC<FlipbookToolbarProps> = ({
   };
 
   const sizeLabel = formatPdfByteSize(doc.fileSizeBytes);
-  const spreadLabel = formatSpreadLabel(currentPage, numPages, isPortrait);
-  const canPrev = currentPage > 0;
-  const canNext = numPages > 0 && (isPortrait ? currentPage < numPages - 1 : currentPage + 1 < numPages);
 
   const iconBtnClass =
     'inline-flex items-center justify-center w-8 h-8 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer';
@@ -107,6 +107,44 @@ export const FlipbookToolbar: React.FC<FlipbookToolbarProps> = ({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {canToggleDouble && (
+            <button
+              type="button"
+              onClick={onToggleDisplayMode}
+              title={
+                displayMode === 'single'
+                  ? isEn
+                    ? 'Switch to 2-page spread'
+                    : 'Chuyển sang xem 2 trang'
+                  : isEn
+                    ? 'Switch to 1-page view'
+                    : 'Chuyển sang xem 1 trang'
+              }
+              aria-label={
+                displayMode === 'single'
+                  ? isEn
+                    ? 'Switch to 2 pages'
+                    : 'Xem 2 trang'
+                  : isEn
+                    ? 'Switch to 1 page'
+                    : 'Xem 1 trang'
+              }
+              className="hidden md:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-xs font-semibold text-slate-200 hover:text-white transition-colors cursor-pointer"
+            >
+              {displayMode === 'single' ? (
+                <>
+                  <FileText className="w-3.5 h-3.5 text-orange-400" />
+                  <span>{isEn ? '1 page' : '1 trang'}</span>
+                </>
+              ) : (
+                <>
+                  <BookOpen className="w-3.5 h-3.5 text-orange-400" />
+                  <span>{isEn ? '2 pages' : '2 trang'}</span>
+                </>
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onToggleThumbnails}

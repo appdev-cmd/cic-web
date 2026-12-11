@@ -27,8 +27,7 @@
     "src/cms/**/*.tsx",
     "src/shared/**/*.ts",
     "src/shared/**/*.tsx",
-    "src/data/**/*.ts",
-    "src/types/**/*.d.ts"
+    "src/data/**/*.ts"
   ],
   "exclude": ["node_modules", "src/app", "src/server"]
 }

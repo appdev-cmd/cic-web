@@ -1,0 +1,81 @@
+.flipbook-perspective {
+  perspective: 2200px;
+}
+
+.flipbook-leaf-3d {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.flipbook-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flipbook-face-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes fbTurnNext {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(-180deg);
+  }
+}
+
+@keyframes fbTurnPrevDouble {
+  0% {
+    transform: rotateY(0deg);
+  }
+  100% {
+    transform: rotateY(180deg);
+  }
+}
+
+@keyframes fbTurnPrevSingle {
+  0% {
+    transform: rotateY(-180deg);
+  }
+  100% {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes fbShadowPulse {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 0.28;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.fb-anim-next {
+  animation: fbTurnNext 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-anim-prev-double {
+  animation: fbTurnPrevDouble 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-anim-prev-single {
+  animation: fbTurnPrevSingle 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-shadow-pulse {
+  animation: fbShadowPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-anim-next,
+  .fb-anim-prev-double,
+  .fb-anim-prev-single,
+  .fb-shadow-pulse {
+    animation-duration: 1ms !important;
+  }
+}

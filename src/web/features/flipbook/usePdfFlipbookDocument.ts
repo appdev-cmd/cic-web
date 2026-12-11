@@ -1,240 +1,498 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type {
-  PDFDocumentLoadingTask,
-  PDFDocumentProxy,
-  RenderTask,
-} from 'pdfjs-dist/types/src/display/api';
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 
-export type FlipbookLoadStatus = 'loading' | 'ready' | 'error';
+export type PdfFlipbookStatus = 'loading' | 'ready' | 'error';
+export type RenderPriority = 'high' | 'low';
 
-export interface UsePdfFlipbookResult {
-  status: FlipbookLoadStatus;
-  loadProgress: number;
+interface CachedCanvasEntry {
+  canvas: HTMLCanvasElement;
+  bucketWidth: number;
+}
+
+interface RenderTaskEntry {
+  key: string;
+  pageNumber: number;
+  targetWidth: number;
+  bucketWidth: number;
+  cacheInLru: boolean;
+  resolvers: Array<{
+    resolve: (canvas: HTMLCanvasElement) => void;
+    reject: (err: unknown) => void;
+  }>;
+}
+
+export interface UsePdfFlipbookDocumentResult {
+  status: PdfFlipbookStatus;
+  progressPercent: number;
   numPages: number;
   aspectRatio: number;
   errorMessage: string | null;
-  renderPageToImageUrl: (pageNumber: number, targetWidth: number) => Promise<string | null>;
+  getCachedCanvas: (pageNumber: number, targetWidth: number) => HTMLCanvasElement | null;
+  requestPageCanvas: (
+    pageNumber: number,
+    targetWidth: number,
+    priority?: RenderPriority
+  ) => Promise<HTMLCanvasElement>;
+  schedulePrefetch: (pageNumbers: number[], targetWidth: number) => void;
   renderThumbnailToCanvas: (
     pageNumber: number,
-    canvas: HTMLCanvasElement,
-    targetWidth: number,
+    targetCanvas: HTMLCanvasElement,
+    targetWidth: number
   ) => Promise<void>;
+  reload: () => void;
 }
 
-const DEFAULT_A4_RATIO = 210 / 297;
+const MAX_CACHED_CANVASES = 16;
+const INITIAL_PRERENDER_WIDTH = 960;
+const PREFETCH_DELAY_MS = 380;
 
-export function usePdfFlipbookDocument(pdfUrl: string): UsePdfFlipbookResult {
-  const [status, setStatus] = useState<FlipbookLoadStatus>('loading');
-  const [loadProgress, setLoadProgress] = useState(0);
+/** Quantizes requested display widths into 160px buckets to avoid redundant PDF re-renders. */
+export function getRenderBucketWidth(targetWidth: number): number {
+  return Math.max(480, Math.round(targetWidth / 160) * 160);
+}
+
+function makeCacheKey(pageNumber: number, bucketWidth: number): string {
+  return `${pageNumber}@${bucketWidth}`;
+}
+
+function releaseCanvasMemory(canvas: HTMLCanvasElement): void {
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+export function usePdfFlipbookDocument(pdfUrl: string, isEn: boolean): UsePdfFlipbookDocumentResult {
+  const [status, setStatus] = useState<PdfFlipbookStatus>('loading');
+  const [progressPercent, setProgressPercent] = useState(0);
   const [numPages, setNumPages] = useState(0);
-  const [aspectRatio, setAspectRatio] = useState(DEFAULT_A4_RATIO);
+  const [aspectRatio, setAspectRatio] = useState(0.707);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   const pdfDocRef = useRef<PDFDocumentProxy | null>(null);
-  const blobUrlCacheRef = useRef<Map<string, string>>(new Map());
-  const inFlightImageRef = useRef<Map<string, Promise<string | null>>>(new Map());
-  const thumbTasksRef = useRef<Map<HTMLCanvasElement, RenderTask>>(new Map());
+  const cacheRef = useRef<Map<string, CachedCanvasEntry>>(new Map());
+  const queueRef = useRef<RenderTaskEntry[]>([]);
+  const activeTaskRef = useRef<RenderTaskEntry | null>(null);
+  const isDrainingRef = useRef(false);
+  const prefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const generationRef = useRef(0);
 
-  const revokeAllCachedUrls = useCallback(() => {
-    for (const url of blobUrlCacheRef.current.values()) {
-      URL.revokeObjectURL(url);
+  const clearCacheAndQueue = useCallback(() => {
+    if (prefetchTimerRef.current) {
+      clearTimeout(prefetchTimerRef.current);
+      prefetchTimerRef.current = null;
     }
-    blobUrlCacheRef.current.clear();
-    inFlightImageRef.current.clear();
+
+    const cancelError = new Error('Flipbook render cancelled');
+    for (const entry of queueRef.current) {
+      for (const r of entry.resolvers) r.reject(cancelError);
+    }
+    queueRef.current = [];
+
+    if (activeTaskRef.current) {
+      for (const r of activeTaskRef.current.resolvers) r.reject(cancelError);
+      activeTaskRef.current = null;
+    }
+
+    for (const entry of cacheRef.current.values()) {
+      releaseCanvasMemory(entry.canvas);
+    }
+    cacheRef.current.clear();
+  }, []);
+
+  const putCacheEntry = useCallback(
+    (key: string, canvas: HTMLCanvasElement, bucketWidth: number) => {
+      const cache = cacheRef.current;
+      if (cache.has(key)) {
+        const existing = cache.get(key);
+        if (existing && existing.canvas !== canvas) {
+          releaseCanvasMemory(existing.canvas);
+        }
+        cache.delete(key);
+      } else if (cache.size >= MAX_CACHED_CANVASES) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey !== undefined) {
+          const oldest = cache.get(oldestKey);
+          if (oldest) releaseCanvasMemory(oldest.canvas);
+          cache.delete(oldestKey);
+        }
+      }
+      cache.set(key, { canvas, bucketWidth });
+    },
+    []
+  );
+
+  const renderPageToOffscreenCanvas = useCallback(
+    async (
+      doc: PDFDocumentProxy,
+      pageNumber: number,
+      targetWidth: number
+    ): Promise<HTMLCanvasElement> => {
+      const page = await doc.getPage(pageNumber);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const dpr =
+        typeof window !== 'undefined'
+          ? Math.min(window.devicePixelRatio || 1, targetWidth > 1100 ? 2 : 1.5)
+          : 1;
+      const scale = (targetWidth * dpr) / Math.max(1, baseViewport.width);
+      const viewport = page.getViewport({ scale });
+
+      const offscreen = document.createElement('canvas');
+      offscreen.width = Math.max(1, Math.round(viewport.width));
+      offscreen.height = Math.max(1, Math.round(viewport.height));
+
+      const ctx = offscreen.getContext('2d', { alpha: false });
+      if (!ctx) {
+        throw new Error('Canvas 2D context unavailable');
+      }
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, offscreen.width, offscreen.height);
+
+      await page.render({ canvasContext: ctx, viewport, canvas: offscreen }).promise;
+      return offscreen;
+    },
+    []
+  );
+
+  const drainQueue = useCallback(async () => {
+    if (isDrainingRef.current) return;
+    isDrainingRef.current = true;
+    const myGeneration = generationRef.current;
+
+    try {
+      while (queueRef.current.length > 0 && generationRef.current === myGeneration) {
+        const entry = queueRef.current.shift();
+        if (!entry) continue;
+
+        const doc = pdfDocRef.current;
+        if (!doc) {
+          const err = new Error('PDF document not ready');
+          for (const r of entry.resolvers) r.reject(err);
+          continue;
+        }
+
+        if (entry.cacheInLru && cacheRef.current.has(entry.key)) {
+          const cached = cacheRef.current.get(entry.key);
+          if (cached) {
+            cacheRef.current.delete(entry.key);
+            cacheRef.current.set(entry.key, cached);
+            for (const r of entry.resolvers) r.resolve(cached.canvas);
+            continue;
+          }
+        }
+
+        activeTaskRef.current = entry;
+        try {
+          const canvas = await renderPageToOffscreenCanvas(
+            doc,
+            entry.pageNumber,
+            entry.targetWidth
+          );
+          if (generationRef.current !== myGeneration) {
+            releaseCanvasMemory(canvas);
+            const cancelErr = new Error('Flipbook session invalidated');
+            for (const r of entry.resolvers) r.reject(cancelErr);
+            continue;
+          }
+          if (entry.cacheInLru) {
+            putCacheEntry(entry.key, canvas, entry.bucketWidth);
+          }
+          for (const r of entry.resolvers) r.resolve(canvas);
+        } catch (err) {
+          for (const r of entry.resolvers) r.reject(err);
+        } finally {
+          if (activeTaskRef.current === entry) {
+            activeTaskRef.current = null;
+          }
+        }
+      }
+    } finally {
+      isDrainingRef.current = false;
+    }
+  }, [putCacheEntry, renderPageToOffscreenCanvas]);
+
+  const getCachedCanvas = useCallback(
+    (pageNumber: number, targetWidth: number): HTMLCanvasElement | null => {
+      const bucketWidth = getRenderBucketWidth(targetWidth);
+      const exactKey = makeCacheKey(pageNumber, bucketWidth);
+      const cache = cacheRef.current;
+      const exact = cache.get(exactKey);
+      if (exact) {
+        cache.delete(exactKey);
+        cache.set(exactKey, exact);
+        return exact.canvas;
+      }
+
+      // Return nearest cached bucket for instant first-paint before exact bucket finishes.
+      let bestKey: string | null = null;
+      let bestEntry: CachedCanvasEntry | null = null;
+      let bestDiff = Number.POSITIVE_INFINITY;
+      const prefix = `${pageNumber}@`;
+      for (const [k, entry] of cache.entries()) {
+        if (!k.startsWith(prefix)) continue;
+        const diff = Math.abs(entry.bucketWidth - bucketWidth);
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestKey = k;
+          bestEntry = entry;
+        }
+      }
+      if (bestKey && bestEntry) {
+        cache.delete(bestKey);
+        cache.set(bestKey, bestEntry);
+        return bestEntry.canvas;
+      }
+      return null;
+    },
+    []
+  );
+
+  const enqueueRenderTask = useCallback(
+    (
+      key: string,
+      pageNumber: number,
+      targetWidth: number,
+      bucketWidth: number,
+      cacheInLru: boolean,
+      priority: RenderPriority
+    ): Promise<HTMLCanvasElement> => {
+      if (cacheInLru && cacheRef.current.has(key)) {
+        const hit = cacheRef.current.get(key);
+        if (hit) {
+          cacheRef.current.delete(key);
+          cacheRef.current.set(key, hit);
+          return Promise.resolve(hit.canvas);
+        }
+      }
+
+      return new Promise<HTMLCanvasElement>((resolve, reject) => {
+        const active = activeTaskRef.current;
+        if (active && active.key === key) {
+          active.resolvers.push({ resolve, reject });
+          return;
+        }
+
+        const existingIdx = queueRef.current.findIndex((item) => item.key === key);
+        if (existingIdx >= 0) {
+          const existing = queueRef.current[existingIdx];
+          existing.resolvers.push({ resolve, reject });
+          if (priority === 'high' && existingIdx > 0) {
+            queueRef.current.splice(existingIdx, 1);
+            queueRef.current.unshift(existing);
+          }
+          return;
+        }
+
+        const entry: RenderTaskEntry = {
+          key,
+          pageNumber,
+          targetWidth,
+          bucketWidth,
+          cacheInLru,
+          resolvers: [{ resolve, reject }],
+        };
+
+        if (priority === 'high') {
+          queueRef.current.unshift(entry);
+        } else {
+          queueRef.current.push(entry);
+        }
+
+        void drainQueue();
+      });
+    },
+    [drainQueue]
+  );
+
+  const requestPageCanvas = useCallback(
+    (
+      pageNumber: number,
+      targetWidth: number,
+      priority: RenderPriority = 'high'
+    ): Promise<HTMLCanvasElement> => {
+      const bucketWidth = getRenderBucketWidth(targetWidth);
+      const key = makeCacheKey(pageNumber, bucketWidth);
+      return enqueueRenderTask(key, pageNumber, bucketWidth, bucketWidth, true, priority);
+    },
+    [enqueueRenderTask]
+  );
+
+  const schedulePrefetch = useCallback(
+    (pageNumbers: number[], targetWidth: number) => {
+      if (prefetchTimerRef.current) {
+        clearTimeout(prefetchTimerRef.current);
+      }
+      const bucketWidth = getRenderBucketWidth(targetWidth);
+      const uniqueTargets = Array.from(
+        new Set(pageNumbers.filter((n) => n >= 1 && n <= numPages))
+      );
+
+      prefetchTimerRef.current = setTimeout(() => {
+        prefetchTimerRef.current = null;
+        for (const pageNumber of uniqueTargets) {
+          const key = makeCacheKey(pageNumber, bucketWidth);
+          if (cacheRef.current.has(key)) continue;
+          void enqueueRenderTask(key, pageNumber, bucketWidth, bucketWidth, true, 'low').catch(
+            () => {}
+          );
+        }
+      }, PREFETCH_DELAY_MS);
+    },
+    [enqueueRenderTask, numPages]
+  );
+
+  const renderThumbnailToCanvas = useCallback(
+    async (
+      pageNumber: number,
+      targetCanvas: HTMLCanvasElement,
+      targetWidth: number
+    ): Promise<void> => {
+      const doc = pdfDocRef.current;
+      if (!doc || pageNumber < 1 || pageNumber > doc.numPages) return;
+
+      const safeWidth = Math.max(120, Math.round(targetWidth));
+      const dpr = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 1.5) : 1;
+
+      const drawFromSource = (source: HTMLCanvasElement) => {
+        const aspect = source.height > 0 ? source.height / source.width : 1 / Math.max(aspectRatio, 0.4);
+        const w = Math.max(1, Math.round(safeWidth * dpr));
+        const h = Math.max(1, Math.round(w * aspect));
+        if (targetCanvas.width !== w) targetCanvas.width = w;
+        if (targetCanvas.height !== h) targetCanvas.height = h;
+        const ctx = targetCanvas.getContext('2d', { alpha: false });
+        if (ctx) {
+          ctx.drawImage(source, 0, 0, w, h);
+        }
+      };
+
+      const cached = getCachedCanvas(pageNumber, safeWidth);
+      if (cached) {
+        drawFromSource(cached);
+        return;
+      }
+
+      const thumbWidth = Math.max(200, safeWidth);
+      const key = `thumb:${pageNumber}@${thumbWidth}`;
+      const offscreen = await enqueueRenderTask(
+        key,
+        pageNumber,
+        thumbWidth,
+        thumbWidth,
+        false,
+        'low'
+      );
+      drawFromSource(offscreen);
+      releaseCanvasMemory(offscreen);
+    },
+    [aspectRatio, enqueueRenderTask, getCachedCanvas]
+  );
+
+  const reload = useCallback(() => {
+    setStatus('loading');
+    setProgressPercent(0);
+    setErrorMessage(null);
+    setReloadNonce((n) => n + 1);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
+    generationRef.current += 1;
+    const myGeneration = generationRef.current;
     let loadingTask: PDFDocumentLoadingTask | null = null;
+    let loadedDoc: PDFDocumentProxy | null = null;
 
-    setStatus('loading');
-    setLoadProgress(0);
-    setNumPages(0);
-    setErrorMessage(null);
-    revokeAllCachedUrls();
+    clearCacheAndQueue();
 
-    (async () => {
+    async function loadDocument() {
       try {
         const pdfjs = await import('pdfjs-dist');
         if (cancelled) return;
 
         pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
 
-        const task = pdfjs.getDocument({
+        loadingTask = pdfjs.getDocument({
           url: pdfUrl,
           cMapPacked: true,
-          disableAutoFetch: false,
+          disableRange: false,
           disableStream: false,
         });
-        loadingTask = task;
 
-        task.onProgress = ({ loaded, total }: { loaded: number; total?: number }) => {
-          if (cancelled) return;
-          if (total && total > 0) {
-            const pct = Math.min(100, Math.round((loaded / total) * 100));
-            setLoadProgress(pct);
-          }
+        loadingTask.onProgress = (progress: { loaded: number; total?: number }) => {
+          if (cancelled || !progress.total || progress.total <= 0) return;
+          const pct = Math.min(99, Math.round((progress.loaded / progress.total) * 100));
+          setProgressPercent(pct);
         };
 
-        const doc = await task.promise;
-        if (cancelled) {
-          await doc.cleanup();
-          await task.destroy();
+        loadedDoc = await loadingTask.promise;
+        if (cancelled || generationRef.current !== myGeneration) {
+          void loadedDoc.cleanup();
           return;
         }
 
-        pdfDocRef.current = doc;
-        setNumPages(doc.numPages);
+        pdfDocRef.current = loadedDoc;
+        const firstPage = await loadedDoc.getPage(1);
+        const vp = firstPage.getViewport({ scale: 1 });
+        if (cancelled || generationRef.current !== myGeneration) return;
 
+        // Pre-render Page 1 before setting status=ready so Page 1 appears immediately with zero flash.
+        const initialBucket = getRenderBucketWidth(INITIAL_PRERENDER_WIDTH);
         try {
-          const firstPage = await doc.getPage(1);
-          if (!cancelled) {
-            const viewport = firstPage.getViewport({ scale: 1 });
-            if (viewport.width > 0 && viewport.height > 0) {
-              const ratio = viewport.width / viewport.height;
-              setAspectRatio(Math.min(2, Math.max(0.5, ratio)));
-            }
+          const firstCanvas = await renderPageToOffscreenCanvas(loadedDoc, 1, initialBucket);
+          if (!cancelled && generationRef.current === myGeneration) {
+            putCacheEntry(makeCacheKey(1, initialBucket), firstCanvas, initialBucket);
+          } else {
+            releaseCanvasMemory(firstCanvas);
           }
         } catch {
-          // Keep default A4 ratio if page 1 metadata inspection fails
+          // Non-fatal: PageSurface will retry cleanly once mounted.
         }
 
-        if (!cancelled) {
-          setLoadProgress(100);
-          setStatus('ready');
-        }
+        if (cancelled || generationRef.current !== myGeneration) return;
+
+        setAspectRatio(vp.height > 0 ? vp.width / vp.height : 0.707);
+        setNumPages(loadedDoc.numPages);
+        setProgressPercent(100);
+        setStatus('ready');
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : 'Không thể tải tài liệu PDF.';
-        setErrorMessage(msg);
+        const detail = err instanceof Error ? err.message : '';
+        setErrorMessage(
+          isEn
+            ? `Unable to load PDF document.${detail ? ` (${detail})` : ''}`
+            : `Không thể tải tài liệu PDF.${detail ? ` (${detail})` : ''}`
+        );
         setStatus('error');
       }
-    })();
+    }
+
+    void loadDocument();
 
     return () => {
       cancelled = true;
-      for (const renderTask of thumbTasksRef.current.values()) {
-        renderTask.cancel();
-      }
-      thumbTasksRef.current.clear();
-      if (pdfDocRef.current) {
-        void pdfDocRef.current.cleanup().catch(() => {});
-        pdfDocRef.current = null;
-      }
+      generationRef.current += 1;
+      clearCacheAndQueue();
+      pdfDocRef.current = null;
       if (loadingTask) {
         void loadingTask.destroy().catch(() => {});
       }
-      revokeAllCachedUrls();
+      if (loadedDoc) {
+        void loadedDoc.cleanup();
+      }
     };
-  }, [pdfUrl, revokeAllCachedUrls]);
-
-  const renderPageToImageUrl = useCallback(
-    async (pageNumber: number, targetWidth: number): Promise<string | null> => {
-      const doc = pdfDocRef.current;
-      if (!doc || pageNumber < 1 || pageNumber > doc.numPages) return null;
-
-      const bucketWidth = Math.max(360, Math.round(targetWidth / 120) * 120);
-      const cacheKey = `${pageNumber}@${bucketWidth}`;
-      const cached = blobUrlCacheRef.current.get(cacheKey);
-      if (cached) return cached;
-
-      const existing = inFlightImageRef.current.get(cacheKey);
-      if (existing) return existing;
-
-      const promise = (async (): Promise<string | null> => {
-        try {
-          const page = await doc.getPage(pageNumber);
-          if (pdfDocRef.current !== doc) return null;
-
-          const baseViewport = page.getViewport({ scale: 1 });
-          const dpr = Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2);
-          const scale = (bucketWidth / baseViewport.width) * dpr;
-          const viewport = page.getViewport({ scale });
-
-          const offscreen = document.createElement('canvas');
-          offscreen.width = Math.max(1, Math.floor(viewport.width));
-          offscreen.height = Math.max(1, Math.floor(viewport.height));
-
-          const ctx = offscreen.getContext('2d');
-          if (!ctx) return null;
-
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, offscreen.width, offscreen.height);
-
-          await page.render({ canvasContext: ctx, viewport, canvas: offscreen }).promise;
-          if (pdfDocRef.current !== doc) return null;
-
-          const blob = await new Promise<Blob | null>((resolve) =>
-            offscreen.toBlob((result) => resolve(result), 'image/jpeg', 0.92),
-          );
-          if (!blob || pdfDocRef.current !== doc) return null;
-
-          const objectUrl = URL.createObjectURL(blob);
-          blobUrlCacheRef.current.set(cacheKey, objectUrl);
-          return objectUrl;
-        } catch {
-          return null;
-        } finally {
-          inFlightImageRef.current.delete(cacheKey);
-        }
-      })();
-
-      inFlightImageRef.current.set(cacheKey, promise);
-      return promise;
-    },
-    [],
-  );
-
-  const renderThumbnailToCanvas = useCallback(
-    async (pageNumber: number, canvas: HTMLCanvasElement, targetWidth: number): Promise<void> => {
-      const doc = pdfDocRef.current;
-      if (!doc || pageNumber < 1 || pageNumber > doc.numPages) return;
-
-      const prevTask = thumbTasksRef.current.get(canvas);
-      if (prevTask) {
-        prevTask.cancel();
-        thumbTasksRef.current.delete(canvas);
-      }
-
-      try {
-        const page = await doc.getPage(pageNumber);
-        if (pdfDocRef.current !== doc) return;
-
-        const baseViewport = page.getViewport({ scale: 1 });
-        const scale = targetWidth / baseViewport.width;
-        const viewport = page.getViewport({ scale });
-
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
-
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        const task = page.render({ canvasContext: ctx, viewport, canvas });
-        thumbTasksRef.current.set(canvas, task);
-        await task.promise;
-        if (thumbTasksRef.current.get(canvas) === task) {
-          thumbTasksRef.current.delete(canvas);
-        }
-      } catch {
-        // Ignore cancelled thumbnail render tasks
-      }
-    },
-    [],
-  );
+  }, [clearCacheAndQueue, isEn, pdfUrl, putCacheEntry, reloadNonce, renderPageToOffscreenCanvas]);
 
   return {
     status,
-    loadProgress,
+    progressPercent,
     numPages,
     aspectRatio,
     errorMessage,
-    renderPageToImageUrl,
+    getCachedCanvas,
+    requestPageCanvas,
+    schedulePrefetch,
     renderThumbnailToCanvas,
+    reload,
   };
 }
