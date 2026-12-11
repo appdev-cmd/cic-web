@@ -3,6 +3,7 @@
 import React, { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { FlipbookPageSurface } from './FlipbookPageSurface';
+import { FlipbookCurlOverlay } from './FlipbookCurlOverlay';
 import type { RenderPriority } from './usePdfFlipbookDocument';
 
 export type FlipbookSpread = [number | null, number | null];
@@ -97,17 +98,6 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
 
   const bookWidth = displayMode === 'double' ? pageWidth * 2 : pageWidth;
 
-  // Determine visible static leaves beneath any active 3D turning leaf.
-  const baseSpread: FlipbookSpread = flipAnim
-    ? displayMode === 'single'
-      ? flipAnim.direction === 'next'
-        ? flipAnim.toSpread
-        : flipAnim.fromSpread
-      : flipAnim.direction === 'next'
-        ? [flipAnim.fromSpread[0], flipAnim.toSpread[1]]
-        : [flipAnim.toSpread[0], flipAnim.fromSpread[1]]
-    : currentSpread;
-
   return (
     <div
       className="relative flex-1 w-full h-full flex items-center justify-center overflow-auto px-3 sm:px-14 pt-3 pb-20"
@@ -145,7 +135,7 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
         }}
       >
         <div
-          className="flipbook-perspective relative origin-center shadow-[0_24px_60px_rgba(0,0,0,0.55)] rounded-sm"
+          className="relative origin-center shadow-[0_24px_60px_rgba(0,0,0,0.55)] rounded-sm overflow-hidden"
           style={{
             width: bookWidth,
             height: pageHeight,
@@ -153,69 +143,30 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
           }}
         >
           {displayMode === 'single' ? (
-            <div className="relative w-full h-full">
-              <div className="relative w-full h-full overflow-hidden rounded-[2px] bg-white">
-                <FlipbookPageSurface
-                  pageNumber={baseSpread[0]}
-                  width={pageWidth}
-                  height={pageHeight}
-                  renderWidth={renderWidth}
-                  isEn={isEn}
-                  side="single"
-                  getCachedCanvas={getCachedCanvas}
-                  requestPageCanvas={requestPageCanvas}
-                />
-                {flipAnim && (
-                  <div
-                    className={`pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-slate-950/35 via-slate-950/15 to-transparent ${
-                      flipAnim.direction === 'next' ? 'fb-single-cast-next' : 'fb-single-cast-prev'
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
+            <div className="relative w-full h-full bg-white">
+              <FlipbookPageSurface
+                pageNumber={currentSpread[0]}
+                width={pageWidth}
+                height={pageHeight}
+                renderWidth={renderWidth}
+                isEn={isEn}
+                side="single"
+                getCachedCanvas={getCachedCanvas}
+                requestPageCanvas={requestPageCanvas}
+              />
 
               {flipAnim && (
-                <div
+                <FlipbookCurlOverlay
                   key={flipAnim.key}
-                  data-flipbook-turning-leaf="single"
-                  onAnimationEnd={(e) => {
-                    if (e.currentTarget === e.target) {
-                      onFlipAnimationEnd(flipAnim.key);
-                    }
-                  }}
-                  style={{
-                    width: pageWidth,
-                    height: pageHeight,
-                    transformOrigin: 'left center',
-                  }}
-                  className={`flipbook-face pointer-events-none absolute inset-0 z-30 rounded-[2px] border-r border-slate-300/80 shadow-[14px_0_32px_rgba(15,23,42,0.34)] ${
-                    flipAnim.direction === 'next' ? 'fb-single-flip-next' : 'fb-single-flip-prev'
-                  }`}
-                >
-                  <FlipbookPageSurface
-                    pageNumber={
-                      flipAnim.direction === 'next'
-                        ? flipAnim.fromSpread[0]
-                        : flipAnim.toSpread[0]
-                    }
-                    width={pageWidth}
-                    height={pageHeight}
-                    renderWidth={renderWidth}
-                    isEn={isEn}
-                    side="single"
-                    getCachedCanvas={getCachedCanvas}
-                    requestPageCanvas={requestPageCanvas}
-                  />
-                  <div
-                    className={`pointer-events-none absolute inset-0 z-20 bg-gradient-to-r from-slate-950/30 via-transparent to-white/15 ${
-                      flipAnim.direction === 'next'
-                        ? 'fb-single-leaf-shade-next'
-                        : 'fb-single-leaf-shade-prev'
-                    }`}
-                    aria-hidden="true"
-                  />
-                </div>
+                  displayMode={displayMode}
+                  flipAnim={flipAnim}
+                  pageWidth={pageWidth}
+                  pageHeight={pageHeight}
+                  renderWidth={renderWidth}
+                  getCachedCanvas={getCachedCanvas}
+                  requestPageCanvas={requestPageCanvas}
+                  onComplete={onFlipAnimationEnd}
+                />
               )}
 
               {/* Direct left/right edge click zones for single-click turning */}
@@ -237,91 +188,48 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
               )}
             </div>
           ) : (
-            <div className="relative flex w-full h-full">
-              <FlipbookPageSurface
-                pageNumber={baseSpread[0]}
-                width={pageWidth}
-                height={pageHeight}
-                renderWidth={renderWidth}
-                isEn={isEn}
-                side="left"
-                getCachedCanvas={getCachedCanvas}
-                requestPageCanvas={requestPageCanvas}
-              />
-              <FlipbookPageSurface
-                pageNumber={baseSpread[1]}
-                width={pageWidth}
-                height={pageHeight}
-                renderWidth={renderWidth}
-                isEn={isEn}
-                side="right"
-                getCachedCanvas={getCachedCanvas}
-                requestPageCanvas={requestPageCanvas}
-              />
+            <div className="relative w-full h-full">
+              <div className={`relative flex w-full h-full ${flipAnim ? 'opacity-0' : ''}`}>
+                <FlipbookPageSurface
+                  pageNumber={currentSpread[0]}
+                  width={pageWidth}
+                  height={pageHeight}
+                  renderWidth={renderWidth}
+                  isEn={isEn}
+                  side="left"
+                  getCachedCanvas={getCachedCanvas}
+                  requestPageCanvas={requestPageCanvas}
+                />
+                <FlipbookPageSurface
+                  pageNumber={currentSpread[1]}
+                  width={pageWidth}
+                  height={pageHeight}
+                  renderWidth={renderWidth}
+                  isEn={isEn}
+                  side="right"
+                  getCachedCanvas={getCachedCanvas}
+                  requestPageCanvas={requestPageCanvas}
+                />
 
-              {/* Subtle center binding divider */}
-              <div
-                className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-px w-[2px] bg-slate-950/20 z-20"
-                aria-hidden="true"
-              />
+                {/* Subtle center binding divider */}
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-px w-[2px] bg-slate-950/20 z-20"
+                  aria-hidden="true"
+                />
+              </div>
 
               {flipAnim && (
-                <div
+                <FlipbookCurlOverlay
                   key={flipAnim.key}
-                  onAnimationEnd={(e) => {
-                    if (e.currentTarget === e.target) {
-                      onFlipAnimationEnd(flipAnim.key);
-                    }
-                  }}
-                  style={{
-                    left: flipAnim.direction === 'next' ? pageWidth : 0,
-                    width: pageWidth,
-                    height: pageHeight,
-                    transformOrigin:
-                      flipAnim.direction === 'next' ? 'left center' : 'right center',
-                  }}
-                  className={`flipbook-leaf-3d pointer-events-none absolute top-0 z-30 ${
-                    flipAnim.direction === 'next' ? 'fb-anim-next' : 'fb-anim-prev-double'
-                  }`}
-                >
-                  <div className="flipbook-face absolute inset-0">
-                    <FlipbookPageSurface
-                      pageNumber={
-                        flipAnim.direction === 'next'
-                          ? flipAnim.fromSpread[1]
-                          : flipAnim.fromSpread[0]
-                      }
-                      width={pageWidth}
-                      height={pageHeight}
-                      renderWidth={renderWidth}
-                      isEn={isEn}
-                      side={flipAnim.direction === 'next' ? 'right' : 'left'}
-                      getCachedCanvas={getCachedCanvas}
-                      requestPageCanvas={requestPageCanvas}
-                    />
-                  </div>
-                  <div className="flipbook-face flipbook-face-back absolute inset-0">
-                    <FlipbookPageSurface
-                      pageNumber={
-                        flipAnim.direction === 'next'
-                          ? flipAnim.toSpread[0]
-                          : flipAnim.toSpread[1]
-                      }
-                      width={pageWidth}
-                      height={pageHeight}
-                      renderWidth={renderWidth}
-                      isEn={isEn}
-                      side={flipAnim.direction === 'next' ? 'left' : 'right'}
-                      getCachedCanvas={getCachedCanvas}
-                      requestPageCanvas={requestPageCanvas}
-                    />
-                  </div>
-                  <div
-                    className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-slate-950/12 via-white/10 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <div className="fb-shadow-pulse pointer-events-none absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-black/15" />
-                </div>
+                  displayMode={displayMode}
+                  flipAnim={flipAnim}
+                  pageWidth={pageWidth}
+                  pageHeight={pageHeight}
+                  renderWidth={renderWidth}
+                  getCachedCanvas={getCachedCanvas}
+                  requestPageCanvas={requestPageCanvas}
+                  onComplete={onFlipAnimationEnd}
+                />
               )}
 
               {/* Direct left/right half click zones for single-click turning */}

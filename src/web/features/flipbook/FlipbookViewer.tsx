@@ -13,7 +13,6 @@ import {
   type FlipbookDisplayMode,
 } from './FlipbookBookStage';
 import { getRenderBucketWidth, usePdfFlipbookDocument } from './usePdfFlipbookDocument';
-import './flipbook.css';
 
 interface FlipbookViewerProps {
   doc: FlipbookDocumentModel;
@@ -177,12 +176,12 @@ export const FlipbookViewer: React.FC<FlipbookViewerProps> = ({ doc }) => {
     setFlipAnim((current) => (current?.key === animKey ? null : current));
   }, []);
 
-  // Safety cleanup timer in case animationend is skipped (reduced-motion or background tab).
+  // Safety cleanup timer in case animationend/rAF is delayed (background tab or reduced-motion).
   useEffect(() => {
     if (!flipAnim) return;
     const timer = setTimeout(() => {
       setFlipAnim((current) => (current?.key === flipAnim.key ? null : current));
-    }, 640);
+    }, 760);
     return () => clearTimeout(timer);
   }, [flipAnim]);
 
