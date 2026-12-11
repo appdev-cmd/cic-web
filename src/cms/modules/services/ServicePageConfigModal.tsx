@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Image as ImageIcon, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react';
+import { ExternalLink, Image as ImageIcon, RotateCcw, Save, SlidersHorizontal, X } from 'lucide-react';
 import {
   DEFAULT_SERVICES_PAGE_CONFIG,
   type ServicesPageConfigBilingual,
+  type ServicesPageCtaOption,
   type ServicesPageLocaleText,
 } from '@/features/services/domain/serviceCatalogContract';
 import { saveServicesPageConfigAction } from '@/features/services/server/actions';
@@ -16,23 +17,77 @@ import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 interface ServicePageConfigModalProps {
   isOpen: boolean;
   initialConfig: ServicesPageConfigBilingual;
+  ctaOptionsByLocale?: {
+    vi: ServicesPageCtaOption[];
+    en: ServicesPageCtaOption[];
+  };
   canEdit: boolean;
   onClose: () => void;
   onSaved: (next: ServicesPageConfigBilingual) => void;
 }
 
-type ImageSlot = 'heroPrimaryImage' | 'heroSecondaryImage';
+type ImageSlot = 'heroPrimaryImage' | 'heroSecondaryImage' | 'heroTertiaryImage';
+
+const HERO_IMAGE_SLOTS: ReadonlyArray<{
+  key: ImageSlot;
+  label: string;
+  ratioHint: string;
+  alt: string;
+}> = [
+  {
+    key: 'heroPrimaryImage',
+    label: 'Ảnh chính bên trái',
+    ratioHint: '~4:3 • 900×680px',
+    alt: 'Hero collage primary',
+  },
+  {
+    key: 'heroSecondaryImage',
+    label: 'Ảnh phụ trên bên phải',
+    ratioHint: '~16:10 • 600×360px',
+    alt: 'Hero collage secondary',
+  },
+  {
+    key: 'heroTertiaryImage',
+    label: 'Ảnh phụ dưới bên phải',
+    ratioHint: '~16:10 • 600×360px',
+    alt: 'Hero collage tertiary',
+  },
+];
 
 const cloneConfig = (src: ServicesPageConfigBilingual): ServicesPageConfigBilingual => ({
   heroPrimaryImage: src.heroPrimaryImage,
   heroSecondaryImage: src.heroSecondaryImage,
+  heroTertiaryImage: src.heroTertiaryImage,
   vi: { ...src.vi },
   en: { ...src.en },
 });
 
+function describeCtaTarget(cta: ServicesPageCtaOption): string {
+  switch (cta.actionType) {
+    case 'open_form':
+      return cta.formTitle
+        ? `Mở biểu mẫu: ${cta.formTitle}${cta.formCode ? ` (${cta.formCode})` : ''}`
+        : `Mở biểu mẫu${cta.formCode ? `: ${cta.formCode}` : ''}`;
+    case 'redirect_internal':
+    case 'redirect_external':
+      return cta.targetUrl ? `Điều hướng tới: ${cta.targetUrl}` : 'Điều hướng URL';
+    case 'scroll_to_section':
+      return 'Cuộn tới khu vực trên trang';
+    case 'download_file':
+      return 'Tải tài liệu đính kèm';
+    case 'call_phone':
+      return 'Gọi số điện thoại tư vấn';
+    case 'send_email':
+      return 'Gửi Email liên hệ';
+    default:
+      return cta.actionType;
+  }
+}
+
 export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
   isOpen,
   initialConfig,
+  ctaOptionsByLocale,
   canEdit,
   onClose,
   onSaved,
@@ -52,6 +107,10 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
   if (!isOpen) return null;
 
   const text = draft[activeLang];
+  const ctaOptions = ctaOptionsByLocale?.[activeLang] ?? [];
+  const selectedCta = ctaOptions.find(
+    (opt) => opt.code.toLowerCase() === text.contactCtaCode.trim().toLowerCase(),
+  );
 
   const updateText = (field: keyof ServicesPageLocaleText, value: string) => {
     setDraft((prev) => ({
@@ -59,6 +118,20 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
       [activeLang]: {
         ...prev[activeLang],
         [field]: value,
+      },
+    }));
+  };
+
+  const handleSelectCta = (nextCode: string) => {
+    const matched = ctaOptions.find(
+      (opt) => opt.code.toLowerCase() === nextCode.trim().toLowerCase(),
+    );
+    setDraft((prev) => ({
+      ...prev,
+      [activeLang]: {
+        ...prev[activeLang],
+        contactCtaCode: nextCode,
+        contactCtaLabel: matched?.displayText || prev[activeLang].contactCtaLabel,
       },
     }));
   };
@@ -110,7 +183,7 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
                 Cấu hình trang Dịch vụ (/services &amp; /en/services)
               </h2>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                Chỉnh tiêu đề Hero, 2 ảnh Collage dùng chung VI/EN và khối liên hệ cuối trang.
+                Chỉnh tiêu đề Hero, 3 ảnh Collage dùng chung VI/EN và khối CTA liên hệ cuối trang.
               </p>
             </div>
           </div>
@@ -149,83 +222,54 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="p-6 overflow-y-auto space-y-6 flex-1">
-          {/* 1. Shared Hero Collage Images */}
+          {/* 1. Shared Hero Collage Images (3 images) */}
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                1. Ảnh Hero Collage (Đồng bộ chung VI &amp; EN)
+                1. Ảnh Hero Collage (3 ảnh đồng bộ chung VI &amp; EN)
               </h3>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 Ảnh được bảo vệ tự động trong Thư viện Media
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Primary Image */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Ảnh chính bên trái
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-[10px] font-bold text-orange-700 dark:text-orange-300 font-mono">
-                    ~4:3 • 900×680px
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setPickingSlot('heroPrimaryImage')}
-                  className="w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-500 transition-colors text-left cursor-pointer"
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {HERO_IMAGE_SLOTS.map((slot) => (
+                <div
+                  key={slot.key}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2"
                 >
-                  {draft.heroPrimaryImage ? (
-                    <img
-                      src={draft.heroPrimaryImage}
-                      alt="Hero collage primary"
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex aspect-[4/3] items-center justify-center text-xs text-slate-400 gap-1.5">
-                      <ImageIcon className="w-4 h-4 text-orange-500" />
-                      Chọn ảnh
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 truncate">
+                      {slot.label}
                     </span>
-                  )}
-                  <span className="block px-3 py-1.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 border-t border-slate-100 dark:border-slate-700">
-                    Đổi ảnh từ Thư viện Media
-                  </span>
-                </button>
-              </div>
-
-              {/* Secondary Image */}
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                    Ảnh phụ phía trên bên phải
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-[10px] font-bold text-orange-700 dark:text-orange-300 font-mono">
-                    ~16:10 • 600×360px
-                  </span>
+                    <span className="px-1.5 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-[10px] font-bold text-orange-700 dark:text-orange-300 font-mono shrink-0">
+                      {slot.ratioHint}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPickingSlot(slot.key)}
+                    className="w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-500 transition-colors text-left cursor-pointer"
+                  >
+                    {draft[slot.key] ? (
+                      <img
+                        src={draft[slot.key]}
+                        alt={slot.alt}
+                        className="aspect-[16/10] w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex aspect-[16/10] items-center justify-center text-xs text-slate-400 gap-1.5">
+                        <ImageIcon className="w-4 h-4 text-orange-500" />
+                        Chọn ảnh
+                      </span>
+                    )}
+                    <span className="block px-3 py-1.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 border-t border-slate-100 dark:border-slate-700">
+                      Đổi ảnh từ Thư viện Media
+                    </span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setPickingSlot('heroSecondaryImage')}
-                  className="w-full overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-500 transition-colors text-left cursor-pointer"
-                >
-                  {draft.heroSecondaryImage ? (
-                    <img
-                      src={draft.heroSecondaryImage}
-                      alt="Hero collage secondary"
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                  ) : (
-                    <span className="flex aspect-[16/10] items-center justify-center text-xs text-slate-400 gap-1.5">
-                      <ImageIcon className="w-4 h-4 text-orange-500" />
-                      Chọn ảnh
-                    </span>
-                  )}
-                  <span className="block px-3 py-1.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400 border-t border-slate-100 dark:border-slate-700">
-                    Đổi ảnh từ Thư viện Media
-                  </span>
-                </button>
-              </div>
+              ))}
             </div>
           </section>
 
@@ -316,8 +360,8 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              <div className="sm:col-span-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                   Tiêu đề khối CTA cuối trang
                 </label>
@@ -330,16 +374,55 @@ export const ServicePageConfigModal: React.FC<ServicePageConfigModalProps> = ({
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                  Nhãn nút tư vấn
+                  Nút CTA cuối trang (Chọn từ CTA &amp; Biểu mẫu)
                 </label>
-                <input
-                  type="text"
-                  value={text.contactCtaLabel}
-                  onChange={(e) => updateText('contactCtaLabel', e.target.value)}
+                <select
+                  value={text.contactCtaCode}
+                  onChange={(e) => handleSelectCta(e.target.value)}
                   className={inputClass}
-                />
+                >
+                  {!selectedCta && text.contactCtaCode && (
+                    <option value={text.contactCtaCode}>
+                      {text.contactCtaLabel} ({text.contactCtaCode})
+                    </option>
+                  )}
+                  {ctaOptions.map((opt) => (
+                    <option key={`${opt.id}-${opt.code}`} value={opt.code}>
+                      {opt.displayText} — [{opt.code}]
+                      {opt.status !== 'active' ? ` (${opt.status})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+
+            {selectedCta && (
+              <div className="rounded-xl border border-orange-200/80 dark:border-orange-800/70 bg-orange-50/70 dark:bg-orange-950/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="space-y-0.5 text-slate-700 dark:text-slate-200">
+                  <div>
+                    <span className="font-semibold text-orange-700 dark:text-orange-300">
+                      Nút đang nối:
+                    </span>{' '}
+                    <span className="font-bold">{selectedCta.displayText}</span>{' '}
+                    <span className="text-slate-500 dark:text-slate-400 font-mono">
+                      ({selectedCta.code})
+                    </span>
+                  </div>
+                  <div className="text-slate-600 dark:text-slate-300">
+                    {describeCtaTarget(selectedCta)}
+                  </div>
+                </div>
+                <a
+                  href={`/cms/cta?workspace=${activeLang}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-orange-200 dark:border-orange-700 bg-white dark:bg-slate-800 text-orange-700 dark:text-orange-300 hover:bg-orange-100/70 font-semibold transition-colors shrink-0"
+                >
+                  <span>Chỉnh trong CTA</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            )}
 
             <div>
               <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">

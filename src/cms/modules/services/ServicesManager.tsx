@@ -961,6 +961,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       <ServicePageConfigModal
         isOpen={isPageConfigOpen}
         initialConfig={pageConfig}
+        ctaOptionsByLocale={data?.ctaOptionsByLocale}
         canEdit={capabilities.edit}
         onClose={() => setIsPageConfigOpen(false)}
         onSaved={(next) => {

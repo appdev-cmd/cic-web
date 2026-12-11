@@ -98,11 +98,9 @@ export const CTA_PLACEMENTS: Record<string, Record<string, UsageLocation[]>> = {
   },
   cta_tuvan_dichvu: {
     vi: [
-      { pageId: 'services', pageTitle: 'Danh mục Dịch vụ', pagePath: '/services', placementKey: 'services.catalog.cta' },
       { pageId: 'service_detail', pageTitle: 'Chi tiết dịch vụ BIM & Đào tạo', pagePath: '/services/[slug]', placementKey: 'services.detail.cta' },
     ],
     en: [
-      { pageId: 'services_en', pageTitle: 'Services Catalog', pagePath: '/en/services', placementKey: 'services.catalog.cta' },
       { pageId: 'service_detail_en', pageTitle: 'Service Detail (BIM & Training)', pagePath: '/en/services/[slug]', placementKey: 'services.detail.cta' },
     ],
   },

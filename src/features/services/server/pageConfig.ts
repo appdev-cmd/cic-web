@@ -1,10 +1,11 @@
 import 'server-only';
-import type { CmsPrincipal } from '@/server/auth/guards';
+import { getCtaByCode } from '@/features/cta/server/queries';
+import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
+import type { CmsPrincipal } from '@/server/auth/guards';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
-import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 import {
   mergeServicesPageConfig,
   pickServicesPageConfigView,
@@ -12,6 +13,7 @@ import {
   servicesPageConfigSaveSchema,
   type ServicesPageConfigBilingual,
   type ServicesPageConfigView,
+  type ServicesPageResolvedCta,
 } from '../domain/serviceCatalogContract';
 import type { ServiceLocale } from '../types';
 
@@ -30,6 +32,7 @@ export async function getCmsServicesPageConfig(): Promise<ServicesPageConfigBili
     ...merged,
     heroPrimaryImage: normalizeMediaUrl(merged.heroPrimaryImage) || merged.heroPrimaryImage,
     heroSecondaryImage: normalizeMediaUrl(merged.heroSecondaryImage) || merged.heroSecondaryImage,
+    heroTertiaryImage: normalizeMediaUrl(merged.heroTertiaryImage) || merged.heroTertiaryImage,
   };
 }
 
@@ -37,7 +40,30 @@ export async function getPublicServicesPageConfig(
   locale: ServiceLocale = 'vi',
 ): Promise<ServicesPageConfigView> {
   const config = await getCmsServicesPageConfig();
-  return pickServicesPageConfigView(config, locale);
+  const view = pickServicesPageConfigView(config, locale);
+
+  let resolvedContactCta: ServicesPageResolvedCta | null = null;
+  if (view.contactCtaCode) {
+    const cta = await getCtaByCode(locale, view.contactCtaCode);
+    if (cta && cta.status === 'active') {
+      resolvedContactCta = {
+        id: cta.id,
+        code: cta.code,
+        displayText: cta.displayText,
+        icon: cta.icon ?? null,
+        styleVariant: cta.styleVariant,
+        actionType: cta.actionType,
+        actionConfig: cta.actionConfig ? Object.fromEntries(Object.entries(cta.actionConfig)) : null,
+        formId: cta.formId ?? null,
+        mediaAssetId: cta.mediaAssetId ?? null,
+      };
+    }
+  }
+
+  return {
+    ...view,
+    resolvedContactCta,
+  };
 }
 
 export async function saveServicesPageConfig(
@@ -47,10 +73,12 @@ export async function saveServicesPageConfig(
   const parsed = servicesPageConfigSaveSchema.parse(input);
   const heroPrimaryImage = normalizeMediaUrl(parsed.heroPrimaryImage) || parsed.heroPrimaryImage;
   const heroSecondaryImage = normalizeMediaUrl(parsed.heroSecondaryImage) || parsed.heroSecondaryImage;
+  const heroTertiaryImage = normalizeMediaUrl(parsed.heroTertiaryImage) || parsed.heroTertiaryImage;
 
   const normalized: ServicesPageConfigBilingual = {
     heroPrimaryImage,
     heroSecondaryImage,
+    heroTertiaryImage,
     vi: parsed.vi,
     en: parsed.en,
   };
@@ -59,11 +87,13 @@ export async function saveServicesPageConfig(
     ...normalized.vi,
     heroPrimaryImage,
     heroSecondaryImage,
+    heroTertiaryImage,
   });
   const enPayload = JSON.stringify({
     ...normalized.en,
     heroPrimaryImage,
     heroSecondaryImage,
+    heroTertiaryImage,
   });
 
   await withTransaction(async (sql) => {
@@ -114,6 +144,10 @@ export async function saveServicesPageConfig(
     );
   });
 
-  await assignUncategorizedMediaToFolder([heroPrimaryImage, heroSecondaryImage], 'services', 'vi');
+  await assignUncategorizedMediaToFolder(
+    [heroPrimaryImage, heroSecondaryImage, heroTertiaryImage],
+    'services',
+    'vi',
+  );
   return normalized;
 }

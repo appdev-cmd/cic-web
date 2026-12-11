@@ -11,6 +11,8 @@ import {
   type ServicesPageConfigView,
 } from '@/features/services/domain/serviceCatalogContract';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
+import type { RuntimeCtaData } from '@/shared/components/rich-text/RuntimeCtaButton';
+import { RuntimeCtaFormModal } from '@/shared/components/rich-text/RuntimeCtaFormModal';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import type { Product } from '@shared/types';
@@ -79,6 +81,11 @@ export const ServicesView = ({
   const [activeCategory, setActiveCategory] = useState<ServiceCategoryKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isConsultModalOpen, setIsConsultModalOpen] = useState(false);
+  const [activeCtaForm, setActiveCtaForm] = useState<{
+    formId: string;
+    title: string;
+    ctaId?: string;
+  } | null>(null);
 
   useEffect(() => {
     setActiveServiceId(initialServiceId);
@@ -91,8 +98,9 @@ export const ServicesView = ({
 
   const currentRelatedProducts = useMemo(() => {
     if (!activeService) return [];
-    if (activeService.relatedProductIds && activeService.relatedProductIds.length > 0) {
-      return productsData.filter((p) => activeService.relatedProductIds!.includes(p.id));
+    const relatedIds = activeService.relatedProductIds;
+    if (relatedIds && relatedIds.length > 0) {
+      return productsData.filter((p) => relatedIds.includes(p.id));
     }
     return products ? [] : productsData.slice(0, 4);
   }, [activeService, productsData, products]);
@@ -154,12 +162,25 @@ export const ServicesView = ({
 
       <ServiceContactBand
         isEn={isEn}
+        locale={locale}
         title={resolvedPageConfig.contactTitle}
         description={resolvedPageConfig.contactDescription}
         ctaLabel={resolvedPageConfig.contactCtaLabel}
+        contactCta={resolvedPageConfig.resolvedContactCta}
         hotline={hotline}
         onOpenConsultation={handleTriggerConsultation}
+        onOpenCtaForm={(formId, title, ctaId) => setActiveCtaForm({ formId, title, ctaId })}
       />
+
+      {activeCtaForm && (
+        <RuntimeCtaFormModal
+          formId={activeCtaForm.formId}
+          title={activeCtaForm.title}
+          ctaId={activeCtaForm.ctaId}
+          workspace={locale}
+          onClose={() => setActiveCtaForm(null)}
+        />
+      )}
 
       {!onOpenConsultation && (
         <ConsultationModal

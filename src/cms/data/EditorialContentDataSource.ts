@@ -17,10 +17,17 @@ export interface NewsModuleData {
   mediaImages?: CmsMediaPickerItem[];
 }
 
-import type { ServicesPageConfigBilingual } from '@/features/services/domain/serviceCatalogContract';
+import type {
+  ServicesPageConfigBilingual,
+  ServicesPageCtaOption,
+} from '@/features/services/domain/serviceCatalogContract';
 
 export interface ServicesModuleData {
   pageConfig?: ServicesPageConfigBilingual;
+  ctaOptionsByLocale?: {
+    vi: ServicesPageCtaOption[];
+    en: ServicesPageCtaOption[];
+  };
   services: ServiceItem[];
     productOptions?: Array<{ id: string; label: string; image?: string; published?: boolean }>;
   activityLogs: ServiceActivityLog[];

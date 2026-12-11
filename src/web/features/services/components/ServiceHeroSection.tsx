@@ -87,30 +87,12 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
                   />
                 </div>
 
-                <div className="rounded-[12px] overflow-hidden bg-[#0F172A] relative flex flex-col justify-end p-4 h-[148px] sm:h-full border border-slate-800">
-                  <svg
-                    viewBox="0 0 180 140"
-                    fill="none"
-                    aria-hidden="true"
-                    className="absolute inset-0 w-full h-full pointer-events-none"
-                  >
-                    <g stroke="rgba(255,255,255,0.14)" strokeWidth="0.9">
-                      <line x1="20" y1="0" x2="180" y2="95" />
-                      <line x1="0" y1="55" x2="180" y2="128" />
-                      <line x1="88" y1="0" x2="36" y2="140" />
-                      <line x1="145" y1="0" x2="108" y2="140" />
-                      <rect x="26" y="18" width="54" height="36" rx="2" strokeDasharray="3 3" />
-                      <circle cx="136" cy="40" r="22" />
-                    </g>
-                    <line x1="26" y1="18" x2="80" y2="54" stroke="#EA580C" strokeOpacity="0.65" strokeWidth="1.2" />
-                  </svg>
-
-                  <div className="relative z-10 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-orange-500 shrink-0" aria-hidden="true" />
-                    <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.08em] sm:tracking-[0.14em] uppercase text-white/90 leading-tight">
-                      ENGINEER THE FUTURE.
-                    </span>
-                  </div>
+                <div className="rounded-[12px] overflow-hidden bg-slate-100 h-[148px] sm:h-full relative border border-slate-200/60">
+                  <img
+                    src={pageConfig.heroTertiaryImage}
+                    alt={isEn ? 'CIC digital twin and engineering technology' : 'Giải pháp BIM Digital Twin và công nghệ kỹ thuật CIC'}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
               </div>
             </div>

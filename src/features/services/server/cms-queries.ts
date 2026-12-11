@@ -2,13 +2,29 @@ import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { ServiceLocale } from '../types';
-import { resolveServiceDomainKey } from '../domain/serviceCatalogContract';
+import {
+  resolveServiceDomainKey,
+  type ServicesPageCtaOption,
+} from '../domain/serviceCatalogContract';
 import { getCmsServicesPageConfig } from './pageConfig';
+
+interface RawCtaOptionRow {
+  id: number | string;
+  workspace: string;
+  code: string;
+  admin_name: string;
+  display_text: string;
+  action_type: string;
+  action_config: Record<string, unknown> | null;
+  status: string;
+  form_code: string | null;
+  form_title: string | null;
+}
 
 export async function getCmsServices(locale: ServiceLocale) {
   const sql = getPostgresClient();
   const isEn = locale === 'en';
-  const [rows, products, activity, pageConfig] = await Promise.all([
+  const [rows, products, activity, pageConfig, ctaRows] = await Promise.all([
     sql.unsafe(
       `SELECT s.id,s.title,s.alias,s.summary,s.content,s.tags,s.category_name,s.image,s.seo_title,s.seo_keyword,s.seo_description,s.title_en,s.alias_en,s.summary_en,s.content_en,s.seo_title_en,s.seo_keyword_en,s.seo_description_en,s.published,s.ordering,s.created_time,s.updated_time,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids FROM cic_services s ORDER BY coalesce(s.updated_time, s.created_time) DESC NULLS LAST, s.ordering, s.id`
     ),
@@ -17,7 +33,55 @@ export async function getCmsServices(locale: ServiceLocale) {
     ),
     sql`SELECT id,entity_id,entity_title,actor_label,action_code,occurred_at FROM cic_activity_logs WHERE entity_type='service' AND workspace=${locale} ORDER BY occurred_at DESC LIMIT 200`,
     getCmsServicesPageConfig(),
+    sql<RawCtaOptionRow[]>`
+      SELECT
+        c.id,
+        c.workspace,
+        c.code,
+        c.admin_name,
+        c.display_text,
+        c.action_type,
+        c.action_config,
+        c.status,
+        f.code AS form_code,
+        f.title AS form_title
+      FROM cic_ctas c
+      LEFT JOIN cic_forms f ON f.id = c.form_id AND f.deleted_at IS NULL
+      WHERE c.deleted_at IS NULL
+      ORDER BY
+        CASE WHEN c.status = 'active' THEN 0 ELSE 1 END ASC,
+        c.is_system DESC,
+        c.admin_name ASC,
+        c.id ASC
+    `,
   ]);
+
+  const ctaOptionsByLocale: { vi: ServicesPageCtaOption[]; en: ServicesPageCtaOption[] } = {
+    vi: [],
+    en: [],
+  };
+  for (const cta of ctaRows) {
+    const rawUrl =
+      cta.action_config && typeof cta.action_config.url === 'string'
+        ? cta.action_config.url.trim()
+        : null;
+    const option: ServicesPageCtaOption = {
+      id: String(cta.id),
+      code: String(cta.code || '').trim(),
+      adminName: String(cta.admin_name || '').trim(),
+      displayText: String(cta.display_text || '').trim(),
+      actionType: String(cta.action_type || '').trim(),
+      formCode: cta.form_code ? String(cta.form_code).trim() : null,
+      formTitle: cta.form_title ? String(cta.form_title).trim() : null,
+      targetUrl: rawUrl || null,
+      status: String(cta.status || 'draft'),
+    };
+    if (cta.workspace === 'en') {
+      ctaOptionsByLocale.en.push(option);
+    } else if (cta.workspace === 'vi') {
+      ctaOptionsByLocale.vi.push(option);
+    }
+  }
 
   const pick = (enVal: unknown, viVal: unknown) => {
     if (isEn) {
@@ -29,6 +93,7 @@ export async function getCmsServices(locale: ServiceLocale) {
 
   return {
     pageConfig,
+    ctaOptionsByLocale,
     services: rows.map((r: Record<string, unknown>) => {
       const resolvedTitle = pick(r.title_en, r.title);
       const resolvedSlug = pick(r.alias_en, r.alias);

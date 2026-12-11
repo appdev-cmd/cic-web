@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { SYSTEM_CTA_IDS } from '@/shared/customerInteractionContract';
+import type { AppLocale } from '@/shared/i18n/config';
 
 export const SERVICE_DOMAIN_KEYS = ['construction_bim', 'digital', 'sustainability'] as const;
 
@@ -132,6 +134,30 @@ export function resolveServiceDomainKey(input: {
 
 export const SERVICES_PAGE_CONFIG_KEY = 'services_page_config';
 
+export interface ServicesPageCtaOption {
+  id: string;
+  code: string;
+  adminName: string;
+  displayText: string;
+  actionType: string;
+  formCode?: string | null;
+  formTitle?: string | null;
+  targetUrl?: string | null;
+  status: string;
+}
+
+export interface ServicesPageResolvedCta {
+  id: string;
+  code: string;
+  displayText: string;
+  icon?: string | null;
+  styleVariant?: string;
+  actionType: string;
+  actionConfig?: Record<string, unknown> | null;
+  formId?: string | number | null;
+  mediaAssetId?: string | number | null;
+}
+
 export const servicesPageLocaleTextSchema = z.object({
   heroTitleLine1: z.string().trim().min(1).max(120),
   heroTitleLine2: z.string().trim().min(1).max(120),
@@ -141,6 +167,7 @@ export const servicesPageLocaleTextSchema = z.object({
   catalogSubtitle: z.string().trim().min(1).max(300),
   contactTitle: z.string().trim().min(1).max(160),
   contactDescription: z.string().trim().min(1).max(500),
+  contactCtaCode: z.string().trim().min(1).max(120),
   contactCtaLabel: z.string().trim().min(1).max(60),
 });
 
@@ -149,6 +176,7 @@ export type ServicesPageLocaleText = z.infer<typeof servicesPageLocaleTextSchema
 export const servicesPageConfigSaveSchema = z.object({
   heroPrimaryImage: z.string().trim().min(1).max(1000),
   heroSecondaryImage: z.string().trim().min(1).max(1000),
+  heroTertiaryImage: z.string().trim().min(1).max(1000),
   vi: servicesPageLocaleTextSchema,
   en: servicesPageLocaleTextSchema,
 });
@@ -158,11 +186,14 @@ export type ServicesPageConfigBilingual = z.infer<typeof servicesPageConfigSaveS
 export interface ServicesPageConfigView extends ServicesPageLocaleText {
   heroPrimaryImage: string;
   heroSecondaryImage: string;
+  heroTertiaryImage: string;
+  resolvedContactCta?: ServicesPageResolvedCta | null;
 }
 
 export const DEFAULT_SERVICES_PAGE_CONFIG: ServicesPageConfigBilingual = {
   heroPrimaryImage: '/images/services/hero-bim-engineer.webp',
   heroSecondaryImage: '/images/services/hero-bim-team.webp',
+  heroTertiaryImage: '/images/about/offerings/bim-digital-twins.webp',
   vi: {
     heroTitleLine1: 'Chuyên môn kỹ thuật.',
     heroTitleLine2: 'Sức mạnh công nghệ.',
@@ -175,7 +206,8 @@ export const DEFAULT_SERVICES_PAGE_CONFIG: ServicesPageConfigBilingual = {
     contactTitle: 'Cùng CIC kiến tạo giải pháp cho tương lai.',
     contactDescription:
       'Đội ngũ chuyên gia kỹ thuật của CIC sẵn sàng tư vấn lộ trình chuyển đổi số, triển khai BIM và các giải pháp công nghệ phù hợp nhất cho doanh nghiệp của bạn.',
-    contactCtaLabel: 'Liên hệ tư vấn',
+    contactCtaCode: SYSTEM_CTA_IDS.serviceConsultation,
+    contactCtaLabel: 'Tư vấn dịch vụ',
   },
   en: {
     heroTitleLine1: 'Engineering Expertise.',
@@ -189,7 +221,8 @@ export const DEFAULT_SERVICES_PAGE_CONFIG: ServicesPageConfigBilingual = {
     contactTitle: 'Partner with CIC to build future-ready solutions.',
     contactDescription:
       'Our engineering specialists are ready to advise on digital transformation roadmaps, BIM deployment, and tailored technology solutions for your enterprise.',
-    contactCtaLabel: 'Request Consultation',
+    contactCtaCode: SYSTEM_CTA_IDS.serviceConsultation,
+    contactCtaLabel: 'Consult Services',
   },
 };
 
@@ -227,6 +260,11 @@ export function mergeServicesPageConfig(
     'heroSecondaryImage',
     pickString(enObj, 'heroSecondaryImage', DEFAULT_SERVICES_PAGE_CONFIG.heroSecondaryImage),
   );
+  const heroTertiaryImage = pickString(
+    viObj,
+    'heroTertiaryImage',
+    pickString(enObj, 'heroTertiaryImage', DEFAULT_SERVICES_PAGE_CONFIG.heroTertiaryImage),
+  );
 
   const mergeText = (
     obj: Record<string, unknown>,
@@ -240,12 +278,14 @@ export function mergeServicesPageConfig(
     catalogSubtitle: pickString(obj, 'catalogSubtitle', defaults.catalogSubtitle),
     contactTitle: pickString(obj, 'contactTitle', defaults.contactTitle),
     contactDescription: pickString(obj, 'contactDescription', defaults.contactDescription),
+    contactCtaCode: pickString(obj, 'contactCtaCode', defaults.contactCtaCode),
     contactCtaLabel: pickString(obj, 'contactCtaLabel', defaults.contactCtaLabel),
   });
 
   return {
     heroPrimaryImage,
     heroSecondaryImage,
+    heroTertiaryImage,
     vi: mergeText(viObj, DEFAULT_SERVICES_PAGE_CONFIG.vi),
     en: mergeText(enObj, DEFAULT_SERVICES_PAGE_CONFIG.en),
   };
@@ -253,12 +293,13 @@ export function mergeServicesPageConfig(
 
 export function pickServicesPageConfigView(
   config: ServicesPageConfigBilingual,
-  locale: 'vi' | 'en',
+  locale: AppLocale,
 ): ServicesPageConfigView {
   const text = locale === 'en' ? config.en : config.vi;
   return {
     heroPrimaryImage: config.heroPrimaryImage,
     heroSecondaryImage: config.heroSecondaryImage,
+    heroTertiaryImage: config.heroTertiaryImage,
     ...text,
   };
 }

@@ -3,6 +3,10 @@ import { getPostgresClient } from '@/server/db/postgres';
 import type { UsageLocation } from '@/cms/modules/customer_interaction/shared/types';
 import type { FormSubmissionDetail, FormSubmissionValueItem } from '@/features/forms/types';
 import { parseRichTextEmbeds } from '@/shared/components/rich-text/parseRichTextEmbeds';
+import {
+  mergeServicesPageConfig,
+  SERVICES_PAGE_CONFIG_KEY,
+} from '@/features/services/domain/serviceCatalogContract';
 import { SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 
 const EMBED_SQL_REGEX = 'data-cms-reference|\\{\\{[[:space:]]*(cta|form)[[:space:]]*:';
@@ -125,6 +129,7 @@ export async function loadDynamicCustomerInteractionUsage(
     eventRows,
     pageSectionRows,
     ctaFormRows,
+    servicesConfigRows,
   ] = await Promise.all([
     sql<Array<{ id: number; title: string; alias: string; html: string }>>`
       SELECT id,
@@ -185,6 +190,13 @@ export async function loadDynamicCustomerInteractionUsage(
         AND c.action_type = 'open_form'
         AND c.form_id IS NOT NULL
     `,
+    sql<Array<{ value: string | null; value_en: string | null }>>`
+      SELECT value, value_en
+      FROM cic_config
+      WHERE lower(btrim(name)) = ${SERVICES_PAGE_CONFIG_KEY}
+      ORDER BY id DESC
+      LIMIT 1
+    `,
   ]);
 
   const scanHtmlRows = (
@@ -242,6 +254,20 @@ export async function loadDynamicCustomerInteractionUsage(
     if (row.form_code) {
       addLocation(formByRef, row.form_code, loc);
     }
+  }
+
+  const servicesCfg = mergeServicesPageConfig(
+    servicesConfigRows[0]?.value,
+    servicesConfigRows[0]?.value_en,
+  );
+  const activeServicesCtaCode = isEn ? servicesCfg.en.contactCtaCode : servicesCfg.vi.contactCtaCode;
+  if (activeServicesCtaCode) {
+    addLocation(ctaByRef, activeServicesCtaCode, {
+      pageId: isEn ? 'services_en' : 'services',
+      pageTitle: isEn ? 'Services Page (Bottom CTA)' : 'Trang Dịch vụ (Khối CTA cuối trang)',
+      pagePath: isEn ? '/en/services' : '/services',
+      placementKey: 'services.catalog.cta',
+    });
   }
 
   return { ctaByRef, formByRef };

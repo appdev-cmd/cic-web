@@ -126,5 +126,7 @@ export async function saveServicesPageConfigAction(payload: unknown) {
   const actor = await requirePermission('services', 'edit');
   const config = await saveServicesPageConfig(payload, actor);
   refresh();
+  revalidatePath('/cms/cta');
+  revalidatePath('/cms/forms');
   return { ok: true, config };
 }

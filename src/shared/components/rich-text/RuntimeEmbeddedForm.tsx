@@ -6,6 +6,31 @@ import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/F
 import { validateConsent, validateEmail, validatePhone } from '@/shared/lib/form-validation';
 import { isThankYouPath, trackFormConversion } from '@/shared/lib/analytics';
 
+type RawFieldOption = string | { label?: string; value?: string };
+
+interface NormalizedFieldOption {
+  label: string;
+  value: string;
+}
+
+function normalizeFieldOptions(options?: RawFieldOption[]): NormalizedFieldOption[] {
+  if (!Array.isArray(options)) return [];
+  return options
+    .map((opt): NormalizedFieldOption | null => {
+      if (typeof opt === 'string') {
+        const text = opt.trim();
+        return text ? { label: text, value: text } : null;
+      }
+      if (opt && typeof opt === 'object') {
+        const label = String(opt.label ?? opt.value ?? '').trim();
+        const value = String(opt.value ?? opt.label ?? '').trim();
+        return label || value ? { label: label || value, value: value || label } : null;
+      }
+      return null;
+    })
+    .filter((item): item is NormalizedFieldOption => Boolean(item));
+}
+
 interface PublicFormField {
   id: string;
   fieldKey: string;
@@ -13,7 +38,7 @@ interface PublicFormField {
   fieldType: string;
   placeholder?: string;
   helpText?: string;
-  options?: Array<{ label: string; value: string }>;
+  options?: RawFieldOption[];
   isRequired: boolean;
 }
 
@@ -251,7 +276,8 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
           {form.fields.map((field) => {
             const val = values[field.fieldKey];
             const fieldError = fieldErrors[field.fieldKey];
-            const hasOptions = Array.isArray(field.options) && field.options.length > 0;
+            const normalizedOptions = normalizeFieldOptions(field.options);
+            const hasOptions = normalizedOptions.length > 0;
             if (field.fieldType === 'consent' || (field.fieldType === 'checkbox' && !hasOptions)) {
               if (field.fieldType === 'consent') {
                 return (
@@ -301,10 +327,10 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                     {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
                   </span>
                   <div className={`space-y-1.5 rounded-xl border p-3 ${fieldError ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-slate-50/60'}`}>
-                    {(field.options || []).map((opt) => {
+                    {normalizedOptions.map((opt, optIdx) => {
                       const checked = selectedItems.includes(opt.value);
                       return (
-                        <label key={opt.value} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <label key={`${opt.value}-${optIdx}`} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                           <input
                             type="checkbox"
                             checked={checked}
@@ -341,8 +367,8 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                     {field.isRequired && <span className="ml-0.5 text-rose-500">*</span>}
                   </span>
                   <div className={`space-y-1.5 rounded-xl border p-3 ${fieldError ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-slate-50/60'}`}>
-                    {(field.options || []).map((opt) => (
-                      <label key={opt.value} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                    {normalizedOptions.map((opt, optIdx) => (
+                      <label key={`${opt.value}-${optIdx}`} className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
                         <input
                           type="radio"
                           name={`rt_${form.id}_${field.fieldKey}`}
@@ -393,9 +419,9 @@ export const RuntimeEmbeddedForm: React.FC<RuntimeEmbeddedFormProps> = ({
                     aria-invalid={!!fieldError}
                     className={fieldError ? inputErrorClass : inputClass}
                   >
-                    <option value="">{field.placeholder || '-- Chọn --'}</option>
-                    {(field.options || []).map((opt) => (
-                      <option key={opt.value} value={opt.value}>
+                    <option value="">{field.placeholder || (workspace === 'en' ? '-- Select --' : '-- Chọn --')}</option>
+                    {normalizedOptions.map((opt, optIdx) => (
+                      <option key={`${opt.value}-${optIdx}`} value={opt.value}>
                         {opt.label}
                       </option>
                     ))}
