@@ -242,6 +242,11 @@ export function WebsiteShell({
           navigate(locale === 'en' ? `/en/${view}` : `/${view}`);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+        onNavigateHref={(href) => {
+          navigate(href);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        currentPath={pathname}
         hotline={hotline}
         email={settings?.values?.public_email || settings?.values?.admin_email || 'info@cic.com.vn'}
         address={settings?.branches?.find((b) => b.isHeadOffice)?.address || settings?.values?.address || (locale === 'en' ? '4th Floor, VG Building, 235 Nguyen Trai, Thanh Xuan, Hanoi, Vietnam' : 'Tầng 4, Tòa nhà VG Building, 235 Nguyễn Trãi, Thanh Xuân, Hà Nội')}

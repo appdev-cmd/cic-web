@@ -251,6 +251,17 @@ export class DevStubLlmProvider implements LlmProvider {
 }
 
 /**
+ * Optional runtime overrides for specialized consumers (e.g. Public Chatbot)
+ * so they can isolate API keys, models, and timeout budgets from CMS AI Operator.
+ */
+export interface GeminiLlmProviderOptions {
+  apiKeyOverride?: string;
+  modelOverride?: string;
+  fallbackModelOverride?: string;
+  timeoutMs?: number;
+}
+
+/**
  * Production Google Gemini Provider using Generative Language REST API.
  * Supports both structured JSON mode and plain/HTML text output with fallback model retry.
  */
@@ -258,10 +269,16 @@ export class GeminiLlmProvider implements LlmProvider {
   public readonly name = 'gemini-flash';
 
   private readonly timeoutMs: number;
+  private readonly apiKeyOverride: string;
+  private readonly modelOverride: string;
+  private readonly fallbackModelOverride: string;
 
-  constructor() {
-    const timeoutParsed = Number(process.env.AI_OPERATOR_TIMEOUT_MS);
+  constructor(options?: GeminiLlmProviderOptions) {
+    const timeoutParsed = Number(options?.timeoutMs ?? process.env.AI_OPERATOR_TIMEOUT_MS);
     this.timeoutMs = Number.isFinite(timeoutParsed) && timeoutParsed > 0 ? timeoutParsed : 55000;
+    this.apiKeyOverride = (options?.apiKeyOverride || '').trim();
+    this.modelOverride = (options?.modelOverride || '').trim();
+    this.fallbackModelOverride = (options?.fallbackModelOverride || '').trim();
   }
 
   private async callGeminiApi<T>(
@@ -278,6 +295,9 @@ export class GeminiLlmProvider implements LlmProvider {
     };
     if (!isText) {
       generationConfig.responseMimeType = 'application/json';
+      if (options.jsonSchema) {
+        generationConfig.responseSchema = options.jsonSchema;
+      }
     }
 
     const body: Record<string, unknown> = {
@@ -341,38 +361,42 @@ export class GeminiLlmProvider implements LlmProvider {
 
   private async generateWithFallback<T>(options: LlmGenerateOptions): Promise<T> {
     const runtime = await resolveGeminiRuntimeConfig();
-    if (!runtime.apiKey) {
+    const apiKey = this.apiKeyOverride || runtime.apiKey;
+    const primaryModel = this.modelOverride || runtime.model;
+    const fallbackModel = this.fallbackModelOverride || runtime.fallbackModel;
+
+    if (!apiKey) {
       throw new Error('GEMINI_API_KEY chưa được cấu hình trong CMS Settings hoặc biến môi trường.');
     }
 
     let lastError: unknown;
     try {
-      return await this.callGeminiApi<T>(runtime.model, runtime.apiKey, options);
+      return await this.callGeminiApi<T>(primaryModel, apiKey, options);
     } catch (primaryErr: unknown) {
       lastError = primaryErr;
       const errMsg = redactSensitiveText(
         primaryErr instanceof Error ? primaryErr.message : String(primaryErr),
-        [runtime.apiKey]
+        [apiKey]
       );
-      console.warn(`[AI-Operator] Gemini primary model (${runtime.model}) failed: ${errMsg}. Trying fallback model (${runtime.fallbackModel})...`);
+      console.warn(`[AI-Operator] Gemini primary model (${primaryModel}) failed: ${errMsg}. Trying fallback model (${fallbackModel})...`);
 
-      if (runtime.fallbackModel && runtime.fallbackModel !== runtime.model) {
+      if (fallbackModel && fallbackModel !== primaryModel) {
         try {
-          return await this.callGeminiApi<T>(runtime.fallbackModel, runtime.apiKey, options);
+          return await this.callGeminiApi<T>(fallbackModel, apiKey, options);
         } catch (fallbackErr: unknown) {
           lastError = fallbackErr;
           const fbMsg = redactSensitiveText(
             fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
-            [runtime.apiKey]
+            [apiKey]
           );
-          console.warn(`[AI-Operator] Gemini fallback model (${runtime.fallbackModel}) also failed: ${fbMsg}.`);
+          console.warn(`[AI-Operator] Gemini fallback model (${fallbackModel}) also failed: ${fbMsg}.`);
         }
       }
 
       if (options.allowStubFallback === false) {
         const detail = redactSensitiveText(
           lastError instanceof Error ? lastError.message : String(lastError),
-          [runtime.apiKey]
+          [apiKey]
         );
         throw new Error(`Dịch vụ AI tạm thời không phản hồi (${detail.slice(0, 120)}). Vui lòng thử lại sau.`);
       }

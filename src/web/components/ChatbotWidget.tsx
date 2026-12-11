@@ -2,6 +2,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Bot, X, Send, RefreshCw, ExternalLink, AlertTriangle } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
+import {
+  CHATBOT_MAX_HISTORY_TURNS,
+  CHATBOT_MAX_LAST_CITED_IDS,
+  CHATBOT_MAX_MESSAGE_LENGTH,
+  type ChatbotCitedItem,
+  type ChatbotEntityType,
+  type ChatbotHistoryTurn,
+  type ChatbotResponse,
+} from '@/features/chatbot/domain/chatbotContract';
 
 interface ChatMessage {
   id: string;
@@ -9,6 +18,7 @@ interface ChatMessage {
   text: string;
   timestamp: string;
   isError?: boolean;
+  citations?: ChatbotCitedItem[];
   suggestions?: string[];
   actionBtn?: {
     label: string;
@@ -21,6 +31,8 @@ interface ChatbotWidgetProps {
   onClose: () => void;
   onOpenConsultation: () => void;
   onNavigateView: (view: 'products' | 'services' | 'contact' | 'projects') => void;
+  onNavigateHref?: (href: string) => void;
+  currentPath?: string;
   hotline?: string;
   email?: string;
   address?: string;
@@ -31,6 +43,8 @@ export function ChatbotWidget({
   onClose,
   onOpenConsultation,
   onNavigateView,
+  onNavigateHref,
+  currentPath,
   hotline = '024 3976 1381',
   email = 'info@cic.com.vn',
   address = 'Tầng 4, Tòa nhà VG Building, 235 Nguyễn Trãi, Thanh Xuân, Hà Nội',
@@ -184,9 +198,54 @@ export function ChatbotWidget({
     return { botResponse, suggestions, actionBtn };
   };
 
+  const navigateToHref = (href: string) => {
+    onClose();
+    if (onNavigateHref) {
+      onNavigateHref(href);
+    } else if (typeof window !== 'undefined') {
+      window.location.assign(href);
+    }
+  };
+
+  const getCitationTypeLabel = (type: ChatbotEntityType) => {
+    if (isEn) {
+      const enMap: Record<ChatbotEntityType, string> = {
+        product: 'Product',
+        service: 'Service',
+        project: 'Project',
+        event: 'Event',
+      };
+      return enMap[type];
+    }
+    const viMap: Record<ChatbotEntityType, string> = {
+      product: 'Sản phẩm',
+      service: 'Dịch vụ',
+      project: 'Dự án',
+      event: 'Sự kiện',
+    };
+    return viMap[type];
+  };
+
   const handleSendMessage = async (textToSend?: string) => {
-    const query = (textToSend || input).trim();
+    if (isTyping) return;
+    const query = (textToSend || input).trim().slice(0, CHATBOT_MAX_MESSAGE_LENGTH);
     if (!query) return;
+
+    const history: ChatbotHistoryTurn[] = messages
+      .slice(1)
+      .filter((m) => !m.isError && m.text.trim())
+      .slice(-CHATBOT_MAX_HISTORY_TURNS)
+      .map((m) => ({
+        role: m.sender === 'user' ? 'user' : 'assistant',
+        text: m.text.slice(0, CHATBOT_MAX_MESSAGE_LENGTH),
+      }));
+
+    const lastCitedMessage = [...messages]
+      .reverse()
+      .find((m) => m.sender === 'bot' && m.citations && m.citations.length > 0);
+    const lastCitedIds = (lastCitedMessage?.citations || [])
+      .map((c) => c.refId)
+      .slice(0, CHATBOT_MAX_LAST_CITED_IDS);
 
     const userMsg: ChatMessage = {
       id: Date.now().toString(),
@@ -201,7 +260,7 @@ export function ChatbotWidget({
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
@@ -212,19 +271,60 @@ export function ChatbotWidget({
           message: query,
           sessionId,
           locale: isEn ? 'en' : 'vi',
+          currentPath,
+          history,
+          lastCitedIds,
         }),
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
 
+      if (response.status === 429) {
+        const rateData = (await response.json().catch(() => ({}))) as { error?: string };
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: (Date.now() + 1).toString(),
+            sender: 'bot',
+            isError: true,
+            text:
+              rateData.error ||
+              (isEn
+                ? 'You are sending messages too quickly. Please try again in a moment.'
+                : 'Bạn đang gửi quá nhanh. Vui lòng thử lại sau ít phút.'),
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          },
+        ]);
+        return;
+      }
+
       if (response.ok) {
-        const data = (await response.json()) as { reply?: string | null };
+        const data = (await response.json()) as Partial<ChatbotResponse> & { reply?: string | null };
         if (typeof data.reply === 'string' && data.reply.trim()) {
+          const mappedActionBtn: ChatMessage['actionBtn'] =
+            data.actionBtn?.type === 'consultation'
+              ? {
+                  label: data.actionBtn.label,
+                  action: () => {
+                    onClose();
+                    onOpenConsultation();
+                  },
+                }
+              : data.actionBtn?.type === 'navigate' && data.actionBtn.href
+                ? {
+                    label: data.actionBtn.label,
+                    action: () => navigateToHref(data.actionBtn!.href!),
+                  }
+                : undefined;
+
           const botMsg: ChatMessage = {
             id: (Date.now() + 1).toString(),
             sender: 'bot',
             text: data.reply.trim(),
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            citations: Array.isArray(data.citations) ? data.citations : undefined,
+            suggestions: Array.isArray(data.suggestions) ? data.suggestions : undefined,
+            actionBtn: mappedActionBtn,
           };
           setMessages((prev) => [...prev, botMsg]);
           return;
@@ -336,6 +436,26 @@ export function ChatbotWidget({
                 </div>
               </div>
 
+              {/* Grounded Entity Citations if available */}
+              {msg.citations && msg.citations.length > 0 && (
+                <div className="pl-8 flex flex-wrap gap-1.5 pt-1">
+                  {msg.citations.map((cite) => (
+                    <button
+                      key={cite.refId}
+                      type="button"
+                      onClick={() => navigateToHref(cite.url)}
+                      className="inline-flex items-center gap-1.5 bg-orange-50/90 hover:bg-orange-100 text-orange-700 border border-orange-200/90 text-[11px] font-semibold px-2.5 py-1 rounded-lg transition-colors cursor-pointer text-left"
+                    >
+                      <span className="text-[10px] font-bold uppercase text-orange-600">
+                        {getCitationTypeLabel(cite.type)}:
+                      </span>
+                      <span className="truncate max-w-[200px]">{cite.title}</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {/* Action Button if available */}
               {msg.actionBtn && (
                 <div className="pl-8 pt-0.5">
@@ -396,13 +516,14 @@ export function ChatbotWidget({
             <input
               type="text"
               value={input}
+              maxLength={CHATBOT_MAX_MESSAGE_LENGTH}
               onChange={(e) => setInput(e.target.value)}
               placeholder={isEn ? "Type your question..." : "Nhập câu hỏi của bạn..."}
               className="flex-1 bg-slate-100 border border-slate-200 text-slate-900 text-xs px-3.5 py-2.5 rounded-xl focus:outline-none focus:border-orange-500 focus:bg-white transition-all placeholder-slate-400"
             />
             <button
               type="submit"
-              disabled={!input.trim()}
+              disabled={!input.trim() || isTyping}
               className="bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white p-2.5 rounded-xl transition-all shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
