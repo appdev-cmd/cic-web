@@ -20,7 +20,8 @@ interface FlipbookPageSurfaceProps {
 
 function paintCanvasFromOffscreen(
   displayCanvas: HTMLCanvasElement,
-  sourceCanvas: HTMLCanvasElement
+  sourceCanvas: HTMLCanvasElement,
+  animateFadeIn: boolean
 ): void {
   if (displayCanvas.width !== sourceCanvas.width) {
     displayCanvas.width = sourceCanvas.width;
@@ -31,6 +32,7 @@ function paintCanvasFromOffscreen(
   const ctx = displayCanvas.getContext('2d', { alpha: false });
   if (!ctx) return;
   ctx.drawImage(sourceCanvas, 0, 0, displayCanvas.width, displayCanvas.height);
+  displayCanvas.style.transition = animateFadeIn ? 'opacity 140ms ease-out' : 'none';
   displayCanvas.style.opacity = '1';
 }
 
@@ -51,24 +53,26 @@ export const FlipbookPageSurface: React.FC<FlipbookPageSurfaceProps> = ({
     if (!displayCanvas) return;
 
     if (pageNumber === null) {
+      displayCanvas.style.transition = 'none';
       displayCanvas.style.opacity = '0';
       return;
     }
 
     const cached = getCachedCanvas(pageNumber, renderWidth);
     if (cached) {
-      paintCanvasFromOffscreen(displayCanvas, cached);
+      paintCanvasFromOffscreen(displayCanvas, cached, false);
       return;
     }
 
-    // Hide stale pixels while waiting for the serialized render queue.
+    // Hide stale pixels immediately while waiting for the serialized render queue.
+    displayCanvas.style.transition = 'none';
     displayCanvas.style.opacity = '0';
     let cancelled = false;
 
     void requestPageCanvas(pageNumber, renderWidth, 'high')
       .then((offscreen) => {
         if (cancelled || !canvasRef.current) return;
-        paintCanvasFromOffscreen(canvasRef.current, offscreen);
+        paintCanvasFromOffscreen(canvasRef.current, offscreen, true);
       })
       .catch(() => {
         // Ignore cancellation when user turns pages rapidly.
@@ -107,8 +111,7 @@ export const FlipbookPageSurface: React.FC<FlipbookPageSurfaceProps> = ({
 
       <canvas
         ref={canvasRef}
-        className="relative z-10 w-full h-full block transition-opacity duration-150"
-        style={{ opacity: 0 }}
+        className="relative z-10 w-full h-full block"
       />
 
       {/* Subtle inner book-spine crease shadow for double-page spread depth */}

@@ -182,7 +182,7 @@ export const FlipbookViewer: React.FC<FlipbookViewerProps> = ({ doc }) => {
     if (!flipAnim) return;
     const timer = setTimeout(() => {
       setFlipAnim((current) => (current?.key === flipAnim.key ? null : current));
-    }, 440);
+    }, 580);
     return () => clearTimeout(timer);
   }, [flipAnim]);
 

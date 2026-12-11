@@ -46,7 +46,7 @@ export interface UsePdfFlipbookDocumentResult {
 
 const MAX_CACHED_CANVASES = 16;
 const INITIAL_PRERENDER_WIDTH = 960;
-const PREFETCH_DELAY_MS = 380;
+const PREFETCH_DELAY_MS = 180;
 
 /** Quantizes requested display widths into 160px buckets to avoid redundant PDF re-renders. */
 export function getRenderBucketWidth(targetWidth: number): number {

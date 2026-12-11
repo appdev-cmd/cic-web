@@ -153,17 +153,35 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
           }}
         >
           {displayMode === 'single' ? (
-            <div className="relative w-full h-full">
-              <FlipbookPageSurface
-                pageNumber={baseSpread[0]}
-                width={pageWidth}
-                height={pageHeight}
-                renderWidth={renderWidth}
-                isEn={isEn}
-                side="single"
-                getCachedCanvas={getCachedCanvas}
-                requestPageCanvas={requestPageCanvas}
-              />
+            <div className="relative w-full h-full overflow-hidden rounded-[2px] bg-white">
+              <div
+                className={`relative w-full h-full ${
+                  flipAnim
+                    ? flipAnim.direction === 'next'
+                      ? 'fb-single-under-next'
+                      : 'fb-single-under-prev'
+                    : ''
+                }`}
+              >
+                <FlipbookPageSurface
+                  pageNumber={baseSpread[0]}
+                  width={pageWidth}
+                  height={pageHeight}
+                  renderWidth={renderWidth}
+                  isEn={isEn}
+                  side="single"
+                  getCachedCanvas={getCachedCanvas}
+                  requestPageCanvas={requestPageCanvas}
+                />
+                {flipAnim && (
+                  <div
+                    className={`pointer-events-none absolute inset-0 z-20 bg-slate-950 ${
+                      flipAnim.direction === 'next' ? 'fb-scrim-fadeout' : 'fb-scrim-fadein'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
 
               {flipAnim && (
                 <div
@@ -173,33 +191,30 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                       onFlipAnimationEnd(flipAnim.key);
                     }
                   }}
-                  style={{
-                    width: pageWidth,
-                    height: pageHeight,
-                    transformOrigin: 'left center',
-                  }}
-                  className={`flipbook-leaf-3d pointer-events-none absolute inset-0 z-30 ${
-                    flipAnim.direction === 'next' ? 'fb-anim-next' : 'fb-anim-prev-single'
+                  className={`pointer-events-none absolute inset-0 z-30 shadow-[18px_0_38px_-6px_rgba(15,23,42,0.42)] ${
+                    flipAnim.direction === 'next'
+                      ? 'fb-single-sheet-next'
+                      : 'fb-single-sheet-prev'
                   }`}
                 >
-                  <div className="flipbook-face absolute inset-0">
-                    <FlipbookPageSurface
-                      pageNumber={
-                        flipAnim.direction === 'next'
-                          ? flipAnim.fromSpread[0]
-                          : flipAnim.toSpread[0]
-                      }
-                      width={pageWidth}
-                      height={pageHeight}
-                      renderWidth={renderWidth}
-                      isEn={isEn}
-                      side="single"
-                      getCachedCanvas={getCachedCanvas}
-                      requestPageCanvas={requestPageCanvas}
-                    />
-                  </div>
-                  <div className="flipbook-face flipbook-face-back absolute inset-0 bg-[#f4f1ea] shadow-inner border-l border-slate-300/60" />
-                  <div className="fb-shadow-pulse pointer-events-none absolute inset-0 bg-gradient-to-r from-black/25 via-transparent to-transparent" />
+                  <FlipbookPageSurface
+                    pageNumber={
+                      flipAnim.direction === 'next'
+                        ? flipAnim.fromSpread[0]
+                        : flipAnim.toSpread[0]
+                    }
+                    width={pageWidth}
+                    height={pageHeight}
+                    renderWidth={renderWidth}
+                    isEn={isEn}
+                    side="single"
+                    getCachedCanvas={getCachedCanvas}
+                    requestPageCanvas={requestPageCanvas}
+                  />
+                  <div
+                    className="pointer-events-none absolute inset-y-0 right-0 z-20 w-10 bg-gradient-to-l from-slate-950/12 via-white/10 to-transparent"
+                    aria-hidden="true"
+                  />
                 </div>
               )}
 
@@ -301,6 +316,10 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                       requestPageCanvas={requestPageCanvas}
                     />
                   </div>
+                  <div
+                    className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-slate-950/12 via-white/10 to-transparent"
+                    aria-hidden="true"
+                  />
                   <div className="fb-shadow-pulse pointer-events-none absolute inset-0 bg-gradient-to-r from-black/20 via-transparent to-black/15" />
                 </div>
               )}

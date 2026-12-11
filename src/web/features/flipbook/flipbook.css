@@ -1,5 +1,5 @@
 .flipbook-perspective {
-  perspective: 2200px;
+  perspective: 2400px;
 }
 
 .flipbook-leaf-3d {
@@ -16,6 +16,90 @@
   transform: rotateY(180deg);
 }
 
+/* Single-page clipped Paper Sheet Glide (480ms compositor-only) */
+@keyframes fbSingleSheetNext {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-102%, 0, 0);
+  }
+}
+
+@keyframes fbSingleSheetPrev {
+  0% {
+    transform: translate3d(-102%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes fbSingleUnderNext {
+  0% {
+    transform: scale(0.986);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes fbSingleUnderPrev {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(0.986);
+  }
+}
+
+@keyframes fbScrimFadeOut {
+  0% {
+    opacity: 0.22;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes fbScrimFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0.20;
+  }
+}
+
+.fb-single-sheet-next {
+  will-change: transform;
+  animation: fbSingleSheetNext 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-single-sheet-prev {
+  will-change: transform;
+  animation: fbSingleSheetPrev 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-single-under-next {
+  will-change: transform;
+  animation: fbSingleUnderNext 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-single-under-prev {
+  will-change: transform;
+  animation: fbSingleUnderPrev 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-scrim-fadeout {
+  animation: fbScrimFadeOut 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fb-scrim-fadein {
+  animation: fbScrimFadeIn 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Double-page 3D book spread turn (520ms) */
 @keyframes fbTurnNext {
   0% {
     transform: rotateY(0deg);
@@ -34,21 +118,12 @@
   }
 }
 
-@keyframes fbTurnPrevSingle {
-  0% {
-    transform: rotateY(-180deg);
-  }
-  100% {
-    transform: rotateY(0deg);
-  }
-}
-
 @keyframes fbShadowPulse {
   0% {
     opacity: 0;
   }
-  45% {
-    opacity: 0.28;
+  48% {
+    opacity: 0.24;
   }
   100% {
     opacity: 0;
@@ -56,25 +131,26 @@
 }
 
 .fb-anim-next {
-  animation: fbTurnNext 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fbTurnNext 520ms cubic-bezier(0.25, 0.85, 0.28, 1) forwards;
 }
 
 .fb-anim-prev-double {
-  animation: fbTurnPrevDouble 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.fb-anim-prev-single {
-  animation: fbTurnPrevSingle 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fbTurnPrevDouble 520ms cubic-bezier(0.25, 0.85, 0.28, 1) forwards;
 }
 
 .fb-shadow-pulse {
-  animation: fbShadowPulse 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: fbShadowPulse 520ms cubic-bezier(0.25, 0.85, 0.28, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fb-single-sheet-next,
+  .fb-single-sheet-prev,
+  .fb-single-under-next,
+  .fb-single-under-prev,
+  .fb-scrim-fadeout,
+  .fb-scrim-fadein,
   .fb-anim-next,
   .fb-anim-prev-double,
-  .fb-anim-prev-single,
   .fb-shadow-pulse {
     animation-duration: 1ms !important;
   }
