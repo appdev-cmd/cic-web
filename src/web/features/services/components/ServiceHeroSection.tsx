@@ -3,6 +3,7 @@
 import { ArrowDownRight, ChevronRight } from 'lucide-react';
 import type { ServicesPageConfigView } from '@/features/services/domain/serviceCatalogContract';
 import { Reveal } from '@shared/motion';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface ServiceHeroSectionProps {
   isEn: boolean;
@@ -12,14 +13,14 @@ interface ServiceHeroSectionProps {
 
 export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: ServiceHeroSectionProps) {
   const handleScrollToCatalog = () => {
-    const el = document.getElementById('danh-muc');
+    const el = document.getElementById(SECTION_ANCHOR_IDS.servicesList);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
   return (
-    <section className="pt-8 md:pt-10 pb-10 md:pb-12">
+    <section id={SECTION_ANCHOR_IDS.servicesHero} className="pt-8 md:pt-10 pb-10 md:pb-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Editorial Breadcrumb */}
         <nav

@@ -10,6 +10,7 @@ import { sanitizeHtmlContent, sanitizeHref, sanitizeInlineTextHtml } from '@/sha
 import { useI18n } from '@/shared/i18n';
 import { buildLocalizedStaticHref } from '@/web/utils/publicLinks';
 import { resolveProfileHref } from '@/features/flipbook/domain/flipbookContract';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 function formatIntroHeadingHtml(rawTitle?: string): string {
   if (!rawTitle) {
@@ -107,7 +108,7 @@ export const HomeIntroSection: React.FC<HomeIntroSectionProps> = ({
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
 
   return (
-    <section data-page-builder-section-key="home.intro" id="about" className="py-10 sm:py-12 bg-white/40 relative overflow-hidden z-10 border-t border-slate-100">
+    <section data-page-builder-section-key="home.intro" id={SECTION_ANCHOR_IDS.homeIntro} className="py-10 sm:py-12 bg-white/40 relative overflow-hidden z-10 border-t border-slate-100">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
           <Reveal variant="left" distance="md" disabled={editMode}>

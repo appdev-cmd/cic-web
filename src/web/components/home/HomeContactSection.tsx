@@ -11,6 +11,7 @@ import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '../../../shared/customerInterac
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { Reveal } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
+import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 
 function formatContactHeadingHtml(rawTitle?: string): string {
   if (!rawTitle) {
@@ -38,12 +39,22 @@ interface HomeContactSectionProps {
     phone?: string;
     email?: string;
     submitLabel?: string;
+    formId?: string;
   };
 }
 
 export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactCta }) => {
   const { locale } = useI18n();
+  const { settings } = usePublicSettings();
   const isEn = locale === 'en';
+  const resolvedPhone =
+    contactCta?.phone?.trim() || settings?.values?.tel?.trim() || '024 3976 1381';
+  const resolvedEmail =
+    contactCta?.email?.trim() ||
+    settings?.values?.public_email?.trim() ||
+    settings?.values?.admin_email?.trim() ||
+    'info@cic.com.vn';
+  const resolvedFormId = contactCta?.formId?.trim() || SYSTEM_FORM_IDS.homeContact;
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [interestService, setInterestService] = useState(
@@ -89,7 +100,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
 
     try {
       await submitCustomerInteraction({
-        formId: SYSTEM_FORM_IDS.homeContact,
+        formId: resolvedFormId,
         formName: isEn ? 'Homepage Consultation' : 'Tư vấn trang chủ',
         values: {
           fullName: trimmedName,
@@ -158,7 +169,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                 </div>
                 <div>
                   <div className="text-slate-500 font-black uppercase text-[10px] tracking-widest mb-1">{isEn ? 'Consultation Hotline' : 'Hotline tư vấn'}</div>
-                  <div className="text-xl text-slate-950 font-black">{contactCta?.phone || '024 3976 1381'}</div>
+                  <div className="text-xl text-slate-950 font-black">{resolvedPhone}</div>
                 </div>
               </div>
               <div className="flex items-start gap-4">
@@ -167,7 +178,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                 </div>
                 <div>
                   <div className="text-slate-500 font-black uppercase text-[10px] tracking-widest mb-1">{isEn ? 'Contact Email' : 'Email liên hệ'}</div>
-                  <div className="text-xl text-slate-950 font-black">{contactCta?.email || 'info@cic.com.vn'}</div>
+                  <div className="text-xl text-slate-950 font-black">{resolvedEmail}</div>
                 </div>
               </div>
             </div>

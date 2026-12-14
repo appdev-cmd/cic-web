@@ -35,6 +35,10 @@ export async function generateMetadata(): Promise<Metadata> {
   const metaTitle = cleanSeoTitle(values.title || fallbackTitle);
   const metaDes = values.meta_des || fallbackDescription;
   const favicon = values.favicon || '/favicon.ico';
+  const configuredOgImage = values.og_image?.trim();
+  const socialImages = configuredOgImage
+    ? [{ url: configuredOgImage, alt: siteName }]
+    : [DEFAULT_SOCIAL_IMAGE];
 
   return {
     title: {
@@ -53,13 +57,13 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: locale === 'en' ? 'en_US' : 'vi_VN',
       alternateLocale: locale === 'en' ? ['vi_VN'] : ['en_US'],
       url: locale === 'en' ? `${CANONICAL_SITE_URL}/en` : CANONICAL_SITE_URL,
-      images: [DEFAULT_SOCIAL_IMAGE],
+      images: socialImages,
     },
     twitter: {
       card: 'summary_large_image',
       title: metaTitle,
       description: metaDes,
-      images: [DEFAULT_SOCIAL_IMAGE.url],
+      images: [configuredOgImage || DEFAULT_SOCIAL_IMAGE.url],
     },
   };
 }
@@ -74,17 +78,19 @@ export default async function PublicLayout({ children }: Readonly<{ children: Re
     getNavigationDataFromDb('en'),
   ]);
   const values = settingsVi.values;
-  const gaId = values.google_analytics;
-  const gtmId = values.gtm_id;
-  const metaPixelId = values.meta_pixel_id;
+  const gaId = values.google_analytics?.trim() || '';
+  const googleAdsId = values.google_ads_id?.trim() || '';
+  const gtagPrimaryId = gaId || googleAdsId;
+  const gtmId = values.gtm_id?.trim() || '';
+  const metaPixelId = values.meta_pixel_id?.trim() || '';
 
   return (
     <>
-      {/* Google Analytics GA4 */}
-      {gaId && (
+      {/* Google Analytics GA4 / Google Ads (single shared gtag.js loader) */}
+      {gtagPrimaryId && (
         <>
           <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gtagPrimaryId)}`}
             strategy="afterInteractive"
           />
           <Script id="ga-init" strategy="afterInteractive">
@@ -92,7 +98,8 @@ export default async function PublicLayout({ children }: Readonly<{ children: Re
               window.dataLayer = window.dataLayer || [];
               function gtag(){dataLayer.push(arguments);}
               gtag('js', new Date());
-              gtag('config', '${gaId}');
+              ${gaId ? `gtag('config', ${JSON.stringify(gaId)});` : ''}
+              ${googleAdsId ? `gtag('config', ${JSON.stringify(googleAdsId)});` : ''}
             `}
           </Script>
         </>

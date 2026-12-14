@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import {
   getPublishedEventBySlug,
+  getPublishedEventNews,
   getPublishedEventProducts,
   listPublishedEvents,
 } from '@/features/events/server/queries';
@@ -82,14 +83,21 @@ export default async function EnEventDetailPage({
 
   const relatedProductIds = [
     ...new Set(
-      [event, ...allEvents].flatMap((item) =>
-        item.productsRelated.map(Number).filter((n) => Number.isFinite(n) && n > 0)
-      )
+      event.productsRelated.map(Number).filter((n) => Number.isFinite(n) && n > 0)
+    ),
+  ];
+  const relatedNewsIds = [
+    ...new Set(
+      event.newsRelated.map(Number).filter((n) => Number.isFinite(n) && n > 0)
     ),
   ];
 
-  let products = await getPublishedEventProducts(isFallback ? 'vi' : 'en', relatedProductIds);
-  if (products.length === 0 && relatedProductIds.length > 0) {
+  const [initialProducts, relatedNews] = await Promise.all([
+    getPublishedEventProducts(isFallback ? 'vi' : 'en', relatedProductIds),
+    getPublishedEventNews(isFallback ? 'vi' : 'en', relatedNewsIds),
+  ]);
+  let products = initialProducts;
+  if (products.length === 0 && relatedProductIds.length > 0 && isFallback) {
     products = await getPublishedEventProducts('vi', relatedProductIds);
   }
   // Replace list projection (which omits content) with the full detail event record
@@ -117,6 +125,7 @@ export default async function EnEventDetailPage({
       <EventsRuntimeView
         events={mergedEvents}
         products={products}
+        relatedNews={relatedNews}
         initialEventId={event.id}
       />
     </>

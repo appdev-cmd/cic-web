@@ -21,6 +21,7 @@ import { createElementBinding } from '@shared/visual-editing/elementBindingTypes
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { PageRenderPolicy } from '@shared/page-content/models';
 import { bindElement, textFrom } from './aboutUtils';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface AboutOfferingsSectionProps {
   offeringsConfig: Record<string, unknown>;
@@ -53,7 +54,7 @@ export function AboutOfferingsSection({
   return (
     <section
       data-page-builder-section-key="about.offerings"
-      id="solutions"
+      id={SECTION_ANCHOR_IDS.aboutOfferings}
       className="py-12 md:py-16 bg-transparent text-slate-900 relative overflow-hidden z-10 border-b border-slate-100"
     >
       <div className="w-full relative z-10">

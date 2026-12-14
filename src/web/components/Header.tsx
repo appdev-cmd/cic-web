@@ -205,7 +205,10 @@ export const Header = ({
                 >
                   <a
                     href={resolvePublicHref(link.href)}
+                    target={link.target === '_blank' ? '_blank' : undefined}
+                    rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
                     onClick={(e) => {
+                      if (link.target === '_blank') return;
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                       navigateTo(resolvePublicHref(link.href));
                       if (linkView === 'products') {
@@ -282,7 +285,10 @@ export const Header = ({
                           <a
                             key={subItem.name}
                             href={resolvePublicHref(subItem.href)}
+                            target={subItem.target === '_blank' ? '_blank' : undefined}
+                            rel={subItem.target === '_blank' ? 'noopener noreferrer' : undefined}
                             onClick={(e) => {
+                              if (subItem.target === '_blank') return;
                               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                               navigateTo(resolvePublicHref(subItem.href));
                               if (linkView === 'about') {
@@ -504,8 +510,14 @@ export const Header = ({
                       }`}>
                         <a
                           href={resolvePublicHref(link.href)}
+                          target={link.target === '_blank' ? '_blank' : undefined}
+                          rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
                           className="text-sm font-bold uppercase tracking-wider transition-colors flex-1 focus:outline-none focus:ring-2 focus:ring-orange-500 rounded"
                           onClick={(e) => {
+                            if (link.target === '_blank') {
+                              setMobileMenuOpen(false);
+                              return;
+                            }
                             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                             navigateTo(resolvePublicHref(link.href));
                             setMobileMenuOpen(false);
@@ -583,8 +595,14 @@ export const Header = ({
                             <a
                               key={subItem.name}
                               href={resolvePublicHref(subItem.href)}
+                              target={subItem.target === '_blank' ? '_blank' : undefined}
+                              rel={subItem.target === '_blank' ? 'noopener noreferrer' : undefined}
                               className="text-sm font-normal text-slate-300 hover:text-orange-400 transition-colors py-1.5 px-2 rounded hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-orange-500"
                               onClick={(e) => {
+                                if (subItem.target === '_blank') {
+                                  setMobileMenuOpen(false);
+                                  return;
+                                }
                                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                                 navigateTo(resolvePublicHref(subItem.href));
                                 setMobileMenuOpen(false);

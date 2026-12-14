@@ -11,6 +11,7 @@ import { useI18n } from '@/shared/i18n';
 import { resolveAllowedVideoEmbedSrc } from '@/shared/lib/rich-text-embeds';
 import { resolveProfileHref } from '@/features/flipbook/domain/flipbookContract';
 import { textFrom } from './aboutUtils';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface AboutExperienceTabProps {
   capacityConfig: Record<string, unknown>;
@@ -60,7 +61,7 @@ export function AboutExperienceTab({
       className="relative z-10 w-full space-y-16"
     >
       {/* Top Capacity & Scale Overview */}
-      <div data-page-builder-section-key="about.capacity" className="w-full bg-transparent">
+      <div id={SECTION_ANCHOR_IDS.aboutCapacity} data-page-builder-section-key="about.capacity" className="w-full bg-transparent">
         <div className="max-w-7xl mx-auto relative z-10">
           <div className="flex flex-col items-center text-center pt-2">
             <Reveal
@@ -231,7 +232,7 @@ export function AboutExperienceTab({
               })}
             </div>
 
-            <div data-page-builder-section-key="about.experience" className="flex flex-col gap-12 lg:gap-16 text-left w-full mb-12 overflow-x-clip">
+            <div id={SECTION_ANCHOR_IDS.aboutExperience} data-page-builder-section-key="about.experience" className="flex flex-col gap-12 lg:gap-16 text-left w-full mb-12 overflow-x-clip">
               {displayedExperienceItems.map((item, idx) => {
                 const isEven = idx % 2 === 1;
                 return (

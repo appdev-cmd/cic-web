@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import * as Icons from 'lucide-react';
 import { sanitizeHref } from '@/shared/lib/sanitize';
+import { resolveSectionAnchorId } from '@/shared/sectionAnchors';
 
 export interface RuntimeCtaData {
   id?: string;
@@ -129,7 +130,8 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
       }
 
       case 'scroll_to_section': {
-        const secId = typeof config.sectionId === 'string' ? config.sectionId.replace(/^#/, '') : '';
+        const rawSecId = typeof config.sectionId === 'string' ? config.sectionId : '';
+        const secId = resolveSectionAnchorId(rawSecId);
         const elem = secId ? document.getElementById(secId) : null;
         if (elem) elem.scrollIntoView({ behavior: 'smooth' });
         break;
@@ -150,8 +152,11 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
       }
 
       case 'send_email': {
-        const email = typeof config.emailAddress === 'string' ? config.emailAddress : '';
-        if (email) window.location.href = `mailto:${email}`;
+        const email = typeof config.emailAddress === 'string' ? config.emailAddress.trim() : '';
+        const subject = typeof config.emailSubject === 'string' ? config.emailSubject.trim() : '';
+        if (email) {
+          window.location.href = `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
+        }
         break;
       }
 

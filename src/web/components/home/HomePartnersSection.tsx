@@ -8,6 +8,7 @@ import { motion } from 'motion/react';
 import { SectionHeader } from '@shared/components/Typography';
 import { Reveal } from '@shared/motion';
 import type { PageRenderPolicy } from '@shared/page-content/models';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface HomePartnersSectionProps {
   title?: string;
@@ -23,7 +24,7 @@ export const HomePartnersSection: React.FC<HomePartnersSectionProps> = ({
   renderPolicy,
 }) => {
   return (
-    <section data-page-builder-section-key="home.partners" className="py-10 sm:py-12 bg-white/40 border-t border-slate-100 overflow-hidden relative z-10">
+    <section id={SECTION_ANCHOR_IDS.homePartners} data-page-builder-section-key="home.partners" className="py-10 sm:py-12 bg-white/40 border-t border-slate-100 overflow-hidden relative z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
           <SectionHeader 

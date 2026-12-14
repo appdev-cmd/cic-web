@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { getEventsData } from '../features/events/eventsData';
-import type { EventItem, Product } from '@shared/types';
+import type { EventItem, EventRelatedNewsItem, Product } from '@shared/types';
 import { EventListView } from '../features/events/components/list/EventListView';
 import { EventDetailView } from '../features/events/components/detail/EventDetailView';
 import { EventRegistrationView } from '../features/events/components/registration/EventRegistrationView';
@@ -19,6 +19,7 @@ export interface EventsViewProps {
   previewEvent?: EventItem;
   events?: EventItem[];
   relatedProducts?: Product[];
+  relatedNews?: EventRelatedNewsItem[];
 }
 
 export const EventsView: React.FC<EventsViewProps> = ({
@@ -31,6 +32,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   previewEvent,
   events,
   relatedProducts,
+  relatedNews,
 }) => {
   const fallbackData = useMemo(getEventsData, []);
   const sourceEvents = events ?? fallbackData.events;
@@ -145,6 +147,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               event={selectedEvent}
               eventsData={eventsData}
               productsData={productsData}
+              relatedNews={relatedNews}
               timeLeft={timeLeft}
               onBack={() => {
                 if (onNavigateToList) {

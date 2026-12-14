@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { Search, X, Check, SlidersHorizontal, Layers, Box, FileText, Tag, ChevronUp, ChevronDown } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface ProductFilterSidebarProps {
   search: string;
@@ -74,6 +75,7 @@ export function ProductFilterSidebar({
 
   return (
     <motion.div
+      id={SECTION_ANCHOR_IDS.productCategories}
       initial={{ opacity: 0, x: -30 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.6 }}
@@ -152,7 +154,8 @@ export function ProductFilterSidebar({
         </div>
 
         {isFieldsOpen && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
+          <motion.div
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
             {displayedFields.map((field) => {
               const isSelected = selectedFields.includes(field);
               const count = productsData.filter((product) =>
@@ -227,7 +230,8 @@ export function ProductFilterSidebar({
         </div>
 
         {isBrandsOpen && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
+          <motion.div
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
             {displayedBrands.map((brand) => {
               const isSelected = selectedBrands.includes(brand);
               const count = productsData.filter((p) => p.brand === brand).length;
@@ -300,7 +304,8 @@ export function ProductFilterSidebar({
         </div>
 
         {isAppsOpen && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
+          <motion.div
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
             {displayedApps.map((app) => {
               const isSelected = selectedApps.includes(app);
               const count = productsData.filter((product) =>
@@ -375,7 +380,8 @@ export function ProductFilterSidebar({
         </div>
 
         {isTypesOpen && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
+          <motion.div
+            initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="mt-2 space-y-1">
             {(productTypeOptions ?? []).map((type) => {
               const isSelected = selectedProductTypes.includes(type);
               const count = productsData.filter((p) => getProductType(p) === type).length;

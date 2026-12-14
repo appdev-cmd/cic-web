@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { sanitizeHref } from '@/shared/lib/sanitize';
 import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 export type HomeNewsDisplayItem = {
   id?: string | number;
@@ -97,7 +98,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
   return (
     <section
       data-page-builder-section-key="home.news"
-      id="news"
+      id={SECTION_ANCHOR_IDS.homeNews}
       className="py-10 sm:py-12 bg-slate-50/40 border-t border-slate-100 z-10 relative"
     >
       <div className="max-w-[1384px] mx-auto px-3 sm:px-6">

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Download, FileText } from 'lucide-react';
 import type { ShareholderNewsItem } from '../../types';
+import { isShareholderCategory } from '../../newsCategoryMatch';
 
 interface NewsShareholderPdfSectionProps {
   article: ShareholderNewsItem;
@@ -15,7 +16,7 @@ export function NewsShareholderPdfSection({
   pdfDownloaded,
   onDownloadAttachment,
 }: NewsShareholderPdfSectionProps) {
-  if (article.category !== 'shareholder') return null;
+  if (!isShareholderCategory(article.category, article.categoryName)) return null;
 
   const hasPdfUrl = Boolean(article.pdfUrl && article.pdfUrl.trim());
 

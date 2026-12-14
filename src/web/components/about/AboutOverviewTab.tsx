@@ -10,6 +10,7 @@ import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindi
 import type { AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
 import { useI18n } from '@/shared/i18n';
 import { bindElement, getYoutubeEmbedUrl, textFrom } from './aboutUtils';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 export interface AboutPartnerActivityItem {
   id: string;
@@ -75,7 +76,7 @@ export function AboutOverviewTab({
       className="w-full space-y-6 lg:space-y-8"
     >
       {/* 0. Giới Thiệu & Video */}
-      <section data-page-builder-section-key="about.overview" className="pb-4 lg:pb-6 bg-transparent relative overflow-hidden z-10 border-b border-slate-100">
+      <section id={SECTION_ANCHOR_IDS.aboutOverview} data-page-builder-section-key="about.overview" className="pb-4 lg:pb-6 bg-transparent relative overflow-hidden z-10 border-b border-slate-100">
         <div className="w-full relative z-10">
           <Reveal trigger="mount" variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
             <SectionHeader
@@ -139,7 +140,7 @@ export function AboutOverviewTab({
       </section>
 
       {/* 3. Tiến Trình Phát Triển (Timeline) */}
-      <section data-page-builder-section-key="about.timeline" className="py-6 md:py-8 bg-transparent relative overflow-hidden border-b border-slate-100 z-10">
+      <section id={SECTION_ANCHOR_IDS.aboutTimeline} data-page-builder-section-key="about.timeline" className="py-6 md:py-8 bg-transparent relative overflow-hidden border-b border-slate-100 z-10">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled} className="text-center mb-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-orange-50 text-orange-600 rounded-[8px] mb-2">
@@ -276,7 +277,7 @@ export function AboutOverviewTab({
       </section>
 
       {/* 2. Định Hướng Chiến Lược */}
-      <section data-page-builder-section-key="about.strategy" className="py-10 bg-slate-50 border-b border-slate-100 z-10 relative overflow-hidden">
+      <section id={SECTION_ANCHOR_IDS.aboutStrategy} data-page-builder-section-key="about.strategy" className="py-10 bg-slate-50 border-b border-slate-100 z-10 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 relative z-10">
           <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
             <SectionHeader
@@ -485,7 +486,7 @@ export function AboutOverviewTab({
       </section>
 
       {/* Partners Section */}
-      <section data-page-builder-section-key="about.partners" className="py-10 bg-transparent border-b border-slate-100 overflow-hidden relative z-10">
+      <section id={SECTION_ANCHOR_IDS.aboutPartners} data-page-builder-section-key="about.partners" className="py-10 bg-transparent border-b border-slate-100 overflow-hidden relative z-10">
         <div className="max-w-7xl mx-auto px-6 mb-12 relative z-10">
           <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
             <SectionHeader

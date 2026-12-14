@@ -5,6 +5,7 @@ import { SectionHeader } from '@shared/components/Typography';
 import { Reveal } from '@shared/motion';
 import { AwardsSlider } from '../AwardsSlider';
 import type { HomeAwardItemModel } from '@shared/page-content/models';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 export interface HomeAwardsSectionProps {
   title?: string;
@@ -20,7 +21,7 @@ export const HomeAwardsSection: React.FC<HomeAwardsSectionProps> = ({
   editMode = false,
 }) => {
   return (
-    <section data-page-builder-section-key="home.awards" className="py-10 sm:py-12 bg-white/40 relative overflow-hidden z-10 border-t border-slate-100">
+    <section id={SECTION_ANCHOR_IDS.homeAwards} data-page-builder-section-key="home.awards" className="py-10 sm:py-12 bg-white/40 relative overflow-hidden z-10 border-t border-slate-100">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <Reveal variant="up" distance="sm" disabled={editMode}>
           <SectionHeader 

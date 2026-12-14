@@ -27,6 +27,7 @@ import {
 import type { ContactPageModel, PageRenderPolicy } from '@shared/page-content/models';
 import { productionRenderPolicy } from '@shared/page-content/models';
 import { getPublicContactContentFromConfiguration } from '../../shared/configuration/publicWebsiteConfiguration';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 import { bindElement as bindElementRuntime, type BoundElementProps } from '@shared/visual-editing/bindElement';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import { createCollectionItemPath, createElementBinding } from '@shared/visual-editing/elementBindingTypes';
@@ -226,7 +227,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
           >
             
             {/* OFFICE BRANCH SELECTOR & INFORMATION */}
-            <div {...bindElement(bindingRegistry, createElementBinding({ sectionKey: 'contact.branches', elementPath: 'branches', semantic: 'collection', ownership: 'embedded', editable: false, collectionPath: 'branches' }))} data-page-builder-section-key="contact.branches" className="bg-white border border-slate-200 p-8 shadow-sm space-y-8 rounded-[10px]">
+            <div id={SECTION_ANCHOR_IDS.contactBranches} {...bindElement(bindingRegistry, createElementBinding({ sectionKey: 'contact.branches', elementPath: 'branches', semantic: 'collection', ownership: 'embedded', editable: false, collectionPath: 'branches' }))} data-page-builder-section-key="contact.branches" className="bg-white border border-slate-200 p-8 shadow-sm space-y-8 rounded-[10px]">
               
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between border-b border-slate-100 pb-5 gap-4">
                 <h2 className="text-xl font-black uppercase tracking-tight text-slate-950 flex items-center gap-2">
@@ -326,7 +327,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                     </div>
                     
                     {/* Google Maps Embed iframe */}
-                    <div className="h-80 bg-slate-200 shadow-inner relative overflow-hidden rounded-[10px] border border-slate-200">
+                    <div id={SECTION_ANCHOR_IDS.contactMap} className="h-80 bg-slate-200 shadow-inner relative overflow-hidden rounded-[10px] border border-slate-200">
                       <iframe
                         title={activeBranchModel.name}
                         src={activeBranchModel.mapUrl}

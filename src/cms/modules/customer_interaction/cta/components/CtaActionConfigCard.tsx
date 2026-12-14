@@ -10,6 +10,7 @@ import type { CtaDownloadFileOption } from '../../../../data/CustomerInteraction
 import type { CmsLocale } from '../../../../data/CmsDataSource';
 import { uploadMediaAction } from '@/features/media/server/actions';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { PUBLIC_SECTION_ANCHOR_GROUPS } from '@/shared/sectionAnchors';
 
 interface CtaActionConfigCardProps {
   formData: CtaFormData;
@@ -37,57 +38,7 @@ export const REAL_WEBSITE_PAGES = [
   { value: '/terms', label: 'Điều khoản sử dụng (/terms)' },
 ];
 
-export const REAL_WEBSITE_SECTIONS = [
-  {
-    group: 'Trang chủ (Home)',
-    sections: [
-      { value: '#home-hero', label: '#home-hero — Hero Banner chính' },
-      { value: '#home-intro', label: '#home-intro — Giới thiệu & Video doanh nghiệp' },
-      { value: '#home-stats', label: '#home-stats — Thống kê năng lực 35+ năm' },
-      { value: '#home-awards', label: '#home-awards — Thành tựu & Giải thưởng' },
-      { value: '#home-ecosystem', label: '#home-ecosystem — Hệ sinh thái Sản phẩm & Dịch vụ' },
-      { value: '#home-projects', label: '#home-projects — Dự án tiêu biểu' },
-      { value: '#home-events', label: '#home-events — Sự kiện nổi bật' },
-      { value: '#home-news', label: '#home-news — Tin tức & Góc nhìn' },
-      { value: '#home-partners', label: '#home-partners — Đối tác chiến lược' },
-      { value: '#contact-form', label: '#contact-form — Form gửi yêu cầu tư vấn' },
-    ],
-  },
-  {
-    group: 'Trang Giới thiệu (About)',
-    sections: [
-      { value: '#about-overview', label: '#about-overview — Tổng quan doanh nghiệp' },
-      { value: '#about-timeline', label: '#about-timeline — Lịch sử & Tiến trình phát triển' },
-      { value: '#about-strategy', label: '#about-strategy — Tầm nhìn - Sứ mệnh - Giá trị cốt lõi' },
-      { value: '#about-offerings', label: '#about-offerings — Lĩnh vực kinh doanh & Dịch vụ' },
-      { value: '#about-structure', label: '#about-structure — Sơ đồ Cơ cấu tổ chức' },
-      { value: '#about-capacity', label: '#about-capacity — Năng lực doanh nghiệp' },
-      { value: '#about-experience', label: '#about-experience — Kinh nghiệm theo chuyên ngành' },
-      { value: '#about-partners', label: '#about-partners — Đối tác phần mềm & thiết bị' },
-    ],
-  },
-  {
-    group: 'Trang Dịch vụ (Services)',
-    sections: [
-      { value: '#services-list', label: '#services-list — Danh sách dịch vụ trọng tâm' },
-      { value: '#service-detail', label: '#service-detail — Khối chi tiết dịch vụ' },
-    ],
-  },
-  {
-    group: 'Trang Sản phẩm (Products)',
-    sections: [
-      { value: '#products-grid', label: '#products-grid — Danh mục sản phẩm công nghệ' },
-      { value: '#product-categories', label: '#product-categories — Bộ lọc phân loại sản phẩm' },
-    ],
-  },
-  {
-    group: 'Trang Liên hệ (Contact)',
-    sections: [
-      { value: '#contact-branches', label: '#contact-branches — Chi nhánh Hà Nội & TP.HCM' },
-      { value: '#contact-map', label: '#contact-map — Bản đồ Google Maps' },
-    ],
-  },
-];
+export const REAL_WEBSITE_SECTIONS = PUBLIC_SECTION_ANCHOR_GROUPS;
 
 export const CtaActionConfigCard: React.FC<CtaActionConfigCardProps> = ({
   formData,
@@ -530,9 +481,9 @@ export const CtaActionConfigCard: React.FC<CtaActionConfigCardProps> = ({
             <label className="flex items-start gap-2 rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-800 dark:border-orange-900 dark:bg-orange-950/30 dark:text-orange-200">
               <input type="checkbox" checked disabled className="mt-0.5 size-4 accent-orange-600" />
               <span>
-                <strong>Xem lại trước khi gửi là bắt buộc.</strong>
+                <strong>Mở ứng dụng email (mailto) phía người dùng.</strong>
                 <br />
-                Người dùng phải xem người nhận, tiêu đề và nội dung đã điền biến rồi mới xác nhận gửi.
+                Khi nhấn CTA trên website, hệ thống mở trình soạn thư mặc định tới địa chỉ nhận đã cấu hình (kèm tiêu đề mẫu nếu chọn).
               </span>
             </label>
             <CmsButton

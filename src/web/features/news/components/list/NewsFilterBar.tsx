@@ -4,6 +4,7 @@ import React from 'react';
 import { RotateCcw, Search, X } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
 import type { NewsCategoryTabId } from './NewsCategoryTabs';
+import { resolveNewsCategoryGroup } from '../../newsCategoryMatch';
 
 interface NewsFilterBarProps {
   activeCategory: NewsCategoryTabId;
@@ -56,6 +57,7 @@ export function NewsFilterBar({
 }: NewsFilterBarProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
+  const categoryGroup = resolveNewsCategoryGroup(activeCategory);
 
   return (
     <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
@@ -83,7 +85,7 @@ export function NewsFilterBar({
 
       {/* CATEGORY SPECIFIC SUB-FILTERS & CONDITIONAL RESET */}
       <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          {activeCategory === 'company' && (
+          {categoryGroup === 'company' && (
             <select
               value={companySubType}
               onChange={(e) => onCompanySubTypeChange(e.target.value)}
@@ -96,7 +98,7 @@ export function NewsFilterBar({
             </select>
           )}
 
-          {activeCategory === 'specialty' && (
+          {categoryGroup === 'specialty' && (
             <select
               value={specialtySubType}
               onChange={(e) => onSpecialtySubTypeChange(e.target.value as any)}
@@ -110,7 +112,7 @@ export function NewsFilterBar({
             </select>
           )}
 
-          {activeCategory === 'international' && (
+          {categoryGroup === 'international' && (
             <select
               value={internationalSubType}
               onChange={(e) => onInternationalSubTypeChange(e.target.value)}
@@ -124,7 +126,7 @@ export function NewsFilterBar({
             </select>
           )}
 
-          {activeCategory === 'recruitment' && (
+          {categoryGroup === 'recruitment' && (
             <>
               <select
                 value={recruitmentDept}
@@ -161,7 +163,7 @@ export function NewsFilterBar({
             </>
           )}
 
-          {activeCategory === 'promotion' && (
+          {categoryGroup === 'promotion' && (
             <select
               value={promotionStatus}
               onChange={(e) => onPromotionStatusChange(e.target.value as any)}
@@ -173,7 +175,7 @@ export function NewsFilterBar({
             </select>
           )}
 
-          {activeCategory === 'shareholder' && (
+          {categoryGroup === 'shareholder' && (
             <select
               value={shareholderYear}
               onChange={(e) => onShareholderYearChange(Number(e.target.value))}

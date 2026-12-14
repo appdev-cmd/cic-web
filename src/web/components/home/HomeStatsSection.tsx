@@ -9,6 +9,7 @@ import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/vis
 import { createCollectionItemPath, createElementBinding } from '@shared/visual-editing/elementBindingTypes';
 import type { HomeStatModel, PageRenderPolicy } from '@shared/page-content/models';
 import { productionRenderPolicy } from '@shared/page-content/models';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 export interface HomeStatsSectionProps {
   homeStats: readonly HomeStatModel[];
@@ -22,7 +23,7 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
   bindingRegistry = elementBindingRegistry,
 }) => {
   return (
-    <section data-page-builder-section-key="home.stats" className="py-10 sm:py-12 bg-slate-50/30 relative overflow-hidden border-y border-slate-200 z-10">
+    <section id={SECTION_ANCHOR_IDS.homeStats} data-page-builder-section-key="home.stats" className="py-10 sm:py-12 bg-slate-50/30 relative overflow-hidden border-y border-slate-200 z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div
           {...bindElement<HTMLDivElement>(createElementBinding({

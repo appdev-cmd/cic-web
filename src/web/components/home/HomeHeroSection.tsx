@@ -10,6 +10,7 @@ import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/saniti
 import { useI18n } from '@/shared/i18n';
 import { CIC_EASE, CIC_EASE_CINEMATIC, MOTION_DURATION, MOTION_OFFSET } from '@shared/motion';
 import { buildLocalizedStaticHref } from '@/web/utils/publicLinks';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 export function formatHeroHeading(rawTitle?: string): string {
   if (!rawTitle) return '';
@@ -119,7 +120,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
   }, [heroSlides.length, previewSlideIndex]);
 
   return (
-    <section data-page-builder-section-key="home.hero" id="home" className="relative h-[520px] sm:h-[560px] md:h-[600px] lg:h-[640px] xl:h-[660px] flex items-center overflow-hidden bg-slate-950 z-10 border-b border-orange-500/60 shadow-lg">
+    <section data-page-builder-section-key="home.hero" id={SECTION_ANCHOR_IDS.homeHero} className="relative h-[520px] sm:h-[560px] md:h-[600px] lg:h-[640px] xl:h-[660px] flex items-center overflow-hidden bg-slate-950 z-10 border-b border-orange-500/60 shadow-lg">
       <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
         <AnimatePresence mode="wait">
           {currentHeroSlide?.img ? (

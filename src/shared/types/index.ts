@@ -66,7 +66,9 @@ export interface NavLink {
   name: string;
   href: string;
   active?: boolean;
-  dropdown?: { name: string; href: string }[];
+  target?: '_blank' | '_self';
+  icon?: string;
+  dropdown?: { name: string; href: string; target?: '_blank' | '_self'; icon?: string }[];
 }
 
 export interface EventSpeaker {
@@ -102,6 +104,9 @@ export interface EventItem {
   status: 'upcoming' | 'ongoing' | 'past'; // upcoming = Sắp diễn ra, ongoing = Đang diễn ra, past = Đã diễn ra
   isOpenRegistration: boolean; // Đang mở đăng ký
   registrationUrl?: string;
+  relatedEventIds?: string[];
+  relatedProductIds?: string[];
+  relatedNewsIds?: string[];
   targetAudience?: string[];
   agenda?: EventAgendaItem[];
   speakers?: EventSpeaker[];
@@ -116,7 +121,18 @@ export interface EventItem {
   }[];
 }
 
+export interface EventRelatedNewsItem {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  image: string;
+  date: string;
+  categoryName?: string;
+}
+
 export interface EventRegistration {
+  requestId?: string;
   eventId: string;
   eventTitle: string;
   fullName: string;

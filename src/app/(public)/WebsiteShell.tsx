@@ -53,8 +53,9 @@ export function WebsiteShell({
     router.push(href);
   };
   const headerVariant = pathname === '/' || pathname === '/en' ? 'overlay' : 'solid';
-  const hotline = settings?.values?.tel || '';
-  const zaloUrl = settings?.values?.zalo_url || (hotline ? `https://zalo.me/${hotline.replace(/\D/g, '')}` : '');
+  const telTrimmed = settings?.values?.tel?.trim() || '';
+  const hotline = telTrimmed || undefined;
+  const zaloUrl = settings?.values?.zalo_url || (telTrimmed ? `https://zalo.me/${telTrimmed.replace(/\D/g, '')}` : '');
   const facebookUrl = settings?.values?.facebook || '';
   const linkedinUrl = settings?.values?.linkedin_url || '';
 

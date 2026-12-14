@@ -6,6 +6,7 @@ import { SlidersHorizontal, RefreshCw, X, ChevronLeft, ChevronRight } from 'luci
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { ProductCard } from './ProductCard';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface ProductGridSectionProps {
   products: Product[];
@@ -68,7 +69,7 @@ export function ProductGridSection({
   } = props;
 
   return (
-    <div className="lg:col-span-9 flex flex-col gap-6">
+    <div id={SECTION_ANCHOR_IDS.productsGrid} className="lg:col-span-9 flex flex-col gap-6">
       {/* Active Filters Bar */}
       {activeFiltersCount > 0 && (
         <motion.div

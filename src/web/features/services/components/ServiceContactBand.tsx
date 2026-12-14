@@ -8,6 +8,7 @@ import {
 import type { AppLocale } from '@/shared/i18n/config';
 import { Reveal } from '@shared/motion';
 import { formatHotlineHref } from './serviceHelpers';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface ServiceContactBandProps {
   isEn: boolean;
@@ -35,7 +36,7 @@ export function ServiceContactBand({
   const workspace: AppLocale = locale ?? (isEn ? 'en' : 'vi');
 
   return (
-    <section className="pb-20">
+    <section id={SECTION_ANCHOR_IDS.servicesContact} className="pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal variant="up" distance="sm">
           <div className="bg-slate-50 border border-slate-200/90 border-l-4 border-l-orange-600 rounded-[14px] px-6 py-8 sm:px-10 sm:py-10 flex flex-col lg:flex-row lg:items-center justify-between gap-7">

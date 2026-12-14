@@ -17,6 +17,7 @@ import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { injectHeadingIds, type TocItem } from '../../utils/tocHelper';
 import { useI18n } from '@/shared/i18n';
 import { MOTION_DURATION, Reveal } from '@shared/motion';
+import { isShareholderCategory } from '../../newsCategoryMatch';
 
 interface NewsArticleMainProps {
   article: PublicNewsItem;
@@ -211,7 +212,8 @@ export function NewsArticleMain({
       )}
 
       {/* Shareholder Specific Info Box */}
-      {article.category === 'shareholder' && (
+      {isShareholderCategory(article.category, article.categoryName) &&
+        Boolean((article as ShareholderNewsItem).docType || (article as ShareholderNewsItem).year) && (
         <div className="bg-white border border-orange-200 border-l-4 border-l-orange-500 p-5 md:p-6 grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs text-slate-800 my-4 shadow-2xs">
           <p>
             <span className="text-slate-500 font-medium">{locale === 'en' ? 'Document Type:' : 'Loại văn bản:'}</span>{' '}

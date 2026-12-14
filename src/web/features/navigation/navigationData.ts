@@ -18,6 +18,8 @@ export interface FooterNavigationItem {
   href: string;
   view: PublicNavigationView;
   activeLabel: string;
+  target?: '_blank' | '_self';
+  icon?: string;
   reset?: boolean;
   preventDefault?: boolean;
   scrollToTop?: boolean;

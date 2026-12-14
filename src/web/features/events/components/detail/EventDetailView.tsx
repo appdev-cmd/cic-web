@@ -1,18 +1,21 @@
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { ArrowLeft, Calendar, Clock, MapPin, Download, ArrowRight, ExternalLink } from 'lucide-react';
-import type { EventItem, Product } from '@shared/types';
+import type { EventItem, EventRelatedNewsItem, Product } from '@shared/types';
 import { cleanEventHtml, getStatusLabel } from '../eventUtils';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
+import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventDetailViewProps {
   event: EventItem;
   eventsData: EventItem[];
   productsData: Product[];
+  relatedNews?: EventRelatedNewsItem[];
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
   onBack: () => void;
   onSelectEvent: (event: EventItem) => void;
@@ -24,6 +27,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
   event,
   eventsData,
   productsData,
+  relatedNews,
   timeLeft,
   onBack,
   onSelectEvent,
@@ -31,6 +35,34 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
   onNavigateToProduct,
 }) => {
   const { locale } = useI18n();
+  const resolvedRelatedEvents = React.useMemo(() => {
+    const others = eventsData.filter((e) => e.id !== event.id);
+    if (event.relatedEventIds?.length) {
+      const order = new Map(event.relatedEventIds.map((id, idx) => [String(id), idx]));
+      const picked = others
+        .filter((e) => order.has(String(e.id)))
+        .sort((a, b) => (order.get(String(a.id)) ?? 999) - (order.get(String(b.id)) ?? 999));
+      if (picked.length > 0) return picked.slice(0, 4);
+    }
+    return others.slice(0, 4);
+  }, [eventsData, event.id, event.relatedEventIds]);
+
+  const resolvedRelatedProducts = React.useMemo(() => {
+    if (event.relatedProductIds !== undefined) {
+      if (!event.relatedProductIds.length) return [];
+      const order = new Map(event.relatedProductIds.map((id, idx) => [String(id), idx]));
+      return productsData
+        .filter((p) => order.has(String(p.id)))
+        .sort((a, b) => (order.get(String(a.id)) ?? 999) - (order.get(String(b.id)) ?? 999))
+        .slice(0, 4);
+    }
+    return productsData.slice(0, 4);
+  }, [productsData, event.relatedProductIds]);
+
+  const resolvedRelatedNews = React.useMemo(
+    () => (relatedNews ?? []).slice(0, 4),
+    [relatedNews]
+  );
   const startParts = formatVietnamDateTimeParts(event.startDate);
   const endParts = event.endDate ? formatVietnamDateTimeParts(event.endDate) : null;
   const formattedTimeRange = startParts
@@ -284,11 +316,11 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
           </div>
         </div>
 
-        {/* RELATED EVENTS & PRODUCTS CONTAINER */}
-        {(eventsData.some((e) => e.id !== event.id) || productsData.length > 0) && (
+        {/* RELATED EVENTS, PRODUCTS & NEWS CONTAINER */}
+        {(resolvedRelatedEvents.length > 0 || resolvedRelatedProducts.length > 0 || resolvedRelatedNews.length > 0) && (
           <div className="lg:col-span-2 mt-2 pt-6 border-t border-slate-200 space-y-8">
             {/* SỰ KIỆN LIÊN QUAN */}
-            {eventsData.some((e) => e.id !== event.id) && (
+            {resolvedRelatedEvents.length > 0 && (
               <div className="space-y-4 sm:space-y-5">
                 <Reveal variant="up" distance="sm">
                   <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
@@ -296,10 +328,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                   </h3>
                 </Reveal>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                  {eventsData
-                    .filter((e) => e.id !== event.id)
-                    .slice(0, 4)
-                    .map((item, idx) => (
+                  {resolvedRelatedEvents.map((item, idx) => (
                       <RevealItem
                         key={item.id}
                         index={idx}
@@ -346,7 +375,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
             )}
 
             {/* SẢN PHẨM LIÊN QUAN (Card lớn, ảnh sắc nét, thoáng đẹp) */}
-            {productsData.length > 0 && (
+            {resolvedRelatedProducts.length > 0 && (
               <div className="space-y-4 sm:space-y-5">
                 <Reveal variant="up" distance="sm">
                   <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
@@ -354,7 +383,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                   </h3>
                 </Reveal>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                  {productsData.slice(0, 4).map((prod, idx) => (
+                  {resolvedRelatedProducts.map((prod, idx) => (
                     <RevealItem
                       key={prod.id}
                       index={idx}
@@ -407,6 +436,65 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                       </div>
                     </RevealItem>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* TIN TỨC LIÊN QUAN */}
+            {resolvedRelatedNews.length > 0 && (
+              <div className="space-y-4 sm:space-y-5">
+                <Reveal variant="up" distance="sm">
+                  <h3 className="text-lg sm:text-xl font-bold text-slate-900 uppercase tracking-tight">
+                    {locale === 'en' ? 'Related News' : 'Tin tức liên quan'}
+                  </h3>
+                </Reveal>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+                  {resolvedRelatedNews.map((item) => {
+                    const formattedDate = formatVietnamDateTimeParts(item.date)?.date || item.date;
+                    return (
+                      <Link
+                        key={item.id}
+                        href={buildPublicDetailHref(locale, 'news', item.slug || item.id)}
+                        className="bg-white hover:bg-white rounded-xl border border-slate-200/80 p-3.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.06)] hover:-translate-y-1 transition-all duration-300 group flex flex-col gap-3"
+                      >
+                        <div className="aspect-[16/9] bg-slate-100 overflow-hidden rounded-lg flex items-center justify-center">
+                          {item.image?.trim() ? (
+                            <img
+                              src={item.image.trim()}
+                              alt={item.title}
+                              loading="lazy"
+                              decoding="async"
+                              className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500"
+                            />
+                          ) : (
+                            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">CIC</span>
+                          )}
+                        </div>
+                        <div className="px-1 flex-1 flex flex-col gap-2">
+                          <div className="flex items-center justify-between gap-2 text-xs font-semibold text-slate-500">
+                            <span className="text-orange-600 font-bold">{formattedDate}</span>
+                            {item.categoryName ? (
+                              <span className="truncate max-w-[140px] text-slate-500">
+                                {item.categoryName}
+                              </span>
+                            ) : null}
+                          </div>
+                          <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors leading-snug line-clamp-2">
+                            {item.title}
+                          </h4>
+                          {item.summary ? (
+                            <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                              {item.summary}
+                            </p>
+                          ) : null}
+                          <div className="mt-auto pt-2 flex items-center text-[13px] font-bold text-orange-600 group-hover:translate-x-1 transition-transform">
+                            <span>{locale === 'en' ? 'Read more' : 'Đọc thêm'}</span>
+                            <span className="ml-1">→</span>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
                 </div>
               </div>
             )}

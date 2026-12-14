@@ -11,6 +11,7 @@ import type { Project } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { sanitizeHref } from '@/shared/lib/sanitize';
 import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 export interface HomeProjectsSectionProps {
   title?: string;
@@ -43,7 +44,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
   const isBuilder = !!editMode;
 
   return (
-    <section data-page-builder-section-key="home.projects" id="projects" className="py-10 sm:py-12 bg-white relative overflow-hidden border-t border-slate-100 z-10">
+    <section data-page-builder-section-key="home.projects" id={SECTION_ANCHOR_IDS.homeProjects} className="py-10 sm:py-12 bg-white relative overflow-hidden border-t border-slate-100 z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <Reveal variant="up" distance="sm" disabled={isBuilder}>
           <SectionHeader 

@@ -7,6 +7,7 @@ import { NewsListView } from '../features/news/components/list/NewsListView';
 import { NewsDetailView } from '../features/news/components/detail/NewsDetailView';
 import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
+import { isShareholderCategory as isShareholderCat } from '@/web/features/news/newsCategoryMatch';
 
 export interface DatabaseNewsItem {
   id: string;
@@ -33,19 +34,6 @@ export interface DatabaseNewsItem {
   ordering?: number;
 }
 
-const isShareholderCategory = (alias: string, name?: string) => {
-  const a = (alias || '').toLowerCase();
-  const n = (name || '').toLowerCase();
-  return (
-    a.includes('co-dong') ||
-    a.includes('bao-cao') ||
-    a.includes('dieu-le') ||
-    n.includes('cổ đông') ||
-    n.includes('báo cáo') ||
-    n.includes('điều lệ')
-  );
-};
-
 const videoFor = (html: string | null, locale: string = 'vi') => {
   if (!html) return undefined;
   const source = html.match(/src=["']([^"']+)["']/i)?.[1] ?? (/^https?:\/\//i.test(html.trim()) ? html.trim() : '');
@@ -64,7 +52,7 @@ const shortDate = (value: string, locale: string = 'vi') => {
 };
 
 const mapItem = (item: DatabaseNewsItem, locale: string = 'vi'): DetailedNewsItem => {
-  const isShareholder = isShareholderCategory(item.category, item.categoryName);
+  const isShareholder = isShareholderCat(item.category, item.categoryName);
   return {
     id: item.id,
     slug: item.slug,

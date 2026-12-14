@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { CheckCircle2, Home, Layers } from 'lucide-react';
 import type { FormLocale } from '@/shared/lib/form-validation';
 import { trackFormConversion, type FormConversionDetail } from '@/shared/lib/analytics';
+import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 
 interface ThankYouViewProps {
   locale: FormLocale;
@@ -21,9 +22,12 @@ export const ThankYouView: React.FC<ThankYouViewProps> = ({
   isPreview = false,
   conversion,
 }) => {
+  const { settings } = usePublicSettings();
   const isEn = locale === 'en';
   const homeHref = isEn ? '/en' : '/';
   const productsHref = isEn ? '/en/products' : '/products';
+  const hotline = settings?.values?.tel?.trim() || '024 3976 1381';
+  const hotlineHref = `tel:${hotline.replace(/\D/g, '') || '02439761381'}`;
 
   useEffect(() => {
     if (isPreview || !conversion?.requestId) return;
@@ -62,10 +66,10 @@ export const ThankYouView: React.FC<ThankYouViewProps> = ({
           <p>
             {isEn ? 'Support hotline: ' : 'Hotline hỗ trợ nhanh: '}
             <a
-              href="tel:02439761381"
+              href={hotlineHref}
               className="font-bold text-orange-600 hover:text-orange-700"
             >
-              024 3976 1381
+              {hotline}
             </a>
           </p>
         </div>

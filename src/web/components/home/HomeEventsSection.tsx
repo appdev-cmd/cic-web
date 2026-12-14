@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { sanitizeHref } from '@/shared/lib/sanitize';
 import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 export type HomeEventDisplayItem = {
   id?: string | number;
   slug?: string;
@@ -58,28 +59,27 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
   const mainEvent = allEvents[0];
   const sideEvents = allEvents.slice(1, 4);
 
-  const resolveEventTarget = (ev: HomeEventDisplayItem): { href: string; external: boolean } => {
-    const rawCta = (ev.ctaUrl || '').trim();
-    if (rawCta) {
-      const safe = sanitizeHref(rawCta, '');
-      if (safe) {
-        return { href: safe, external: /^https?:\/\//i.test(safe) };
-      }
-    }
+  const getDetailHref = (ev: HomeEventDisplayItem): string => {
     const target = String(ev.slug || ev.id || '').trim();
-    return {
-      href: buildPublicDetailHref(locale, 'events', target),
-      external: false,
-    };
+    return buildPublicDetailHref(locale, 'events', target);
   };
 
-  const mainTarget = resolveEventTarget(mainEvent);
+  const getExternalRegistrationHref = (ev: HomeEventDisplayItem): string | null => {
+    if (ev.isPast) return null;
+    const rawCta = (ev.ctaUrl || '').trim();
+    if (!rawCta) return null;
+    const safe = sanitizeHref(rawCta, '');
+    return safe && /^https?:\/\//i.test(safe) ? safe : null;
+  };
+
+  const mainDetailHref = getDetailHref(mainEvent);
+  const mainRegistrationHref = getExternalRegistrationHref(mainEvent);
   const allEventsHref =
     (ctaUrl ? sanitizeHref(ctaUrl, '') : '') ||
     buildLocalizedStaticHref(locale, '/events', '/en/events');
 
   return (
-    <section data-page-builder-section-key="home.events" id="events" className="py-10 sm:py-12 bg-slate-950/90 text-white relative overflow-hidden border-t border-white/5 z-10">
+    <section data-page-builder-section-key="home.events" id={SECTION_ANCHOR_IDS.homeEvents} className="py-10 sm:py-12 bg-slate-950/90 text-white relative overflow-hidden border-t border-white/5 z-10">
       <div className="absolute inset-0 bg-tech-grid opacity-10 pointer-events-none"></div>
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <Reveal variant="up" distance="sm">
@@ -120,15 +120,9 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
             </div>
             <div className="p-6 md:p-8">
               <h3 className="text-xl md:text-2xl font-black text-white mb-4 group-hover:text-orange-600 transition-colors leading-snug line-clamp-3">
-                {mainTarget.external ? (
-                  <a href={mainTarget.href} target="_blank" rel="noopener noreferrer" className="focus:outline-none">
-                    {mainEvent.title}
-                  </a>
-                ) : (
-                  <Link href={mainTarget.href} className="focus:outline-none">
-                    {mainEvent.title}
-                  </Link>
-                )}
+                <Link href={mainDetailHref} className="focus:outline-none">
+                  {mainEvent.title}
+                </Link>
               </h3>
               <div className="flex flex-wrap gap-4 text-slate-300 mb-6">
                 <div className="flex items-center gap-2.5 font-bold text-sm md:text-base">
@@ -140,9 +134,16 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                   {mainEvent.loc || 'Online (Zoom)'}
                 </div>
               </div>
-              {mainTarget.external ? (
+              {mainEvent.isPast ? (
+                <Link
+                  href={mainDetailHref}
+                  className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
+                >
+                  {isEn ? 'View Details' : 'Xem chi tiết'} <ArrowRight size={16} />
+                </Link>
+              ) : mainRegistrationHref ? (
                 <a
-                  href={mainTarget.href}
+                  href={mainRegistrationHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
@@ -151,7 +152,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 </a>
               ) : (
                 <Link
-                  href={mainTarget.href}
+                  href={mainDetailHref}
                   onClick={() => {
                     if (setIsRegisteringEvent) setIsRegisteringEvent(true);
                   }}
@@ -165,7 +166,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
 
           <div className="lg:col-span-5 space-y-2.5 flex flex-col">
             {sideEvents.map((ev, i) => {
-              const sideTarget = resolveEventTarget(ev);
+              const sideDetailHref = getDetailHref(ev);
               return (
               <Reveal
                 as="article"
@@ -195,20 +196,9 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 </div>
                 <div className="flex flex-col justify-center min-w-0 flex-1">
                   <h4 className="font-black text-white mb-1.5 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 text-sm md:text-base">
-                    {sideTarget.external ? (
-                      <a
-                        href={sideTarget.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="focus:outline-none after:absolute after:inset-0"
-                      >
-                        {ev.title}
-                      </a>
-                    ) : (
-                      <Link href={sideTarget.href} className="focus:outline-none after:absolute after:inset-0">
-                        {ev.title}
-                      </Link>
-                    )}
+                    <Link href={sideDetailHref} className="focus:outline-none after:absolute after:inset-0">
+                      {ev.title}
+                    </Link>
                   </h4>
                   <div className="text-[11px] text-slate-400 font-black uppercase tracking-widest mb-1.5">
                     {ev.date} • {ev.loc || (isEn ? 'Webinar' : 'Hội thảo')}

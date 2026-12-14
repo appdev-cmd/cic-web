@@ -118,6 +118,7 @@ export const Footer = ({
   };
 
   const handleNavigation = (event: React.MouseEvent<HTMLAnchorElement>, item: FooterNavigationItem) => {
+    if (item.target === '_blank') return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     setLegacyCurrentView?.(item.view);
@@ -129,7 +130,7 @@ export const Footer = ({
   };
 
   return (
-    <footer id="contact" className="bg-slate-950 text-slate-400 py-8 border-t border-white/5 relative z-10">
+    <footer id="site-footer" className="bg-slate-950 text-slate-400 py-8 border-t border-white/5 relative z-10">
       <div className="max-w-7xl mx-auto px-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 xl:gap-16 mb-8">
           {/* Company Info */}
@@ -213,7 +214,15 @@ export const Footer = ({
             <ul className="space-y-4 text-sm font-semibold">
               {footerPrimaryLinks.map((item) => (
                 <li key={item.label}>
-                  <a href={item.href} onClick={(event) => handleNavigation(event, item)} className="hover:text-orange-600 transition-all flex items-center gap-2 underline-offset-4 hover:underline">{item.label}</a>
+                  <a
+                    href={item.href}
+                    target={item.target === '_blank' ? '_blank' : undefined}
+                    rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+                    onClick={(event) => handleNavigation(event, item)}
+                    className="hover:text-orange-600 transition-all flex items-center gap-2 underline-offset-4 hover:underline"
+                  >
+                    {item.label}
+                  </a>
                 </li>
               ))}
             </ul>
@@ -225,13 +234,37 @@ export const Footer = ({
               <div>
                 <h4 className={`${typeMeta} text-white/60 mb-4`}>{t.footer.solutionsTitle}</h4>
                 <ul className="space-y-3 text-xs font-bold">
-                  {footerSolutionLinks.map((item) => <li key={item.label}><a href={item.href} onClick={(event) => handleNavigation(event, item)} className="hover:text-orange-600 transition-all">{item.label}</a></li>)}
+                  {footerSolutionLinks.map((item) => (
+                    <li key={item.label}>
+                      <a
+                        href={item.href}
+                        target={item.target === '_blank' ? '_blank' : undefined}
+                        rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+                        onClick={(event) => handleNavigation(event, item)}
+                        className="hover:text-orange-600 transition-all"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
                 </ul>
               </div>
               <div>
                 <h4 className={`${typeMeta} text-white/60 mb-4`}>{t.footer.servicesTitle}</h4>
                 <ul className="space-y-3 text-xs font-bold">
-                  {footerServiceLinks.map((item) => <li key={item.label}><a href={item.href} onClick={(event) => handleNavigation(event, item)} className="hover:text-orange-600 transition-all">{item.label}</a></li>)}
+                  {footerServiceLinks.map((item) => (
+                    <li key={item.label}>
+                      <a
+                        href={item.href}
+                        target={item.target === '_blank' ? '_blank' : undefined}
+                        rel={item.target === '_blank' ? 'noopener noreferrer' : undefined}
+                        onClick={(event) => handleNavigation(event, item)}
+                        className="hover:text-orange-600 transition-all"
+                      >
+                        {item.label}
+                      </a>
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>
@@ -249,12 +282,27 @@ export const Footer = ({
                   <a href={`tel:${(headOffice?.phone || values.tel || '02439761381').replace(/\D/g, '')}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
                     <Phone size={14} className="text-orange-600" /> {headOffice?.phone || values.tel || '024 3976 1381'}
                   </a>
+                  {values.tel2?.trim() ? (
+                    <a href={`tel:${values.tel2.trim().replace(/\D/g, '')}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
+                      <Phone size={14} className="text-orange-600" />
+                      <span>
+                        {locale === 'en' ? 'Support: ' : 'CSKH / Kỹ thuật: '}
+                        {values.tel2.trim()}
+                      </span>
+                    </a>
+                  ) : null}
                   <a href={`mailto:${headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
                     <Mail size={14} className="text-orange-600" /> {headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}
                   </a>
                   {values.domain ? (
                     <a href={sanitizeHref(values.domain.startsWith('http') ? values.domain : `https://${values.domain}`)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
                       <ExternalLink size={14} className="text-orange-600" /> {values.domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}
+                    </a>
+                  ) : null}
+                  {values.teamview?.trim() ? (
+                    <a href={sanitizeHref(values.teamview.trim().startsWith('http') ? values.teamview.trim() : `https://${values.teamview.trim()}`)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
+                      <ExternalLink size={14} className="text-orange-600" />
+                      <span>{locale === 'en' ? 'Remote Support' : 'Hỗ trợ từ xa'}</span>
                     </a>
                   ) : null}
                 </div>
@@ -287,6 +335,11 @@ export const Footer = ({
             ) : (
               <p>© {new Date().getFullYear()} {(values.site_name || 'CIC TECHNOLOGY').toUpperCase()}. ALL RIGHTS RESERVED.</p>
             )}
+            {values.tax_id?.trim() ? (
+              <span className="text-slate-400">
+                {locale === 'en' ? `Tax ID: ${values.tax_id.trim()}` : `MST: ${values.tax_id.trim()}`}
+              </span>
+            ) : null}
             {values.bct_badge_url && (
               <a href={sanitizeHref(values.bct_badge_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-400 hover:underline">
                 <span>{locale === 'en' ? 'Ministry of Industry & Trade Certified' : 'Chứng nhận Bộ Công Thương'}</span>

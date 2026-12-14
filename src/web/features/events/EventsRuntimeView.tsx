@@ -2,10 +2,9 @@
 
 import React, { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import type { EventItem, Product } from '@/shared/types';
+import type { EventItem, EventRelatedNewsItem, Product } from '@/shared/types';
 import type { EventItemViewModel } from '@/features/events/types';
 import { EventsView } from '@/web/components/EventsView';
-import { setRuntimeEventsData } from './eventsData';
 import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
@@ -36,6 +35,9 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string 
     status: e.status,
     isOpenRegistration: e.isOpenRegistration,
     registrationUrl: rawRegLink && isSafeUrl(rawRegLink) ? rawRegLink : undefined,
+    relatedEventIds: e.eventRelated,
+    relatedProductIds: e.productsRelated,
+    relatedNewsIds: e.newsRelated,
     targetAudience: e.tags,
     media: {
       gallery: e.image ? [e.image] : [],
@@ -48,12 +50,14 @@ export function mapViewModelToPublicEvent(e: EventItemViewModel, locale: string 
 interface EventsRuntimeViewProps {
   events: EventItemViewModel[];
   products: Product[];
+  relatedNews?: EventRelatedNewsItem[];
   initialEventId?: string | null;
 }
 
 export function EventsRuntimeView({
   events,
   products,
+  relatedNews,
   initialEventId,
 }: EventsRuntimeViewProps) {
   const router = useRouter();
@@ -65,18 +69,13 @@ export function EventsRuntimeView({
     [events, locale]
   );
 
-  // Synchronously seed the runtime data store before EventsView renders
-  useMemo(() => {
-    setRuntimeEventsData({
-      events: mappedEvents,
-      relatedProducts: products,
-    });
-  }, [mappedEvents, products]);
-
   return (
     <EventsView
       key={`events-runtime-${initialEventId ?? 'list'}-${mappedEvents.length}`}
       initialEventId={initialEventId ?? null}
+      events={mappedEvents}
+      relatedProducts={products}
+      relatedNews={relatedNews}
       onNavigateHome={() => router.push(prefix || '/')}
       onNavigateToList={() => router.push(`${prefix}/events`)}
       onNavigateToEvent={(evt) => router.push(`${prefix}/events/${evt.slug || evt.id}`)}

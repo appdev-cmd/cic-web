@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { PublicNewsCategoryItem, PublicNewsItem } from '../types';
+import { isShareholderCategory, resolveNewsCategoryGroup } from '../newsCategoryMatch';
 
 interface UseNewsFiltersOptions {
   items: PublicNewsItem[];
@@ -80,15 +81,10 @@ export function useNewsFilters({
     setCurrentPage(1);
   };
 
-  const isShareholderActive = useMemo(() => {
-    const act = (activeCategory || '').toLowerCase();
-    return (
-      act === 'shareholder' ||
-      act === 'quan-he-co-dong' ||
-      act === '11' ||
-      act.includes('co-dong')
-    );
-  }, [activeCategory]);
+  const isShareholderActive = useMemo(
+    () => isShareholderCategory(activeCategory),
+    [activeCategory]
+  );
 
   const filteredNews = useMemo(() => {
     const isHeroVisible = activeCategory === 'all' && !hasActiveFilters && heroHighlightedIds.length > 0;

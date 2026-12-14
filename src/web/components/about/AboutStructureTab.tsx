@@ -4,6 +4,7 @@ import { createElementBinding } from '@shared/visual-editing/elementBindingTypes
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import { useI18n } from '@/shared/i18n';
 import { bindElement, textFrom } from './aboutUtils';
+import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface AboutStructureTabProps {
   orgConfig: Record<string, unknown>;
@@ -16,6 +17,7 @@ export function AboutStructureTab({ orgConfig, bindingRegistry }: AboutStructure
 
   return (
     <div
+      id={SECTION_ANCHOR_IDS.aboutStructure}
       data-page-builder-section-key="about.organization"
       className="space-y-12 relative overflow-hidden z-10"
     >

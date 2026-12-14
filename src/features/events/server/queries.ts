@@ -229,3 +229,43 @@ export async function getPublishedEventProducts(
     icon: normalizeMediaUrl(String(row.icon ?? '')),
   }));
 }
+
+export async function getPublishedEventNews(
+  locale: EventLocale,
+  ids: number[]
+) {
+  if (!ids.length) return [];
+  const sql = getPostgresClient();
+  const isEn = locale === 'en';
+  const projection = isEn
+    ? `n.id, n.title_en AS title, COALESCE(NULLIF(btrim(n.alias_en), ''), n.alias) AS alias, COALESCE(NULLIF(btrim(n.summary_en), ''), '') AS summary, n.image, n.start_time, n.created_time, COALESCE(NULLIF(btrim(c.name_en), ''), c.name) AS category_name`
+    : `n.id, n.title, n.alias, COALESCE(n.summary, '') AS summary, n.image, n.start_time, n.created_time, c.name AS category_name`;
+  const localeFilter = isEn
+    ? `AND NULLIF(btrim(n.title_en), '') IS NOT NULL`
+    : `AND NULLIF(btrim(n.title), '') IS NOT NULL`;
+  const rows = await sql.unsafe(
+    `SELECT ${projection}
+     FROM cic_news n
+     LEFT JOIN cic_news_categories c ON c.id = n.category_id
+     WHERE n.id = ANY($1::int[])
+       AND n.published = true
+       AND (n.start_time IS NULL OR n.start_time <= NOW())
+       ${localeFilter}
+     ORDER BY array_position($1::int[], n.id)`,
+    [ids]
+  );
+  return rows.map((row: Record<string, unknown>) => {
+    const rawDate = row.start_time ?? row.created_time;
+    const parsedDate = rawDate instanceof Date ? rawDate : rawDate ? new Date(String(rawDate)) : null;
+    const dateIso = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate.toISOString() : '';
+    return {
+      id: String(row.id ?? ''),
+      slug: String(row.alias ?? row.id ?? ''),
+      title: String(row.title ?? ''),
+      summary: String(row.summary ?? ''),
+      image: normalizeMediaUrl(String(row.image ?? '')),
+      date: dateIso,
+      categoryName: String(row.category_name ?? ''),
+    };
+  });
+}

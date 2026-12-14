@@ -120,14 +120,26 @@ function buildNavResultForWorkspace(
       return link !== '/' && link !== '/en' && name !== 'trang chủ' && name !== 'home';
     });
 
+  const mapTarget = (raw: unknown): '_blank' | undefined =>
+    raw === '_blank' ? '_blank' : undefined;
+  const mapIcon = (raw: unknown): string | undefined =>
+    typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
+
   const headerLinks: NavLink[] = headerRoots.map((root) => {
     const children = headerItems.filter((i) => String(i.parent_id) === String(root.id));
     return {
       name: String(root.name || ''),
       href: String(root.link || '/'),
+      target: mapTarget(root.target),
+      icon: mapIcon(root.icon),
       dropdown:
         children.length > 0
-          ? children.map((c) => ({ name: String(c.name || ''), href: String(c.link || '/') }))
+          ? children.map((c) => ({
+              name: String(c.name || ''),
+              href: String(c.link || '/'),
+              target: mapTarget(c.target),
+              icon: mapIcon(c.icon),
+            }))
           : undefined,
     };
   });
@@ -141,6 +153,8 @@ function buildNavResultForWorkspace(
       href,
       view,
       activeLabel: label,
+      target: mapTarget(item.target),
+      icon: mapIcon(item.icon),
       reset: ['products', 'services', 'projects', 'news', 'events'].includes(view),
     };
   };
