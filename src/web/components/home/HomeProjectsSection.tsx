@@ -37,7 +37,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
   editMode,
 }) => {
   const { locale } = useI18n();
-  const isEn = locale === 'en' || Boolean(title && /project|featured/i.test(title));
+  const isEn = locale === 'en';
   const [hoveredProjectIndex, setHoveredProjectIndex] = useState<number | null>(null);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
@@ -48,8 +48,8 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <Reveal variant="up" distance="sm" disabled={isBuilder}>
           <SectionHeader 
-            title={title || "Dự án tiêu biểu"} 
-            sub={subtitle || "Kiến tạo hệ sinh thái giải pháp công nghệ kỹ thuật số toàn diện"} 
+            title={title || (isEn ? 'Featured Projects' : 'Dự án tiêu biểu')} 
+            sub={subtitle || (isEn ? 'Building a comprehensive digital engineering technology ecosystem' : 'Kiến tạo hệ sinh thái giải pháp công nghệ kỹ thuật số toàn diện')} 
             titleProps={{ 'data-page-builder-config-path': JSON.stringify(['title']) } as any}
             subProps={{ 'data-page-builder-config-path': JSON.stringify(['subtitle']) } as any}
           />
@@ -98,7 +98,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                     return;
                   }
                   setCurrentView('projects');
-                  setActiveLink('Dự án');
+                  setActiveLink(isEn ? 'Projects' : 'Dự án');
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 };
 
@@ -187,7 +187,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                             >
                               <div className="flex items-center gap-2 mb-1.5">
                                 <span className="px-2.5 py-0.5 bg-orange-600/90 text-white text-[10px] font-black uppercase tracking-widest rounded-[8px] backdrop-blur-sm">
-                                  {proj.category || (proj.type === 'software' ? 'Phần mềm' : proj.type === 'equipment' ? 'Thiết bị' : 'Tư vấn')}
+                                  {proj.category || (proj.type === 'software' ? (isEn ? 'Software' : 'Phần mềm') : proj.type === 'equipment' ? (isEn ? 'Equipment' : 'Thiết bị') : (isEn ? 'Consulting' : 'Tư vấn'))}
                                 </span>
                                 <span className="text-slate-300 text-xs font-semibold">• {proj.location}</span>
                               </div>
@@ -198,7 +198,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
 
                               {proj.client && (
                                 <p className="text-slate-300 text-xs font-medium mb-2.5 line-clamp-1">
-                                  <span className="text-orange-400 font-bold">{Boolean(title && /project|featured/i.test(title)) ? 'Client:' : 'Khách hàng:'}</span> {proj.client}
+                                  <span className="text-orange-400 font-bold">{isEn ? 'Client:' : 'Khách hàng:'}</span> {proj.client}
                                 </p>
                               )}
 
@@ -219,7 +219,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                                   }}
                                   className="inline-flex items-center gap-1 px-3 py-1 bg-orange-600 hover:bg-orange-500 text-white text-xs font-black uppercase tracking-wider rounded-[8px] shadow-md transition-all shrink-0"
                                 >
-                                  {Boolean(title && /project|featured/i.test(title)) ? 'Details' : 'Chi tiết'} <ArrowUpRight size={15} />
+                                  {isEn ? 'Details' : 'Chi tiết'} <ArrowUpRight size={15} />
                                 </Link>
                               </div>
                             </motion.div>
@@ -233,7 +233,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                       isHovered ? 'opacity-0 invisible pointer-events-none' : 'opacity-100 visible'
                     }`}>
                       <div className="text-orange-600 text-[11px] font-extrabold uppercase tracking-wider mb-1 truncate">
-                        {proj.category || (proj.type === 'software' ? 'Phần mềm' : proj.type === 'equipment' ? 'Thiết bị' : 'Tư vấn')}
+                        {proj.category || (proj.type === 'software' ? (isEn ? 'Software' : 'Phần mềm') : proj.type === 'equipment' ? (isEn ? 'Equipment' : 'Thiết bị') : (isEn ? 'Consulting' : 'Tư vấn'))}
                       </div>
                       <h3 className="text-slate-900 font-black text-base leading-snug line-clamp-2 group-hover:text-orange-600 transition-colors">
                         <Link
@@ -310,7 +310,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                 className="mb-12 flex items-center gap-3 text-slate-500 font-black uppercase tracking-widest hover:text-orange-600 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 rounded-lg px-2 py-1"
                 id="project-detail-close"
               >
-                <ChevronLeft size={24} /> {Boolean(title && /project|featured/i.test(title)) ? 'Back to list' : 'Quay lại danh sách'}
+                <ChevronLeft size={24} /> {isEn ? 'Back to list' : 'Quay lại danh sách'}
               </button>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
                 <motion.div layoutId={`project-${selectedProject.id}`}>
@@ -327,7 +327,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                   <h2 id="project-detail-title" className="text-5xl md:text-6xl font-black text-slate-950 mb-8 leading-tight">{selectedProject.name}</h2>
                   <div className="space-y-8 text-lg text-slate-600 leading-relaxed">
                      <p>
-                       {Boolean(title && /project|featured/i.test(title))
+                       {isEn
                          ? 'Project description: Large-scale digital infrastructure project, implementing advanced solutions from global partners and AI innovations developed by CIC.'
                          : 'Mô tả chi tiết dự án: Dự án triển khai hạ tầng số với quy mô lớn, ứng dụng các giải pháp tiên tiến nhất từ đối tác Bentley Systems và giải pháp AI do CIC phát triển.'}
                      </p>
@@ -338,7 +338,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                      </div>
                   </div>
                   <button className="mt-12 px-5 py-2 bg-orange-600 text-white rounded-[8px] font-black uppercase tracking-widest shadow-xl hover:bg-white hover:text-orange-600 border-2 border-orange-600 transition-all active:scale-95 btn-modern-interaction">
-                    {Boolean(title && /project|featured/i.test(title)) ? 'Download Portfolio' : 'Tải Portfolio Dự án'}
+                    {isEn ? 'Download Portfolio' : 'Tải Portfolio Dự án'}
                   </button>
                 </motion.div>
               </div>

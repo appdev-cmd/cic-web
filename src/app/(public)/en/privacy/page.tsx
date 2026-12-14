@@ -41,6 +41,7 @@ export default async function EnPrivacyPage() {
       pageData={pageData}
       defaultTitle="Privacy Policy"
       categoryTag="DATA PROTECTION & PRIVACY"
+      locale="en"
     />
   );
 }

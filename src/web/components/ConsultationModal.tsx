@@ -29,33 +29,53 @@ interface ConsultationModalProps {
   sourceContext?: ConsultationModalSourceContext;
 }
 
+const CONSULTATION_NEEDS_EN = [
+  'Product & Solution Pricing Consultation',
+  'Download Software & Request Trial',
+  'Purchase Software License / Equipment',
+  'Digital Transformation & BIM Consultation',
+  'Training & Technical Support',
+  'Other Inquiry',
+] as const;
+
+const CONSULTATION_NEEDS_VI = [
+  'Tư vấn báo giá sản phẩm & giải pháp',
+  'Tải phần mềm & dùng thử',
+  'Đăng ký mua bản quyền / thiết bị',
+  'Tư vấn chuyển đổi số & BIM',
+  'Đào tạo & Hỗ trợ kỹ thuật',
+  'Nhu cầu khác',
+] as const;
+
 export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381', sourceContext }: ConsultationModalProps) => {
   const { t, locale } = useI18n();
 
-  const consultationNeedsList = locale === 'en' ? [
-    'Product & Solution Pricing Consultation',
-    'Download Software & Request Trial',
-    'Purchase Software License / Equipment',
-    'Digital Transformation & BIM Consultation',
-    'Training & Technical Support',
-    'Other Inquiry',
-  ] : [
-    'Tư vấn báo giá sản phẩm & giải pháp',
-    'Tải phần mềm & dùng thử',
-    'Đăng ký mua bản quyền / thiết bị',
-    'Tư vấn chuyển đổi số & BIM',
-    'Đào tạo & Hỗ trợ kỹ thuật',
-    'Nhu cầu khác',
-  ];
+  const consultationNeedsList = React.useMemo(
+    () => (locale === 'en' ? CONSULTATION_NEEDS_EN : CONSULTATION_NEEDS_VI),
+    [locale]
+  );
 
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     email: '',
-    consultationNeed: consultationNeedsList[0],
+    consultationNeed: consultationNeedsList[0] as string,
     message: '',
     consent: false,
   });
+
+  React.useEffect(() => {
+    setFormData((prev) => {
+      const targetList = locale === 'en' ? CONSULTATION_NEEDS_EN : CONSULTATION_NEEDS_VI;
+      const otherList = locale === 'en' ? CONSULTATION_NEEDS_VI : CONSULTATION_NEEDS_EN;
+      if ((targetList as readonly string[]).includes(prev.consultationNeed)) return prev;
+      const idx = (otherList as readonly string[]).indexOf(prev.consultationNeed);
+      return {
+        ...prev,
+        consultationNeed: idx >= 0 && targetList[idx] ? targetList[idx] : targetList[0],
+      };
+    });
+  }, [locale]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);

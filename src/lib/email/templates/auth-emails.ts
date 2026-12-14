@@ -83,7 +83,7 @@ function renderCicEmailWrapper(title: string, contentHtml: string): string {
                 <tr>
                   <td>
                     <strong style="color: #0f172a; font-size: 13px;">CÔNG TY CỔ PHẦN CÔNG NGHỆ VÀ TƯ VẤN CIC</strong><br/>
-                    <span style="color: #475569;">Trụ sở chính:</span> Số 37 Lê Đại Hành, Quận Hai Bà Trưng, TP. Hà Nội<br/>
+                    <span style="color: #475569;">Trụ sở chính:</span> Tầng 4, Tòa nhà VG Building, Số 235 Nguyễn Trãi, Phường Khương Đình, Hà Nội<br/>
                     <span style="color: #475569;">Tổng đài hỗ trợ:</span> <strong style="color: #ea580c;">024 3974 1373</strong> - <strong style="color: #ea580c;">0866 059 659</strong><br/>
                     <span style="color: #475569;">Email:</span> <a href="mailto:info@cic.com.vn" style="color: #0284c7; text-decoration: none;">info@cic.com.vn</a> |
                     <span style="color: #475569;">Website:</span> <a href="https://www.cic.com.vn" target="_blank" style="color: #0284c7; text-decoration: none;">www.cic.com.vn</a>

@@ -41,6 +41,7 @@ export default async function EnTermsPage() {
       pageData={pageData}
       defaultTitle="Terms of Service"
       categoryTag="LEGAL TERMS & REGULATIONS"
+      locale="en"
     />
   );
 }

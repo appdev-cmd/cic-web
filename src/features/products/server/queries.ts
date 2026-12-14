@@ -83,7 +83,7 @@ export async function getPublishedProductById(id: number): Promise<{ id: number;
 type ReferenceRow = {
   id: unknown; name: unknown; alias: unknown; price: unknown; summary: unknown; description: unknown;
   image: unknown; icon: unknown; manufactory_name: unknown; application_names: unknown;
-  product_type_name: unknown; video: unknown; link_video: unknown; feature_details: unknown;
+  product_type_id?: unknown; product_type_name: unknown; video: unknown; link_video: unknown; feature_details: unknown;
   category_names: unknown;
   tags: unknown;
   seo_title: unknown; seo_description: unknown;
@@ -151,6 +151,7 @@ function mapReferenceRow(row: ReferenceRow, locale: 'vi' | 'en' = 'vi'): Product
     tags: String(row.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean),
     img: normalizeProductMediaUrl(row.image ?? row.icon),
     icon: row.icon == null ? undefined : normalizeProductMediaUrl(row.icon),
+    productTypeId: row.product_type_id == null ? undefined : Number(row.product_type_id),
     productType: row.product_type_name == null ? undefined : String(row.product_type_name),
     overviewHtml: row.description == null ? undefined : normalizeProductHtml(row.description),
     featuresHtml: row.feature_details == null ? undefined : normalizeProductHtml(row.feature_details),
@@ -209,6 +210,7 @@ function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' 
     tags: String(row.tags ?? '').split(',').map((tag) => tag.trim()).filter(Boolean),
     img: normalizeProductMediaUrl(row.image ?? row.icon),
     icon: row.icon == null ? undefined : normalizeProductMediaUrl(row.icon),
+    productTypeId: row.product_type_id == null ? undefined : Number(row.product_type_id),
     productType: row.product_type_name == null ? undefined : String(row.product_type_name),
     overviewHtml: undefined,
     featuresHtml: undefined,
@@ -241,7 +243,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
            FROM cic_products_applications_rel r
            JOIN cic_application a ON a.id = r.application_id AND a.published = true AND COALESCE(a.name, '') NOT ILIKE '[Du lieu da bi xoa%'
            WHERE r.product_id = p.id) AS application_names,
-          COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name,
+          COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name, p.types_id AS product_type_id,
           p.video, p.link_video,
           (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id)
            FROM cic_products_related_rel r
@@ -273,7 +275,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
            FROM cic_products_applications_rel r
            JOIN cic_application a ON a.id = r.application_id AND a.published = true AND COALESCE(a.name, '') NOT ILIKE '[Du lieu da bi xoa%'
            WHERE r.product_id = p.id) application_names,
-          t.name product_type_name, p.video, p.link_video,
+          t.name product_type_name, p.types_id AS product_type_id, p.video, p.link_video,
           (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id)
            FROM cic_products_related_rel r
            JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND NULLIF(btrim(rp.name), '') IS NOT NULL AND rp.name NOT ILIKE '[Du lieu da bi xoa%'
@@ -301,7 +303,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
 
 const getCachedPublishedProductsForReference = unstable_cache(
   async (locale: 'vi' | 'en') => fetchPublishedProductsForReference(locale),
-  ['public-products-reference-v1'],
+  ['public-products-reference-v2'],
   { revalidate: 60, tags: [PUBLIC_PRODUCTS_CACHE_TAG] }
 );
 
@@ -347,7 +349,7 @@ export async function getPublishedProductBySlugForReference(slug: string, locale
            FROM cic_products_applications_rel r
            JOIN cic_application a ON a.id = r.application_id AND a.published = true
            WHERE r.product_id = p.id) AS application_names,
-          COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name,
+          COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name, p.types_id AS product_type_id,
           p.video, p.link_video,
           NULLIF(btrim(p.feature_details_en), '') AS feature_details,
           p.file_name1, p.file_download1, p.link_download1, p.file_name2, p.file_download2, p.link_download2,
@@ -385,7 +387,7 @@ export async function getPublishedProductBySlugForReference(slug: string, locale
            FROM cic_products_applications_rel r
            JOIN cic_application a ON a.id = r.application_id AND a.published = true
            WHERE r.product_id = p.id) application_names,
-          t.name product_type_name, p.video, p.link_video, p.feature_details,
+          t.name product_type_name, p.types_id AS product_type_id, p.video, p.link_video, p.feature_details,
           p.file_name1, p.file_download1, p.link_download1, p.file_name2, p.file_download2, p.link_download2,
           p.file_name3, p.file_download3, p.link_download3, p.file_name4, p.file_download4, p.link_download4,
           p.file_name5, p.file_download5, p.link_download5, p.file_name6, p.file_download6, p.link_download6,

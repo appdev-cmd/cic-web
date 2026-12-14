@@ -302,7 +302,7 @@ export const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
       attribs.loading = attribs.loading || 'lazy';
       attribs.decoding = attribs.decoding || 'async';
       if (!attribs.alt || !attribs.alt.trim()) {
-        attribs.alt = attribs.title?.trim() || 'Hình ảnh minh họa CIC';
+        attribs.alt = attribs.title?.trim() || 'CIC Technology';
       }
       return { tagName: 'img', attribs };
     },

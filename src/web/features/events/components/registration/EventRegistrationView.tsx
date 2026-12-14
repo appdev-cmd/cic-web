@@ -109,7 +109,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
       // Conversion tracking ONLY fires on verified server success
       trackFormConversion({
         formId: SYSTEM_FORM_IDS.eventRegistration,
-        formName: `Đăng ký sự kiện: ${event.title}`,
+        formName: isEn ? `Event Registration: ${event.title}` : `Đăng ký sự kiện: ${event.title}`,
         requestId: result.requestId || `event:${result.eventId}`,
         leadType: 'event',
       });
@@ -125,7 +125,12 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
       });
     } catch (err: any) {
       console.error('Lỗi khi đăng ký sự kiện:', err);
-      setSubmitError(err?.message || 'Có lỗi xảy ra khi đăng ký. Vui lòng thử lại sau.');
+      setSubmitError(
+        err?.message ||
+          (isEn
+            ? 'An error occurred during registration. Please try again later.'
+            : 'Có lỗi xảy ra khi đăng ký. Vui lòng thử lại sau.')
+      );
     } finally {
       setIsSubmitting(false);
     }

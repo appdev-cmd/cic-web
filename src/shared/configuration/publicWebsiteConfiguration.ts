@@ -22,24 +22,64 @@ interface PublicBranchConfiguration {
  */
 export const demoPublicBranches: PublicBranchConfiguration[] = [
   {
-    id: 'branch_hanoi', code: 'ha-noi', name: 'Trụ sở chính Hà Nội',
-    address: 'Số 37 Lê Đại Hành, Phường Lê Đại Hành, Quận Hai Bà Trưng, Hà Nội',
-    phone: '024 3976 1381', email: 'info@cic.com.vn', workingHours: 'Thứ 2 - Thứ 6: 08:00 - 17:00',
-    mapSearchQuery: 'CIC Technology 37 Lê Đại Hành Hà Nội', published: true, ordering: 0,
+    id: 'branch_hanoi',
+    code: 'ha-noi',
+    name: 'Trụ sở chính Hà Nội',
+    address: 'Tầng 4, Tòa nhà VG Building, Số 235 Nguyễn Trãi, Phường Khương Đình, Hà Nội',
+    phone: '(84-24) 39 761 381 - (84-24) 39 741 313',
+    email: 'info@cic.com.vn',
+    workingHours: 'Thứ 2 - Thứ 6: 08:00 - 17:00',
+    mapSearchQuery: 'CIC Technology VG Building 235 Nguyen Trai Ha Noi',
+    published: true,
+    ordering: 0,
   },
   {
-    id: 'branch_hcm', code: 'ho-chi-minh', name: 'Chi nhánh TP. Hồ Chí Minh',
-    address: 'TP. Hồ Chí Minh', phone: '088 645 2020, 028 628 99022', email: 'cichcm@cic.com.vn',
-    workingHours: 'Thứ 2 - Thứ 6: 08:00 - 17:00', mapSearchQuery: 'CIC Technology Hồ Chí Minh',
-    published: true, ordering: 1,
+    id: 'branch_hcm',
+    code: 'ho-chi-minh',
+    name: 'Chi nhánh TP. Hồ Chí Minh',
+    address: 'Số 36 Nguyễn Huy Lượng, Phường Bình Thạnh, Thành phố Hồ Chí Minh',
+    phone: '088 645 2020 - (+84 28) 62899022 - (+84 28) 62899033',
+    email: 'cichcm@cic.com.vn',
+    workingHours: 'Thứ 2 - Thứ 6: 08:00 - 17:00',
+    mapSearchQuery: '36 Nguyen Huy Luong Binh Thanh Ho Chi Minh City',
+    published: true,
+    ordering: 1,
+  },
+];
+
+const demoPublicBranchesEn: PublicBranchConfiguration[] = [
+  {
+    id: 'branch_hanoi_en',
+    code: 'hanoi-head-office',
+    name: 'Hanoi Head Office',
+    address: 'VG Building, No. 235 Nguyen Trai, Khuong Dinh Ward, Ha Noi',
+    phone: '(+84 24) 39 761 381 / (+84 24) 39 741 313',
+    email: 'info@cic.com.vn',
+    workingHours: 'Mon - Fri: 08:00 - 17:00',
+    mapSearchQuery: 'CIC Technology VG Building 235 Nguyen Trai Ha Noi',
+    published: true,
+    ordering: 0,
+  },
+  {
+    id: 'branch_hcm_en',
+    code: 'ho-chi-minh-branch',
+    name: 'Ho Chi Minh Branch',
+    address: 'No. 36 Nguyen Huy Luong, Binh Thanh Ward, Ho Chi Minh City',
+    phone: '(+84 28) 628 99 022 / (+84 28) 628 99 033',
+    email: 'cichcm@cic.com.vn',
+    workingHours: 'Mon - Fri: 08:00 - 17:00',
+    mapSearchQuery: '36 Nguyen Huy Luong Binh Thanh Ho Chi Minh City',
+    published: true,
+    ordering: 1,
   },
 ];
 
 export function getPublicContactContentFromConfiguration(locale: 'vi' | 'en' = 'vi'): ContactPageModel {
+  const sourceBranches = locale === 'en' ? demoPublicBranchesEn : demoPublicBranches;
   return {
     branches: {
       title: locale === 'vi' ? 'Bản đồ & Chi nhánh' : 'Locations & Offices',
-      branches: demoPublicBranches
+      branches: sourceBranches
         .filter((branch) => branch.published)
         .sort((left, right) => left.ordering - right.ordering)
         .map((branch) => {

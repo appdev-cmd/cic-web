@@ -7,6 +7,7 @@ import { PhoneCall, Download, ShoppingCart, ChevronRight, Layers } from 'lucide-
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { isEquipmentProduct } from '@/shared/lib/productType';
 
 interface ProductCardProps {
   product: Product;
@@ -28,6 +29,7 @@ export function ProductCard({
   const [hasError, setHasError] = React.useState(false);
   const { t, locale } = useI18n();
   const isEn = locale === 'en';
+  const isEquipment = isEquipmentProduct(product);
   const imageSrc = product.icon || product.img;
   const productSlug = (product as Product & { slug?: string }).slug || product.id;
   const detailHref = buildPublicDetailHref(locale, 'products', productSlug);
@@ -98,25 +100,27 @@ export function ProductCard({
                 onContact(product);
               }}
               className="flex-1 py-2 px-1.5 sm:px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-[13px] font-semibold rounded-lg border border-slate-200/90 transition-all duration-200 flex items-center justify-center gap-1.5 text-center active:scale-95 cursor-pointer shadow-2xs"
-              title="Liên hệ tư vấn"
+              title={isEn ? 'Contact Consultation' : 'Liên hệ tư vấn'}
             >
               <PhoneCall size={13.5} className="text-slate-600 shrink-0" />
               <span className="truncate">{t.products.btnConsult}</span>
             </button>
 
-            {/* 2. Trắng viền cam: Tải về */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDownload(product);
-              }}
-              className="flex-1 py-2 px-1.5 sm:px-2 bg-white hover:bg-orange-50 text-orange-600 hover:text-orange-700 text-[13px] font-semibold rounded-lg border border-orange-500/80 hover:border-orange-600 transition-all duration-200 flex items-center justify-center gap-1.5 text-center active:scale-95 cursor-pointer shadow-2xs"
-              title="Tải bộ cài & tài liệu"
-            >
-              <Download size={13.5} className="text-orange-600 shrink-0" />
-              <span className="truncate">{t.products.btnDownload}</span>
-            </button>
+            {/* 2. Trắng viền cam: Tải về (ẩn đối với Thiết bị) */}
+            {!isEquipment && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDownload(product);
+                }}
+                className="flex-1 py-2 px-1.5 sm:px-2 bg-white hover:bg-orange-50 text-orange-600 hover:text-orange-700 text-[13px] font-semibold rounded-lg border border-orange-500/80 hover:border-orange-600 transition-all duration-200 flex items-center justify-center gap-1.5 text-center active:scale-95 cursor-pointer shadow-2xs"
+                title={isEn ? 'Download Installer & Docs' : 'Tải bộ cài & tài liệu'}
+              >
+                <Download size={13.5} className="text-orange-600 shrink-0" />
+                <span className="truncate">{t.products.btnDownload}</span>
+              </button>
+            )}
 
             {/* 3. Full cam: Mua ngay */}
             <button
@@ -126,7 +130,7 @@ export function ProductCard({
                 onBuy(product);
               }}
               className="flex-1 py-2 px-1.5 sm:px-2 bg-orange-600 hover:bg-orange-700 text-white text-[13px] font-semibold rounded-lg shadow-xs shadow-orange-600/30 hover:shadow-orange-600/40 transition-all duration-200 flex items-center justify-center gap-1.5 text-center active:scale-95 cursor-pointer"
-              title="Đăng ký mua bản quyền / sản phẩm"
+              title={isEn ? 'Register License / Product Purchase' : 'Đăng ký mua bản quyền / sản phẩm'}
             >
               <ShoppingCart size={13.5} className="text-white shrink-0" />
               <span className="truncate">{t.products.btnBuy}</span>

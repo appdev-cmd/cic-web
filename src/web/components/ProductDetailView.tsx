@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
+import { isEquipmentProduct } from '@/shared/lib/productType';
 import type { PublicProductContacts, PublicSalesContact } from '@/features/sales-owners/types';
 
 interface ProductDetailViewProps {
@@ -170,11 +171,7 @@ export function ProductDetailView({
   const thumbButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // Check if product is Equipment / Hardware
-  const isEquipment = useMemo(() => {
-    if (product.productType) return product.productType === 'Thiết bị';
-    const name = (product.name || '').toLowerCase();
-    return name.includes('rô bốt') || name.includes('thiết bị') || name.includes('máy') || name.includes('cảm biến') || name.includes('chum') || name.includes('pet');
-  }, [product]);
+  const isEquipment = useMemo(() => isEquipmentProduct(product), [product]);
 
   // Product slideshow images
   const slideImages = useMemo(() => {
@@ -383,7 +380,7 @@ export function ProductDetailView({
                 {isEquipment ? t.products.priceLabel : t.products.priceLicenseLabel}
               </span>
               <span className="text-2xl font-extrabold text-orange-600 tracking-tight">
-                {product.price}
+                {product.price === 'Liên hệ' || product.price === 'Contact for Quote' ? t.products.priceContact : product.price}
               </span>
             </div>
 
@@ -738,18 +735,20 @@ export function ProductDetailView({
                       </button>
 
                       {/* 2. Trắng viền cam: Tải về */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDownload(rel);
-                        }}
-                        className="flex-1 py-2 px-1.5 sm:px-2 bg-white hover:bg-orange-50 text-orange-600 hover:text-orange-700 text-[13px] font-semibold rounded-lg border border-orange-500/80 hover:border-orange-600 transition-all duration-200 flex items-center justify-center gap-1.5 text-center active:scale-95 cursor-pointer shadow-2xs"
-                        title={isEn ? 'Download Installer & Docs' : 'Tải bộ cài & tài liệu'}
-                      >
-                        <Download size={13.5} className="text-orange-600 shrink-0" />
-                        <span className="truncate">{isEn ? 'Download' : 'Tải về'}</span>
-                      </button>
+                      {!isEquipmentProduct(rel) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDownload(rel);
+                          }}
+                          className="flex-1 py-2 px-1.5 sm:px-2 bg-white hover:bg-orange-50 text-orange-600 hover:text-orange-700 text-[13px] font-semibold rounded-lg border border-orange-500/80 hover:border-orange-600 transition-all duration-200 flex items-center justify-center gap-1.5 text-center active:scale-95 cursor-pointer shadow-2xs"
+                          title={isEn ? 'Download Installer & Docs' : 'Tải bộ cài & tài liệu'}
+                        >
+                          <Download size={13.5} className="text-orange-600 shrink-0" />
+                          <span className="truncate">{isEn ? 'Download' : 'Tải về'}</span>
+                        </button>
+                      )}
 
                       {/* 3. Full cam: Mua ngay */}
                       <button

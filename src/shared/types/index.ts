@@ -17,6 +17,7 @@ export interface Product {
   tags?: string[];
   img: string;
   icon?: string;
+  productTypeId?: number;
   productType?: string;
   slides?: string[];
   overviewHtml?: string;

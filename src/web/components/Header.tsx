@@ -18,6 +18,7 @@ import { getNavigationData, type NavigationDataResult } from '../features/naviga
 import type { PublicSystemSettings } from '@/features/system-settings/domain/model';
 import { useI18n } from '@/shared/i18n';
 import { resolveLanguageSwitchHref } from '@/web/utils/publicLinks';
+import { resolveNewsCategoryGroup } from '@/web/features/news/newsCategoryMatch';
 
 interface HeaderProps {
   embedded?: boolean;
@@ -67,6 +68,7 @@ export const Header = ({
   onOpenConsultation,
 }: HeaderProps) => {
   const { t, locale } = useI18n();
+  const isEn = locale === 'en';
   const rawNavLinks = (navigation || getNavigationData()).headerLinks;
   const navLinks = rawNavLinks.filter((link) => {
     const href = link.href?.trim();
@@ -450,7 +452,12 @@ export const Header = ({
       {/* Mobile Menu Overlay Drawer */}
       <AnimatePresence>
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-[100] flex justify-end" role="dialog" aria-modal="true" aria-label="Menu điều hướng di động">
+          <div
+            className="fixed inset-0 z-[100] flex justify-end"
+            role="dialog"
+            aria-modal="true"
+            aria-label={isEn ? 'Mobile navigation menu' : 'Menu điều hướng di động'}
+          >
             {/* Backdrop Overlay */}
             <motion.div
               initial={{ opacity: 0 }}
@@ -484,7 +491,7 @@ export const Header = ({
                 <button 
                   className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors" 
                   onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Đóng menu"
+                  aria-label={t.common.close}
                 >
                   <X size={20} />
                 </button>
@@ -495,14 +502,9 @@ export const Header = ({
                 {navLinks.map((link) => {
                   const hasDropdown = !!link.dropdown;
                   const isExpanded = expandedMobileMenu === link.name;
-                  const isActive = (currentView === 'products' && link.name === 'Sản phẩm') || 
-                                   (currentView === 'about' && link.name === 'Giới thiệu') || 
-                                   (currentView === 'services' && link.name === 'Dịch vụ') || 
-                                   (currentView === 'projects' && link.name === 'Dự án') || 
-                                   (currentView === 'news' && link.name === 'Tin tức') || 
-                                   (currentView === 'events' && link.name === 'Sự kiện') || 
-                                   (currentView === 'contact' && link.name === 'Liên hệ') ||
-                                   (currentView === 'home' && activeLink === link.name);
+                  const linkView = viewFromSegment(link.href.replace(/^\/en/, '').split('/').filter(Boolean)[0]);
+                  const isActive = (currentView === linkView && linkView !== 'home') ||
+                                   (currentView === 'home' && (activeLink === link.name || link.href === '/' || link.href === '/en'));
                   return (
                     <div key={link.name} className="flex flex-col">
                       <div className={`flex items-center justify-between rounded-lg px-3 py-2.5 transition-colors ${
@@ -521,49 +523,49 @@ export const Header = ({
                             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                             navigateTo(resolvePublicHref(link.href));
                             setMobileMenuOpen(false);
-                            if (link.name === 'Sản phẩm') {
+                            if (linkView === 'products') {
                               e.preventDefault();
                               setCurrentView('products');
-                              setActiveLink('Sản phẩm');
+                              setActiveLink(link.name);
                               if (onResetProducts) onResetProducts();
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else if (link.name === 'Giới thiệu') {
+                            } else if (linkView === 'about') {
                               e.preventDefault();
                               setCurrentView('about');
                               setAboutSubTab('overview');
-                              setActiveLink('Giới thiệu');
+                              setActiveLink(link.name);
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else if (link.name === 'Dịch vụ') {
+                            } else if (linkView === 'services') {
                               e.preventDefault();
                               setCurrentView('services');
-                              setActiveLink('Dịch vụ');
+                              setActiveLink(link.name);
                               if (onSelectService) onSelectService(null);
                               if (onResetServices) onResetServices();
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else if (link.name === 'Dự án') {
+                            } else if (linkView === 'projects') {
                               e.preventDefault();
                               setCurrentView('projects');
-                              setActiveLink('Dự án');
+                              setActiveLink(link.name);
                               if (onSelectProject) onSelectProject(null);
                               if (onResetProjects) onResetProjects();
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else if (link.name === 'Tin tức') {
+                            } else if (linkView === 'news') {
                               e.preventDefault();
                               setCurrentView('news');
-                              setActiveLink('Tin tức');
+                              setActiveLink(link.name);
                               if (onSelectNewsCategory) onSelectNewsCategory('all');
                               if (onResetNews) onResetNews();
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else if (link.name === 'Sự kiện') {
+                            } else if (linkView === 'events') {
                               e.preventDefault();
                               setCurrentView('events');
-                              setActiveLink('Sự kiện');
+                              setActiveLink(link.name);
                               if (onResetEvents) onResetEvents();
                               window.scrollTo({ top: 0, behavior: 'smooth' });
-                            } else if (link.name === 'Liên hệ') {
+                            } else if (linkView === 'contact') {
                               e.preventDefault();
                               setCurrentView('contact');
-                              setActiveLink('Liên hệ');
+                              setActiveLink(link.name);
                               window.scrollTo({ top: 0, behavior: 'smooth' });
                             } else {
                               setCurrentView('home');
@@ -580,7 +582,7 @@ export const Header = ({
                               setExpandedMobileMenu(isExpanded ? null : link.name);
                             }}
                             className="p-1 text-slate-400 hover:text-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500 rounded"
-                            aria-label={`Mở danh mục ${link.name}`}
+                            aria-label={isEn ? `Toggle ${link.name} submenu` : `Mở danh mục ${link.name}`}
                           >
                             <ChevronDown 
                               size={18} 
@@ -606,35 +608,33 @@ export const Header = ({
                                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                                 navigateTo(resolvePublicHref(subItem.href));
                                 setMobileMenuOpen(false);
-                                if (link.name === 'Giới thiệu') {
+                                if (linkView === 'about') {
                                   e.preventDefault();
                                   setCurrentView('about');
-                                  setActiveLink('Giới thiệu');
-                                  if (subItem.name === 'Cơ cấu tổ chức') {
+                                  setActiveLink(link.name);
+                                  if (/co-cau-to-chuc|organization|structure/i.test(`${subItem.href} ${subItem.name}`)) {
                                     setAboutSubTab('structure');
-                                  } else if (subItem.name === 'Năng lực và Kinh nghiệm') {
+                                  } else if (/nang-luc|experience|capacity/i.test(`${subItem.href} ${subItem.name}`)) {
                                     setAboutSubTab('experience');
                                   } else {
                                     setAboutSubTab('overview');
                                   }
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
-                                } else if (link.name === 'Dịch vụ') {
+                                } else if (linkView === 'services') {
                                   e.preventDefault();
                                   setCurrentView('services');
-                                  setActiveLink('Dịch vụ');
+                                  setActiveLink(link.name);
                                   if (onSelectService) onSelectService(subItem.href);
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
-                                } else if (link.name === 'Tin tức') {
+                                } else if (linkView === 'news') {
                                   e.preventDefault();
                                   setCurrentView('news');
-                                  setActiveLink('Tin tức');
+                                  setActiveLink(link.name);
                                   if (onSelectNewsCategory) {
-                                    if (subItem.name === 'Tin công ty') onSelectNewsCategory('company');
-                                    else if (subItem.name === 'Tin chuyên ngành') onSelectNewsCategory('specialty');
-                                    else if (subItem.name === 'Hợp tác quốc tế' || subItem.name === 'Hợp tác Quốc tế' || subItem.name === 'Tin hợp tác quốc tế' || subItem.name === 'Tin hợp tác Quốc tế') onSelectNewsCategory('international');
-                                    else if (subItem.name === 'Tin tuyển dụng') onSelectNewsCategory('recruitment');
-                                    else if (subItem.name === 'Tin khuyến mại') onSelectNewsCategory('promotion');
-                                    else if (subItem.name === 'Quan hệ cổ đông') onSelectNewsCategory('shareholder');
+                                    const queryMatch = subItem.href.match(/[?&]category=([^&]+)/i);
+                                    const catSlug = queryMatch ? decodeURIComponent(queryMatch[1]) : subItem.href.split('/').filter(Boolean).pop();
+                                    const group = resolveNewsCategoryGroup(catSlug, subItem.name);
+                                    onSelectNewsCategory(group === 'other' ? 'all' : group);
                                   }
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
                                 } else {

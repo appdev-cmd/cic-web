@@ -7,6 +7,7 @@ import { Product } from '@shared/types';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
+import { isEquipmentProduct } from '@/shared/lib/productType';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
@@ -24,10 +25,6 @@ interface ProductActionModalProps {
   onClose: () => void;
   onTabChange: (type: ProductModalType) => void;
 }
-
-const getProductType = (product: Product): string => {
-  return product.productType ?? '';
-};
 
 export function ProductActionModal({
   modalType,
@@ -48,7 +45,7 @@ export function ProductActionModal({
     name: '',
     phone: '',
     email: '',
-    version: 'v2026-pro',
+    version: '',
     notes: '',
     consent: false,
   });
@@ -77,6 +74,11 @@ export function ProductActionModal({
 
   if (!modalType || !activeProduct) return null;
 
+  const isEquipment = isEquipmentProduct(activeProduct);
+  const availableDocuments = (activeProduct.documents ?? []).filter(
+    (doc) => Boolean(doc?.name?.trim())
+  );
+
   const resetStateForTab = (type: ProductModalType) => {
     setFormSubmitted(false);
     setIsSubmitting(false);
@@ -87,7 +89,7 @@ export function ProductActionModal({
       name: '',
       phone: '',
       email: '',
-      version: 'v2026-pro',
+      version: '',
       notes: '',
       consent: false,
     });
@@ -105,10 +107,6 @@ export function ProductActionModal({
 
     const emailErr = validateEmail(formData.email, lang, false);
     if (emailErr) errors.email = emailErr;
-
-    if (modalType === 'download' && !formData.version) {
-      errors.version = isEn ? 'Please select a version' : 'Vui lòng chọn phiên bản';
-    }
 
     const consentErr = validateConsent(formData.consent, lang);
     if (consentErr) errors.consent = consentErr;
@@ -280,11 +278,11 @@ export function ProductActionModal({
                   : 'border-transparent text-slate-400 hover:text-slate-600'
               }`}
             >
-              {getProductType(activeProduct) === 'Thiết bị'
+              {isEquipment
                 ? (isEn ? 'Purchase Equipment' : 'Đăng ký mua')
                 : (isEn ? 'Buy License' : 'Mua bản quyền')}
             </button>
-            {getProductType(activeProduct) !== 'Thiết bị' && (
+            {!isEquipment && (
               <button
                 type="button"
                 role="tab"
@@ -382,32 +380,32 @@ export function ProductActionModal({
                     <FormFieldError message={formErrors.email} />
                   </div>
 
-                  {/* Row 4: Chọn phiên bản * */}
-                  <div className="space-y-1.5">
-                    <label htmlFor="product-dl-version" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
-                      {isEn ? 'Select Version' : 'Chọn phiên bản'} <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      id="product-dl-version"
-                      value={formData.version}
-                      onChange={(e) => {
-                        setFormData({ ...formData, version: e.target.value });
-                        clearFieldError('version');
-                      }}
-                      aria-required="true"
-                      aria-invalid={!!formErrors.version}
-                      className={`w-full bg-slate-50 border ${
-                        formErrors.version ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-600'
-                      } focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 rounded-[8px] transition-all cursor-pointer`}
-                    >
-                      <option value="">{isEn ? '-- Select download version --' : '-- Chọn phiên bản tải về --'}</option>
-                      <option value="v2026-pro">{activeProduct.name} v2026.1 (Professional Edition)</option>
-                      <option value="v2026-std">{activeProduct.name} v2026.1 (Standard Edition)</option>
-                      <option value="v2025-ent">{activeProduct.name} v2025.2 (Enterprise Edition)</option>
-                      <option value="v2024-lts">{activeProduct.name} v2024.4 (LTS Stable Edition)</option>
-                    </select>
-                    <FormFieldError message={formErrors.version} />
-                  </div>
+                  {/* Row 4: Bộ cài / Tài liệu đính kèm (nếu có trong DB) */}
+                  {availableDocuments.length > 0 && (
+                    <div className="space-y-1.5">
+                      <label htmlFor="product-dl-version" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
+                        {isEn ? 'Installer / Document Package' : 'Gói cài đặt / Tài liệu'}
+                      </label>
+                      <select
+                        id="product-dl-version"
+                        value={formData.version}
+                        onChange={(e) => {
+                          setFormData({ ...formData, version: e.target.value });
+                          clearFieldError('version');
+                        }}
+                        className="w-full bg-slate-50 border border-slate-200 focus:border-orange-600 focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 rounded-[8px] transition-all cursor-pointer"
+                      >
+                        <option value="">
+                          {isEn ? 'Latest trial / installer package' : 'Bộ cài dùng thử / phiên bản mới nhất'}
+                        </option>
+                        {availableDocuments.map((doc, idx) => (
+                          <option key={`${doc.name}-${idx}`} value={doc.name}>
+                            {doc.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
 
                   {/* Row 5: Ghi chú */}
                   <div className="space-y-1.5">
@@ -480,7 +478,7 @@ export function ProductActionModal({
                       </p>
                       <button
                         onClick={onClose}
-                        className="px-6 py-2.5 bg-slate-950 hover:bg-orange-600 text-white text-xs font-black uppercase tracking-widest transition-colors rounded-[8px]"
+                        className="px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase tracking-widest transition-colors rounded-[8px] cursor-pointer"
                       >
                         {isEn ? 'Close Window' : 'Đóng cửa sổ'}
                       </button>
@@ -509,7 +507,7 @@ export function ProductActionModal({
                   </p>
                   <button
                     onClick={onClose}
-                    className="mt-2 px-6 py-2.5 bg-slate-950 hover:bg-orange-600 text-white text-xs font-black uppercase tracking-widest transition-colors rounded-[8px]"
+                    className="mt-2 px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase tracking-widest transition-colors rounded-[8px] cursor-pointer"
                   >
                     {isEn ? 'Close' : 'Đóng'}
                   </button>

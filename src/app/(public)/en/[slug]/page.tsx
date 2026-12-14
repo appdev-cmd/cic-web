@@ -88,6 +88,7 @@ export default async function EnDynamicSlugPage({ params }: EnDynamicSlugPagePro
       pageData={page}
       defaultTitle={page.name}
       categoryTag={categoryTag}
+      locale="en"
     />
   );
 }
