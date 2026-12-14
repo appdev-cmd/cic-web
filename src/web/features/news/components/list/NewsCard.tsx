@@ -21,7 +21,6 @@ export function NewsCard({
   onSelectNews: _onSelectNews,
   getTypeSimpleText,
 }: NewsCardProps) {
-  const [isLoaded, setIsLoaded] = React.useState(false);
   const [hasImgError, setHasImgError] = React.useState(false);
   const { t, locale } = useI18n();
   const imgSrc = news.img?.trim() || '';
@@ -49,11 +48,8 @@ export function NewsCard({
             loading={index < 3 ? 'eager' : 'lazy'}
             fetchPriority={index === 0 ? 'high' : 'auto'}
             decoding="async"
-            onLoad={() => setIsLoaded(true)}
             onError={() => setHasImgError(true)}
-            className={`w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105 transition-opacity duration-300 ${
-              isLoaded ? 'opacity-100' : 'opacity-0'
-            }`}
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
             referrerPolicy="no-referrer"
           />
         ) : (

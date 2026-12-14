@@ -15,7 +15,6 @@ interface EventCardProps {
 
 export const EventCard: React.FC<EventCardProps> = ({ event, index = 0, onSelect: _onSelect }) => {
   const { locale } = useI18n();
-  const [isLoaded, setIsLoaded] = React.useState(false);
   const [hasError, setHasError] = React.useState(false);
   const imgSrc = event.img?.trim() || '';
   const eventHref = buildPublicDetailHref(locale, 'events', event.slug || event.id);
@@ -41,11 +40,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event, index = 0, onSelect
               alt={event.title}
               loading="lazy"
               decoding="async"
-              onLoad={() => setIsLoaded(true)}
               onError={() => setHasError(true)}
-              className={`w-full h-full object-cover transition-all duration-500 group-hover:scale-[1.04] transition-opacity duration-300 ${
-                isLoaded ? 'opacity-100' : 'opacity-0'
-              }`}
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
             />
           ) : (
             <Calendar className="w-10 h-10 text-slate-600" />
