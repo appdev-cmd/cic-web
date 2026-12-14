@@ -28,6 +28,10 @@ export const ALLOWED_MIME_EXTENSIONS_MAP: Record<string, string[]> = {
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
   'application/vnd.ms-excel': ['.xls'],
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+  'application/vnd.ms-powerpoint': ['.ppt'],
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': ['.pptx'],
+  'application/zip': ['.zip'],
+  'application/x-zip-compressed': ['.zip'],
 };
 
 // Editor-only restricted MIME types (images only)
@@ -213,15 +217,29 @@ export function verifyMagicBytes(buffer: Buffer, declaredMime: string, extension
       break;
     }
     case 'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
-    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
-      // DOCX & XLSX are ZIP archives starting with 50 4B 03 04 (PK..)
+    case 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+    case 'application/vnd.openxmlformats-officedocument.presentationml.presentation': {
+      // DOCX, XLSX & PPTX are ZIP archives starting with 50 4B 03 04 (PK..)
       if (buffer[0] !== 0x50 || buffer[1] !== 0x4B || buffer[2] !== 0x03 || buffer[3] !== 0x04) {
         throw new Error('Chữ ký tệp tài liệu Office không hợp lệ.');
       }
       break;
     }
+    case 'application/zip':
+    case 'application/x-zip-compressed': {
+      // ZIP archives start with PK\x03\x04 (standard) or PK\x05\x06 (empty archive)
+      const isStandardZip =
+        buffer[0] === 0x50 && buffer[1] === 0x4B && buffer[2] === 0x03 && buffer[3] === 0x04;
+      const isEmptyZip =
+        buffer[0] === 0x50 && buffer[1] === 0x4B && buffer[2] === 0x05 && buffer[3] === 0x06;
+      if (!isStandardZip && !isEmptyZip) {
+        throw new Error('Chữ ký tệp nén ZIP không hợp lệ.');
+      }
+      break;
+    }
     case 'application/msword':
-    case 'application/vnd.ms-excel': {
+    case 'application/vnd.ms-excel':
+    case 'application/vnd.ms-powerpoint': {
       // Legacy OLE2 CFB files start with D0 CF 11 E0 A1 B1 1A E1
       if (buffer[0] !== 0xD0 || buffer[1] !== 0xCF || buffer[2] !== 0x11 || buffer[3] !== 0xE0) {
         throw new Error('Chữ ký tệp tài liệu Office không hợp lệ.');

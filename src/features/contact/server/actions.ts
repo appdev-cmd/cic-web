@@ -422,8 +422,13 @@ export async function submitCustomerInteractionAction(payload: unknown) {
       typeof values.productName === 'string' && values.productName.trim()
         ? values.productName.trim()
         : undefined;
+    const selectedDocument =
+      inferredLeadType === 'download' && typeof values.version === 'string' && values.version.trim()
+        ? values.version.trim()
+        : undefined;
+    const hasNumericProductId = Boolean(productId && /^\d+$/.test(productId));
     const customMessage =
-      inferredLeadType === 'download'
+      inferredLeadType === 'download' && !selectedDocument && !hasNumericProductId
         ? interactionLocale === 'en'
           ? 'Download request recorded. CIC will review and send the appropriate installer package to your email.'
           : 'Đã ghi nhận yêu cầu tải phần mềm. CIC sẽ kiểm tra và gửi bộ cài phù hợp tới bạn trong thời gian sớm nhất.'
@@ -438,6 +443,7 @@ export async function submitCustomerInteractionAction(payload: unknown) {
       locale: interactionLocale,
       productId,
       productName,
+      selectedDocument,
       customMessage,
     });
   }

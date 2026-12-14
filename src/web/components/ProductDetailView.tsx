@@ -38,6 +38,14 @@ import {
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { isEquipmentProduct } from '@/shared/lib/productType';
+import {
+  canShowProductDownloadAction,
+  normalizeProductDownloadUrl,
+} from '@/shared/lib/productDownloads';
+import {
+  isProductDownloadUnlocked,
+  triggerBrowserFileDownload,
+} from '@/web/features/products/downloadUnlockSession';
 import type { PublicProductContacts, PublicSalesContact } from '@/features/sales-owners/types';
 
 interface ProductDetailViewProps {
@@ -45,7 +53,7 @@ interface ProductDetailViewProps {
   products: Product[];
   onBack: () => void;
   onContact: (product: Product) => void;
-  onDownload: (product: Product) => void;
+  onDownload: (product: Product, documentName?: string) => void;
   onBuy: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   contacts?: PublicProductContacts;
@@ -170,8 +178,27 @@ export function ProductDetailView({
   const thumbsContainerRef = useRef<HTMLDivElement>(null);
   const thumbButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  // Check if product is Equipment / Hardware
+  // Check if product is Equipment / Hardware & whether Download CTA applies
   const isEquipment = useMemo(() => isEquipmentProduct(product), [product]);
+  const showDownloadAction = useMemo(() => canShowProductDownloadAction(product), [product]);
+  const validDocuments = useMemo(
+    () =>
+      (product.documents ?? []).filter(
+        (doc) => Boolean(doc?.name?.trim()) && Boolean(normalizeProductDownloadUrl(doc?.url)),
+      ),
+    [product.documents],
+  );
+  const [downloadUnlocked, setDownloadUnlocked] = useState(false);
+
+  useEffect(() => {
+    setDownloadUnlocked(isProductDownloadUnlocked(product.id));
+  }, [product.id]);
+
+  useEffect(() => {
+    const syncUnlock = () => setDownloadUnlocked(isProductDownloadUnlocked(product.id));
+    window.addEventListener('focus', syncUnlock);
+    return () => window.removeEventListener('focus', syncUnlock);
+  }, [product.id]);
 
   // Product slideshow images
   const slideImages = useMemo(() => {
@@ -405,7 +432,7 @@ export function ProductDetailView({
             )}
 
             {/* CTA buttons */}
-            <div className={`grid grid-cols-1 ${isEquipment ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4 pt-4`}>
+            <div className={`grid grid-cols-1 ${showDownloadAction ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4 pt-4`}>
               <button
                 onClick={() => onContact(product)}
                 className="w-full py-2.5 bg-orange-600 hover:bg-orange-700 text-white font-bold uppercase tracking-wider text-xs transition-all shadow-md shadow-orange-600/15 flex items-center justify-center gap-2 cursor-pointer btn-modern-interaction rounded-lg"
@@ -414,7 +441,7 @@ export function ProductDetailView({
                 {isEn ? 'Request Consultation' : 'Yêu cầu tư vấn'}
               </button>
               
-              {!isEquipment && (
+              {showDownloadAction && (
                 <button
                   onClick={() => onDownload(product)}
                   className="w-full py-2.5 bg-slate-900 hover:bg-orange-600 text-white font-bold uppercase tracking-wider text-xs transition-all flex items-center justify-center gap-2 cursor-pointer btn-modern-interaction rounded-lg"
@@ -563,30 +590,42 @@ export function ProductDetailView({
                   transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
                   className="space-y-3"
                 >
-                  {product.documents && product.documents.length > 0 ? (
+                  {validDocuments.length > 0 ? (
                     <>
-                      <span className="text-xs font-black uppercase tracking-wider text-slate-400 block mb-2">
-                        {isEn ? 'Trial installer and user guide documentation:' : 'Liên kết tải bộ cài dùng thử & tài liệu hướng dẫn sử dụng:'}
-                      </span>
-                      {product.documents.map((doc, idx) => (
-                        <a 
-                          key={idx}
-                          href={doc.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between p-4 bg-slate-50 border border-slate-200 hover:border-orange-600 transition-colors cursor-pointer group rounded-[8px]"
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span className="text-xs font-black uppercase tracking-wider text-slate-400">
+                          {isEn ? 'Trial installer and user guide documentation:' : 'Liên kết tải bộ cài dùng thử & tài liệu hướng dẫn sử dụng:'}
+                        </span>
+                        <span className="text-[11px] font-semibold text-orange-600">
+                          {downloadUnlocked
+                            ? (isEn ? 'Unlocked in this session — click to download' : 'Đã mở khóa trong phiên này — bấm để tải trực tiếp')
+                            : (isEn ? 'Fill quick form to unlock download' : 'Vui lòng điền nhanh thông tin để tải bộ cài & tài liệu')}
+                        </span>
+                      </div>
+                      {validDocuments.map((doc, idx) => (
+                        <button
+                          key={`${doc.url}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            if (isProductDownloadUnlocked(product.id)) {
+                              triggerBrowserFileDownload(doc.url, doc.name);
+                              return;
+                            }
+                            onDownload(product, doc.name);
+                          }}
+                          className="w-full text-left flex items-center justify-between p-4 bg-slate-50 border border-slate-200 hover:border-orange-600 transition-colors cursor-pointer group rounded-[8px]"
                         >
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs rounded-[8px]">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs rounded-[8px] shrink-0">
                               FILE
                             </div>
-                            <div>
+                            <div className="min-w-0">
                               <h4 className="text-xs font-bold text-slate-800 line-clamp-1 group-hover:text-orange-600 transition-colors">{doc.name}</h4>
                               {doc.size && <span className="text-[10px] font-sans text-slate-400">{doc.size}</span>}
                             </div>
                           </div>
-                          <Download size={16} className="text-orange-600 group-hover:scale-110 transition-transform" />
-                        </a>
+                          <Download size={16} className="text-orange-600 group-hover:scale-110 transition-transform shrink-0" />
+                        </button>
                       ))}
                     </>
                   ) : (
@@ -735,7 +774,7 @@ export function ProductDetailView({
                       </button>
 
                       {/* 2. Trắng viền cam: Tải về */}
-                      {!isEquipmentProduct(rel) && (
+                      {canShowProductDownloadAction(rel) && (
                         <button
                           type="button"
                           onClick={(e) => {

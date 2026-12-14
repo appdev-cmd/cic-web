@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Check, Download, Loader2 } from 'lucide-react';
+import { X, Check, Loader2 } from 'lucide-react';
 import { Product } from '@shared/types';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { useI18n } from '@/shared/i18n';
 import { isEquipmentProduct } from '@/shared/lib/productType';
+import {
+  canShowProductDownloadAction,
+  normalizeProductDownloadUrl,
+} from '@/shared/lib/productDownloads';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import {
@@ -22,6 +26,7 @@ export type ProductModalType = 'contact' | 'buy' | 'download';
 interface ProductActionModalProps {
   modalType: ProductModalType | null;
   activeProduct: Product | null;
+  initialDocumentName?: string;
   onClose: () => void;
   onTabChange: (type: ProductModalType) => void;
 }
@@ -29,6 +34,7 @@ interface ProductActionModalProps {
 export function ProductActionModal({
   modalType,
   activeProduct,
+  initialDocumentName,
   onClose,
   onTabChange,
 }: ProductActionModalProps) {
@@ -37,9 +43,6 @@ export function ProductActionModal({
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
-  const [downloadFormSubmitted, setDownloadFormSubmitted] = useState(false);
-  const [downloadProgress] = useState(0);
-  const [downloading] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -51,6 +54,33 @@ export function ProductActionModal({
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  const availableDocuments = useMemo(
+    () =>
+      (activeProduct?.documents ?? []).filter(
+        (doc) => Boolean(doc?.name?.trim()) && Boolean(normalizeProductDownloadUrl(doc?.url)),
+      ),
+    [activeProduct],
+  );
+
+  const showDownloadTab = useMemo(
+    () => (activeProduct ? canShowProductDownloadAction(activeProduct) : false),
+    [activeProduct],
+  );
+
+  const effectiveModalType: ProductModalType | null =
+    modalType === 'download' && !showDownloadTab ? 'contact' : modalType;
+
+  const selectedDownloadVersion = useMemo(() => {
+    if (formData.version && availableDocuments.some((doc) => doc.name === formData.version)) {
+      return formData.version;
+    }
+    const requested = initialDocumentName?.trim().toLowerCase();
+    const matchedDoc = requested
+      ? availableDocuments.find((doc) => doc.name.trim().toLowerCase() === requested)
+      : undefined;
+    return matchedDoc?.name ?? availableDocuments[0]?.name ?? '';
+  }, [formData.version, initialDocumentName, availableDocuments]);
 
   const clearFieldError = (field: string) => {
     setFormErrors((prev) => {
@@ -72,24 +102,20 @@ export function ProductActionModal({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [modalType, activeProduct, onClose]);
 
-  if (!modalType || !activeProduct) return null;
+  if (!effectiveModalType || !activeProduct) return null;
 
   const isEquipment = isEquipmentProduct(activeProduct);
-  const availableDocuments = (activeProduct.documents ?? []).filter(
-    (doc) => Boolean(doc?.name?.trim())
-  );
 
   const resetStateForTab = (type: ProductModalType) => {
     setFormSubmitted(false);
     setIsSubmitting(false);
     setSubmitError('');
-    setDownloadFormSubmitted(false);
     setFormErrors({});
     setFormData({
       name: '',
       phone: '',
       email: '',
-      version: '',
+      version: type === 'download' ? (availableDocuments[0]?.name ?? '') : '',
       notes: '',
       consent: false,
     });
@@ -128,6 +154,7 @@ export function ProductActionModal({
         formName,
         values: {
           ...formData,
+          version: selectedDownloadVersion,
           productId: activeProduct.id,
           productName: activeProduct.name,
           requestType: 'download',
@@ -160,33 +187,33 @@ export function ProductActionModal({
     setIsSubmitting(true);
     try {
       const formName =
-        modalType === 'contact'
+        effectiveModalType === 'contact'
           ? (isEn ? 'Product quotation request' : 'Yêu cầu báo giá sản phẩm')
-          : modalType === 'buy'
+          : effectiveModalType === 'buy'
           ? (isEn ? 'Product purchase registration' : 'Đăng ký mua sản phẩm')
           : (isEn ? 'Product download request' : 'Yêu cầu tải sản phẩm');
       const mappedFormId =
-        modalType === 'contact'
+        effectiveModalType === 'contact'
           ? SYSTEM_FORM_IDS.productQuote
-          : modalType === 'buy'
+          : effectiveModalType === 'buy'
           ? SYSTEM_FORM_IDS.productBuy
           : SYSTEM_FORM_IDS.productTrial;
       const mappedCtaId =
-        modalType === 'contact'
+        effectiveModalType === 'contact'
           ? SYSTEM_CTA_IDS.productQuote
-          : modalType === 'buy'
+          : effectiveModalType === 'buy'
           ? SYSTEM_CTA_IDS.productBuy
           : SYSTEM_CTA_IDS.productTrial;
       const mappedCtaName =
-        modalType === 'contact'
+        effectiveModalType === 'contact'
           ? (isEn ? 'Get a Quote' : 'Nhận báo giá')
-          : modalType === 'buy'
+          : effectiveModalType === 'buy'
           ? (isEn ? 'Buy License' : 'Đăng ký mua')
           : (isEn ? 'Download Trial' : 'Tải bản dùng thử');
       const mappedPlacement =
-        modalType === 'contact'
+        effectiveModalType === 'contact'
           ? 'product.quote_modal'
-          : modalType === 'buy'
+          : effectiveModalType === 'buy'
           ? 'product.buy_modal'
           : 'product.trial_modal';
 
@@ -197,7 +224,7 @@ export function ProductActionModal({
           ...formData,
           productId: activeProduct.id,
           productName: activeProduct.name,
-          requestType: modalType,
+          requestType: effectiveModalType,
           message: formData.notes,
         },
         source: enrichSubmissionSource({
@@ -257,10 +284,10 @@ export function ProductActionModal({
             <button
               type="button"
               role="tab"
-              aria-selected={modalType === 'contact'}
+              aria-selected={effectiveModalType === 'contact'}
               onClick={() => resetStateForTab('contact')}
               className={`flex-1 pb-3 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
-                modalType === 'contact'
+                effectiveModalType === 'contact'
                   ? 'border-orange-600 text-orange-600 font-black'
                   : 'border-transparent text-slate-400 hover:text-slate-600'
               }`}
@@ -270,10 +297,10 @@ export function ProductActionModal({
             <button
               type="button"
               role="tab"
-              aria-selected={modalType === 'buy'}
+              aria-selected={effectiveModalType === 'buy'}
               onClick={() => resetStateForTab('buy')}
               className={`flex-1 pb-3 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
-                modalType === 'buy'
+                effectiveModalType === 'buy'
                   ? 'border-orange-600 text-orange-600 font-black'
                   : 'border-transparent text-slate-400 hover:text-slate-600'
               }`}
@@ -282,14 +309,14 @@ export function ProductActionModal({
                 ? (isEn ? 'Purchase Equipment' : 'Đăng ký mua')
                 : (isEn ? 'Buy License' : 'Mua bản quyền')}
             </button>
-            {!isEquipment && (
+            {showDownloadTab && (
               <button
                 type="button"
                 role="tab"
-                aria-selected={modalType === 'download'}
+                aria-selected={effectiveModalType === 'download'}
                 onClick={() => resetStateForTab('download')}
                 className={`flex-1 pb-3 text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
-                  modalType === 'download'
+                  effectiveModalType === 'download'
                     ? 'border-orange-600 text-orange-600 font-black'
                     : 'border-transparent text-slate-400 hover:text-slate-600'
                 }`}
@@ -310,10 +337,8 @@ export function ProductActionModal({
           </div>
 
           {/* Download Modal Body */}
-          {modalType === 'download' && (
-            <div>
-              {!downloadFormSubmitted ? (
-                <form noValidate className="space-y-4" onSubmit={handleDownloadFormSubmit}>
+          {effectiveModalType === 'download' && (
+            <form noValidate className="space-y-4" onSubmit={handleDownloadFormSubmit}>
                   {/* Row 1: Họ tên */}
                   <div className="space-y-1.5">
                     <label htmlFor="product-dl-name" className="text-[11px] font-bold text-slate-700 uppercase tracking-wider block">
@@ -388,16 +413,13 @@ export function ProductActionModal({
                       </label>
                       <select
                         id="product-dl-version"
-                        value={formData.version}
+                        value={selectedDownloadVersion}
                         onChange={(e) => {
                           setFormData({ ...formData, version: e.target.value });
                           clearFieldError('version');
                         }}
                         className="w-full bg-slate-50 border border-slate-200 focus:border-orange-600 focus:outline-none focus:bg-white px-3.5 py-2.5 text-sm font-bold text-slate-800 rounded-[8px] transition-all cursor-pointer"
                       >
-                        <option value="">
-                          {isEn ? 'Latest trial / installer package' : 'Bộ cài dùng thử / phiên bản mới nhất'}
-                        </option>
                         {availableDocuments.map((doc, idx) => (
                           <option key={`${doc.name}-${idx}`} value={doc.name}>
                             {doc.name}
@@ -445,52 +467,14 @@ export function ProductActionModal({
                         <span>{isEn ? 'Submitting request...' : 'Đang gửi yêu cầu...'}</span>
                       </>
                     ) : (
-                      <span>{isEn ? 'Start Software Download' : 'Bắt đầu tải phần mềm'}</span>
+                      <span>{isEn ? 'Submit & Download' : 'Gửi thông tin & Tải xuống'}</span>
                     )}
                   </button>
-                </form>
-              ) : (
-                <div className="text-center py-4">
-                  <div className="w-16 h-16 bg-orange-600/10 text-orange-600 flex items-center justify-center mx-auto mb-4 rounded-full">
-                    <Download size={32} className={downloading ? 'animate-bounce' : ''} />
-                  </div>
-                  <h3 className="text-lg font-black uppercase text-slate-950 tracking-tight mb-2">
-                    {isEn ? `Download software ${activeProduct.name}` : `Tải phần mềm ${activeProduct.name}`}
-                  </h3>
-
-                  {downloading ? (
-                    <div className="space-y-4">
-                      <p className="text-xs text-slate-500 font-medium">
-                        {isEn ? 'Preparing trial package, guides and documents...' : 'Đang chuẩn bị bộ cài dùng thử, brochure hướng dẫn và tài liệu đi kèm...'}
-                      </p>
-                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden relative">
-                        <div
-                          style={{ width: `${downloadProgress}%` }}
-                          className="h-full bg-orange-600 transition-all duration-150 rounded-full"
-                        />
-                      </div>
-                      <span className="text-xs font-sans font-black text-slate-700">{downloadProgress}%</span>
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <p className="text-sm font-bold text-emerald-700">
-                        {isEn ? 'Download request recorded. CIC will review and send the installer to your email.' : 'Đã ghi nhận yêu cầu tải. CIC sẽ kiểm tra và gửi bộ cài phù hợp tới bạn.'}
-                      </p>
-                      <button
-                        onClick={onClose}
-                        className="px-6 py-2.5 bg-orange-600 hover:bg-orange-700 text-white text-xs font-black uppercase tracking-widest transition-colors rounded-[8px] cursor-pointer"
-                      >
-                        {isEn ? 'Close Window' : 'Đóng cửa sổ'}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            </form>
           )}
 
           {/* Contact & Buy Modals Body */}
-          {(modalType === 'contact' || modalType === 'buy') && (
+          {(effectiveModalType === 'contact' || effectiveModalType === 'buy') && (
             <div>
               {formSubmitted ? (
                 <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center py-6 space-y-4">
@@ -619,7 +603,7 @@ export function ProductActionModal({
                       </>
                     ) : (
                       <span>
-                        {modalType === 'contact'
+                        {effectiveModalType === 'contact'
                           ? (isEn ? 'Request Quotation' : 'Gửi yêu cầu báo giá')
                           : (isEn ? 'Register Now' : 'Đăng ký ngay')}
                       </span>

@@ -1,4 +1,5 @@
 import type { Product } from '@/shared/types';
+import { extractProductDownloadDocuments } from '@/shared/lib/productDownloads';
 import {
   extractProductVideoUrl,
   normalizeProductHtml,
@@ -26,32 +27,7 @@ function toNumericProductId(rawId: string | number | undefined, fallback = 90000
 }
 
 function buildDocuments(product: ProductItem): { name: string; url: string }[] {
-  const documents: { name: string; url: string }[] = [];
-  const catalogueUrl = String(product.link_catalogue || product.file_price || '').trim();
-  if (catalogueUrl) {
-    documents.push({
-      name: String(product.file_catalogue || '').trim() || 'Báo giá & Catalogue',
-      url: catalogueUrl,
-    });
-  }
-  const driverUrl = String(product.link_driver || product.file_driver || '').trim();
-  if (driverUrl) {
-    documents.push({
-      name: String(product.file_driver_name || '').trim() || 'Bộ cài Driver / Khóa cứng',
-      url: driverUrl,
-    });
-  }
-  Array.from({ length: 6 }, (_, index) => {
-    const position = index + 1;
-    const name = String(product[`file_name${position}` as keyof ProductItem] || '');
-    const url = String(
-      product[`link_download${position}` as keyof ProductItem] ||
-        product[`file_download${position}` as keyof ProductItem] ||
-        '',
-    );
-    if (url) documents.push({ name: name || `Tài liệu ${position}`, url });
-  });
-  return documents;
+  return extractProductDownloadDocuments(product as unknown as Record<string, unknown>, 'vi');
 }
 
 function mapCatalogItemToPublicProduct(

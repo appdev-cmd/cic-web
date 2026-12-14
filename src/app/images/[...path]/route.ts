@@ -5,6 +5,26 @@ import { NextResponse } from 'next/server';
 const PUBLIC_IMAGE_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'public', 'images');
 const IMAGE_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'images');
 const LEGACY_MEDIA_ORIGIN = 'https://www.cic.com.vn';
+const LEGACY_TIENICH_FALLBACK_MAP: Record<string, string> = {
+  'upload_file/legacy_tienich/CaiDatKhoa.exe':
+    'https://www.cic.com.vn/download/TienIch/KhoaCung/CaiDatKhoa.exe',
+  'upload_file/legacy_tienich/MBW-GUIDE.pdf':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/MBW-GUIDE.pdf',
+  'upload_file/legacy_tienich/MCW_HDSD.pdf':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/MCW_HDSD.pdf',
+  'upload_file/legacy_tienich/VinaSASHD1.pdf':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/VinaSASHD1.pdf',
+  'upload_file/legacy_tienich/HDSD-stCAD-4.1.pdf':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/HDSD%20stCAD%204.1.pdf',
+  'upload_file/legacy_tienich/Huong-dan-su-dung-VNS.doc':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/Huong%20dan%20su%20dung%20VNS.doc',
+  'upload_file/legacy_tienich/Escon15_HDSD.pdf':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/Escon15_HDSD.pdf',
+  'upload_file/legacy_tienich/Huong-dan-KIW2005.pdf':
+    'https://www.cic.com.vn/download/TienIch/Huongdansudung/Huong%20dan%20KIW2005.pdf',
+  'upload_file/legacy_tienich/rdwdemov6setup.exe':
+    'https://www.cic.com.vn/sites/default/files/rdwdemov6setup.exe',
+};
 const contentTypes: Record<string, string> = {
   '.avif': 'image/avif',
   '.gif': 'image/gif',
@@ -27,9 +47,11 @@ const contentTypes: Record<string, string> = {
   '.webm': 'video/webm',
 };
 
-export async function GET(_request: Request, { params }: { params: Promise<{ path: string[] }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const segments = (await params).path;
   const relPath = segments.join(path.sep);
+  const posixRelPath = segments.join('/');
+  const isDownload = new URL(request.url).searchParams.get('download') === '1';
   const publicTarget = path.resolve(/* turbopackIgnore: true */ PUBLIC_IMAGE_ROOT, relPath);
   const legacyTarget = path.resolve(/* turbopackIgnore: true */ IMAGE_ROOT, relPath);
 
@@ -38,9 +60,15 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
   if (!isPublicSafe || !isLegacySafe) return new NextResponse('Not found', { status: 404 });
 
   const ext = path.extname(legacyTarget).toLowerCase();
-  const type = contentTypes[ext];
+  const isLegacyTienichExe =
+    ext === '.exe' &&
+    segments[0] === 'upload_file' &&
+    segments[1] === 'legacy_tienich' &&
+    segments.length === 3;
+  const type = isLegacyTienichExe ? 'application/octet-stream' : contentTypes[ext];
   if (!type) return new NextResponse('Not found', { status: 404 });
 
+  const safeDownloadName = path.basename(legacyTarget).replace(/["\r\n\\/]/g, '_') || 'download';
   const isSvg = type === 'image/svg+xml' || ext === '.svg';
   const buildHeaders = (): Record<string, string> => {
     const headers: Record<string, string> = {
@@ -51,6 +79,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
     if (isSvg) {
       headers['Content-Disposition'] = 'attachment';
       headers['Content-Security-Policy'] = "default-src 'none'; sandbox";
+    } else if (isLegacyTienichExe || isDownload) {
+      headers['Content-Disposition'] = `attachment; filename="${safeDownloadName}"`;
     }
     return headers;
   };
@@ -66,6 +96,16 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pat
 
   // Fallback for serverless deployments (e.g. Vercel) where local root /images/ is not bundled:
   // redirect legacy media paths to canonical cic.com.vn origin.
+  const mappedLegacyUrl = LEGACY_TIENICH_FALLBACK_MAP[posixRelPath];
+  if (mappedLegacyUrl) {
+    return NextResponse.redirect(mappedLegacyUrl, {
+      status: 307,
+      headers: {
+        'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+      },
+    });
+  }
+
   const encodedPath = segments.map((seg) => encodeURIComponent(seg)).join('/');
   return NextResponse.redirect(`${LEGACY_MEDIA_ORIGIN}/images/${encodedPath}`, {
     status: 307,

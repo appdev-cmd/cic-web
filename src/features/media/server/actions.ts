@@ -1,4 +1,6 @@
 'use server';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
 import { revalidatePath } from 'next/cache';
 import { randomUUID } from 'node:crypto';
 import { requirePermission } from '@/server/auth/guards';
@@ -44,6 +46,29 @@ const refresh = () => {
   revalidatePath('/cms/media');
 };
 
+function resolveLocalMirrorPath(storagePath: string): string | null {
+  const localDirRoot = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'uploads', MEDIA_BUCKET);
+  const localTarget = path.resolve(localDirRoot, ...storagePath.split('/').filter(Boolean));
+  if (!localTarget.startsWith(`${localDirRoot}${path.sep}`)) return null;
+  return localTarget;
+}
+
+async function cleanupUploadedMedia(storagePath: string) {
+  try {
+    await createSupabaseAdminClient().storage.from(MEDIA_BUCKET).remove([storagePath]);
+  } catch {
+    // Ignore when Supabase Storage is unavailable or not configured
+  }
+  const localTarget = resolveLocalMirrorPath(storagePath);
+  if (localTarget) {
+    try {
+      await fsp.unlink(localTarget);
+    } catch {
+      // Ignore if local mirror was not written
+    }
+  }
+}
+
 async function uploadFile(file: File, locale: MediaLocale) {
   const validated = await validateUploadedFileSecurity(file, {
     allowedMimes: MEDIA_ALLOWED_MIME_SET,
@@ -51,21 +76,48 @@ async function uploadFile(file: File, locale: MediaLocale) {
     checkDimensions: true,
   });
 
-  const path = `${locale}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}-${validated.safeFilename}`;
-  const { error } = await createSupabaseAdminClient()
-    .storage.from(MEDIA_BUCKET)
-    .upload(path, file, {
-      contentType: validated.mimeType,
-      upsert: false,
-      cacheControl: '3600',
-    });
+  const storagePath = `${locale}/${new Date().toISOString().slice(0, 7)}/${randomUUID()}-${validated.safeFilename}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+  let uploadedToSupabase = false;
+  let supabaseErrorMsg = '';
 
-  if (error) {
-    throw new Error(`Không thể tải tệp lên kho Media: ${error.message}`);
+  try {
+    const { error } = await createSupabaseAdminClient()
+      .storage.from(MEDIA_BUCKET)
+      .upload(storagePath, buffer, {
+        contentType: validated.mimeType,
+        upsert: false,
+        cacheControl: '3600',
+      });
+    if (error) {
+      supabaseErrorMsg = error.message;
+    } else {
+      uploadedToSupabase = true;
+    }
+  } catch (err) {
+    supabaseErrorMsg = err instanceof Error ? err.message : 'Supabase Storage unavailable';
+  }
+
+  let mirroredLocally = false;
+  const localTarget = resolveLocalMirrorPath(storagePath);
+  if (localTarget) {
+    try {
+      await fsp.mkdir(path.dirname(localTarget), { recursive: true });
+      await fsp.writeFile(localTarget, buffer);
+      mirroredLocally = true;
+    } catch {
+      // Ignore on read-only serverless filesystems (e.g., Vercel)
+    }
+  }
+
+  if (!uploadedToSupabase && !mirroredLocally) {
+    throw new Error(
+      `Không thể tải tệp lên kho Media: ${supabaseErrorMsg || 'Storage không khả dụng'}`,
+    );
   }
 
   return {
-    path,
+    path: storagePath,
     mime: validated.mimeType,
     filename: validated.safeFilename,
     dimensions: validated.dimensions,
@@ -94,11 +146,11 @@ export async function uploadMediaAction(formData: FormData) {
   const folderKey = parseMediaFolderKey(formData.get('folderKey'));
   const resolvedFolderId =
     rawFolderId || (folderKey ? await resolveFolderIdByKey(locale, folderKey) : null);
-  const { path, mime, filename, dimensions } = await uploadFile(file, locale);
+  const { path: storagePath, mime, filename, dimensions } = await uploadFile(file, locale);
 
   try {
     const input = mediaUploadRegistrationSchema.parse({
-      storagePath: path,
+      storagePath,
       filename,
       mimeType: mime,
       fileSizeBytes: file.size,
@@ -115,7 +167,7 @@ export async function uploadMediaAction(formData: FormData) {
     refresh();
     return result;
   } catch (error) {
-    await createSupabaseAdminClient().storage.from(MEDIA_BUCKET).remove([path]);
+    await cleanupUploadedMedia(storagePath);
     throw error;
   }
 }

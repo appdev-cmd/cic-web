@@ -128,9 +128,12 @@ export const ProductFilesSection: React.FC<ProductFilesSectionProps> = ({
 
         {/* Khối 3: Danh sách tệp tải về & Catalogue bổ sung (Tối đa 6 tệp) */}
         <div>
-          <div className="mb-3 text-xs font-bold text-slate-700 dark:text-slate-300">
+          <div className="mb-1 text-xs font-bold text-slate-700 dark:text-slate-300">
             Danh sách tệp tải về & Catalogue bổ sung (Tối đa 6 tệp)
           </div>
+          <p className="mb-3 text-[11px] text-slate-500 dark:text-slate-400">
+            Tệp tài liệu (.pdf, .doc, .docx, .xls, .xlsx, .ppt, .pptx, .zip) có thể tải trực tiếp vào kho Media; bộ cài .exe/.msi dung lượng lớn vui lòng dán URL ngoài (dutoancic.vn, Google Drive, trang hãng) ở ô Link tải trực tuyến bên cạnh.
+          </p>
           <div className="space-y-3">
             {downloads.map((item, index) => (
               <div

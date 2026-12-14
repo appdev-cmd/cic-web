@@ -789,6 +789,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                     label="File tài liệu tải xuống (PDF / Báo cáo / Thông cáo) *"
                     value={fileUpload}
                     onChange={setFileUpload}
+                    folderKey="news"
                     placeholder="Tải file PDF hoặc tài liệu cổ đông từ máy..."
                   />
                 </div>
@@ -1026,6 +1027,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                 label="File đính kèm (Tài liệu/Thông cáo)"
                 value={fileUpload}
                 onChange={setFileUpload}
+                folderKey="news"
                 placeholder="Tải file đính kèm từ máy..."
               />
 

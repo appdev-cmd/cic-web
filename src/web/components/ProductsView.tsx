@@ -55,6 +55,7 @@ export function ProductsView({
   // Interactive modal states
   const [modalType, setModalType] = useState<ProductModalType | null>(null);
   const [activeProduct, setActiveProduct] = useState<Product | null>(null);
+  const [selectedDownloadDoc, setSelectedDownloadDoc] = useState<string | undefined>(undefined);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(previewProduct || null);
 
   // Dynamic filter values generated from data
@@ -353,18 +354,26 @@ export function ProductsView({
   };
 
   // Action trigger helpers
-  const triggerDownload = (product: Product) => {
+  const closeActionModal = () => {
+    setModalType(null);
+    setSelectedDownloadDoc(undefined);
+  };
+
+  const triggerDownload = (product: Product, documentName?: string) => {
     setActiveProduct(product);
+    setSelectedDownloadDoc(documentName);
     setModalType('download');
   };
 
   const triggerContact = (product: Product) => {
     setActiveProduct(product);
+    setSelectedDownloadDoc(undefined);
     setModalType('contact');
   };
 
   const triggerBuy = (product: Product) => {
     setActiveProduct(product);
+    setSelectedDownloadDoc(undefined);
     setModalType('buy');
   };
 
@@ -394,7 +403,8 @@ export function ProductsView({
         <ProductActionModal
           modalType={modalType}
           activeProduct={activeProduct}
-          onClose={() => setModalType(null)}
+          initialDocumentName={selectedDownloadDoc}
+          onClose={closeActionModal}
           onTabChange={(type) => setModalType(type)}
         />
       </>
@@ -513,7 +523,8 @@ export function ProductsView({
       <ProductActionModal
         modalType={modalType}
         activeProduct={activeProduct}
-        onClose={() => setModalType(null)}
+        initialDocumentName={selectedDownloadDoc}
+        onClose={closeActionModal}
         onTabChange={(type) => setModalType(type)}
       />
     </div>

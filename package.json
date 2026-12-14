@@ -11,6 +11,7 @@
     "db:seed-production": "node --env-file=.env.local scripts/apply-production-seed.mjs",
     "media:export-local": "node --env-file=.env.local scripts/export-supabase-media.mjs",
     "media:restore-supabase": "node --env-file=.env.local scripts/restore-supabase-media.mjs",
+    "media:verify-downloads": "node scripts/verify-local-downloads.mjs",
     "db:export-production": "npm run media:export-local && npm run db:export-seed",
     "bootstrap:cms-admin": "node scripts/bootstrap-cms-admin.mjs",
     "lint": "eslint src/app src/server src/shared/components src/shared/i18n src/shared/tokens src/shared/ui src/instrumentation.ts src/proxy.ts scripts/check-foundation-env.ts scripts/check-foundation-boundaries.mjs scripts/check-data-foundation.mjs scripts/check-repository-security.mjs next.config.ts postcss.config.mjs --max-warnings=0",

@@ -33,6 +33,7 @@ const thankYouTokenPayloadSchema = z.object({
   locale: z.enum(['vi', 'en']),
   productId: z.string().max(80).optional(),
   productName: z.string().max(200).optional(),
+  selectedDocument: z.string().max(200).optional(),
   customMessage: z.string().max(500).optional(),
   iat: z.number().int().positive(),
   exp: z.number().int().positive(),
@@ -95,6 +96,9 @@ function sanitizeIssueInput(input: IssueThankYouInput, nowMs: number): ThankYouT
     locale: input.locale,
     ...(truncateOptional(input.productId, 80) ? { productId: truncateOptional(input.productId, 80) } : {}),
     ...(truncateOptional(input.productName, 200) ? { productName: truncateOptional(input.productName, 200) } : {}),
+    ...(truncateOptional(input.selectedDocument, 200)
+      ? { selectedDocument: truncateOptional(input.selectedDocument, 200) }
+      : {}),
     ...(truncateOptional(input.customMessage, 400) ? { customMessage: truncateOptional(input.customMessage, 400) } : {}),
     iat,
     exp: iat + THANK_YOU_TTL_SECONDS,

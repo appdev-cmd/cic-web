@@ -3,6 +3,10 @@ import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import type { ProductViewModel } from '../types';
 import type { Product } from '@/shared/types';
+import {
+  extractProductDownloadDocuments,
+  type ProductDownloadDocument,
+} from '@/shared/lib/productDownloads';
 import { extractProductVideoUrl, normalizeProductHtml, normalizeProductMediaUrl } from '../mappers';
 type ProductReference = Product & { slug: string };
 type Row={id:unknown;name:unknown;alias:unknown;summary:unknown;description:unknown;image:unknown;published:unknown;ordering:unknown;category_name?:unknown};
@@ -106,31 +110,7 @@ function mapReferenceRow(row: ReferenceRow, locale: 'vi' | 'en' = 'vi'): Product
     ? row.category_names.map((name) => String(name)).filter(Boolean)
     : [];
 
-  const documents: { name: string; url: string }[] = [];
-
-  const catalogueUrl = String(row.link_catalogue ?? row.file_price ?? '').trim();
-  if (catalogueUrl) {
-    const catalogueName = String(row.file_catalogue ?? '').trim() || (locale === 'en' ? 'Price list & Catalogue' : 'Báo giá & Catalogue');
-    documents.push({ name: catalogueName, url: catalogueUrl });
-  }
-
-  const driverUrl = String(row.link_driver ?? row.file_driver ?? '').trim();
-  if (driverUrl) {
-    const driverName = String(row.file_driver_name ?? '').trim() || (locale === 'en' ? 'Driver & Dongle' : 'Bộ cài Driver / Khóa cứng');
-    documents.push({ name: driverName, url: driverUrl });
-  }
-
-  Array.from({ length: 6 }, (_, index) => {
-    const position = index + 1;
-    const name = row[`file_name${position}` as keyof ReferenceRow];
-    const file = row[`file_download${position}` as keyof ReferenceRow];
-    const link = row[`link_download${position}` as keyof ReferenceRow];
-    const url = String(link ?? file ?? '').trim();
-    const fallbackName = locale === 'en' ? `Document ${position}` : `Tài liệu ${position}`;
-    if (url) {
-      documents.push({ name: String(name ?? fallbackName), url });
-    }
-  });
+  const documents = extractProductDownloadDocuments(row as unknown as Record<string, unknown>, locale);
 
   const fallbackPrice = locale === 'en' ? 'Contact for Quote' : 'Liên hệ';
   const fallbackField = locale === 'en' ? 'General' : 'Khác';
@@ -195,6 +175,8 @@ function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' 
   const fallbackUpdating = locale === 'en' ? 'Updating' : 'Đang cập nhật';
   const rawSummary = String(row.summary ?? row.description ?? '');
 
+  const documents = extractProductDownloadDocuments(row as unknown as Record<string, unknown>, locale);
+
   return {
     id: Number(row.id),
     slug: String(row.alias ?? row.id),
@@ -217,7 +199,7 @@ function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' 
     videoUrl: extractProductVideoUrl(row.link_video ?? row.video),
     slides: undefined,
     relatedProductIds: Array.isArray(row.related_ids) ? row.related_ids.map(Number).filter(Number.isFinite) : [],
-    documents: [],
+    documents,
     seoTitle: row.seo_title == null ? undefined : String(row.seo_title),
     seoDescription: row.seo_description == null ? undefined : String(row.seo_description),
   };
@@ -245,6 +227,10 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
            WHERE r.product_id = p.id) AS application_names,
           COALESCE(NULLIF(btrim(t.name_en), ''), t.name) AS product_type_name, p.types_id AS product_type_id,
           p.video, p.link_video,
+          p.file_name1, p.file_download1, p.link_download1, p.file_name2, p.file_download2, p.link_download2,
+          p.file_name3, p.file_download3, p.link_download3, p.file_name4, p.file_download4, p.link_download4,
+          p.file_name5, p.file_download5, p.link_download5, p.file_name6, p.file_download6, p.link_download6,
+          p.file_catalogue, p.file_price, p.link_catalogue, p.file_driver_name, p.file_driver, p.link_driver,
           (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id)
            FROM cic_products_related_rel r
            JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND COALESCE(rp.name, '') NOT ILIKE '[Du lieu da bi xoa%' AND NULLIF(btrim(rp.name_en), '') IS NOT NULL
@@ -276,6 +262,10 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
            JOIN cic_application a ON a.id = r.application_id AND a.published = true AND COALESCE(a.name, '') NOT ILIKE '[Du lieu da bi xoa%'
            WHERE r.product_id = p.id) application_names,
           t.name product_type_name, p.types_id AS product_type_id, p.video, p.link_video,
+          p.file_name1, p.file_download1, p.link_download1, p.file_name2, p.file_download2, p.link_download2,
+          p.file_name3, p.file_download3, p.link_download3, p.file_name4, p.file_download4, p.link_download4,
+          p.file_name5, p.file_download5, p.link_download5, p.file_name6, p.file_download6, p.link_download6,
+          p.file_catalogue, p.file_price, p.link_catalogue, p.file_driver_name, p.file_driver, p.link_driver,
           (SELECT array_agg(r.related_product_id ORDER BY r.ordering, r.related_product_id)
            FROM cic_products_related_rel r
            JOIN cic_products rp ON rp.id = r.related_product_id AND rp.published = true AND NULLIF(btrim(rp.name), '') IS NOT NULL AND rp.name NOT ILIKE '[Du lieu da bi xoa%'
@@ -303,9 +293,51 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
 
 const getCachedPublishedProductsForReference = unstable_cache(
   async (locale: 'vi' | 'en') => fetchPublishedProductsForReference(locale),
-  ['public-products-reference-v2'],
+  ['public-products-reference-v3'],
   { revalidate: 60, tags: [PUBLIC_PRODUCTS_CACHE_TAG] }
 );
+
+export interface PublicProductDownloadsRecord {
+  productId: number;
+  productName: string;
+  productSlug: string;
+  documents: ProductDownloadDocument[];
+}
+
+export async function getPublicProductDownloadsById(
+  productId: number,
+  locale: 'vi' | 'en' = 'vi',
+): Promise<PublicProductDownloadsRecord | null> {
+  if (!Number.isInteger(productId) || productId <= 0) return null;
+  const sql = getPostgresClient();
+  const isEn = locale === 'en';
+  const rows = await sql<Record<string, unknown>[]>`
+    SELECT id,
+      ${isEn ? sql`COALESCE(NULLIF(btrim(name_en), ''), name)` : sql`name`} AS name,
+      ${isEn ? sql`COALESCE(NULLIF(btrim(alias_en), ''), alias)` : sql`alias`} AS alias,
+      file_name1, file_download1, link_download1,
+      file_name2, file_download2, link_download2,
+      file_name3, file_download3, link_download3,
+      file_name4, file_download4, link_download4,
+      file_name5, file_download5, link_download5,
+      file_name6, file_download6, link_download6,
+      file_catalogue, file_price, link_catalogue,
+      file_driver_name, file_driver, link_driver
+    FROM cic_products
+    WHERE id = ${productId}
+      AND published = true
+      AND COALESCE(name, '') NOT ILIKE '[Du lieu da bi xoa%'
+    LIMIT 1
+  `;
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    productId: Number(row.id),
+    productName: String(row.name ?? ''),
+    productSlug: String(row.alias ?? row.id),
+    documents: extractProductDownloadDocuments(row, locale),
+  };
+}
 
 /** Public DTO shaped for the established React product presentation. Cached in Vercel Data Cache (60s + tag invalidation). */
 export async function listPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): Promise<ProductReference[]> {

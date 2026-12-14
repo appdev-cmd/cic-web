@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { ThankYouView } from '@/web/components/ThankYouView';
 import { buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 import { resolveThankYouAccess } from '@/server/forms/thankYouGate';
+import { getPublicProductDownloadsById } from '@/features/products/server/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,12 +29,30 @@ export default async function ThankYouPage({ searchParams }: ThankYouPageProps) 
     redirect('/');
   }
 
+  const numericProductId = Number(access.payload.productId);
+  let downloadContext = null;
+  if (
+    access.payload.leadType === 'download' &&
+    access.payload.productId &&
+    Number.isInteger(numericProductId) &&
+    numericProductId > 0
+  ) {
+    const productDownloads = await getPublicProductDownloadsById(numericProductId, 'vi');
+    if (productDownloads && productDownloads.documents.length > 0) {
+      downloadContext = {
+        ...productDownloads,
+        selectedDocumentName: access.payload.selectedDocument,
+      };
+    }
+  }
+
   return (
     <ThankYouView
       locale="vi"
       referenceCode={access.payload.referenceCode}
       customMessage={access.payload.customMessage}
       isPreview={access.mode === 'preview'}
+      downloadContext={downloadContext}
       conversion={
         access.mode === 'verified'
           ? {

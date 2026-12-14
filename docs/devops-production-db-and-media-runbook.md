@@ -24,6 +24,8 @@ Toàn bộ tài nguyên ảnh, PDF và file đính kèm của `cic-web` được
 | Lệnh | Mục đích | Kết quả đầu ra |
 | --- | --- | --- |
 | `npm run media:export-local` | Tải toàn bộ file đang hoạt động (`deleted_at IS NULL`) trong bucket `cms-media` (bao gồm `variants` và `versions`) từ Supabase Storage về ổ đĩa cục bộ. Hỗ trợ `--force` để ghi đè lại toàn bộ. | `uploads/cms-media/**` + `uploads/cms-media/manifest.json` |
+| `npm run media:verify-downloads` | Kiểm tra toàn vẹn 100% file đính kèm nội bộ của `cic_products` & `cic_news` đang xuất bản đều tồn tại và không rỗng trên đĩa cục bộ (`images/`, `upload_images/`, `uploads/cms-media/`). | Báo cáo số lượng file kiểm tra & thoát mã lỗi nếu thiếu file |
+| `node scripts/sync-legacy-download-files.mjs` | Đồng bộ 7 tệp bộ cài & HDSD legacy (`/download/TienIch/...` và `rdwdemov6setup.exe`) từ `www.cic.com.vn` về ổ đĩa cục bộ (`images/upload_file/legacy_tienich/`). | 7 tệp local phục vụ trực tiếp qua `/images/upload_file/legacy_tienich/...` |
 | `npm run db:export-seed` | Xuất toàn bộ 66 bảng trong schema `cic_web`, triggers, RLS và đồng bộ lại sequence ID. | `db_migrate/production_seed_full.sql` (Schema + Data + RLS) và `db_migrate/production_data_only.sql` |
 | `npm run db:export-production` | **Chạy trọn gói** `media:export-local` rồi đến `db:export-seed` (dùng trước khi reset hoặc chuyển DB). | Đầy đủ media local + gói SQL production |
 | `npm run db:seed-production` | Nạp `db_migrate/production_seed_full.sql` vào DB đích qua `psql --single-transaction`. | DB mới có toàn bộ 66 bảng + dữ liệu + RLS |

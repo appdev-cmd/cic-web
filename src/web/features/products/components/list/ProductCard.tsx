@@ -7,7 +7,7 @@ import { PhoneCall, Download, ShoppingCart, ChevronRight, Layers } from 'lucide-
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
-import { isEquipmentProduct } from '@/shared/lib/productType';
+import { canShowProductDownloadAction } from '@/shared/lib/productDownloads';
 
 interface ProductCardProps {
   product: Product;
@@ -29,7 +29,7 @@ export function ProductCard({
   const [hasError, setHasError] = React.useState(false);
   const { t, locale } = useI18n();
   const isEn = locale === 'en';
-  const isEquipment = isEquipmentProduct(product);
+  const showDownloadAction = canShowProductDownloadAction(product);
   const imageSrc = product.icon || product.img;
   const productSlug = (product as Product & { slug?: string }).slug || product.id;
   const detailHref = buildPublicDetailHref(locale, 'products', productSlug);
@@ -106,8 +106,8 @@ export function ProductCard({
               <span className="truncate">{t.products.btnConsult}</span>
             </button>
 
-            {/* 2. Trắng viền cam: Tải về (ẩn đối với Thiết bị) */}
-            {!isEquipment && (
+            {/* 2. Trắng viền cam: Tải về (chỉ hiện khi có bộ cài / tài liệu và không phải thiết bị) */}
+            {showDownloadAction && (
               <button
                 type="button"
                 onClick={(e) => {
