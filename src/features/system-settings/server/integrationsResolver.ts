@@ -59,7 +59,7 @@ async function loadStoredIntegrationsMap(): Promise<Map<string, StoredIntegratio
     const sql = getPostgresClient();
     const rows = await sql<StoredIntegrationRow[]>`
       SELECT setting_key, category, is_secret, value_text, encrypted_value, masked_hint, updated_at
-      FROM public.cic_system_integrations
+      FROM cic_system_integrations
     `;
     const map = new Map<string, StoredIntegrationRow>();
     for (const row of rows) {

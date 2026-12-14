@@ -479,7 +479,12 @@ CREATE TABLE "cic_config_modules" (
   "title_en" varchar(255) NULL, -- ← fs_config_modules_en.title | [ĐỢT 10 — GỘP VI/EN] Tên hiển thị route SEO (Tiếng Anh).
   "value_seo_title_en" varchar(255) NULL, -- ← fs_config_modules_en.value_seo_title | [ĐỢT 10 — GỘP VI/EN] Meta Title mặc định của route (Tiếng Anh).
   "value_seo_keyword_en" varchar(255) NULL, -- ← fs_config_modules_en.value_seo_keyword | [ĐỢT 10 — GỘP VI/EN] Meta Keywords mặc định của route (Tiếng Anh).
-  "value_seo_description_en" varchar(255) NULL -- ← fs_config_modules_en.value_seo_description | [ĐỢT 10 — GỘP VI/EN] Meta Description mặc định của route (Tiếng Anh).
+  "value_seo_description_en" varchar(255) NULL, -- ← fs_config_modules_en.value_seo_description | [ĐỢT 10 — GỘP VI/EN] Meta Description mặc định của route (Tiếng Anh).
+  "canonical_path" text NULL, -- ← — (cột mới) | Canonical path chuẩn của route (Tiếng Việt).
+  "canonical_path_en" text NULL, -- ← — (cột mới) | Canonical path chuẩn của route (Tiếng Anh).
+  "facet_templates" jsonb NULL, -- ← — (cột mới) | SEO template theo facet/chi tiết (Tiếng Việt).
+  "facet_templates_en" jsonb NULL, -- ← — (cột mới) | SEO template theo facet/chi tiết (Tiếng Anh).
+  "updated_at" timestamptz NULL DEFAULT NOW() -- ← — (cột mới) | Thời điểm cập nhật cấu hình SEO gần nhất.
 );
 
 -- Tin tức (tiếng Việt).
@@ -1542,9 +1547,57 @@ CREATE TABLE "cic_daily_visitors" (
   PRIMARY KEY ("view_date", "visitor_hash")
 );
 
+-- [BẢNG MỚI] Cấu hình tích hợp hệ thống (Gemini AI, SMTP) lưu mã hóa trong DB.
+DROP TABLE IF EXISTS "cic_system_integrations" CASCADE;
+CREATE TABLE "cic_system_integrations" (
+  "setting_key" text PRIMARY KEY,
+  "category" text NOT NULL CHECK ("category" IN ('gemini', 'smtp')),
+  "is_secret" boolean NOT NULL DEFAULT false,
+  "value_text" text NULL,
+  "encrypted_value" text NULL,
+  "masked_hint" text NULL,
+  "updated_at" timestamptz NOT NULL DEFAULT NOW(),
+  "updated_by" integer NULL
+);
+
+-- [BẢNG MỚI] Nhật ký gửi email hệ thống (SMTP / Resend / simulated).
+DROP TABLE IF EXISTS "cic_email_logs" CASCADE;
+CREATE TABLE "cic_email_logs" (
+  "id" bigserial PRIMARY KEY,
+  "provider" text NOT NULL CHECK ("provider" IN ('smtp', 'resend', 'simulated')),
+  "provider_message_id" text NULL,
+  "status" text NOT NULL DEFAULT 'queued' CHECK ("status" IN ('queued', 'sent', 'delivered', 'bounced', 'complained', 'failed', 'simulated')),
+  "from_address" text NOT NULL,
+  "to_recipients" text[] NOT NULL DEFAULT '{}'::text[],
+  "bcc_recipients" text[] NOT NULL DEFAULT '{}'::text[],
+  "reply_to" text NULL,
+  "subject" text NOT NULL,
+  "html_body" text NULL,
+  "text_body" text NULL,
+  "source_module" text NOT NULL DEFAULT 'other',
+  "source_entity_type" text NULL,
+  "source_entity_id" text NULL,
+  "audience" text NULL CHECK ("audience" IS NULL OR "audience" IN ('customer', 'internal', 'system')),
+  "workspace" text NULL CHECK ("workspace" IS NULL OR "workspace" IN ('vi', 'en')),
+  "template_id" bigint NULL,
+  "accepted_recipients" text[] NOT NULL DEFAULT '{}'::text[],
+  "rejected_recipients" text[] NOT NULL DEFAULT '{}'::text[],
+  "error_message" text NULL,
+  "provider_response" jsonb NULL,
+  "metadata" jsonb NOT NULL DEFAULT '{}'::jsonb,
+  "attempt_count" integer NOT NULL DEFAULT 1,
+  "last_attempt_at" timestamptz NOT NULL DEFAULT NOW(),
+  "sent_at" timestamptz NULL,
+  "delivered_at" timestamptz NULL,
+  "bounced_at" timestamptz NULL,
+  "webhook_events" jsonb NOT NULL DEFAULT '[]'::jsonb,
+  "created_at" timestamptz NOT NULL DEFAULT NOW(),
+  "updated_at" timestamptz NOT NULL DEFAULT NOW()
+);
+
 -- ============================================================
 -- FK hoãn lại (bảng đích được tạo SAU trong file này) — gắn sau
--- khi toàn bộ 66 bảng đã CREATE TABLE xong
+-- khi toàn bộ 68 bảng đã CREATE TABLE xong
 -- ============================================================
 ALTER TABLE "cic_news" ADD CONSTRAINT "fk_cic_news_category_id" FOREIGN KEY ("category_id") REFERENCES "cic_news_categories"(id);
 ALTER TABLE "cic_products" ADD CONSTRAINT "fk_cic_products_types_id" FOREIGN KEY ("types_id") REFERENCES "cic_products_types"(id);
@@ -1698,6 +1751,11 @@ CREATE INDEX IF NOT EXISTS "idx_cms_notification_reads_notification_id" ON "cms_
 CREATE INDEX IF NOT EXISTS "idx_cms_notification_reads_user_id" ON "cms_notification_reads" ("user_id");
 CREATE INDEX IF NOT EXISTS "idx_cic_page_views_hourly_hour" ON "cic_page_views_hourly" ("view_hour" DESC);
 CREATE INDEX IF NOT EXISTS "idx_cic_daily_visitors_date" ON "cic_daily_visitors" ("view_date" DESC);
+CREATE INDEX IF NOT EXISTS "idx_cic_email_logs_created_at" ON "cic_email_logs" ("created_at" DESC);
+CREATE INDEX IF NOT EXISTS "idx_cic_email_logs_status_created" ON "cic_email_logs" ("status", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "idx_cic_email_logs_source" ON "cic_email_logs" ("source_module", "created_at" DESC);
+CREATE INDEX IF NOT EXISTS "idx_cic_email_logs_entity" ON "cic_email_logs" ("source_entity_type", "source_entity_id") WHERE "source_entity_id" IS NOT NULL;
+CREATE INDEX IF NOT EXISTS "idx_cic_email_logs_provider_msg" ON "cic_email_logs" ("provider", "provider_message_id") WHERE "provider_message_id" IS NOT NULL;
 CREATE INDEX IF NOT EXISTS "idx_cic_activity_logs_occurred_at" ON "cic_activity_logs" ("occurred_at" DESC);
 CREATE INDEX IF NOT EXISTS "idx_cic_activity_logs_actor_occurred_at" ON "cic_activity_logs" ("actor_id", "occurred_at" DESC);
 CREATE INDEX IF NOT EXISTS "idx_cic_activity_logs_action_occurred_at" ON "cic_activity_logs" ("action_code", "occurred_at" DESC);
@@ -1806,45 +1864,7 @@ CREATE TRIGGER trg_cic_services_updated_time
 -- HAM BAO MAT RBAC, AUDIT IMMUTABILITY & RANG BUOC NGHIEP VU (SCHEMA cic_web)
 -- ============================================================
 
-CREATE OR REPLACE FUNCTION cic_web.cic_cms_user_id()
-RETURNS integer
-LANGUAGE sql
-STABLE SECURITY DEFINER
-SET search_path = cic_web, public, pg_temp
-AS $$
-  SELECT id FROM cic_web.cic_users
-  WHERE auth_user_id = auth.uid()
-    AND account_status = 'active' AND published IS DISTINCT FROM false
-  LIMIT 1;
-$$;
-
-CREATE OR REPLACE FUNCTION cic_web.cic_cms_has_permission(required_module text, required_action text)
-RETURNS boolean
-LANGUAGE sql
-STABLE SECURITY DEFINER
-SET search_path = cic_web, public, pg_temp
-AS $$
-  SELECT EXISTS (
-    SELECT 1
-    FROM cic_web.cic_users u
-    JOIN cic_web.cic_user_roles ur ON ur.user_id = u.id AND ur.status = 'active'
-    JOIN cic_web.cic_roles r ON r.id = ur.role_id AND r.status = 'active'
-    LEFT JOIN cic_web.cic_role_permissions rp ON rp.role_id = r.id AND rp.allowed = true
-    LEFT JOIN cic_web.cic_permission_tasks pt ON pt.id = rp.permission_task_id AND pt.published = true
-    WHERE u.auth_user_id = auth.uid()
-      AND u.account_status = 'active' AND u.published IS DISTINCT FROM false
-      AND (
-        lower(r.code) IN ('admin', 'superadmin')
-        OR (lower(pt.module) = lower(required_module) AND lower(rp.action) = lower(required_action))
-      )
-  );
-$$;
-
-REVOKE ALL ON FUNCTION cic_web.cic_cms_user_id() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION cic_web.cic_cms_user_id() TO authenticated, service_role;
-REVOKE ALL ON FUNCTION cic_web.cic_cms_has_permission(text, text) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION cic_web.cic_cms_has_permission(text, text) TO authenticated, service_role;
-
+-- Standard PostgreSQL immutability & business triggers (unconditional)
 CREATE OR REPLACE FUNCTION cic_web.cic_reject_audit_log_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -1899,83 +1919,129 @@ ALTER TABLE "cic_audit_export_jobs" ADD CONSTRAINT "cic_audit_export_jobs_total_
 ALTER TABLE "cic_audit_export_jobs" ADD CONSTRAINT "cic_audit_export_jobs_file_size_bytes_check" CHECK (file_size_bytes IS NULL OR file_size_bytes >= 0);
 
 -- ============================================================
--- ROW LEVEL SECURITY & STORAGE POLICIES (SCHEMA cic_web)
+-- SUPABASE-ONLY RBAC, ROW LEVEL SECURITY & STORAGE POLICIES (SKIPPED ON VANILLA POSTGRES)
 -- ============================================================
 
-GRANT USAGE ON SCHEMA cic_web TO authenticated, service_role;
-REVOKE ALL ON ALL TABLES IN SCHEMA cic_web FROM anon;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA cic_web FROM anon;
-REVOKE ALL ON cic_web.cic_activity_logs, cic_web.cic_audit_export_jobs FROM PUBLIC, anon, authenticated;
-
-DO $rls_enable_all$
+DO $supabase_rbac$
 DECLARE
   tbl record;
-BEGIN
-  FOR tbl IN
-    SELECT c.relname AS table_name
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'cic_web' AND c.relkind = 'r'
-  LOOP
-    EXECUTE format('ALTER TABLE cic_web.%I ENABLE ROW LEVEL SECURITY', tbl.table_name);
-  END LOOP;
-END
-$rls_enable_all$;
-
-DO $cms_read_policies$
-DECLARE
   item record;
   policy_name text;
 BEGIN
-  FOR item IN
-    SELECT * FROM (VALUES
-      ('cic_products', 'products'), ('cic_news', 'news'), ('cic_event', 'events'), ('cic_projects', 'projects'), ('cic_services', 'services'), ('cic_content_pages', 'static_pages'), ('cic_contact', 'contacts'),
-      ('cic_media_assets', 'media'), ('cic_ctas', 'cta'),
-      ('cic_forms', 'forms'), ('cic_form_fields', 'forms'), ('cic_form_destinations', 'forms'),
-      ('cic_users', 'users'), ('cic_user_status_history', 'users'), ('cic_security_events', 'users'),
-      ('cic_products_categories', 'product_settings'), ('cic_manufactories', 'product_settings'), ('cic_application', 'product_settings'), ('cic_products_types', 'product_settings'),
-      ('cic_news_categories', 'news'),
-      ('cic_roles', 'roles'), ('cic_user_roles', 'roles'),
-      ('cic_role_permissions', 'permissions'), ('cic_permission_tasks', 'permissions'),
-      ('cic_config', 'settings'), ('cic_branches', 'settings'), ('cic_menus_groups', 'settings'), ('cic_menus_items', 'settings'),
-      ('cic_config_modules', 'function_seo'), ('cic_redirects', 'function_seo'),
-      ('cic_products_categories_rel', 'products'), ('cic_products_applications_rel', 'products'), ('cic_products_related_rel', 'products'), ('cic_products_images', 'products'),
-      ('cic_projects_products_rel', 'projects'), ('cic_projects_services_rel', 'projects'),
-      ('cic_services_products_rel', 'services'),
-      ('cic_content_page_revisions', 'static_pages'), ('cic_content_page_sections', 'static_pages'), ('cic_content_page_section_references', 'static_pages')
-    ) AS configured(table_name, permission_module)
-    WHERE to_regclass('cic_web.' || configured.table_name) IS NOT NULL
-  LOOP
-    policy_name := 'cms_authenticated_read_' || item.table_name;
-    EXECUTE format('GRANT SELECT ON TABLE cic_web.%I TO authenticated', item.table_name);
-    EXECUTE format('DROP POLICY IF EXISTS %I ON cic_web.%I', policy_name, item.table_name);
-    EXECUTE format(
-      'CREATE POLICY %I ON cic_web.%I FOR SELECT TO authenticated USING (cic_web.cic_cms_has_permission(%L, %L))',
-      policy_name, item.table_name, item.permission_module, 'view'
-    );
-  END LOOP;
-END
-$cms_read_policies$;
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'auth')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
 
-DO $storage_policies$
-BEGIN
-  IF to_regclass('storage.objects') IS NOT NULL THEN
-    EXECUTE 'DROP POLICY IF EXISTS audit_exports_insert_own ON storage.objects';
-    EXECUTE $p$CREATE POLICY audit_exports_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='audit-exports' AND cic_web.cic_cms_has_permission('audit','export') AND (storage.foldername(name))[1] = cic_web.cic_cms_user_id()::text)$p$;
-    EXECUTE 'DROP POLICY IF EXISTS audit_exports_read_own ON storage.objects';
-    EXECUTE $p$CREATE POLICY audit_exports_read_own ON storage.objects FOR SELECT TO authenticated USING (bucket_id='audit-exports' AND cic_web.cic_cms_has_permission('audit','export') AND (storage.foldername(name))[1] = cic_web.cic_cms_user_id()::text)$p$;
-    EXECUTE 'DROP POLICY IF EXISTS audit_exports_delete_own ON storage.objects';
-    EXECUTE $p$CREATE POLICY audit_exports_delete_own ON storage.objects FOR DELETE TO authenticated USING (bucket_id='audit-exports' AND cic_web.cic_cms_has_permission('audit','export') AND (storage.foldername(name))[1] = cic_web.cic_cms_user_id()::text)$p$;
-    EXECUTE 'DROP POLICY IF EXISTS cms_media_read ON storage.objects';
-    EXECUTE $p$CREATE POLICY cms_media_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','view'))$p$;
-    EXECUTE 'DROP POLICY IF EXISTS cms_media_insert ON storage.objects';
-    EXECUTE $p$CREATE POLICY cms_media_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','create') AND (storage.foldername(name))[1] IN ('vi','en','global'))$p$;
-    EXECUTE 'DROP POLICY IF EXISTS cms_media_update ON storage.objects';
-    EXECUTE $p$CREATE POLICY cms_media_update ON storage.objects FOR UPDATE TO authenticated USING (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','replace')) WITH CHECK (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','replace') AND (storage.foldername(name))[1] IN ('vi','en','global'))$p$;
-    EXECUTE 'DROP POLICY IF EXISTS cms_media_delete ON storage.objects';
-    EXECUTE $p$CREATE POLICY cms_media_delete ON storage.objects FOR DELETE TO authenticated USING (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','delete'))$p$;
+    EXECUTE $fn1$
+      CREATE OR REPLACE FUNCTION cic_web.cic_cms_user_id()
+      RETURNS integer
+      LANGUAGE sql
+      STABLE SECURITY DEFINER
+      SET search_path = cic_web, public, pg_temp
+      AS $body$
+        SELECT id FROM cic_web.cic_users
+        WHERE auth_user_id = auth.uid()
+          AND account_status = 'active' AND published IS DISTINCT FROM false
+        LIMIT 1;
+      $body$;
+    $fn1$;
+
+    EXECUTE $fn2$
+      CREATE OR REPLACE FUNCTION cic_web.cic_cms_has_permission(required_module text, required_action text)
+      RETURNS boolean
+      LANGUAGE sql
+      STABLE SECURITY DEFINER
+      SET search_path = cic_web, public, pg_temp
+      AS $body$
+        SELECT EXISTS (
+          SELECT 1
+          FROM cic_web.cic_users u
+          JOIN cic_web.cic_user_roles ur ON ur.user_id = u.id AND ur.status = 'active'
+          JOIN cic_web.cic_roles r ON r.id = ur.role_id AND r.status = 'active'
+          LEFT JOIN cic_web.cic_role_permissions rp ON rp.role_id = r.id AND rp.allowed = true
+          LEFT JOIN cic_web.cic_permission_tasks pt ON pt.id = rp.permission_task_id AND pt.published = true
+          WHERE u.auth_user_id = auth.uid()
+            AND u.account_status = 'active' AND u.published IS DISTINCT FROM false
+            AND (
+              lower(r.code) IN ('admin', 'superadmin')
+              OR (lower(pt.module) = lower(required_module) AND lower(rp.action) = lower(required_action))
+            )
+        );
+      $body$;
+    $fn2$;
+
+    EXECUTE 'REVOKE ALL ON FUNCTION cic_web.cic_cms_user_id() FROM PUBLIC, anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION cic_web.cic_cms_user_id() TO authenticated, service_role';
+    EXECUTE 'REVOKE ALL ON FUNCTION cic_web.cic_cms_has_permission(text, text) FROM PUBLIC, anon';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION cic_web.cic_cms_has_permission(text, text) TO authenticated, service_role';
+
+    EXECUTE 'GRANT USAGE ON SCHEMA cic_web TO authenticated, service_role';
+    EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA cic_web FROM anon';
+    EXECUTE 'REVOKE ALL ON ALL SEQUENCES IN SCHEMA cic_web FROM anon';
+    EXECUTE 'REVOKE ALL ON cic_web.cic_activity_logs, cic_web.cic_audit_export_jobs FROM PUBLIC, anon, authenticated';
+    EXECUTE 'REVOKE ALL ON TABLE cic_web.cic_system_integrations FROM PUBLIC, anon, authenticated';
+    EXECUTE 'REVOKE ALL ON TABLE cic_web.cic_email_logs FROM PUBLIC, anon, authenticated';
+    EXECUTE 'REVOKE ALL ON SEQUENCE cic_web.cic_email_logs_id_seq FROM PUBLIC, anon, authenticated';
+
+    FOR tbl IN
+      SELECT c.relname AS table_name
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'cic_web' AND c.relkind = 'r'
+    LOOP
+      EXECUTE format('ALTER TABLE cic_web.%I ENABLE ROW LEVEL SECURITY', tbl.table_name);
+    END LOOP;
+
+    EXECUTE 'ALTER TABLE cic_web.cic_system_integrations FORCE ROW LEVEL SECURITY';
+    EXECUTE 'ALTER TABLE cic_web.cic_email_logs FORCE ROW LEVEL SECURITY';
+
+    FOR item IN
+      SELECT * FROM (VALUES
+        ('cic_products', 'products'), ('cic_news', 'news'), ('cic_event', 'events'), ('cic_projects', 'projects'), ('cic_services', 'services'), ('cic_content_pages', 'static_pages'), ('cic_contact', 'contacts'),
+        ('cic_media_assets', 'media'), ('cic_ctas', 'cta'),
+        ('cic_forms', 'forms'), ('cic_form_fields', 'forms'), ('cic_form_destinations', 'forms'),
+        ('cic_users', 'users'), ('cic_user_status_history', 'users'), ('cic_security_events', 'users'),
+        ('cic_products_categories', 'product_settings'), ('cic_manufactories', 'product_settings'), ('cic_application', 'product_settings'), ('cic_products_types', 'product_settings'),
+        ('cic_news_categories', 'news'),
+        ('cic_roles', 'roles'), ('cic_user_roles', 'roles'),
+        ('cic_role_permissions', 'permissions'), ('cic_permission_tasks', 'permissions'),
+        ('cic_config', 'settings'), ('cic_branches', 'settings'), ('cic_menus_groups', 'settings'), ('cic_menus_items', 'settings'),
+        ('cic_config_modules', 'function_seo'), ('cic_redirects', 'function_seo'),
+        ('cic_products_categories_rel', 'products'), ('cic_products_applications_rel', 'products'), ('cic_products_related_rel', 'products'), ('cic_products_images', 'products'),
+        ('cic_projects_products_rel', 'projects'), ('cic_projects_services_rel', 'projects'),
+        ('cic_services_products_rel', 'services'),
+        ('cic_content_page_revisions', 'static_pages'), ('cic_content_page_sections', 'static_pages'), ('cic_content_page_section_references', 'static_pages')
+      ) AS configured(table_name, permission_module)
+      WHERE to_regclass('cic_web.' || configured.table_name) IS NOT NULL
+    LOOP
+      policy_name := 'cms_authenticated_read_' || item.table_name;
+      EXECUTE format('GRANT SELECT ON TABLE cic_web.%I TO authenticated', item.table_name);
+      EXECUTE format('DROP POLICY IF EXISTS %I ON cic_web.%I', policy_name, item.table_name);
+      EXECUTE format(
+        'CREATE POLICY %I ON cic_web.%I FOR SELECT TO authenticated USING (cic_web.cic_cms_has_permission(%L, %L))',
+        policy_name, item.table_name, item.permission_module, 'view'
+      );
+    END LOOP;
+
+    IF to_regclass('storage.objects') IS NOT NULL THEN
+      EXECUTE 'DROP POLICY IF EXISTS audit_exports_insert_own ON storage.objects';
+      EXECUTE $p$CREATE POLICY audit_exports_insert_own ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='audit-exports' AND cic_web.cic_cms_has_permission('audit','export') AND (storage.foldername(name))[1] = cic_web.cic_cms_user_id()::text)$p$;
+      EXECUTE 'DROP POLICY IF EXISTS audit_exports_read_own ON storage.objects';
+      EXECUTE $p$CREATE POLICY audit_exports_read_own ON storage.objects FOR SELECT TO authenticated USING (bucket_id='audit-exports' AND cic_web.cic_cms_has_permission('audit','export') AND (storage.foldername(name))[1] = cic_web.cic_cms_user_id()::text)$p$;
+      EXECUTE 'DROP POLICY IF EXISTS audit_exports_delete_own ON storage.objects';
+      EXECUTE $p$CREATE POLICY audit_exports_delete_own ON storage.objects FOR DELETE TO authenticated USING (bucket_id='audit-exports' AND cic_web.cic_cms_has_permission('audit','export') AND (storage.foldername(name))[1] = cic_web.cic_cms_user_id()::text)$p$;
+      EXECUTE 'DROP POLICY IF EXISTS cms_media_read ON storage.objects';
+      EXECUTE $p$CREATE POLICY cms_media_read ON storage.objects FOR SELECT TO authenticated USING (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','view'))$p$;
+      EXECUTE 'DROP POLICY IF EXISTS cms_media_insert ON storage.objects';
+      EXECUTE $p$CREATE POLICY cms_media_insert ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','create') AND (storage.foldername(name))[1] IN ('vi','en','global'))$p$;
+      EXECUTE 'DROP POLICY IF EXISTS cms_media_update ON storage.objects';
+      EXECUTE $p$CREATE POLICY cms_media_update ON storage.objects FOR UPDATE TO authenticated USING (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','replace')) WITH CHECK (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','replace') AND (storage.foldername(name))[1] IN ('vi','en','global'))$p$;
+      EXECUTE 'DROP POLICY IF EXISTS cms_media_delete ON storage.objects';
+      EXECUTE $p$CREATE POLICY cms_media_delete ON storage.objects FOR DELETE TO authenticated USING (bucket_id='cms-media' AND cic_web.cic_cms_has_permission('media','delete'))$p$;
+    END IF;
   END IF;
 END
-$storage_policies$;
+$supabase_rbac$;
 
 

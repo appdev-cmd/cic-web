@@ -12,6 +12,45 @@ declare global {
   var __cicPostgresLastUsedAt: number | undefined;
 }
 
+const LOCAL_PG_HOSTS = new Set([
+  'localhost',
+  '127.0.0.1',
+  '::1',
+  '[::1]',
+  'host.docker.internal',
+  'postgres',
+  'db',
+]);
+
+function resolvePostgresSslOption(rawUrl: string): 'require' | false {
+  const envSsl = process.env.DB_SSL?.trim().toLowerCase();
+  if (envSsl === 'disable' || envSsl === 'false' || envSsl === '0') {
+    return false;
+  }
+  if (envSsl === 'require' || envSsl === 'true' || envSsl === '1') {
+    return 'require';
+  }
+
+  try {
+    const parsed = new URL(rawUrl);
+    const sslmode = parsed.searchParams.get('sslmode')?.trim().toLowerCase();
+    if (sslmode === 'disable') return false;
+    if (sslmode === 'require' || sslmode === 'verify-full' || sslmode === 'verify-ca') {
+      return 'require';
+    }
+    if (LOCAL_PG_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return false;
+    }
+  } catch {
+    if (/[?&]sslmode=disable(?:&|$)/i.test(rawUrl)) return false;
+    if (/@(?:localhost|127\.0\.0\.1|host\.docker\.internal|postgres|db)(?::|\/|$)/i.test(rawUrl)) {
+      return false;
+    }
+  }
+
+  return 'require';
+}
+
 function disposeOldClient(client: Sql | undefined): void {
   if (!client) return;
   void client.end({ timeout: 1 }).catch(() => undefined);
@@ -77,7 +116,7 @@ export function getPostgresClient(): Sql {
     prepare: !useTransactionPooler,
     max_pipeline: useTransactionPooler ? 0 : 100,
     fetch_types: true,
-    ssl: 'require',
+    ssl: resolvePostgresSslOption(url),
     connect_timeout: isVercel ? 5 : 10,
     idle_timeout: isVercel ? 15 : 300,
     max_lifetime: isVercel ? 60 : 60 * 30,

@@ -161,7 +161,7 @@ export async function recordEmailAttempt(input: RecordEmailAttemptInput): Promis
     const sentAt = input.outcome.status === 'sent' ? new Date() : null;
 
     const [inserted] = await sql<Array<{ id: string | number }>>`
-      INSERT INTO public.cic_email_logs (
+      INSERT INTO cic_email_logs (
         provider,
         provider_message_id,
         status,
@@ -234,7 +234,7 @@ export async function updateEmailLogAttempt(logId: string | number, outcome: Pro
   const isSent = outcome.status === 'sent';
 
   await sql`
-    UPDATE public.cic_email_logs
+    UPDATE cic_email_logs
     SET
       provider = ${outcome.provider},
       provider_message_id = ${outcome.providerMessageId ?? null},
@@ -262,7 +262,7 @@ export async function claimEmailLogForRetry(logId: string | number): Promise<Ema
 
   const sql = getPostgresClient();
   const [row] = await sql<EmailLogRow[]>`
-    UPDATE public.cic_email_logs
+    UPDATE cic_email_logs
     SET
       status = 'queued',
       updated_at = now()
@@ -328,7 +328,7 @@ export async function applyEmailWebhookEvent(event: EmailWebhookEventInput): Pro
   ];
 
   const updated = await sql<Array<{ id: string | number }>>`
-    UPDATE public.cic_email_logs
+    UPDATE cic_email_logs
     SET
       status = CASE
         WHEN ${newStatus}::text = 'complained' THEN 'complained'
@@ -378,7 +378,7 @@ export async function getEmailLogStats(): Promise<EmailLogStats> {
       COUNT(*) FILTER (WHERE status = 'simulated')::int AS simulated,
       COUNT(*) FILTER (WHERE status = 'bounced')::int AS bounced,
       COUNT(*) FILTER (WHERE status = 'complained')::int AS complained
-    FROM public.cic_email_logs
+    FROM cic_email_logs
   `;
 
   return {
@@ -406,7 +406,7 @@ export async function listEmailLogs(filters: EmailLogListFilters = {}): Promise<
   const [[countRow], rows, stats] = await Promise.all([
     sql<Array<{ total: number }>>`
       SELECT COUNT(*)::int AS total
-      FROM public.cic_email_logs
+      FROM cic_email_logs
       WHERE (${statusFilter}::text IS NULL OR status = ${statusFilter})
         AND (${sourceFilter}::text IS NULL OR source_module = ${sourceFilter})
         AND (${providerFilter}::text IS NULL OR provider = ${providerFilter})
@@ -449,7 +449,7 @@ export async function listEmailLogs(filters: EmailLogListFilters = {}): Promise<
         '[]'::jsonb AS webhook_events,
         created_at,
         updated_at
-      FROM public.cic_email_logs
+      FROM cic_email_logs
       WHERE (${statusFilter}::text IS NULL OR status = ${statusFilter})
         AND (${sourceFilter}::text IS NULL OR source_module = ${sourceFilter})
         AND (${providerFilter}::text IS NULL OR provider = ${providerFilter})
@@ -512,7 +512,7 @@ export async function getEmailLogById(id: string | number): Promise<EmailLogDeta
       webhook_events,
       created_at,
       updated_at
-    FROM public.cic_email_logs
+    FROM cic_email_logs
     WHERE id = ${numericId}
     LIMIT 1
   `;

@@ -17,6 +17,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import postgres from 'postgres';
 import { createClient } from '@supabase/supabase-js';
+import { resolveDirectPostgresUrl, resolvePostgresSslOption } from './lib/pg-connection.mjs';
 
 const ROOT_DIR = process.cwd();
 const MEDIA_BUCKET = 'cms-media';
@@ -35,8 +36,8 @@ async function main() {
     throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required.');
   }
 
-  const sql = postgres(rawDbUrl.replace(':6543/', ':5432/'), {
-    ssl: 'require',
+  const sql = postgres(resolveDirectPostgresUrl(rawDbUrl), {
+    ssl: resolvePostgresSslOption(rawDbUrl),
     max: 1,
     connection: { search_path: `${dbSchema},public` },
   });

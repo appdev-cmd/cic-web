@@ -2,9 +2,9 @@
 /**
  * scripts/export-production-seed.mjs
  *
- * Exports 100% of current data from schema `cic_web` (all 66 tables, including
- * legacy migrated data + CMS pages, projects, forms, CTAs, email templates,
- * permissions, unified settings, First-Party Analytics, and localized `/images/...` asset paths) into:
+ * Exports 100% of current data from schema `cic_web` (all 68 tables, including
+ * legacy migrated data + CMS pages, projects, forms, CTAs, email templates, email logs,
+ * permissions, unified settings, system integrations, First-Party Analytics, and localized `/images/...` asset paths) into:
  *   - db_migrate/production_seed_full.sql (Full Schema DDL + Data + Sequences + RLS)
  *   - db_migrate/production_data_only.sql (Data + Sequences only)
  *
@@ -15,13 +15,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import postgres from 'postgres';
+import { resolveDirectPostgresUrl, resolvePostgresSslOption } from './lib/pg-connection.mjs';
 
 const ROOT_DIR = process.cwd();
 const SCHEMA_SQL_PATH = path.join(ROOT_DIR, 'db_migrate/cic14005_cic_fs_schema_moi_postgresql_PATCHED.sql');
 const OUT_FULL_PATH = path.join(ROOT_DIR, 'db_migrate/production_seed_full.sql');
 const OUT_DATA_PATH = path.join(ROOT_DIR, 'db_migrate/production_data_only.sql');
 
-// Deterministic topological order for all 66 tables in cic_web
+// Deterministic topological order for all 68 tables in cic_web
 const TABLE_EXPORT_ORDER = [
   'cic_users',
   'cic_permission_tasks',
@@ -89,6 +90,8 @@ const TABLE_EXPORT_ORDER = [
   'cms_notification_reads',
   'cic_page_views_hourly',
   'cic_daily_visitors',
+  'cic_system_integrations',
+  'cic_email_logs',
 ];
 
 // Circular/self-reference columns deferred to UPDATE after INSERT
@@ -100,29 +103,38 @@ const DEFERRED_COLUMNS = {
   cic_content_pages: ['draft_revision_id', 'published_revision_id'],
 };
 
+function toDollarQuoted(str, baseTag = 'seed') {
+  let tag = `$${baseTag}$`;
+  let idx = 1;
+  while (str.includes(tag)) {
+    tag = `$${baseTag}${idx++}$`;
+  }
+  return `${tag}${str}${tag}`;
+}
+
 function formatSqlValue(val, colMeta) {
   if (val === null || val === undefined) return 'NULL';
+  if (colMeta.data_type === 'jsonb' || colMeta.data_type === 'json') {
+    const jsonText = JSON.stringify(val);
+    return `${toDollarQuoted(jsonText, 'json')}::${colMeta.data_type}`;
+  }
+  if (colMeta.data_type === 'ARRAY' && Array.isArray(val)) {
+    const items = val.map((v) =>
+      v === null || v === undefined
+        ? 'NULL'
+        : `"${String(v).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+    );
+    return toDollarQuoted(`{${items.join(',')}}`, 'arr');
+  }
   if (typeof val === 'boolean') return val ? 'TRUE' : 'FALSE';
   if (typeof val === 'number') return Number.isFinite(val) ? String(val) : 'NULL';
   if (val instanceof Date) return `'${val.toISOString()}'`;
-  if (Array.isArray(val)) {
-    if (colMeta.data_type === 'ARRAY') {
-      const items = val.map((v) => `"${String(v ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`);
-      return `'{${items.join(',')}}'`;
-    }
-    return `$json$${JSON.stringify(val)}$json$::jsonb`;
-  }
   if (typeof val === 'object') {
-    return `$json$${JSON.stringify(val)}$json$::jsonb`;
+    return `${toDollarQuoted(JSON.stringify(val), 'json')}::jsonb`;
   }
   const str = String(val);
   if (str.includes("'") || str.includes('\n') || str.includes('\r') || str.includes('\\')) {
-    let tag = '$seed$';
-    let idx = 1;
-    while (str.includes(tag)) {
-      tag = `$seed${idx++}$`;
-    }
-    return `${tag}${str}${tag}`;
+    return toDollarQuoted(str, 'seed');
   }
   return `'${str}'`;
 }
@@ -132,8 +144,8 @@ async function main() {
   if (!rawUrl) throw new Error('DATABASE_URL is required.');
   const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
 
-  const sql = postgres(rawUrl.replace(':6543/', ':5432/'), {
-    ssl: 'require',
+  const sql = postgres(resolveDirectPostgresUrl(rawUrl), {
+    ssl: resolvePostgresSslOption(rawUrl),
     max: 1,
     connection: { search_path: `${dbSchema},public` },
   });
@@ -150,9 +162,15 @@ async function main() {
   }
 
   const allLiveTables = Object.keys(colsByTable);
+  const missingFromOrder = allLiveTables.filter((t) => !TABLE_EXPORT_ORDER.includes(t));
+  if (missingFromOrder.length > 0) {
+    throw new Error(
+      `TABLE_EXPORT_ORDER is missing ${missingFromOrder.length} table(s) in schema "${dbSchema}": ${missingFromOrder.join(', ')}`
+    );
+  }
   const orderedTables = [
     ...TABLE_EXPORT_ORDER.filter((t) => allLiveTables.includes(t)),
-    ...allLiveTables.filter((t) => !TABLE_EXPORT_ORDER.includes(t)),
+    ...missingFromOrder,
   ];
 
   const dataOut = fs.createWriteStream(OUT_DATA_PATH, { encoding: 'utf8' });
@@ -266,26 +284,31 @@ async function main() {
   const dataDdl = fs.readFileSync(OUT_DATA_PATH, 'utf8');
   const rlsBlock = `
 -- ============================================================
--- ROW LEVEL SECURITY & ROLE SEARCH_PATH HARDENING (${dbSchema})
+-- ROW LEVEL SECURITY & ROLE SEARCH_PATH HARDENING (${dbSchema}, Supabase-only)
 -- ============================================================
-GRANT USAGE ON SCHEMA "${dbSchema}" TO authenticated, service_role;
-REVOKE ALL ON ALL TABLES IN SCHEMA "${dbSchema}" FROM anon;
-REVOKE ALL ON ALL SEQUENCES IN SCHEMA "${dbSchema}" FROM anon;
-
-DO $rls_enable_all$
+DO $supabase_rbac_end$
 DECLARE
   tbl record;
 BEGIN
-  FOR tbl IN
-    SELECT c.relname AS table_name
-    FROM pg_class c
-    JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = '${dbSchema}' AND c.relkind = 'r'
-  LOOP
-    EXECUTE format('ALTER TABLE "${dbSchema}".%I ENABLE ROW LEVEL SECURITY', tbl.table_name);
-  END LOOP;
+  IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'auth')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role')
+     AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'GRANT USAGE ON SCHEMA "${dbSchema}" TO authenticated, service_role';
+    EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA "${dbSchema}" FROM anon';
+    EXECUTE 'REVOKE ALL ON ALL SEQUENCES IN SCHEMA "${dbSchema}" FROM anon';
+
+    FOR tbl IN
+      SELECT c.relname AS table_name
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = '${dbSchema}' AND c.relkind = 'r'
+    LOOP
+      EXECUTE format('ALTER TABLE "${dbSchema}".%I ENABLE ROW LEVEL SECURITY', tbl.table_name);
+    END LOOP;
+  END IF;
 END
-$rls_enable_all$;
+$supabase_rbac_end$;
 `;
 
   fs.writeFileSync(OUT_FULL_PATH, `${schemaDdl}\n\n${dataDdl}\n${rlsBlock}`, 'utf8');

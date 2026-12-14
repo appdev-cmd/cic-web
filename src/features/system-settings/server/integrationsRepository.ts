@@ -25,7 +25,7 @@ export async function deleteIntegrationKeys(
   if (keys.length === 0) return;
   const sql = tx ?? getPostgresClient();
   await sql`
-    DELETE FROM public.cic_system_integrations
+    DELETE FROM cic_system_integrations
     WHERE setting_key IN ${sql([...keys])}
   `;
 }
@@ -43,7 +43,7 @@ export async function upsertIntegrationEntries(
 
     if (!trimmed) {
       await sql`
-        DELETE FROM public.cic_system_integrations
+        DELETE FROM cic_system_integrations
         WHERE setting_key = ${entry.key}
       `;
       auditChanges.push({ key: entry.key, operation: 'cleared_to_env' });
@@ -54,7 +54,7 @@ export async function upsertIntegrationEntries(
       const encrypted = encryptSecret(trimmed, entry.key);
       const maskedHint = maskSecretForDisplay(trimmed);
       await sql`
-        INSERT INTO public.cic_system_integrations (
+        INSERT INTO cic_system_integrations (
           setting_key,
           category,
           is_secret,
@@ -87,7 +87,7 @@ export async function upsertIntegrationEntries(
     }
 
     await sql`
-      INSERT INTO public.cic_system_integrations (
+      INSERT INTO cic_system_integrations (
         setting_key,
         category,
         is_secret,
