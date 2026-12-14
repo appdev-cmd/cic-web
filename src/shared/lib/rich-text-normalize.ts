@@ -67,6 +67,45 @@ function decodeBasicHtmlAttrEntities(value: string): string {
     .replace(/&amp;/gi, '&');
 }
 
+const REAL_STRUCTURAL_HTML_TAG_RE =
+  /<(?:p|div|article|section|h[1-6]|ul|ol|li|table|figure|blockquote|img|iframe)\b/i;
+
+const ENCODED_HTML_DOCUMENT_TAG_RE =
+  /&lt;\/?(?:p|div|span|article|section|h[1-6]|ul|ol|li|table|img|strong|b|br|a|iframe|style)\b[\s\S]*?&gt;/i;
+
+/**
+ * Decodes legacy full-document entity-encoded HTML (`&lt;p ...&gt;`) back into raw HTML tags.
+ * Only triggers when the string has zero real structural HTML tags and clearly contains
+ * entity-encoded markup tags, so legitimate `&lt;` expressions inside code/prose remain untouched.
+ */
+export function decodeEntityEncodedHtmlDocument(html: string | null | undefined): string {
+  if (!html) return '';
+  let current = String(html);
+  for (let pass = 0; pass < 2; pass++) {
+    const trimmed = current.trim();
+    if (!trimmed) break;
+    if (REAL_STRUCTURAL_HTML_TAG_RE.test(trimmed)) break;
+    if (!ENCODED_HTML_DOCUMENT_TAG_RE.test(trimmed)) break;
+
+    const decoded = current
+      .replace(/&amp;lt;/gi, '&lt;')
+      .replace(/&amp;gt;/gi, '&gt;')
+      .replace(/&amp;quot;/gi, '&quot;')
+      .replace(/&amp;#34;/g, '&#34;')
+      .replace(/&amp;#39;/g, '&#39;')
+      .replace(/&amp;apos;/gi, '&apos;')
+      .replace(/&amp;nbsp;/gi, '&nbsp;')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;|&#34;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'");
+
+    if (decoded === current) break;
+    current = decoded;
+  }
+  return current;
+}
+
 function escapeHtmlAttrValue(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -361,7 +400,7 @@ function normalizeSingleImgTag(imgTag: string): { html: string; resolvedSrc: str
  */
 export function normalizeHtmlMediaAndImages(html: string | null | undefined): string {
   if (!html) return '';
-  let output = String(html);
+  let output = decodeEntityEncodedHtmlDocument(html);
 
   // Pass A: Unwrap <picture> elements, transferring valid <source> media URLs if inner <img> lacks a real src
   if (/<picture\b/i.test(output)) {
@@ -1056,7 +1095,8 @@ export function cleanPastedWebHtml(html: string | null | undefined): string {
  */
 export function normalizeRichTextHtml(html: string | null | undefined): string {
   if (!html) return '';
-  let output = stripBrowserExtensionAndSpacerJunk(html);
+  let output = decodeEntityEncodedHtmlDocument(html);
+  output = stripBrowserExtensionAndSpacerJunk(output);
   output = normalizeHtmlMediaAndImages(output);
   output = convertFakeBrListsToSemanticLists(output);
   output = normalizeProseNbspAndEmptySpacers(output);
