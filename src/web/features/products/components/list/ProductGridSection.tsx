@@ -69,7 +69,7 @@ export function ProductGridSection({
   } = props;
 
   return (
-    <div id={SECTION_ANCHOR_IDS.productsGrid} className="lg:col-span-9 flex flex-col gap-6">
+    <div id={SECTION_ANCHOR_IDS.productsGrid} className="w-full min-w-0 lg:col-span-9 flex flex-col gap-6">
       {/* Active Filters Bar */}
       {activeFiltersCount > 0 && (
         <motion.div

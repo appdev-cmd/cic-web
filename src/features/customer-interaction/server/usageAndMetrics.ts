@@ -273,26 +273,76 @@ export async function loadDynamicCustomerInteractionUsage(
   return { ctaByRef, formByRef };
 }
 
+export interface SystemFormSubmissionMetrics {
+  total: number;
+  last7Days: number;
+  last30Days: number;
+  lastSubmittedAt: string | null;
+}
+
 /**
- * Counts real system-form submissions recorded in `cic_contact.parts_email` per canonical form code.
+ * Aggregates real system-form submissions recorded in `cic_contact.parts_email` per canonical form code.
  */
-export async function loadSystemFormSubmissionCounts(
+export async function loadSystemFormSubmissionMetrics(
   workspace: 'vi' | 'en',
-): Promise<Map<string, number>> {
+): Promise<Map<string, SystemFormSubmissionMetrics>> {
   const sql = getPostgresClient();
-  const rows = await sql<Array<{ parts_email: string | null }>>`
-    SELECT parts_email
+  const rows = await sql<Array<{ parts_email: string | null; created_time: string | Date | null }>>`
+    SELECT parts_email, created_time
     FROM cic_contact
     WHERE parts_email IS NOT NULL
       AND btrim(parts_email) <> ''
       AND COALESCE(NULLIF(btrim(locale), ''), 'vi') = ${workspace}
   `;
 
-  const counts = new Map<string, number>();
+  const nowMs = Date.now();
+  const ms7d = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const ms30d = nowMs - 30 * 24 * 60 * 60 * 1000;
+  const metrics = new Map<string, SystemFormSubmissionMetrics>();
+
   for (const row of rows) {
     const formCode = resolveCanonicalFormCodeFromContact(row.parts_email);
     if (!formCode) continue;
-    counts.set(formCode, (counts.get(formCode) ?? 0) + 1);
+
+    const current = metrics.get(formCode) ?? {
+      total: 0,
+      last7Days: 0,
+      last30Days: 0,
+      lastSubmittedAt: null,
+    };
+
+    current.total += 1;
+
+    const parsedDate = row.created_time instanceof Date
+      ? row.created_time
+      : row.created_time
+        ? new Date(String(row.created_time))
+        : null;
+    if (parsedDate && !Number.isNaN(parsedDate.getTime())) {
+      const ts = parsedDate.getTime();
+      if (ts >= ms7d) current.last7Days += 1;
+      if (ts >= ms30d) current.last30Days += 1;
+      const iso = parsedDate.toISOString();
+      if (!current.lastSubmittedAt || ts > new Date(current.lastSubmittedAt).getTime()) {
+        current.lastSubmittedAt = iso;
+      }
+    }
+
+    metrics.set(formCode, current);
+  }
+  return metrics;
+}
+
+/**
+ * Counts real system-form submissions recorded in `cic_contact.parts_email` per canonical form code.
+ */
+export async function loadSystemFormSubmissionCounts(
+  workspace: 'vi' | 'en',
+): Promise<Map<string, number>> {
+  const metrics = await loadSystemFormSubmissionMetrics(workspace);
+  const counts = new Map<string, number>();
+  for (const [code, item] of metrics.entries()) {
+    counts.set(code, item.total);
   }
   return counts;
 }

@@ -3,11 +3,10 @@
 import React, { useState, CSSProperties } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
+import { ChevronRight, ArrowUpRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
-import { CIC_EASE, MOTION_DURATION, MOTION_OFFSET, Reveal } from '@shared/motion';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 import type { HomeProjectModel } from '@shared/page-content/models';
-import type { Project } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { sanitizeHref } from '@/shared/lib/sanitize';
 import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
@@ -39,7 +38,6 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
   const { locale } = useI18n();
   const isEn = locale === 'en';
   const [hoveredProjectIndex, setHoveredProjectIndex] = useState<number | null>(null);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
   const isBuilder = !!editMode;
 
@@ -280,72 +278,6 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
           </Link>
         </div>
       </div>
-
-      {/* Project Detail Backdrop (Page Transition Simulation) */}
-      <AnimatePresence>
-        {selectedProject && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-white p-6 md:p-20 overflow-y-auto"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) {
-                setSelectedProject(null);
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setSelectedProject(null);
-              }
-            }}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="project-detail-title"
-          >
-            <div className="max-w-7xl mx-auto">
-              <button
-                onClick={() => setSelectedProject(null)}
-                className="mb-12 flex items-center gap-3 text-slate-500 font-black uppercase tracking-widest hover:text-orange-600 transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 rounded-lg px-2 py-1"
-                id="project-detail-close"
-              >
-                <ChevronLeft size={24} /> {isEn ? 'Back to list' : 'Quay lại danh sách'}
-              </button>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-20">
-                <motion.div layoutId={`project-${selectedProject.id}`}>
-                   {selectedProject.img?.trim() ? (
-                     <img src={selectedProject.img.trim()} className="w-full rounded-[10px] shadow-2xl" alt={selectedProject.name} />
-                   ) : null}
-                </motion.div>
-                <motion.div
-                  initial={{ opacity: 0, x: MOTION_OFFSET.md }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: MOTION_DURATION.card, delay: 0.15, ease: CIC_EASE }}
-                >
-                  <div className="text-orange-600 text-sm font-black uppercase tracking-widest mb-4">{selectedProject.location}</div>
-                  <h2 id="project-detail-title" className="text-5xl md:text-6xl font-black text-slate-950 mb-8 leading-tight">{selectedProject.name}</h2>
-                  <div className="space-y-8 text-lg text-slate-600 leading-relaxed">
-                     <p>
-                       {isEn
-                         ? 'Project description: Large-scale digital infrastructure project, implementing advanced solutions from global partners and AI innovations developed by CIC.'
-                         : 'Mô tả chi tiết dự án: Dự án triển khai hạ tầng số với quy mô lớn, ứng dụng các giải pháp tiên tiến nhất từ đối tác Bentley Systems và giải pháp AI do CIC phát triển.'}
-                     </p>
-                     <div className="flex gap-4">
-                       {selectedProject.tags.map((tag: string) => (
-                         <span key={tag} className="px-3 py-1 bg-slate-100 text-slate-950 font-black rounded-[8px] uppercase text-xs tracking-widest">{tag}</span>
-                       ))}
-                     </div>
-                  </div>
-                  <button className="mt-12 px-5 py-2 bg-orange-600 text-white rounded-[8px] font-black uppercase tracking-widest shadow-xl hover:bg-white hover:text-orange-600 border-2 border-orange-600 transition-all active:scale-95 btn-modern-interaction">
-                    {isEn ? 'Download Portfolio' : 'Tải Portfolio Dự án'}
-                  </button>
-                </motion.div>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </section>
   );
 };

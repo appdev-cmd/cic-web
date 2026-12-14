@@ -18,7 +18,6 @@ export type CmsModuleKey =
   | 'menu'
   | 'media'
   | 'contacts'
-  | 'localization'
   | 'cta'
   | 'forms'
   | 'customer_requests'
@@ -95,12 +94,6 @@ export const CMS_ROUTES: CmsRouteDefinition[] = [
     canonicalPath: '/cms/media',
     aliases: ['/cms/media-library', '/cms/albums'],
     nestedPrefixes: ['/cms/media/'],
-  },
-  {
-    module: 'localization',
-    canonicalPath: '/cms/translation-strings',
-    aliases: ['/cms/translation-progress', '/cms/localization', '/cms/translations'],
-    nestedPrefixes: ['/cms/translation-strings/', '/cms/translation-progress/', '/cms/localization/'],
   },
   {
     module: 'cta',

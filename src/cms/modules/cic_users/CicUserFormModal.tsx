@@ -66,8 +66,8 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
 
   const [avatar, setAvatar] = useState('');
   const [status, setStatus] = useState<UserAccountStatus>('active');
-  const [roleId, setRoleId] = useState('role_editor');
-  const [selectedAgencies, setSelectedAgencies] = useState<string[]>(['agency_hn']);
+  const [roleId, setRoleId] = useState(roles[0]?.id ?? '');
+  const [selectedAgencies, setSelectedAgencies] = useState<string[]>(agencies[0] ? [agencies[0].id] : []);
 
   // Status Change Reason modal / input
   const [statusReason, setStatusReason] = useState('');
@@ -95,8 +95,14 @@ export const CicUserFormModal: React.FC<CicUserFormModalProps> = ({
 
       setAvatar(userToEdit.avatar || '');
       setStatus(userToEdit.status);
-      setRoleId(userToEdit.primaryRoleId || 'role_editor');
-      setSelectedAgencies(userToEdit.agencies || ['agency_hn']);
+      setRoleId(userToEdit.primaryRoleId || roles[0]?.id || '');
+      setSelectedAgencies(
+        userToEdit.agencies?.length
+          ? userToEdit.agencies
+          : agencies[0]
+          ? [agencies[0].id]
+          : []
+      );
     } else {
       setUsername('');
       setEmail('');

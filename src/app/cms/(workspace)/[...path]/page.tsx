@@ -49,11 +49,31 @@ async function resolveLazyRoute(cmsPath: string): Promise<ReactNode | undefined>
     const { NewsRoute } = await import('@/cms/modules/news/NewsRoute');
     return <NewsRoute />;
   }
-  if (['/cms/products', '/cms/products/catalog', '/cms/catalog'].includes(cmsPath)) {
+  if (isProductCategoryCmsPath(cmsPath)) {
+    const { ProductCategoriesRoute } = await import('@/cms/modules/product_categories/ProductCategoriesRoute');
+    return <ProductCategoriesRoute />;
+  }
+  if (isProductBrandCmsPath(cmsPath)) {
+    const { ProductBrandsRoute } = await import('@/cms/modules/product_brands/ProductBrandsRoute');
+    return <ProductBrandsRoute />;
+  }
+  if (isProductApplicationCmsPath(cmsPath)) {
+    const { ProductApplicationsRoute } = await import('@/cms/modules/product_applications/ProductApplicationsRoute');
+    return <ProductApplicationsRoute />;
+  }
+  if (isProductTypeCmsPath(cmsPath)) {
+    const { ProductTypesRoute } = await import('@/cms/modules/product_types/ProductTypesRoute');
+    return <ProductTypesRoute />;
+  }
+  if (isSalesOwnerCmsPath(cmsPath)) {
+    const { SalesOwnersRoute } = await import('@/cms/modules/sales_owners/SalesOwnersRoute');
+    return <SalesOwnersRoute />;
+  }
+  if (cmsPath === '/cms/products' || cmsPath === '/cms/catalog' || cmsPath.startsWith('/cms/products/')) {
     const { ProductsRoute } = await import('@/cms/modules/products/ProductsRoute');
     return <ProductsRoute />;
   }
-  if (cmsPath === '/cms/services') {
+  if (cmsPath === '/cms/services' || cmsPath.startsWith('/cms/services/')) {
     const { ServicesRoute } = await import('@/cms/modules/services/ServicesRoute');
     return <ServicesRoute />;
   }
@@ -80,26 +100,6 @@ async function resolveLazyRoute(cmsPath: string): Promise<ReactNode | undefined>
   if (isCtaCmsPath(cmsPath)) {
     const { CtaRoute } = await import('@/cms/modules/customer_interaction/cta/CtaRoute');
     return <CtaRoute />;
-  }
-  if (isProductCategoryCmsPath(cmsPath)) {
-    const { ProductCategoriesRoute } = await import('@/cms/modules/product_categories/ProductCategoriesRoute');
-    return <ProductCategoriesRoute />;
-  }
-  if (isProductBrandCmsPath(cmsPath)) {
-    const { ProductBrandsRoute } = await import('@/cms/modules/product_brands/ProductBrandsRoute');
-    return <ProductBrandsRoute />;
-  }
-  if (isProductApplicationCmsPath(cmsPath)) {
-    const { ProductApplicationsRoute } = await import('@/cms/modules/product_applications/ProductApplicationsRoute');
-    return <ProductApplicationsRoute />;
-  }
-  if (isProductTypeCmsPath(cmsPath)) {
-    const { ProductTypesRoute } = await import('@/cms/modules/product_types/ProductTypesRoute');
-    return <ProductTypesRoute />;
-  }
-  if (isSalesOwnerCmsPath(cmsPath)) {
-    const { SalesOwnersRoute } = await import('@/cms/modules/sales_owners/SalesOwnersRoute');
-    return <SalesOwnersRoute />;
   }
   return undefined;
 }

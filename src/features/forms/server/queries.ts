@@ -4,7 +4,7 @@ import { getFormPlacements } from '@/features/customer-interaction/placements';
 import {
   loadContactSubmissionsForForm,
   loadDynamicCustomerInteractionUsage,
-  loadSystemFormSubmissionCounts,
+  loadSystemFormSubmissionMetrics,
   mergeUsageLocations,
 } from '@/features/customer-interaction/server/usageAndMetrics';
 import type {
@@ -40,6 +40,21 @@ interface RawFormRow {
   deleted_at: string | null;
   creator_name?: string | null;
   submission_count?: number | string | null;
+  submissions_7d?: number | string | null;
+  submissions_30d?: number | string | null;
+  last_submitted_at?: string | Date | null;
+}
+
+function toIsoDateString(value: string | Date | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = value instanceof Date ? value : new Date(String(value));
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+function pickLatestIsoDate(a: string | null | undefined, b: string | null | undefined): string | null {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
 }
 
 interface RawFieldRow {
@@ -71,7 +86,22 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
         SELECT COUNT(*)::int 
         FROM cic_form_submissions fs 
         WHERE fs.form_id = f.id
-      ) AS submission_count
+      ) AS submission_count,
+      (
+        SELECT COUNT(*)::int 
+        FROM cic_form_submissions fs 
+        WHERE fs.form_id = f.id AND fs.submitted_at >= NOW() - INTERVAL '7 days'
+      ) AS submissions_7d,
+      (
+        SELECT COUNT(*)::int 
+        FROM cic_form_submissions fs 
+        WHERE fs.form_id = f.id AND fs.submitted_at >= NOW() - INTERVAL '30 days'
+      ) AS submissions_30d,
+      (
+        SELECT MAX(fs.submitted_at)
+        FROM cic_form_submissions fs 
+        WHERE fs.form_id = f.id
+      ) AS last_submitted_at
     FROM cic_forms f
     LEFT JOIN cic_users u ON u.id = f.created_by
     WHERE f.workspace = ${workspace}
@@ -97,7 +127,7 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
 
   const formIds = formRows.map((r) => Number(r.id));
   const ws = workspace === 'en' ? 'en' : 'vi';
-  const [fieldRows, destRows, usageIndex, systemSubmissionCounts] = await Promise.all([
+  const [fieldRows, destRows, usageIndex, systemSubmissionMetrics] = await Promise.all([
     sql<RawFieldRow[]>`
       SELECT *
       FROM cic_form_fields
@@ -120,7 +150,7 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
       ORDER BY id ASC
     `,
     loadDynamicCustomerInteractionUsage(ws),
-    loadSystemFormSubmissionCounts(ws),
+    loadSystemFormSubmissionMetrics(ws),
   ]);
 
   const fieldIds = fieldRows.map((f) => Number(f.id));
@@ -176,7 +206,14 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
 
   const items = formRows.map((r) => {
     const strId = String(r.id);
-    const subCount = Number(r.submission_count || 0) + (systemSubmissionCounts.get(r.code.toLowerCase()) ?? 0);
+    const sysMetrics = systemSubmissionMetrics.get(r.code.toLowerCase());
+    const subCount = Number(r.submission_count || 0) + (sysMetrics?.total ?? 0);
+    const sub7d = Number(r.submissions_7d || 0) + (sysMetrics?.last7Days ?? 0);
+    const sub30d = Number(r.submissions_30d || 0) + (sysMetrics?.last30Days ?? 0);
+    const lastSubmittedAt = pickLatestIsoDate(
+      toIsoDateString(r.last_submitted_at),
+      sysMetrics?.lastSubmittedAt
+    );
     const usedByPages = mergeUsageLocations(getFormPlacements(r.code, r.workspace), [
       usageIndex.formByRef.get(strId),
       usageIndex.formByRef.get(r.code.trim().toLowerCase()),
@@ -213,6 +250,9 @@ export async function listForms(params: FormFilterParams): Promise<FormEntity[]>
       deletedAt: r.deleted_at ? new Date(r.deleted_at).toISOString() : null,
       stats: {
         submissions: subCount,
+        submissions7d: sub7d,
+        submissions30d: sub30d,
+        lastSubmittedAt,
         conversionRate: 0,
       },
       usedByCount: usedByPages.length,
@@ -239,7 +279,22 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
         SELECT COUNT(*)::int 
         FROM cic_form_submissions fs 
         WHERE fs.form_id = f.id
-      ) AS submission_count
+      ) AS submission_count,
+      (
+        SELECT COUNT(*)::int 
+        FROM cic_form_submissions fs 
+        WHERE fs.form_id = f.id AND fs.submitted_at >= NOW() - INTERVAL '7 days'
+      ) AS submissions_7d,
+      (
+        SELECT COUNT(*)::int 
+        FROM cic_form_submissions fs 
+        WHERE fs.form_id = f.id AND fs.submitted_at >= NOW() - INTERVAL '30 days'
+      ) AS submissions_30d,
+      (
+        SELECT MAX(fs.submitted_at)
+        FROM cic_form_submissions fs 
+        WHERE fs.form_id = f.id
+      ) AS last_submitted_at
     FROM cic_forms f
     LEFT JOIN cic_users u ON u.id = f.created_by
     WHERE f.id = ${numId} AND f.deleted_at IS NULL
@@ -249,7 +304,7 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
   if (!row) return null;
 
   const ws = row.workspace === 'en' ? 'en' : 'vi';
-  const [fieldRows, destRows, usageIndex, systemSubmissionCounts] = await Promise.all([
+  const [fieldRows, destRows, usageIndex, systemSubmissionMetrics] = await Promise.all([
     sql<RawFieldRow[]>`
       SELECT *
       FROM cic_form_fields
@@ -272,7 +327,7 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
       ORDER BY id ASC
     `,
     loadDynamicCustomerInteractionUsage(ws),
-    loadSystemFormSubmissionCounts(ws),
+    loadSystemFormSubmissionMetrics(ws),
   ]);
 
   const fieldIds = fieldRows.map((f) => Number(f.id));
@@ -289,7 +344,14 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
   }
 
   const strId = String(row.id);
-  const subCount = Number(row.submission_count || 0) + (systemSubmissionCounts.get(row.code.toLowerCase()) ?? 0);
+  const sysMetrics = systemSubmissionMetrics.get(row.code.toLowerCase());
+  const subCount = Number(row.submission_count || 0) + (sysMetrics?.total ?? 0);
+  const sub7d = Number(row.submissions_7d || 0) + (sysMetrics?.last7Days ?? 0);
+  const sub30d = Number(row.submissions_30d || 0) + (sysMetrics?.last30Days ?? 0);
+  const lastSubmittedAt = pickLatestIsoDate(
+    toIsoDateString(row.last_submitted_at),
+    sysMetrics?.lastSubmittedAt
+  );
   const usedByPages = mergeUsageLocations(getFormPlacements(row.code, row.workspace), [
     usageIndex.formByRef.get(strId),
     usageIndex.formByRef.get(row.code.trim().toLowerCase()),
@@ -349,6 +411,9 @@ export async function getFormById(id: string | number): Promise<FormEntity | nul
     deletedAt: row.deleted_at ? new Date(row.deleted_at).toISOString() : null,
     stats: {
       submissions: subCount,
+      submissions7d: sub7d,
+      submissions30d: sub30d,
+      lastSubmittedAt,
       conversionRate: 0,
     },
     usedByCount: usedByPages.length,

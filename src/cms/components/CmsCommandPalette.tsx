@@ -43,6 +43,7 @@ import {
 import type { CmsLocale } from '../data/CmsDataSource';
 import type { CmsQuickSearchResult, CmsSearchRecord } from '@/features/cms-search/types';
 import { searchCmsQuickJumpAction } from '@/features/cms-search/server/actions';
+import { getCmsPermissionModuleKeys, resolveCmsModule } from '../routing';
 
 interface NavigationCommandItem {
   id: string;
@@ -65,7 +66,7 @@ const STATIC_NAVIGATION_COMMANDS: NavigationCommandItem[] = [
   { id: 'nav_projects', title: 'Quản lý Dự án tiêu biểu', subtitle: '/cms/projects', moduleLabel: 'Dự án', category: 'Nội dung', path: '/cms/projects', icon: Briefcase, keywords: ['du an', 'case study', 'projects', 'cong trinh'] },
   { id: 'nav_services', title: 'Quản lý Dịch vụ tư vấn', subtitle: '/cms/services', moduleLabel: 'Dịch vụ', category: 'Nội dung', path: '/cms/services', icon: Sparkles, keywords: ['dich vu', 'services', 'tu van', 'giai phap'] },
   { id: 'nav_static', title: 'Quản lý Trang nội dung', subtitle: '/cms/static-pages', moduleLabel: 'Trang', category: 'Nội dung', path: '/cms/static-pages', icon: FileText, keywords: ['trang tinh', 'static pages', 'pages', 'gioi thieu'] },
-  { id: 'nav_leads', title: 'Yêu cầu khách hàng & Leads', subtitle: '/cms/contact-requests', moduleLabel: 'Khách hàng', category: 'Khách hàng', path: '/cms/contact-requests', icon: Inbox, keywords: ['lien he', 'leads', 'khach hang', 'contacts', 'bao gia'] },
+  { id: 'nav_leads', title: 'Yêu cầu khách hàng & Leads', subtitle: '/cms/customer-requests', moduleLabel: 'Khách hàng', category: 'Khách hàng', path: '/cms/customer-requests', icon: Inbox, keywords: ['lien he', 'leads', 'khach hang', 'contacts', 'bao gia'] },
   { id: 'nav_media', title: 'Thư viện Media & Tệp tin', subtitle: '/cms/media', moduleLabel: 'Media', category: 'Tài nguyên', path: '/cms/media', icon: ImageIcon, keywords: ['media', 'anh', 'tai lieu', 'assets', 'hinh anh'] },
   { id: 'nav_cta', title: 'Biểu mẫu & CTA Blocks', subtitle: '/cms/cta', moduleLabel: 'Tương tác', category: 'Chuyển đổi', path: '/cms/cta', icon: FormInput, keywords: ['cta', 'forms', 'bieu mau', 'banner'] },
   { id: 'nav_seo', title: 'Cấu hình SEO & Redirects', subtitle: '/cms/function-seo', moduleLabel: 'Hệ thống', category: 'Kỹ thuật', path: '/cms/function-seo', icon: Search, keywords: ['seo', 'redirect', 'sitemap', 'meta', 'the tag'] },
@@ -106,15 +107,25 @@ interface CmsCommandPaletteProps {
   onClose: () => void;
   onSelectAction: (path: string, label: string, itemData?: unknown) => void;
   userRole?: string;
+  allowedModules?: string[] | null;
   workspaceLocale?: CmsLocale;
   onViewAllResults?: (query: string, module?: string) => void;
   records?: CmsSearchRecord[];
+}
+
+function isPathPermitted(path: string, allowedModules?: string[] | null): boolean {
+  if (allowedModules === null || allowedModules === undefined) return true;
+  const mod = resolveCmsModule(path);
+  if (mod === 'dashboard' || mod === 'search') return true;
+  if (mod === 'not_found') return false;
+  return getCmsPermissionModuleKeys(mod).some((key) => allowedModules.includes(key));
 }
 
 export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
   isOpen,
   onClose,
   onSelectAction,
+  allowedModules = null,
   workspaceLocale = 'vi',
   onViewAllResults,
 }) => {
@@ -171,10 +182,29 @@ export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
     const norm = normalizeVietnamese(trimmed);
     const tokens = norm.split(/\s+/).filter(Boolean);
     return STATIC_NAVIGATION_COMMANDS.filter((cmd) => {
+      if (!isPathPermitted(cmd.path, allowedModules)) return false;
       const candidate = normalizeVietnamese(`${cmd.title} ${cmd.subtitle} ${cmd.keywords.join(' ')}`);
       return candidate.includes(norm) || tokens.every((token) => candidate.includes(token));
     });
-  }, [query]);
+  }, [query, allowedModules]);
+
+  const permittedRecentVisited = useMemo(
+    () => recentVisited.filter((item) => isPathPermitted(item.path, allowedModules)),
+    [recentVisited, allowedModules]
+  );
+
+  const popularShortcuts = useMemo(
+    () =>
+      [
+        { label: 'Quản lý Sản phẩm', sub: 'Danh sách phần mềm & thiết bị', path: '/cms/products', icon: Package },
+        { label: 'Tin tức & Bài viết', sub: 'Biên tập bài viết chuyển giao', path: '/cms/news', icon: Newspaper },
+        { label: 'Dự án tiêu biểu', sub: 'Quản lý hồ sơ công trình & đối tác', path: '/cms/projects', icon: Briefcase },
+        { label: 'Yêu cầu từ khách hàng', sub: 'Leads tư vấn & Báo giá', path: '/cms/customer-requests', icon: Inbox },
+        { label: 'Hãng sản xuất', sub: 'Quản lý thương hiệu đối tác', path: '/cms/products/brands', icon: Building2 },
+        { label: 'Cấu hình SEO & URL', sub: 'Canonical, redirects và sitemap', path: '/cms/function-seo', icon: Search },
+      ].filter((act) => isPathPermitted(act.path, allowedModules)),
+    [allowedModules]
+  );
 
   // Grouped results for rendering
   const groupedSections = useMemo(() => {
@@ -453,7 +483,7 @@ export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
               )}
 
               {/* Recently Visited */}
-              {recentVisited.length > 0 && (
+              {permittedRecentVisited.length > 0 && (
                 <div className="space-y-2 pt-2">
                   <div className="px-2">
                     <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
@@ -462,7 +492,7 @@ export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
                     </span>
                   </div>
                   <div className="space-y-1">
-                    {recentVisited.map((item, idx) => (
+                    {permittedRecentVisited.map((item, idx) => (
                       <button
                         key={idx}
                         onClick={() => {
@@ -492,6 +522,7 @@ export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
               )}
 
               {/* Popular Navigation Shortcuts */}
+              {popularShortcuts.length > 0 && (
               <div className="space-y-2 pt-2">
                 <div className="px-2">
                   <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
@@ -500,14 +531,7 @@ export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
                   </span>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  {[
-                    { label: 'Quản lý Sản phẩm', sub: 'Danh sách phần mềm & thiết bị', path: '/cms/products', icon: Package },
-                    { label: 'Tin tức & Bài viết', sub: 'Biên tập bài viết chuyển giao', path: '/cms/news', icon: Newspaper },
-                    { label: 'Dự án tiêu biểu', sub: 'Quản lý hồ sơ công trình & đối tác', path: '/cms/projects', icon: Briefcase },
-                    { label: 'Yêu cầu từ khách hàng', sub: 'Leads tư vấn & Báo giá', path: '/cms/contact-requests', icon: Inbox },
-                    { label: 'Hãng sản xuất', sub: 'Quản lý thương hiệu đối tác', path: '/cms/products/brands', icon: Building2 },
-                    { label: 'Cấu hình SEO & URL', sub: 'Canonical, redirects và sitemap', path: '/cms/function-seo', icon: Search },
-                  ].map((act, i) => {
+                  {popularShortcuts.map((act, i) => {
                     const IconComp = act.icon;
                     return (
                       <button
@@ -534,6 +558,7 @@ export const CmsCommandPalette: React.FC<CmsCommandPaletteProps> = ({
                   })}
                 </div>
               </div>
+              )}
             </div>
           )}
 

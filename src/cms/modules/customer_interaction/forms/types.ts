@@ -77,6 +77,9 @@ export interface FormItem extends BaseEntity {
   analytics: AnalyticsData;
   stats?: {
     submissions: number;
+    submissions7d?: number;
+    submissions30d?: number;
+    lastSubmittedAt?: string | null;
     conversionRate: number;
   };
   usedByPages?: UsageLocation[];

@@ -54,6 +54,9 @@ function mapFormEntityToFormItem(entity: FormEntity): FormItem {
     },
     stats: {
       submissions: entity.stats?.submissions || 0,
+      submissions7d: entity.stats?.submissions7d || 0,
+      submissions30d: entity.stats?.submissions30d || 0,
+      lastSubmittedAt: entity.stats?.lastSubmittedAt ?? null,
       conversionRate: entity.stats?.conversionRate || 0,
     },
     usedByCount: entity.usedByCount || 0,

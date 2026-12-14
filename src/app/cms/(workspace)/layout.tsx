@@ -41,6 +41,7 @@ export default async function CmsWorkspaceLayout({ children }: Readonly<{ childr
       currentUser={currentUser}
       menuGroups={menuGroups}
       userRole={userRole}
+      allowedModules={allowedModules}
       initialWorkspaceLocale={initialWorkspaceLocale}
       brandLogoUrl={brandLogoUrl}
     >

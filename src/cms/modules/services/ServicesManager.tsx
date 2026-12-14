@@ -56,10 +56,6 @@ import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
 import { ServicePreviewModal } from './ServicePreviewModal';
-import { ActivityLogDrawer } from './ActivityLogDrawer';
-import { VersionHistoryDrawer } from './VersionHistoryDrawer';
-import { UsedByDrawer } from './UsedByDrawer';
-import { RelatedContactsDrawer } from './RelatedContactsDrawer';
 import { FEATURED_CONTENT_LIMITS, SERVICE_SPOTLIGHT_SLOT_LABELS } from '../featuredContentPolicy';
 import {
   CmsFeaturedOrderModal,
@@ -134,12 +130,8 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   // Edit / Form Mode
   const [editingService, setEditingService] = useState<ServiceItem | null>(null);
 
-  // Modals & Drawers
+  // Modals
   const [previewService, setPreviewService] = useState<ServiceItem | null>(null);
-  const [activeDrawer, setActiveDrawer] = useState<{
-    type: 'logs' | 'versions' | 'used_by' | 'contacts';
-    service: ServiceItem;
-  } | null>(null);
 
   const [trashTargets, setTrashTargets] = useState<ServiceItem[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -886,7 +878,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         </>
       )}
 
-      {/* Overlays & Drawers */}
+      {/* Overlays & Modals */}
       <ServicePreviewModal
         isOpen={Boolean(previewService)}
         onClose={() => setPreviewService(null)}
@@ -894,46 +886,6 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         allServices={services}
         productOptions={data?.productOptions ?? []}
       />
-
-      {activeDrawer && (
-        <>
-          {activeDrawer.type === 'logs' && (
-            <ActivityLogDrawer
-              isOpen={true}
-              onClose={() => setActiveDrawer(null)}
-              serviceTitle={activeDrawer.service.title}
-              logs={data?.activityLogs ?? []}
-            />
-          )}
-
-          {activeDrawer.type === 'versions' && (
-            <VersionHistoryDrawer
-              isOpen={true}
-              onClose={() => setActiveDrawer(null)}
-              serviceTitle={activeDrawer.service.title}
-              versions={data?.versions ?? []}
-            />
-          )}
-
-          {activeDrawer.type === 'used_by' && (
-            <UsedByDrawer
-              isOpen={true}
-              onClose={() => setActiveDrawer(null)}
-              serviceTitle={activeDrawer.service.title}
-              references={data?.usedByReferences ?? []}
-            />
-          )}
-
-          {activeDrawer.type === 'contacts' && (
-            <RelatedContactsDrawer
-              isOpen={true}
-              onClose={() => setActiveDrawer(null)}
-              serviceTitle={activeDrawer.service.title}
-              contacts={data?.relatedContacts ?? []}
-            />
-          )}
-        </>
-      )}
 
       <CmsTrashConfirmDialog
         open={Boolean(trashTargets && trashTargets.length > 0)}

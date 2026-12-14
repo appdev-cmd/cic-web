@@ -28,6 +28,7 @@ export interface CmsDashboardProps {
   currentUser: CmsUser;
   menuGroups: CmsMenuGroup[];
   userRole?: string;
+  allowedModules?: string[] | null;
   children?: ReactNode;
   moduleContent?: ReactNode;
   navigationPending?: boolean;
@@ -44,6 +45,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
   currentUser: authenticatedUser,
   menuGroups,
   userRole = 'authenticated',
+  allowedModules = null,
   moduleContent,
   navigationPending = false,
   initialWorkspaceLocale = 'vi',
@@ -325,6 +327,7 @@ export const CmsDashboard: React.FC<CmsDashboardProps> = ({
             isOpen={isCommandPaletteOpen}
             onClose={() => setIsCommandPaletteOpen(false)}
             userRole={userRole}
+            allowedModules={allowedModules}
             workspaceLocale={workspaceLocale}
             onSelectAction={(path, label) => {
               navigateToCmsPath(path, label);

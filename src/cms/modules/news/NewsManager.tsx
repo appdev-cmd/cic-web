@@ -20,9 +20,6 @@ import { NewsFormView } from './NewsFormView';
 import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { ArticlePreviewModal } from './components/ArticlePreviewModal';
-import { ColumnSettingModal, ColumnVisibility, TableDensity } from './components/ColumnSettingModal';
-import { VersionHistoryDrawer } from './components/VersionHistoryDrawer';
-import { ActivityLogDrawer } from './components/ActivityLogDrawer';
 import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
@@ -96,22 +93,16 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
   // Selection for Batch Operations
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
-  // Modals & Drawers
+  // Preview Modal & Column Visibility
   const [previewArticle, setPreviewArticle] = useState<NewsArticle | null>(null);
-  const [versionDrawerArticle, setVersionDrawerArticle] = useState<NewsArticle | null>(null);
-  const [activityDrawerArticle, setActivityDrawerArticle] = useState<NewsArticle | null>(null);
-  const [isColumnModalOpen, setIsColumnModalOpen] = useState(false);
-
-  // Table Density & Column Visibility
-  const [tableDensity, setTableDensity] = useState<TableDensity>('normal');
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibility>({
+  const columnVisibility = {
     category: true,
     author: true,
     status: true,
     publish_time: true,
     updated_time: true,
     actions: true,
-  });
+  };
 
   // Scope Filtered Articles
   const scopeFilteredArticles = useMemo(() => {
@@ -548,11 +539,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     return categoryNameById.get(catId) ?? 'Khác';
   };
 
-  const getRowPadding = () => {
-    if (tableDensity === 'compact') return 'p-2';
-    if (tableDensity === 'spacious') return 'p-4';
-    return 'p-3';
-  };
+  const getRowPadding = () => 'p-3';
 
   return (
     <div className="space-y-6 relative">
@@ -905,44 +892,6 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         relatedArticles={articles}
         relatedProducts={data?.relatedProducts ?? []}
         onClose={() => setPreviewArticle(null)}
-      />
-
-      <ColumnSettingModal
-        isOpen={isColumnModalOpen}
-        visibility={columnVisibility}
-        density={tableDensity}
-        onClose={() => setIsColumnModalOpen(false)}
-        onToggleColumn={(key) =>
-          setColumnVisibility((prev) => ({ ...prev, [key]: !prev[key] }))
-        }
-        onChangeDensity={setTableDensity}
-        onReset={() => {
-          setTableDensity('normal');
-          setColumnVisibility({
-            category: true,
-            author: true,
-            status: true,
-            publish_time: true,
-            updated_time: true,
-            actions: true,
-          });
-        }}
-      />
-
-      <VersionHistoryDrawer
-        isOpen={Boolean(versionDrawerArticle)}
-        article={versionDrawerArticle}
-        onClose={() => setVersionDrawerArticle(null)}
-        onRestoreVersion={(ver) => {
-          showToast(`Đã khôi phục phiên bản v${ver.version_number}!`);
-          setVersionDrawerArticle(null);
-        }}
-      />
-
-      <ActivityLogDrawer
-        isOpen={Boolean(activityDrawerArticle)}
-        article={activityDrawerArticle}
-        onClose={() => setActivityDrawerArticle(null)}
       />
 
       <CmsTrashConfirmDialog
