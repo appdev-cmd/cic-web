@@ -6,6 +6,7 @@ import { listPublishedProductCategories } from '@/features/product-categories/se
 import { listPublishedProductTypes } from '@/features/product-types/server/queries';
 import { listPublicProductContacts } from '@/features/sales-owners/server/queries';
 import { BreadcrumbJsonLd, ProductJsonLd } from '@/features/seo/components';
+import { isProductDownloadAuthorized } from '@/server/forms/thankYouGate';
 import { ProductsView } from '@/web/components/ProductsView';
 
 export const dynamic = 'force-dynamic';
@@ -68,6 +69,7 @@ export default async function EnProductDetailPage({ params }: { params: Promise<
   ]);
 
   if (!product) notFound();
+  const downloadAuthorized = await isProductDownloadAuthorized(product.id);
   const canonicalSlug = product.slug || slug;
 
   return (
@@ -90,6 +92,7 @@ export default async function EnProductDetailPage({ params }: { params: Promise<
       <ProductsView
         products={products}
         previewProduct={product}
+        initialDownloadUnlocked={downloadAuthorized}
         contactsByProductId={contactsByProductId}
         categoryOptions={categories.map((item) => item.name)}
         applicationOptions={applications.map((item) => item.name)}

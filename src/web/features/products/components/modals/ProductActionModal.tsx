@@ -58,7 +58,9 @@ export function ProductActionModal({
   const availableDocuments = useMemo(
     () =>
       (activeProduct?.documents ?? []).filter(
-        (doc) => Boolean(doc?.name?.trim()) && Boolean(normalizeProductDownloadUrl(doc?.url)),
+        (doc) =>
+          Boolean(doc?.name?.trim()) &&
+          (Boolean(doc?.id?.trim()) || Boolean(normalizeProductDownloadUrl(doc?.url))),
       ),
     [activeProduct],
   );

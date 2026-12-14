@@ -23,7 +23,7 @@ export interface Product {
   overviewHtml?: string;
   featuresHtml?: string;
   videoUrl?: string;
-  documents?: { name: string; size?: string; url: string }[];
+  documents?: { id?: string; name: string; size?: string; url?: string }[];
   relatedProductIds?: number[];
   seoTitle?: string;
   seoDescription?: string;

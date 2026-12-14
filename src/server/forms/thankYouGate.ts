@@ -216,6 +216,41 @@ export function setThankYouCookieOnResponse(response: NextResponse, input: Issue
 }
 
 /**
+ * Returns the verified `cic_thank_you` cookie payload from the current request cookies, or null.
+ */
+export async function getVerifiedThankYouPayloadFromCookies(): Promise<ThankYouTokenPayload | null> {
+  try {
+    const cookieStore = await cookies();
+    const rawToken = cookieStore.get(THANK_YOU_COOKIE_NAME)?.value;
+    return verifyThankYouToken(rawToken);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verifies that the current request carries a signed `cic_thank_you` download cookie
+ * authorizing downloads for the specified `productId`.
+ */
+export async function verifyProductDownloadCookie(
+  productId: number
+): Promise<ThankYouTokenPayload | null> {
+  if (!Number.isInteger(productId) || productId <= 0) return null;
+  const payload = await getVerifiedThankYouPayloadFromCookies();
+  if (!payload || payload.leadType !== 'download') return null;
+  const authorizedProductId = Number(payload.productId);
+  if (!Number.isInteger(authorizedProductId) || authorizedProductId !== productId) {
+    return null;
+  }
+  return payload;
+}
+
+export async function isProductDownloadAuthorized(productId: number): Promise<boolean> {
+  const payload = await verifyProductDownloadCookie(productId);
+  return Boolean(payload);
+}
+
+/**
  * Resolves whether the incoming request is authorized to view `/thank-you` or `/en/thank-you`.
  * Allows either a valid server-signed submission cookie, or an authenticated CMS admin with `?preview=1`.
  */

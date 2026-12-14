@@ -3,18 +3,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Download, ExternalLink, FileDown, XCircle } from 'lucide-react';
 import type { FormLocale } from '@/shared/lib/form-validation';
-import type { ProductDownloadDocument } from '@/shared/lib/productDownloads';
-import {
-  markProductDownloadUnlocked,
-  triggerBrowserFileDownload,
-} from '@/web/features/products/downloadUnlockSession';
+import { triggerProductDownload } from '@/web/features/products/downloadUnlockSession';
+
+export interface ThankYouDownloadItem {
+  id: string;
+  name: string;
+  size?: string;
+  downloadUrl: string;
+  isExternal: boolean;
+}
 
 export interface ThankYouDownloadContext {
   productId: number;
   productName: string;
   productSlug: string;
   selectedDocumentName?: string;
-  documents: ProductDownloadDocument[];
+  documents: ThankYouDownloadItem[];
 }
 
 interface ThankYouDownloadPanelProps {
@@ -31,11 +35,11 @@ export function ThankYouDownloadPanel({
   isPreview = false,
 }: ThankYouDownloadPanelProps) {
   const isEn = locale === 'en';
-  const { productId, selectedDocumentName, documents } = context;
+  const { selectedDocumentName, documents } = context;
 
   const { primaryDoc, otherDocs } = useMemo(() => {
     if (documents.length === 0) {
-      return { primaryDoc: null, otherDocs: [] as ProductDownloadDocument[] };
+      return { primaryDoc: null, otherDocs: [] as ThankYouDownloadItem[] };
     }
     const targetName = selectedDocumentName?.trim().toLowerCase();
     const matchedIndex = targetName
@@ -53,18 +57,16 @@ export function ThankYouDownloadPanel({
   const autoTriggeredRef = useRef<boolean>(false);
 
   useEffect(() => {
-    if (isPreview) return;
-    markProductDownloadUnlocked(productId);
-  }, [isPreview, productId]);
-
-  useEffect(() => {
     if (!primaryDoc || autoCancelled || downloadStarted || isPreview || secondsLeft <= 0) return;
 
     const timer = window.setTimeout(() => {
       if (secondsLeft <= 1) {
         if (!autoTriggeredRef.current) {
           autoTriggeredRef.current = true;
-          triggerBrowserFileDownload(primaryDoc.url, primaryDoc.name);
+          triggerProductDownload(primaryDoc.downloadUrl, {
+            openInNewTab: primaryDoc.isExternal,
+            fileName: primaryDoc.name,
+          });
         }
         setSecondsLeft(0);
         setDownloadStarted(true);
@@ -78,8 +80,11 @@ export function ThankYouDownloadPanel({
 
   if (!primaryDoc) return null;
 
-  const handleManualDownload = (doc: ProductDownloadDocument, isPrimary = false) => {
-    triggerBrowserFileDownload(doc.url, doc.name);
+  const handleManualDownload = (doc: ThankYouDownloadItem, isPrimary = false) => {
+    triggerProductDownload(doc.downloadUrl, {
+      openInNewTab: doc.isExternal,
+      fileName: doc.name,
+    });
     if (isPrimary) {
       autoTriggeredRef.current = true;
       setDownloadStarted(true);
@@ -175,7 +180,7 @@ export function ThankYouDownloadPanel({
           <div className="space-y-2">
             {otherDocs.map((doc, idx) => (
               <button
-                key={`${doc.url}-${idx}`}
+                key={`${doc.id}-${idx}`}
                 type="button"
                 onClick={() => handleManualDownload(doc, false)}
                 className="w-full flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-left hover:border-orange-500 hover:bg-orange-50/30 transition-colors cursor-pointer group"

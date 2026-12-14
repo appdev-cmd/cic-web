@@ -4,6 +4,10 @@ import { ThankYouView } from '@/web/components/ThankYouView';
 import { buildPublicPageMetadata } from '@/lib/seo/pageMetadata';
 import { resolveThankYouAccess } from '@/server/forms/thankYouGate';
 import { getPublicProductDownloadsById } from '@/features/products/server/queries';
+import {
+  buildProductDownloadApiUrl,
+  isInternalDownloadUrl,
+} from '@/shared/lib/productDownloads';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,8 +44,17 @@ export default async function ThankYouPage({ searchParams }: ThankYouPageProps) 
     const productDownloads = await getPublicProductDownloadsById(numericProductId, 'vi');
     if (productDownloads && productDownloads.documents.length > 0) {
       downloadContext = {
-        ...productDownloads,
+        productId: productDownloads.productId,
+        productName: productDownloads.productName,
+        productSlug: productDownloads.productSlug,
         selectedDocumentName: access.payload.selectedDocument,
+        documents: productDownloads.documents.map((doc) => ({
+          id: doc.id,
+          name: doc.name,
+          ...(doc.size ? { size: doc.size } : {}),
+          downloadUrl: buildProductDownloadApiUrl(productDownloads.productId, doc.id),
+          isExternal: !isInternalDownloadUrl(doc.url),
+        })),
       };
     }
   }

@@ -39,13 +39,12 @@ import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { isEquipmentProduct } from '@/shared/lib/productType';
 import {
+  buildProductDownloadApiUrl,
   canShowProductDownloadAction,
   normalizeProductDownloadUrl,
 } from '@/shared/lib/productDownloads';
-import {
-  isProductDownloadUnlocked,
-  triggerBrowserFileDownload,
-} from '@/web/features/products/downloadUnlockSession';
+import { normalizeProductPrice } from '@/shared/lib/productPrice';
+import { triggerProductDownload } from '@/web/features/products/downloadUnlockSession';
 import type { PublicProductContacts, PublicSalesContact } from '@/features/sales-owners/types';
 
 interface ProductDetailViewProps {
@@ -57,6 +56,7 @@ interface ProductDetailViewProps {
   onBuy: (product: Product) => void;
   onSelectProduct?: (product: Product) => void;
   contacts?: PublicProductContacts;
+  initialDownloadUnlocked?: boolean;
 }
 
 const cleanProductHtml = (htmlString: string): string => {
@@ -169,7 +169,8 @@ export function ProductDetailView({
   onDownload, 
   onBuy,
   onSelectProduct,
-  contacts
+  contacts,
+  initialDownloadUnlocked = false,
 }: ProductDetailViewProps) {
   const { t, locale } = useI18n();
   const isEn = locale === 'en';
@@ -184,21 +185,13 @@ export function ProductDetailView({
   const validDocuments = useMemo(
     () =>
       (product.documents ?? []).filter(
-        (doc) => Boolean(doc?.name?.trim()) && Boolean(normalizeProductDownloadUrl(doc?.url)),
+        (doc) =>
+          Boolean(doc?.name?.trim()) &&
+          (Boolean(doc?.id?.trim()) || Boolean(normalizeProductDownloadUrl(doc?.url))),
       ),
     [product.documents],
   );
-  const [downloadUnlocked, setDownloadUnlocked] = useState(false);
-
-  useEffect(() => {
-    setDownloadUnlocked(isProductDownloadUnlocked(product.id));
-  }, [product.id]);
-
-  useEffect(() => {
-    const syncUnlock = () => setDownloadUnlocked(isProductDownloadUnlocked(product.id));
-    window.addEventListener('focus', syncUnlock);
-    return () => window.removeEventListener('focus', syncUnlock);
-  }, [product.id]);
+  const downloadUnlocked = initialDownloadUnlocked;
 
   // Product slideshow images
   const slideImages = useMemo(() => {
@@ -407,7 +400,7 @@ export function ProductDetailView({
                 {isEquipment ? t.products.priceLabel : t.products.priceLicenseLabel}
               </span>
               <span className="text-2xl font-extrabold text-orange-600 tracking-tight">
-                {product.price === 'Liên hệ' || product.price === 'Contact for Quote' ? t.products.priceContact : product.price}
+                {normalizeProductPrice(product.price, locale)}
               </span>
             </div>
 
@@ -604,11 +597,20 @@ export function ProductDetailView({
                       </div>
                       {validDocuments.map((doc, idx) => (
                         <button
-                          key={`${doc.url}-${idx}`}
+                          key={`${doc.id || doc.url || doc.name}-${idx}`}
                           type="button"
                           onClick={() => {
-                            if (isProductDownloadUnlocked(product.id)) {
-                              triggerBrowserFileDownload(doc.url, doc.name);
+                            if (downloadUnlocked && doc.id) {
+                              triggerProductDownload(buildProductDownloadApiUrl(product.id, doc.id), {
+                                fileName: doc.name,
+                              });
+                              return;
+                            }
+                            if (downloadUnlocked && doc.url) {
+                              triggerProductDownload(doc.url, {
+                                openInNewTab: /^https?:\/\//i.test(doc.url),
+                                fileName: doc.name,
+                              });
                               return;
                             }
                             onDownload(product, doc.name);
@@ -746,7 +748,7 @@ export function ProductDetailView({
                       {isEn ? 'Price:' : 'Giá bán:'}
                     </span>
                     <span className="text-sm sm:text-base font-extrabold text-orange-600 tracking-tight">
-                      {rel.price === 'Liên hệ' ? (isEn ? 'Contact Us' : 'Liên hệ') : rel.price}
+                      {normalizeProductPrice(rel.price, locale)}
                     </span>
                   </div>
 

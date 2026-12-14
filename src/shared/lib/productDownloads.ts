@@ -1,9 +1,16 @@
 import { isEquipmentProduct } from './productType';
 
 export interface ProductDownloadDocument {
+  id: string;
   name: string;
   size?: string;
   url: string;
+}
+
+export interface PublicProductDocumentRef {
+  id: string;
+  name: string;
+  size?: string;
 }
 
 const DANGEROUS_PROTOCOL_RE = /^(?:javascript|data|vbscript):/i;
@@ -99,6 +106,13 @@ export function buildProductDownloadHref(url: string): string {
   return hashPart ? `${rebuilt}#${hashPart}` : rebuilt;
 }
 
+/**
+ * Builds the Level 2 gated product download endpoint URL using only product ID & document slot ID.
+ */
+export function buildProductDownloadApiUrl(productId: number | string, docId: string): string {
+  return `/api/products/${encodeURIComponent(String(productId).trim())}/download?doc=${encodeURIComponent(docId.trim())}`;
+}
+
 function firstNonEmptyUrl(...candidates: unknown[]): string {
   for (const candidate of candidates) {
     const normalized = normalizeProductDownloadUrl(candidate);
@@ -108,7 +122,8 @@ function firstNonEmptyUrl(...candidates: unknown[]): string {
 }
 
 /**
- * Extracts normalized, deduplicated downloadable documents from a `cic_products` DB/preview row.
+ * Extracts normalized, deduplicated downloadable documents with deterministic slot IDs
+ * from a `cic_products` DB or CMS preview row.
  */
 export function extractProductDownloadDocuments(
   row: Record<string, unknown>,
@@ -117,14 +132,14 @@ export function extractProductDownloadDocuments(
   const documents: ProductDownloadDocument[] = [];
   const seen = new Set<string>();
 
-  const pushDocument = (name: string, url: string) => {
+  const pushDocument = (id: string, name: string, url: string) => {
     const cleanName = name.trim();
     const cleanUrl = normalizeProductDownloadUrl(url);
     if (!cleanName || !cleanUrl) return;
     const dedupeKey = `${cleanName.toLowerCase()}::${cleanUrl}`;
     if (seen.has(dedupeKey)) return;
     seen.add(dedupeKey);
-    documents.push({ name: cleanName, url: cleanUrl });
+    documents.push({ id, name: cleanName, url: cleanUrl });
   };
 
   const catalogueUrl = firstNonEmptyUrl(row.link_catalogue, row.file_price);
@@ -132,7 +147,7 @@ export function extractProductDownloadDocuments(
     const catalogueName =
       String(row.file_catalogue ?? '').trim() ||
       (locale === 'en' ? 'Price list & Catalogue' : 'Báo giá & Catalogue');
-    pushDocument(catalogueName, catalogueUrl);
+    pushDocument('catalogue', catalogueName, catalogueUrl);
   }
 
   const driverUrl = firstNonEmptyUrl(row.link_driver, row.file_driver);
@@ -140,7 +155,7 @@ export function extractProductDownloadDocuments(
     const driverName =
       String(row.file_driver_name ?? '').trim() ||
       (locale === 'en' ? 'Driver & Dongle' : 'Bộ cài Driver / Khóa cứng');
-    pushDocument(driverName, driverUrl);
+    pushDocument('driver', driverName, driverUrl);
   }
 
   for (let position = 1; position <= 6; position += 1) {
@@ -148,18 +163,31 @@ export function extractProductDownloadDocuments(
     if (!url) continue;
     const rawName = String(row[`file_name${position}`] ?? '').trim();
     const fallbackName = locale === 'en' ? `Document ${position}` : `Tài liệu ${position}`;
-    pushDocument(rawName || fallbackName, url);
+    pushDocument(`file-${position}`, rawName || fallbackName, url);
   }
 
   return documents;
 }
 
+/** Strips sensitive raw URLs before sending product document metadata to public catalog/detail pages. */
+export function toPublicProductDocumentRefs(
+  docs: readonly ProductDownloadDocument[],
+): PublicProductDocumentRef[] {
+  return docs.map(({ id, name, size }) => ({
+    id,
+    name,
+    ...(size ? { size } : {}),
+  }));
+}
+
 export function hasProductDownloadDocuments(product: {
-  documents?: ReadonlyArray<{ name?: string; url?: string }> | null;
+  documents?: ReadonlyArray<{ id?: string; name?: string; url?: string }> | null;
 }): boolean {
   if (!Array.isArray(product.documents) || product.documents.length === 0) return false;
   return product.documents.some(
-    (doc) => Boolean(doc?.name?.trim()) && Boolean(normalizeProductDownloadUrl(doc?.url)),
+    (doc) =>
+      Boolean(doc?.name?.trim()) &&
+      (Boolean(doc?.id?.trim()) || Boolean(normalizeProductDownloadUrl(doc?.url))),
   );
 }
 
@@ -167,7 +195,7 @@ export function canShowProductDownloadAction(product: {
   productTypeId?: number | null;
   productType?: string | null;
   name?: string | null;
-  documents?: ReadonlyArray<{ name?: string; url?: string }> | null;
+  documents?: ReadonlyArray<{ id?: string; name?: string; url?: string }> | null;
 }): boolean {
   return !isEquipmentProduct(product) && hasProductDownloadDocuments(product);
 }

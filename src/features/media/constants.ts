@@ -1,4 +1,4 @@
-export const MEDIA_BUCKET = 'cms-media' as const;
+export { MEDIA_BUCKET } from '@/shared/constants/media';
 export const MEDIA_TYPES = ['image', 'video', 'document'] as const;
 export const MEDIA_WORKFLOW_STATUSES = ['processing', 'ready', 'restricted', 'archived'] as const;
 export const MEDIA_LICENSE_TYPES = ['internal', 'purchased', 'cc_by', 'editorial'] as const;

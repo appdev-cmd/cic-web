@@ -1,12 +1,15 @@
 import 'server-only';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
+import { invalidateProtectedProductDownloadCache } from '@/server/media/protectedProductDownloads';
 import type { ProductViewModel } from '../types';
 import type { Product } from '@/shared/types';
 import {
   extractProductDownloadDocuments,
+  toPublicProductDocumentRefs,
   type ProductDownloadDocument,
 } from '@/shared/lib/productDownloads';
+import { normalizeProductPrice } from '@/shared/lib/productPrice';
 import { extractProductVideoUrl, normalizeProductHtml, normalizeProductMediaUrl } from '../mappers';
 type ProductReference = Product & { slug: string };
 type Row={id:unknown;name:unknown;alias:unknown;summary:unknown;description:unknown;image:unknown;published:unknown;ordering:unknown;category_name?:unknown};
@@ -110,9 +113,10 @@ function mapReferenceRow(row: ReferenceRow, locale: 'vi' | 'en' = 'vi'): Product
     ? row.category_names.map((name) => String(name)).filter(Boolean)
     : [];
 
-  const documents = extractProductDownloadDocuments(row as unknown as Record<string, unknown>, locale);
+  const documents = toPublicProductDocumentRefs(
+    extractProductDownloadDocuments(row as unknown as Record<string, unknown>, locale),
+  );
 
-  const fallbackPrice = locale === 'en' ? 'Contact for Quote' : 'Liên hệ';
   const fallbackField = locale === 'en' ? 'General' : 'Khác';
   const fallbackUpdating = locale === 'en' ? 'Updating' : 'Đang cập nhật';
 
@@ -120,7 +124,7 @@ function mapReferenceRow(row: ReferenceRow, locale: 'vi' | 'en' = 'vi'): Product
     id: Number(row.id),
     slug: String(row.alias ?? row.id),
     name: String(row.name ?? ''),
-    price: String(row.price ?? fallbackPrice),
+    price: normalizeProductPrice(row.price, locale),
     description: String(row.summary ?? row.description ?? ''),
     desc: row.description == null ? undefined : String(row.description),
     field: categories.join(', ') || fallbackField,
@@ -153,6 +157,7 @@ const PUBLIC_PRODUCTS_CACHE_TAG = 'public-products';
 export function invalidateProductCache() {
   productReferenceCache.clear();
   singleProductCache.clear();
+  invalidateProtectedProductDownloadCache();
   try {
     revalidateTag(PUBLIC_PRODUCTS_CACHE_TAG, 'max');
     revalidateTag('cms-products', 'max');
@@ -170,18 +175,19 @@ function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' 
     ? row.category_names.map((name) => String(name)).filter(Boolean)
     : [];
 
-  const fallbackPrice = locale === 'en' ? 'Contact for Quote' : 'Liên hệ';
   const fallbackField = locale === 'en' ? 'General' : 'Khác';
   const fallbackUpdating = locale === 'en' ? 'Updating' : 'Đang cập nhật';
   const rawSummary = String(row.summary ?? row.description ?? '');
 
-  const documents = extractProductDownloadDocuments(row as unknown as Record<string, unknown>, locale);
+  const documents = toPublicProductDocumentRefs(
+    extractProductDownloadDocuments(row as unknown as Record<string, unknown>, locale),
+  );
 
   return {
     id: Number(row.id),
     slug: String(row.alias ?? row.id),
     name: String(row.name ?? ''),
-    price: String(row.price ?? fallbackPrice),
+    price: normalizeProductPrice(row.price, locale),
     description: rawSummary.length > 300 ? `${rawSummary.slice(0, 300).trim()}...` : rawSummary,
     desc: undefined,
     field: categories.join(', ') || fallbackField,
@@ -293,7 +299,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
 
 const getCachedPublishedProductsForReference = unstable_cache(
   async (locale: 'vi' | 'en') => fetchPublishedProductsForReference(locale),
-  ['public-products-reference-v3'],
+  ['public-products-reference-v4'],
   { revalidate: 60, tags: [PUBLIC_PRODUCTS_CACHE_TAG] }
 );
 

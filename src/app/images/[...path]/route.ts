@@ -1,6 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
+import {
+  getProtectedProductIdsForImagePath,
+  isRequestAuthorizedForProtectedProductIds,
+} from '@/server/media/protectedProductDownloads';
 
 const PUBLIC_IMAGE_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'public', 'images');
 const IMAGE_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'images');
@@ -70,10 +74,30 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
 
   const safeDownloadName = path.basename(legacyTarget).replace(/["\r\n\\/]/g, '_') || 'download';
   const isSvg = type === 'image/svg+xml' || ext === '.svg';
+
+  let isProtectedAsset = false;
+  if (segments[0]?.toLowerCase() === 'upload_file' && !type.startsWith('image/')) {
+    const protectedIds = await getProtectedProductIdsForImagePath(posixRelPath);
+    if (protectedIds !== null) {
+      isProtectedAsset = true;
+      const authorized = await isRequestAuthorizedForProtectedProductIds(protectedIds);
+      if (!authorized) {
+        return NextResponse.json(
+          { error: 'Tài liệu sản phẩm yêu cầu đăng ký thông tin trước khi tải.' },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } },
+        );
+      }
+    }
+  }
+
+  const cacheControl = isProtectedAsset
+    ? 'private, no-store'
+    : 'public, max-age=86400, stale-while-revalidate=604800';
+
   const buildHeaders = (): Record<string, string> => {
     const headers: Record<string, string> = {
       'Content-Type': type,
-      'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+      'Cache-Control': cacheControl,
       'X-Content-Type-Options': 'nosniff',
     };
     if (isSvg) {
@@ -101,7 +125,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
     return NextResponse.redirect(mappedLegacyUrl, {
       status: 307,
       headers: {
-        'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+        'Cache-Control': cacheControl,
       },
     });
   }
@@ -110,7 +134,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   return NextResponse.redirect(`${LEGACY_MEDIA_ORIGIN}/images/${encodedPath}`, {
     status: 307,
     headers: {
-      'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
+      'Cache-Control': cacheControl,
     },
   });
 }

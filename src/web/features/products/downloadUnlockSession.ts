@@ -1,39 +1,26 @@
-import { buildProductDownloadHref, isInternalDownloadUrl } from '@/shared/lib/productDownloads';
-
-const STORAGE_KEY_PREFIX = 'cic_product_dl_unlocked:';
-
-export function isProductDownloadUnlocked(productId: number | string | null | undefined): boolean {
-  if (typeof window === 'undefined' || productId == null) return false;
-  const key = `${STORAGE_KEY_PREFIX}${String(productId).trim()}`;
-  try {
-    return window.sessionStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
+export interface TriggerDownloadOptions {
+  openInNewTab?: boolean;
+  fileName?: string;
 }
 
-export function markProductDownloadUnlocked(productId: number | string | null | undefined): void {
-  if (typeof window === 'undefined' || productId == null) return;
-  const key = `${STORAGE_KEY_PREFIX}${String(productId).trim()}`;
-  try {
-    window.sessionStorage.setItem(key, '1');
-  } catch {
-    // Ignore storage quota/private mode errors
-  }
-}
-
-export function triggerBrowserFileDownload(rawUrl: string, fileName?: string): boolean {
+/**
+ * Triggers a browser download against the server-gated download URL without exposing raw storage paths.
+ */
+export function triggerProductDownload(
+  downloadUrl: string,
+  options: TriggerDownloadOptions = {},
+): boolean {
   if (typeof document === 'undefined') return false;
-  const href = buildProductDownloadHref(rawUrl);
+  const href = downloadUrl.trim();
   if (!href) return false;
 
   const link = document.createElement('a');
   link.href = href;
-  if (isInternalDownloadUrl(href)) {
-    link.download = (fileName || 'download').trim();
-  } else {
+  if (options.openInNewTab) {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+  } else {
+    link.download = (options.fileName || 'download').trim();
   }
   document.body.appendChild(link);
   link.click();

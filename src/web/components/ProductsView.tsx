@@ -20,6 +20,7 @@ import { ProductActionModal, ProductModalType } from '../features/products/compo
 interface ProductsViewProps {
   key?: string | number;
   previewProduct?: Product;
+  initialDownloadUnlocked?: boolean;
   products?: Product[];
   categoryOptions?: string[];
   applicationOptions?: string[];
@@ -33,6 +34,7 @@ const getProductType = (product: Product): string => {
 
 export function ProductsView({
   previewProduct,
+  initialDownloadUnlocked = false,
   products,
   categoryOptions,
   applicationOptions,
@@ -384,6 +386,9 @@ export function ProductsView({
           product={selectedProduct}
           products={productsData}
           contacts={contactsByProductId[String(selectedProduct.id)]}
+          initialDownloadUnlocked={
+            Boolean(initialDownloadUnlocked && previewProduct && selectedProduct.id === previewProduct.id)
+          }
           onBack={() => {
             if (previewProduct) {
               router.push(locale === 'en' ? '/en/products' : '/products');

@@ -1,5 +1,6 @@
 import type { Product } from '@/shared/types';
 import { extractProductDownloadDocuments } from '@/shared/lib/productDownloads';
+import { normalizeProductPrice } from '@/shared/lib/productPrice';
 import {
   extractProductVideoUrl,
   normalizeProductHtml,
@@ -58,7 +59,7 @@ function mapCatalogItemToPublicProduct(
   return {
     id: toNumericProductId(item.id),
     name: item.name || item.title,
-    price: item.price || item.price_old || 'Liên hệ',
+    price: normalizeProductPrice(item.price || item.price_old, 'vi'),
     description: item.summary || item.short_description || '',
     desc: item.summary || item.short_description || '',
     field,
@@ -107,7 +108,7 @@ export function buildProductPreviewContext(
   const previewProduct: Product = {
     id: numericId,
     name: product.name || product.title || 'Sản phẩm mới (Bản xem trước)',
-    price: product.price || product.price_old || 'Liên hệ',
+    price: normalizeProductPrice(product.price || product.price_old, 'vi'),
     description: product.summary || product.short_description || '',
     desc: product.description || product.content_html || '',
     field,

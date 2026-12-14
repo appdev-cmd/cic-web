@@ -8,6 +8,7 @@ import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { canShowProductDownloadAction } from '@/shared/lib/productDownloads';
+import { normalizeProductPrice } from '@/shared/lib/productPrice';
 
 interface ProductCardProps {
   product: Product;
@@ -79,7 +80,7 @@ export function ProductCard({
         <div className="flex items-baseline gap-2 pt-0.5">
           <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500">{t.products.priceLabel}:</span>
           <span className="text-sm sm:text-base font-extrabold text-orange-600 tracking-tight">
-            {product.price === 'Liên hệ' || product.price === 'Contact for Quote' ? t.products.priceContact : product.price}
+            {normalizeProductPrice(product.price, locale)}
           </span>
         </div>
 
