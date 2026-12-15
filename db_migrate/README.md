@@ -19,7 +19,7 @@ db_migrate/
 ├── import_to_postgres.py                             # Import schema + data vào PostgreSQL bằng psql (--single-transaction)
 ├── export_data.sql                                   # Dữ liệu PostgreSQL (không commit lên Git)
 ├── production_seed_full.sql                          # File SQL trọn gói (Schema + 100% Data + Sequences + RLS) cho Production
-└── production_data_only.sql                          # File SQL chỉ chứa Data + Sequences của toàn bộ 65 bảng
+└── production_data_only.sql                          # File SQL chỉ chứa Data + Sequences của toàn bộ 68 bảng
 ```
 
 ---
