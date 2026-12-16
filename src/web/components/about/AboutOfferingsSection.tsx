@@ -165,7 +165,7 @@ export function AboutOfferingsSection({
 
                     <p
                       data-page-builder-config-path={JSON.stringify(['items', i, 'desc'])}
-                      className="text-[13.5px] xl:text-[14px] leading-[1.6] text-[#5e6c79]"
+                      className="text-[13.5px] xl:text-[14px] leading-[1.6] text-[#5e6c79] text-justify"
                     >
                       {item.desc}
                     </p>
