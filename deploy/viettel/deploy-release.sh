@@ -108,7 +108,7 @@ set -a
 source "${CONFIG_ENV}"
 set +a
 
-npm run check:env
+node --experimental-strip-types -e "import { parseServerEnv } from './src/server/config/env-schema.ts'; parseServerEnv(process.env); console.log('[deploy] Production env OK');"
 npm run build
 
 mkdir -p "${TARGET_DIR}/.next/cache"
