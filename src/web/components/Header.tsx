@@ -292,6 +292,7 @@ export const Header = ({
                             onClick={(e) => {
                               if (subItem.target === '_blank') return;
                               if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                              if (onNavigate) e.preventDefault();
                               navigateTo(resolvePublicHref(subItem.href));
                               if (linkView === 'about') {
                                 e.preventDefault();
@@ -606,6 +607,7 @@ export const Header = ({
                                   return;
                                 }
                                 if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                                if (onNavigate) e.preventDefault();
                                 navigateTo(resolvePublicHref(subItem.href));
                                 setMobileMenuOpen(false);
                                 if (linkView === 'about') {

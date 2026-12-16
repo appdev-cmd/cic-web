@@ -23,6 +23,7 @@ interface ProductsViewProps {
   initialDownloadUnlocked?: boolean;
   products?: Product[];
   categoryOptions?: string[];
+  categoryAliasMap?: Record<string, string>;
   applicationOptions?: string[];
   productTypeOptions?: string[];
   contactsByProductId?: PublicProductContactMap;
@@ -37,6 +38,7 @@ export function ProductsView({
   initialDownloadUnlocked = false,
   products,
   categoryOptions,
+  categoryAliasMap,
   applicationOptions,
   productTypeOptions,
   contactsByProductId = {},
@@ -76,6 +78,15 @@ export function ProductsView({
       .filter((b) => !b.includes('[Du lieu da bi xoa'));
   }, [productsData]);
 
+  const categoryNameToAlias = useMemo(() => {
+    const reverse = new Map<string, string>();
+    if (!categoryAliasMap) return reverse;
+    for (const [alias, name] of Object.entries(categoryAliasMap)) {
+      if (name && alias) reverse.set(name.toLowerCase().trim(), alias);
+    }
+    return reverse;
+  }, [categoryAliasMap]);
+
   const apps = useMemo(() => {
     const relatedApplications = productsData.flatMap((product) =>
       product.applications?.length ? product.applications : product.app ? [product.app] : [],
@@ -102,45 +113,56 @@ export function ProductsView({
 
       const q = sp.get('q') || sp.get('search') || '';
 
-      const getList = (k1: string, k2?: string) => {
+      const getList = (k1: string, k2?: string, exactCandidates: string[] = []) => {
         const vals = sp.getAll(k1);
         if (k2) vals.push(...sp.getAll(k2));
         const res: string[] = [];
         vals.forEach((v) => {
-          v.split(',').map((s) => s.trim()).filter(Boolean).forEach((item) => {
+          const trimmed = v.trim();
+          if (!trimmed) return;
+          const exactMatch = exactCandidates.find((c) => c.toLowerCase().trim() === trimmed.toLowerCase());
+          if (exactMatch) {
+            if (!res.includes(exactMatch)) res.push(exactMatch);
+            return;
+          }
+          trimmed.split(',').map((s) => s.trim()).filter(Boolean).forEach((item) => {
             if (!res.includes(item)) res.push(item);
           });
         });
         return res;
       };
 
-      const rawTypes = getList('type', 'productType');
-      const rawFields = getList('category', 'field');
-      const rawBrands = getList('brand');
-      const rawApps = getList('app', 'application');
+      const rawTypes = getList('type', 'productType', productTypeOptions ?? []);
+      const rawFields = getList('category', 'field', fields);
+      const rawBrands = getList('brand', undefined, brands);
+      const rawApps = getList('app', 'application', apps);
       const sort: 'default' | 'name-asc' = sp.get('sort') === 'name-asc' ? 'name-asc' : 'default';
       const pageNum = parseInt(sp.get('page') || '1', 10);
       const page = !isNaN(pageNum) && pageNum > 0 ? pageNum : 1;
 
-      // Smart match against available options (case-insensitive / exact)
-      const matchItems = (rawItems: string[], available: string[]) => {
-        return rawItems.map((raw) => {
-          const found = available.find((a) => a.toLowerCase().trim() === raw.toLowerCase().trim());
-          return found || raw;
+      // Smart match against available options (alias map -> case-insensitive exact match)
+      const matchItems = (rawItems: string[], available: string[], aliasMap?: Record<string, string>) => {
+        const resolved: string[] = [];
+        rawItems.forEach((raw) => {
+          const key = raw.toLowerCase().trim();
+          const byAlias = aliasMap?.[key];
+          const matched = byAlias || available.find((a) => a.toLowerCase().trim() === key) || raw;
+          if (!resolved.includes(matched)) resolved.push(matched);
         });
+        return resolved;
       };
 
       return {
         search: q,
         productTypes: matchItems(rawTypes, productTypeOptions ?? []),
-        fields: matchItems(rawFields, fields),
+        fields: matchItems(rawFields, fields, categoryAliasMap),
         brands: matchItems(rawBrands, brands),
         apps: matchItems(rawApps, apps),
         sort,
         page,
       };
     },
-    [productTypeOptions, fields, brands, apps],
+    [productTypeOptions, fields, brands, apps, categoryAliasMap],
   );
 
   // Initialize filter states from URL search parameters
@@ -221,7 +243,12 @@ export function ProductsView({
     const sp = new URLSearchParams();
     if (debouncedSearch.trim()) sp.set('q', debouncedSearch.trim());
     if (selectedProductTypes.length) sp.set('type', selectedProductTypes.join(','));
-    if (selectedFields.length) sp.set('category', selectedFields.join(','));
+    if (selectedFields.length) {
+      const serializedCategories = selectedFields.map(
+        (field) => categoryNameToAlias.get(field.toLowerCase().trim()) ?? field,
+      );
+      sp.set('category', serializedCategories.join(','));
+    }
     if (selectedBrands.length) sp.set('brand', selectedBrands.join(','));
     if (selectedApps.length) sp.set('app', selectedApps.join(','));
     if (sortBy !== 'default') sp.set('sort', sortBy);
@@ -245,6 +272,7 @@ export function ProductsView({
     currentPage,
     selectedProduct,
     previewProduct,
+    categoryNameToAlias,
   ]);
 
   // Support browser Back/Forward navigation
@@ -271,13 +299,24 @@ export function ProductsView({
   useEffect(() => {
     if (!searchParams) return;
     const parsed = parseUrlParams(searchParams);
-    setSearch((prev) => (prev !== parsed.search ? parsed.search : prev));
-    setSelectedProductTypes((prev) => (JSON.stringify(prev) !== JSON.stringify(parsed.productTypes) ? parsed.productTypes : prev));
-    setSelectedFields((prev) => (JSON.stringify(prev) !== JSON.stringify(parsed.fields) ? parsed.fields : prev));
-    setSelectedBrands((prev) => (JSON.stringify(prev) !== JSON.stringify(parsed.brands) ? parsed.brands : prev));
-    setSelectedApps((prev) => (JSON.stringify(prev) !== JSON.stringify(parsed.apps) ? parsed.apps : prev));
-    setSortBy((prev) => (prev !== parsed.sort ? parsed.sort : prev));
-    setCurrentPage((prev) => (prev !== parsed.page ? parsed.page : prev));
+    const hasFilterDiff =
+      search !== parsed.search ||
+      JSON.stringify(selectedProductTypes) !== JSON.stringify(parsed.productTypes) ||
+      JSON.stringify(selectedFields) !== JSON.stringify(parsed.fields) ||
+      JSON.stringify(selectedBrands) !== JSON.stringify(parsed.brands) ||
+      JSON.stringify(selectedApps) !== JSON.stringify(parsed.apps) ||
+      sortBy !== parsed.sort ||
+      currentPage !== parsed.page;
+    if (!hasFilterDiff) return;
+    isPopStateRef.current = true;
+    setSearch(parsed.search);
+    setSelectedProductTypes(parsed.productTypes);
+    setSelectedFields(parsed.fields);
+    setSelectedBrands(parsed.brands);
+    setSelectedApps(parsed.apps);
+    setSortBy(parsed.sort);
+    setCurrentPage(parsed.page);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only sync when router searchParams or alias map updates
   }, [searchParams, parseUrlParams]);
 
   // Filter items toggler

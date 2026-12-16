@@ -33,12 +33,17 @@ export default async function EnProductsPage() {
     listPublicProductContacts('en').catch(() => ({})),
   ]);
 
+  const categoryAliasMap = Object.fromEntries(
+    categories.filter((item) => item.alias).map((item) => [item.alias.toLowerCase(), item.name]),
+  );
+
   return (
     <Suspense fallback={<ProductsLoading />}>
       <ProductsView
         products={products}
         contactsByProductId={contactsByProductId}
         categoryOptions={categories.map((item) => item.name)}
+        categoryAliasMap={categoryAliasMap}
         applicationOptions={applications.map((item) => item.name)}
         productTypeOptions={productTypes.map((item) => item.name)}
       />
