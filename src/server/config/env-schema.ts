@@ -5,9 +5,15 @@ const optionalSecret = z.preprocess(
   z.string().min(1).optional(),
 );
 
+const optionalUrl = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.url().optional(),
+);
+
 export const serverEnvSchema = z.object({
   APP_URL: z.url().refine((value) => !value.endsWith('/'), 'APP_URL must not end with a slash'),
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  SUPABASE_AUTH_URL: optionalUrl,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: optionalSecret,
   DATABASE_URL: optionalSecret,

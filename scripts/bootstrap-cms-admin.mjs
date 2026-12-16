@@ -10,8 +10,29 @@ for(const key of required) if(!process.env[key]) throw new Error(`${key} is requ
 const email=(process.env.CMS_BOOTSTRAP_ADMIN_EMAIL || 'admin@cic.com.vn').trim().toLowerCase();
 const password=process.env.CMS_BOOTSTRAP_ADMIN_PASSWORD;
 if(password.length<16) throw new Error('CMS_BOOTSTRAP_ADMIN_PASSWORD must contain at least 16 characters.');
-const admin=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL,process.env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}}).auth.admin;
-const sql=postgres(process.env.DATABASE_URL,{ssl:'require',max:1});
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL.trim().replace(/\/+$/, '');
+const authUrl = process.env.SUPABASE_AUTH_URL?.trim().replace(/\/+$/, '');
+const routedFetch = authUrl
+  ? (input, init) => {
+      const rawUrl = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const prefix = `${supabaseUrl}/auth/v1`;
+      if (rawUrl.startsWith(`${prefix}/`) || rawUrl === prefix) {
+        const rewritten = `${authUrl}${rawUrl.slice(prefix.length) || '/'}`;
+        return typeof input === 'string' || input instanceof URL
+          ? fetch(rewritten, init)
+          : fetch(new Request(rewritten, input), init);
+      }
+      return fetch(input, init);
+    }
+  : undefined;
+const admin=createClient(supabaseUrl,process.env.SUPABASE_SERVICE_ROLE_KEY,{...(routedFetch?{global:{fetch:routedFetch}}:{}),auth:{persistSession:false,autoRefreshToken:false}}).auth.admin;
+const dbUrl = process.env.DATABASE_URL;
+const disableSsl =
+  process.env.DB_SSL?.trim().toLowerCase() === 'disable' ||
+  /[?&]sslmode=disable(?:&|$)/i.test(dbUrl) ||
+  /@(?:localhost|127\.0\.0\.1|host\.docker\.internal|postgres|db)(?::|\/|$)/i.test(dbUrl);
+const dbSchema = process.env.DB_SCHEMA?.trim() || 'cic_web';
+const sql=postgres(dbUrl,{ssl:disableSsl?false:'require',max:1,connection:{search_path:`${dbSchema},public`}});
 try {
   const [profile]=await sql`SELECT id,email FROM cic_users WHERE lower(email)=${email} AND account_status='active' AND published IS DISTINCT FROM false LIMIT 1`;
   if(!profile) throw new Error(`No active cic_users profile exists for ${email}.`);

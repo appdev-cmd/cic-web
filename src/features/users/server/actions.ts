@@ -8,6 +8,7 @@ import { getCurrentCmsPrincipal, invalidateAllAuthCaches, requirePermission, inv
 import { checkRateLimit } from '@/server/auth/rate-limit';
 import { getPostgresClient } from '@/server/db/postgres';
 import { createSupabaseAdminClient } from '@/server/supabase/admin';
+import { createSupabaseRoutedFetch } from '@/server/supabase/fetch';
 import { createSupabaseServerClient } from '@/server/supabase/server';
 import { getServerEnv } from '@/server/config/env';
 import { sendWelcomeUserEmail, sendPasswordResetEmail } from '@/lib/email/templates/auth-emails';
@@ -304,10 +305,12 @@ export async function changeOwnPasswordAction(payload: unknown): Promise<ChangeO
 
   // 1. Verify current password using a stateless client so active session cookies stay untouched
   const env = getServerEnv();
+  const routedFetch = createSupabaseRoutedFetch(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_AUTH_URL);
   const verifier = createClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      ...(routedFetch ? { global: { fetch: routedFetch } } : {}),
       auth: {
         persistSession: false,
         autoRefreshToken: false,

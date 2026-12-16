@@ -1,0 +1,25 @@
+[Unit]
+Description=CIC Technology Website & CMS (Next.js Production Service)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cicweb
+Group=cicweb
+WorkingDirectory=/opt/cic-web-current
+EnvironmentFile=/opt/cic-web-config/.env.production
+Environment=NODE_ENV=production
+Environment=HOME=/tmp
+Environment=NODE_OPTIONS=--max-old-space-size=512
+ExecStart=/opt/cic-web-current/node_modules/.bin/next start --hostname 127.0.0.1 --port 3025
+Restart=always
+RestartSec=3
+MemoryMax=768M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/cic-web-current/.next/cache /var/lib/cic-web/media
+
+[Install]
+WantedBy=multi-user.target

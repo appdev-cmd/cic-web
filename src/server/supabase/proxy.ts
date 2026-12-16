@@ -4,6 +4,7 @@ import { createServerClient } from '@supabase/ssr';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { getServerEnv } from '@/server/config/env';
+import { createSupabaseRoutedFetch } from '@/server/supabase/fetch';
 
 /**
  * Reads the JWT `exp` claim from the Supabase SSR auth cookie strictly as a
@@ -73,10 +74,12 @@ export async function refreshSupabaseSession(request: NextRequest) {
     return response;
   }
 
+  const routedFetch = createSupabaseRoutedFetch(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_AUTH_URL);
   const client = createServerClient(
     env.NEXT_PUBLIC_SUPABASE_URL,
     env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
     {
+      ...(routedFetch ? { global: { fetch: routedFetch } } : {}),
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (cookiesToSet) => {
