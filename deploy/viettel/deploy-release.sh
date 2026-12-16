@@ -100,7 +100,8 @@ ln -sfn "${MEDIA_ROOT}/upload_images" "${TARGET_DIR}/upload_images"
 ln -sfn "${MEDIA_ROOT}/uploads" "${TARGET_DIR}/uploads"
 
 cd "${TARGET_DIR}"
-export NODE_OPTIONS="--max-old-space-size=1536"
+BUILD_HEAP_MB="${BUILD_HEAP_MB:-2560}"
+export NODE_OPTIONS="--max-old-space-size=${BUILD_HEAP_MB}"
 npm ci --no-audit --no-fund
 
 set -a
