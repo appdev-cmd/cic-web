@@ -46,7 +46,7 @@ export const EventConsultationCta: React.FC<EventConsultationCtaProps> = ({
             className="group bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-6 sm:px-8 py-2.5 sm:py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 rounded-[8px] cursor-pointer"
           >
             <span>
-              {locale === 'en' ? 'SUBSCRIBE FOR EVENT UPDATES' : 'ĐĂNG KÝ NHẬN THÔNG TIN SỰ KIỆN'}
+              {locale === 'en' ? 'REQUEST SOLUTION CONSULTATION' : 'ĐĂNG KÝ TƯ VẤN GIẢI PHÁP'}
             </span>
             <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
           </button>
