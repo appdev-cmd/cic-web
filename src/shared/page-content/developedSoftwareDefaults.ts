@@ -124,7 +124,6 @@ export function getDefaultDevelopedSoftware(
 
   return isEn
     ? {
-        eyebrow: 'CIC Technology Solutions',
         title: 'Explore Software\nDeveloped by CIC',
         subtitle:
           'Solutions for design, modeling, and project management — empowering engineers and enterprises.',
@@ -135,7 +134,6 @@ export function getDefaultDevelopedSoftware(
         items,
       }
     : {
-        eyebrow: 'Giải pháp công nghệ từ CIC',
         title: 'Khám phá các phần mềm\ndo CIC phát triển',
         subtitle:
           'Giải pháp cho thiết kế, mô hình hóa và quản lý dự án. Đồng hành cùng kỹ sư và doanh nghiệp Việt.',

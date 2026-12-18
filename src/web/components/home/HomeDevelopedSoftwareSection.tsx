@@ -3,7 +3,7 @@
 import React from 'react';
 import { Mail } from 'lucide-react';
 import type { HomeDevelopedSoftwareModel } from '@shared/page-content/models';
-import { typeH2 } from '@shared/components/Typography';
+import { typeCaption, typeH2 } from '@shared/components/Typography';
 import { Reveal, staggerDelay } from '@shared/motion';
 import { hasSafeInlineHtml, sanitizeHref, sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
@@ -74,7 +74,7 @@ export const HomeDevelopedSoftwareSection: React.FC<HomeDevelopedSoftwareSection
     >
       <div className="mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={editMode}>
-          <header className="mx-auto mb-10 sm:mb-12 max-w-3xl text-center">
+          <header className="mx-auto mb-8 max-w-3xl text-center">
             <h2
               data-page-builder-config-path={JSON.stringify(['title'])}
               className={`${typeH2} mb-4 text-slate-950`}
@@ -86,7 +86,7 @@ export const HomeDevelopedSoftwareSection: React.FC<HomeDevelopedSoftwareSection
             {data.subtitle ? (
               <p
                 data-page-builder-config-path={JSON.stringify(['subtitle'])}
-                className="mx-auto max-w-2xl text-base leading-relaxed text-slate-600"
+                className={`${typeCaption} mx-auto max-w-[54ch] text-slate-500`}
               >
                 {hasSafeInlineHtml(data.subtitle) ? (
                   <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(data.subtitle) }} />

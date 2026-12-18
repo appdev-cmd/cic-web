@@ -5,6 +5,7 @@ export const fieldLabels: Record<string, string> = {
   submitLabel: 'Chữ trên nút gửi', successTitle: 'Tiêu đề thông báo gửi thành công', successMessage: 'Nội dung thông báo gửi thành công', lastUpdated: 'Ngày cập nhật',
   readingTime: 'Thời gian đọc', categoryTag: 'Nhãn danh mục', vision: 'Tầm nhìn', mission: 'Sứ mệnh', policyPageId: 'Trang chính sách',
   name: 'Tên', address: 'Địa chỉ', workingHours: 'Giờ làm việc', year: 'Năm', value: 'Con số / Giá trị', suffix: 'Ký hiệu đi kèm (ví dụ: +, %)', label: 'Tên chỉ số',
+  items: 'Danh sách mục', footerNote: 'Ghi chú cuối khối', category: 'Nhóm / Phân loại', tags: 'Từ khóa nổi bật', link: 'Đường dẫn liên kết', logoVariant: 'Tỷ lệ hiển thị logo',
   text: 'Nội dung', richTextHtml: 'Nội dung chi tiết', downloadMediaId: 'Tài liệu Hồ sơ năng lực', mediaId: 'Hình ảnh / Tài liệu', targetId: 'Nội dung liên kết', slotKey: 'Vị trí hiển thị',
   logo: 'Logo', img: 'Hình ảnh', image: 'Hình ảnh', icon: 'Biểu tượng', mobileImageId: 'Ảnh trên điện thoại',
   syncWithHome: 'Đồng bộ từ Trang chủ',
@@ -63,4 +64,9 @@ export const SLOT_KEY_OPTIONS = [
   { value: 'small_3', label: 'Ô nhỏ 3 (Net Zero & Phát triển bền vững)' },
   { value: 'small_4', label: 'Ô nhỏ 4 (Tư vấn & Đào tạo)' },
   { value: 'full', label: 'Ô toàn chiều rộng (Giải pháp theo ngành)' },
+];
+
+export const LOGO_VARIANT_OPTIONS = [
+  { value: 'wide', label: 'Logo ngang (enjiCAD, enjiBIM, enjiADC)' },
+  { value: 'tall', label: 'Logo vuông / đứng (PMS-ABCD)' },
 ];

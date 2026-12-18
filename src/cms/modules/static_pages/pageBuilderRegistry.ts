@@ -111,7 +111,6 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     editableContract: {
       sectionKey: 'home.developed_software',
       fields: [
-        { path: 'eyebrow', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'title', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'subtitle', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'footerNote', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },

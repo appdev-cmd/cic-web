@@ -231,6 +231,8 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
       return 'partners';
     if (sec?.sectionKey === 'home.ecosystem' && availableTabs.some((t) => t.id === 'ecosystem'))
       return 'ecosystem';
+    if (sec?.sectionKey === 'home.developed_software' && availableTabs.some((t) => t.id === 'section'))
+      return 'section';
     if (sec?.sectionKey === 'about.offerings' && availableTabs.some((t) => t.id === 'offerings'))
       return 'offerings';
     return availableTabs[0]?.id ?? 'layout';

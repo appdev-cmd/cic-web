@@ -19,6 +19,7 @@ import {
   CATEGORY_TAG_OPTIONS,
   DOWNLOAD_MEDIA_OPTIONS,
   SLOT_KEY_OPTIONS,
+  LOGO_VARIANT_OPTIONS,
 } from './editorConstants';
 import { deepClone, labelFor } from './editorUtils';
 import { getLegacyAboutPageContent } from '@/shared/page-content/legacyPageContent';
@@ -175,6 +176,7 @@ export function ConfigField({
         const fresh: Record<string, PageBuilderConfigValue> = {};
         for (const [k, v] of Object.entries(sample)) {
           if (k === 'id') fresh[k] = `item_${Date.now()}`;
+          else if (k === 'logoVariant') fresh[k] = 'wide';
           else if (typeof v === 'number') fresh[k] = 0;
           else if (typeof v === 'boolean') fresh[k] = false;
           else fresh[k] = '';
@@ -247,7 +249,9 @@ export function ConfigField({
             </div>
             {typeof item === 'object' && item !== null ? (
               <div className="grid gap-3 md:grid-cols-2 min-w-0 [&>*]:min-w-0">
-                {Object.entries(item).map(([key, child]) => (
+                {Object.entries(item)
+                  .filter(([key]) => key !== 'id' && !(key === 'logo' && 'imageId' in item))
+                  .map(([key, child]) => (
                   <ConfigField
                     key={key}
                     sectionKey={sectionKey}
@@ -438,6 +442,25 @@ export function ConfigField({
     );
   }
 
+  if (fieldKey === 'logoVariant') {
+    return (
+      <label className="block space-y-1.5">
+        <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">{labelFor(fieldKey)}</span>
+        <select
+          value={String(value ?? 'wide')}
+          onChange={(e) => onChange(path, e.target.value)}
+          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950 font-medium cursor-pointer"
+        >
+          {LOGO_VARIANT_OPTIONS.map((opt) => (
+            <option key={opt.value} value={opt.value}>{opt.label}</option>
+          ))}
+        </select>
+      </label>
+    );
+  }
+
+  const isDevelopedSoftwareLink =
+    fieldKey === 'link' && sectionKey === 'home.developed_software';
   const isReadOnly = readOnlyKeys.has(fieldKey);
   const commonClass = `w-full rounded-xl border px-3 py-2.5 text-sm outline-none ${isReadOnly ? 'cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500 dark:border-slate-700 dark:bg-slate-800' : 'border-slate-200 bg-white focus:border-orange-500 dark:border-slate-700 dark:bg-slate-950'}`;
   return (
@@ -446,7 +469,19 @@ export function ConfigField({
       {longTextKeys.has(fieldKey) ? (
         <textarea rows={3} disabled={isReadOnly} value={String(value ?? '')} onChange={(event) => onChange(path, event.target.value)} className={commonClass} />
       ) : (
-        <input type={typeof value === 'number' ? 'number' : 'text'} disabled={isReadOnly} value={String(value ?? '')} onChange={(event) => onChange(path, typeof value === 'number' ? Number(event.target.value) : event.target.value)} className={commonClass} />
+        <input
+          type={typeof value === 'number' ? 'number' : 'text'}
+          disabled={isReadOnly}
+          placeholder={isDevelopedSoftwareLink ? 'https://... (để trống = Đang cập nhật)' : undefined}
+          value={String(value ?? '')}
+          onChange={(event) => onChange(path, typeof value === 'number' ? Number(event.target.value) : event.target.value)}
+          className={commonClass}
+        />
+      )}
+      {isDevelopedSoftwareLink && (
+        <span className="block text-[11px] text-slate-400">
+          Để trống để hiển thị trạng thái Đang cập nhật trên thẻ.
+        </span>
       )}
     </label>
   );

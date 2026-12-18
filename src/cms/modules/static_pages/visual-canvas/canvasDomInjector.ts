@@ -788,6 +788,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
         'home.partners',
         'about.partners',
         'home.ecosystem',
+        'home.developed_software',
         'about.offerings',
       ].includes(section.sectionKey)
     ) {
@@ -797,7 +798,9 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
           ? 'partners'
           : section.sectionKey === 'about.offerings'
             ? 'offerings'
-            : 'ecosystem';
+            : section.sectionKey === 'home.developed_software'
+              ? 'section'
+              : 'ecosystem';
       const quickBtn = doc.createElement('button');
       quickBtn.type = 'button';
       quickBtn.dataset.pageBuilderAction = 'collection-pill';
