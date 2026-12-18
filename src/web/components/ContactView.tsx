@@ -44,6 +44,7 @@ import {
   validatePhone,
   validateRequiredText,
 } from '@/shared/lib/form-validation';
+import { buildBranchGoogleMapsDirectionsUrl } from '@/web/utils/contactLinks';
 
 function bindElement<T extends Element>(registry: ElementBindingRegistry, binding: ReturnType<typeof createElementBinding>): BoundElementProps<T> {
   return bindElementRuntime<T>(binding, registry);
@@ -317,7 +318,11 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
                         {isEn ? 'Google Maps Location' : 'Bản đồ Google Maps'}
                       </span>
                       <a
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeBranchModel.searchQuery)}`}
+                        href={buildBranchGoogleMapsDirectionsUrl({
+                          mapEmbedUrl: activeBranchModel.mapUrl,
+                          mapSearchQuery: activeBranchModel.searchQuery,
+                          address: activeBranchModel.address,
+                        })}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:underline transition-all"

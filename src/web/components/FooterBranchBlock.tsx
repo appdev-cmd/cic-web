@@ -3,13 +3,14 @@ import { ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { typeCaption, typeLabel } from '@shared/components/Typography';
 import { sanitizeHref } from '@/shared/lib/sanitize';
 import {
-  buildGoogleMapsDirectionsUrl,
+  buildBranchGoogleMapsDirectionsUrl,
   parsePhoneNumbers,
 } from '@/web/utils/contactLinks';
 
 interface FooterBranchBlockProps {
   title: string;
   address: string;
+  mapEmbedUrl?: string;
   mapQuery?: string;
   phone?: string;
   supportPhone?: string;
@@ -26,6 +27,7 @@ interface FooterBranchBlockProps {
 export const FooterBranchBlock: React.FC<FooterBranchBlockProps> = ({
   title,
   address,
+  mapEmbedUrl,
   mapQuery,
   phone,
   supportPhone,
@@ -34,7 +36,11 @@ export const FooterBranchBlock: React.FC<FooterBranchBlockProps> = ({
   teamview,
   locale,
 }) => {
-  const mapsUrl = buildGoogleMapsDirectionsUrl(mapQuery?.trim() || address);
+  const mapsUrl = buildBranchGoogleMapsDirectionsUrl({
+    mapEmbedUrl,
+    mapSearchQuery: mapQuery,
+    address,
+  });
   const primaryPhones = parsePhoneNumbers(phone);
   const supportPhones = parsePhoneNumbers(supportPhone);
   const cleanEmail = email?.trim() || '';

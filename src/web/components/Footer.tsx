@@ -268,6 +268,7 @@ export const Footer = ({
                   ? '4th Floor, VG Building, No. 235 Nguyen Trai, Khuong Dinh Ward, Hanoi, Vietnam'
                   : 'Tầng 4, Tòa nhà VG Building, Số 235 Nguyễn Trãi, Phường Khương Đình, Thành phố Hà Nội, Việt Nam')
               }
+              mapEmbedUrl={headOffice?.mapEmbedUrl}
               mapQuery={headOffice?.mapSearchQuery}
               phone={headOffice?.phone || values.tel || '024 3976 1381'}
               supportPhone={values.tel2}
@@ -282,6 +283,7 @@ export const Footer = ({
                 key={branch.id}
                 title={branch.name}
                 address={branch.address}
+                mapEmbedUrl={branch.mapEmbedUrl}
                 mapQuery={branch.mapSearchQuery}
                 phone={branch.phone}
                 email={branch.email}
