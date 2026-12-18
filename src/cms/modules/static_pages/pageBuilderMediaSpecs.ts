@@ -114,6 +114,7 @@ export function getPageBuilderMediaSpec(
     case 'about.awards':
       return AWARD_SPEC;
     case 'home.partners':
+    case 'home.developed_software':
       return PARTNER_LOGO_SPEC;
     case 'about.partners': {
       const rootKey = path[0];

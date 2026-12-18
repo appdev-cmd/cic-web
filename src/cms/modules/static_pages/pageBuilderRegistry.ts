@@ -106,6 +106,28 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
       collections: { items: { path: 'items', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'enabled', remove: 'enabled' }, layoutBehavior: { wrap: true } } },
     },
   },
+  'home.developed_software': {
+    label: 'Phần mềm CIC phát triển', description: 'Khối giới thiệu các phần mềm do CIC tự nghiên cứu và phát triển.', canHide: true, canMove: true,
+    editableContract: {
+      sectionKey: 'home.developed_software',
+      fields: [
+        { path: 'eyebrow', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'title', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'subtitle', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'footerNote', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'ctaLabel', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'ctaUrl', semantic: 'link', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.category', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.title', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.description', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.tags', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.link', semantic: 'link', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.ctaLabel', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+      ],
+      media: { images: { path: 'items.*.imageId', semantic: 'image', ownership: 'embedded', replace: 'enabled' } },
+      collections: { items: { path: 'items', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'enabled', remove: 'enabled' }, layoutBehavior: { wrap: true } } },
+    },
+  },
   'home.projects': {
     label: 'Dự án tiêu biểu', description: 'Tự động lấy tối đa 3 dự án đã đánh dấu Nổi bật; có thể chuyển sang chọn thủ công.', referenceLimit: { project: 3 }, canHide: true, canMove: true,
     editableContract: {

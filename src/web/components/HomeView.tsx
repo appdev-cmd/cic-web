@@ -6,7 +6,9 @@
 import React, { useMemo } from 'react';
 import type { HomePageModel, PageRenderPolicy } from '@shared/page-content/models';
 import { productionRenderPolicy } from '@shared/page-content/models';
+import { getDefaultDevelopedSoftware } from '@shared/page-content/developedSoftwareDefaults';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
+import { useI18n } from '@/shared/i18n';
 import { getHomeData } from '../features/home/homeData';
 
 import { HomeHeroSection, formatHeroHeading } from './home/HomeHeroSection';
@@ -14,6 +16,7 @@ import { HomeIntroSection } from './home/HomeIntroSection';
 import { HomeStatsSection } from './home/HomeStatsSection';
 import { HomeAwardsSection } from './home/HomeAwardsSection';
 import { HomeEcosystemSection, type HomeEcosystemItem } from './HomeEcosystemSection';
+import { HomeDevelopedSoftwareSection } from './home/HomeDevelopedSoftwareSection';
 import { HomeProjectsSection } from './home/HomeProjectsSection';
 import { HomeEventsSection } from './home/HomeEventsSection';
 import { HomeNewsSection } from './home/HomeNewsSection';
@@ -55,6 +58,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   editMode = false,
   bindingRegistry = elementBindingRegistry,
 }) => {
+  const { locale } = useI18n();
   const {
     heroSlides: defaultHeroSlides,
     newsItems: defaultNewsItems,
@@ -92,6 +96,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const newsItems = (content.news?.items && content.news.items.length > 0) ? Array.from(content.news.items) : defaultNewsItems;
   const partners = (content.partners?.items && content.partners.items.length > 0) ? Array.from(content.partners.items) : defaultPartners;
   const introData = content.intro;
+  const developedSoftware =
+    content.developedSoftware ?? getDefaultDevelopedSoftware(locale === 'en' ? 'en' : 'vi');
   const contactCta = content.contactCta;
 
   const homeEcosystemItems: readonly HomeEcosystemItem[] = useMemo(() => {
@@ -174,6 +180,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     'home.stats',
     'home.awards',
     'home.ecosystem',
+    'home.developed_software',
     'home.projects',
     'home.events',
     'home.news',
@@ -199,8 +206,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
       }
     }
     for (const k of defaultSectionOrder) {
-      if (!seen.has(k)) {
-        seen.add(k);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const defaultIdx = defaultSectionOrder.indexOf(k);
+      const prevKey = defaultIdx > 0 ? defaultSectionOrder[defaultIdx - 1] : null;
+      const insertAfterIdx = prevKey ? list.indexOf(prevKey) : -1;
+      if (insertAfterIdx >= 0) {
+        list.splice(insertAfterIdx + 1, 0, k);
+      } else {
         list.push(k);
       }
     }
@@ -262,6 +275,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
           if (item.view === 'services' && setActiveServiceId) setActiveServiceId(item.serviceId ?? null);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
+      />
+    ),
+    'home.developed_software': (
+      <HomeDevelopedSoftwareSection
+        key="home.developed_software"
+        data={developedSoftware}
+        editMode={editMode}
       />
     ),
     'home.projects': (

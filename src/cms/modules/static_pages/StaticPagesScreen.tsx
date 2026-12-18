@@ -15,6 +15,7 @@ import { PageBuilderPreviewModal } from './PageBuilderPreviewModal';
 import { type PageInlineSeoValues } from './builder/PageInlineSeoPanel';
 import { PageDirectoryListView } from './builder/PageDirectoryListView';
 import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
+import { getDefaultDevelopedSoftware } from '@/shared/page-content/developedSoftwareDefaults';
 import { getMediaPickerItemsAction } from '@/features/media/server/actions';
 import type {
   CmsStaticPageListItem,
@@ -203,6 +204,9 @@ function enrichSectionConfig(
   }
   if (sectionKey === 'home.ecosystem' && (!cfg.items || !Array.isArray(cfg.items) || cfg.items.length === 0)) {
     cfg.items = defaultEcosystemItems;
+  }
+  if (sectionKey === 'home.developed_software' && (!cfg.items || !Array.isArray(cfg.items) || cfg.items.length === 0)) {
+    cfg.items = deepClone(getDefaultDevelopedSoftware('vi').items);
   }
   if (sectionKey === 'home.partners' && (!cfg.items || !Array.isArray(cfg.items) || cfg.items.length === 0)) {
     cfg.items = deepClone(getLegacyHomePageContent().partners?.items ?? []);

@@ -1,6 +1,7 @@
 import { getHomeData } from '@web/features/home/homeData';
 import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/shared/customerInteractionContract';
 import type { AboutCapacityModel, AboutPageModel, ContactPageModel, HomePageModel, HomeStatModel } from './models';
+import { getDefaultDevelopedSoftware } from './developedSoftwareDefaults';
 
 interface LegacyHomeStat {
   val: number;
@@ -81,6 +82,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
           link: '/en/products',
         })),
       },
+      developedSoftware: getDefaultDevelopedSoftware('en'),
       projects: {
         items: [],
       },
@@ -141,6 +143,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
         link: '/products',
       })),
     },
+    developedSoftware: getDefaultDevelopedSoftware('vi'),
     projects: {
       items: projects.map((project) => ({ ...project, entityId: `legacy-project-${project.id}` })),
     },

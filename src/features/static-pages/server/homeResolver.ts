@@ -3,6 +3,10 @@ import { unstable_cache, revalidateTag } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { getPublicPublishedPage } from './repository';
 import { getLegacyHomePageContent } from '@/shared/page-content/legacyPageContent';
+import {
+  getDefaultDevelopedSoftware,
+  normalizeDevelopedSoftwareConfig,
+} from '@/shared/page-content/developedSoftwareDefaults';
 import { parseLocaleNumber } from '@/shared/visual-editing/inlineTextEditing';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 import type {
@@ -16,6 +20,7 @@ import type {
   HomeAwardItemModel,
   HomeEcosystemModel,
   HomeEcosystemItemModel,
+  HomeDevelopedSoftwareModel,
   HomeProjectsModel,
   HomeProjectModel,
   HomeEventsModel,
@@ -476,6 +481,18 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     };
   }
 
+  // 5b. home.developed_software
+  const devFallback = legacy.developedSoftware ?? getDefaultDevelopedSoftware(workspace);
+  const devSec = sectionMap.get('home.developed_software');
+  const developedSoftware: HomeDevelopedSoftwareModel =
+    devSec && devSec.config
+      ? normalizeDevelopedSoftwareConfig(
+          devSec.config as Record<string, unknown>,
+          devFallback,
+          normalizeImageUrl
+        )
+      : devFallback;
+
   // 6. home.projects (real entity query)
   let projects: HomeProjectsModel = legacy.projects;
   const projSec = sectionMap.get('home.projects');
@@ -654,6 +671,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     stats,
     awards,
     ecosystem,
+    developedSoftware,
     projects,
     events,
     news,

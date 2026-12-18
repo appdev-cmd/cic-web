@@ -67,6 +67,29 @@ export interface HomeEcosystemModel {
   items: readonly HomeEcosystemItemModel[];
 }
 
+export interface HomeDevelopedSoftwareItemModel {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  tags: string;
+  logo: string;
+  imageId?: string;
+  link?: string;
+  ctaLabel?: string;
+  logoVariant?: 'tall' | 'wide';
+}
+
+export interface HomeDevelopedSoftwareModel {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  footerNote?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  items: readonly HomeDevelopedSoftwareItemModel[];
+}
+
 export type HomeProjectModel = Project & { entityId: string; slug?: string };
 
 export interface HomeProjectsModel {
@@ -152,6 +175,7 @@ export interface HomePageModel {
   stats: HomeStatsModel;
   awards?: HomeAwardsModel;
   ecosystem?: HomeEcosystemModel;
+  developedSoftware?: HomeDevelopedSoftwareModel;
   projects: HomeProjectsModel;
   events?: HomeEventsModel;
   news?: HomeNewsModel;

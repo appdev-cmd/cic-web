@@ -1,5 +1,9 @@
 import type { AboutCapacityMetricModel, AboutPageModel, AboutStrategyCoreValueModel, AboutTimelineMilestoneModel, CapacityExperiencePageModel, ContactBranchModel, ContactPageModel, HomePageModel, HomeProjectModel, HomeStatModel, HomeEventItemModel, HomeNewsItemModel, HomePartnerItemModel } from './models';
 import {
+  getDefaultDevelopedSoftware,
+  normalizeDevelopedSoftwareConfig,
+} from './developedSoftwareDefaults';
+import {
   resolveProjectEntity,
   resolveEventEntity,
   resolveNewsEntity,
@@ -354,6 +358,14 @@ function resolveHomeContent(
     };
   }
 
+  // Developed Software
+  const devFallback = legacyFallback.developedSoftware ?? getDefaultDevelopedSoftware('vi');
+  const devSec = sectionMap.get('home.developed_software');
+  const developedSoftware =
+    devSec && isRecord(devSec.config)
+      ? normalizeDevelopedSoftwareConfig(devSec.config, devFallback)
+      : devFallback;
+
   return {
     content: {
       hero,
@@ -361,6 +373,7 @@ function resolveHomeContent(
       stats,
       awards,
       ecosystem,
+      developedSoftware,
       projects,
       events,
       news,

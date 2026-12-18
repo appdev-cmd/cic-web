@@ -1,6 +1,7 @@
 import 'server-only';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
+import { getDefaultDevelopedSoftware } from '@/shared/page-content/developedSoftwareDefaults';
 import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/features/flipbook/domain/flipbookContract';
 
 interface SeedSectionDef {
@@ -420,9 +421,15 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                 },
               },
               {
+                sectionKey: 'home.developed_software',
+                sectionType: 'developed_software',
+                position: 6,
+                config: { ...getDefaultDevelopedSoftware(isEn ? 'en' : 'vi') },
+              },
+              {
                 sectionKey: 'home.projects',
                 sectionType: 'project_highlight',
-                position: 6,
+                position: 7,
                 config: {
                   title: isEn ? 'Featured Projects' : 'Dự án tiêu biểu',
                   subtitle: isEn
@@ -437,7 +444,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
               {
                 sectionKey: 'home.events',
                 sectionType: 'event_highlight',
-                position: 7,
+                position: 8,
                 config: {
                   title: isEn ? 'Featured Events & Webinars' : 'Sự kiện nổi bật',
                   subtitle: isEn
@@ -452,7 +459,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
               {
                 sectionKey: 'home.news',
                 sectionType: 'news_highlight',
-                position: 8,
+                position: 9,
                 config: {
                   title: isEn ? 'News & Insights' : 'Tin tức và Góc nhìn',
                   subtitle: isEn
@@ -467,7 +474,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
               {
                 sectionKey: 'home.partners',
                 sectionType: 'partner_marquee',
-                position: 9,
+                position: 10,
                 config: {
                   title: isEn ? 'Global Strategic Partners' : 'Đối tác chiến lược',
                   subtitle: isEn
@@ -479,7 +486,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
               {
                 sectionKey: 'home.contact_cta',
                 sectionType: 'contact_cta_form',
-                position: 10,
+                position: 11,
                 config: {
                   title: isEn ? 'Ready to Engineer the Digital Future' : 'Sẵn sàng kiến tạo Tương lai số',
                   description: isEn

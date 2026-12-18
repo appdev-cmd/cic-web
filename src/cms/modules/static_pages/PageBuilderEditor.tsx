@@ -476,6 +476,9 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
         section?.sectionType === 'partners' ||
         section?.sectionKey === 'home.partners' ||
         section?.sectionKey === 'about.partners';
+      const isDevelopedSoftware =
+        section?.sectionType === 'developed_software' ||
+        section?.sectionKey === 'home.developed_software';
       const defaults: Record<string, PageBuilderConfigValue> = {
         slides: {
           title: '',
@@ -496,9 +499,22 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
                 imageId: '',
                 link: '/products',
               }
-            : isPartners
-              ? { id: `partner_${items.length + 1}`, name: 'Đối tác mới', imageId: '', logo: '', link: '/' }
-              : { value: 0, suffix: '+', label: '' },
+            : isDevelopedSoftware
+              ? {
+                  id: `dev-sw-${items.length + 1}`,
+                  category: 'Giải pháp phần mềm',
+                  title: 'Phần mềm mới',
+                  description: 'Nhập mô tả phần mềm do CIC phát triển.',
+                  tags: 'CAD · BIM',
+                  logo: '',
+                  imageId: '',
+                  link: '',
+                  ctaLabel: 'Đang cập nhật',
+                  logoVariant: 'wide',
+                }
+              : isPartners
+                ? { id: `partner_${items.length + 1}`, name: 'Đối tác mới', imageId: '', logo: '', link: '/' }
+                : { value: 0, suffix: '+', label: '' },
         paragraphs: 'Nhập đoạn nội dung mới',
         tickerItems: 'Nhập thông báo mới',
         milestones: { year: '2026', title: 'Cột mốc mới', description: 'Nhập mô tả cột mốc.' },

@@ -10,6 +10,7 @@ const standardSectionKeys = [
   'home.intro',
   'home.awards',
   'home.ecosystem',
+  'home.developed_software',
   'home.projects',
   'home.events',
   'home.news',

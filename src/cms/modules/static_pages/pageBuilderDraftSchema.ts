@@ -20,6 +20,7 @@ export const draftSectionSchemas: Record<string, DraftElementDefinition[]> = {
   'home.stats': [item('items', 'Các chỉ số')],
   'home.awards': [text('title', 'Tiêu đề'), text('subtitle', 'Mô tả', true), item('items', 'Giải thưởng')],
   'home.ecosystem': [text('title', 'Tiêu đề'), text('subtitle', 'Mô tả', true), item('items', 'Nội dung carousel')],
+  'home.developed_software': [text('eyebrow', 'Nhãn', true), text('title', 'Tiêu đề'), text('subtitle', 'Mô tả', true), item('items', 'Danh sách phần mềm'), text('footerNote', 'Ghi chú chân khối', true), text('ctaLabel', 'Nhãn CTA', true), text('ctaUrl', 'Đường dẫn CTA', true)],
   'home.projects': [text('title', 'Tiêu đề'), text('subtitle', 'Mô tả', true), text('ctaLabel', 'Nhãn nút', true), text('ctaUrl', 'Đường dẫn nút', true), reference('project', 'Dự án')],
   'home.events': [text('title', 'Tiêu đề'), text('subtitle', 'Mô tả', true), text('ctaLabel', 'Nhãn nút', true), text('ctaUrl', 'Đường dẫn nút', true), reference('event', 'Sự kiện')],
   'home.news': [text('title', 'Tiêu đề'), text('subtitle', 'Mô tả', true), text('ctaLabel', 'Nhãn nút', true), text('ctaUrl', 'Đường dẫn nút', true), reference('news', 'Tin tức')],
