@@ -368,12 +368,14 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                         { id: 'home_stat_solutions', value: 300, suffix: '+', label: 'Tech Solutions' },
                         { id: 'home_stat_projects', value: 5000, suffix: '+', label: 'Delivered Projects' },
                         { id: 'home_stat_partners', value: 100, suffix: '+', label: 'Global Partners' },
+                        { id: 'home_stat_customers', value: 4000, suffix: '+', label: 'Customers' },
                       ]
                     : [
                         { id: 'home_stat_experience', value: 35, suffix: '+', label: 'Năm kinh nghiệm' },
                         { id: 'home_stat_solutions', value: 300, suffix: '+', label: 'Giải pháp công nghệ' },
                         { id: 'home_stat_projects', value: 5000, suffix: '+', label: 'Dự án thành công' },
                         { id: 'home_stat_partners', value: 100, suffix: '+', label: 'Đối tác toàn cầu' },
+                        { id: 'home_stat_customers', value: 4000, suffix: '+', label: 'Khách hàng' },
                       ],
                 },
               },

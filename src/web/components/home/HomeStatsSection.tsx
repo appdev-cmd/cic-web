@@ -17,11 +17,22 @@ export interface HomeStatsSectionProps {
   bindingRegistry?: ElementBindingRegistry;
 }
 
+function resolveStatsGridClass(count: number): string {
+  if (count <= 2) return 'grid-cols-2 md:divide-x divide-slate-200';
+  if (count === 3) return 'grid-cols-2 md:grid-cols-3 md:divide-x divide-slate-200';
+  if (count === 4) return 'grid-cols-2 md:grid-cols-4 md:divide-x divide-slate-200';
+  if (count === 5) return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:divide-x divide-slate-200';
+  return 'grid-cols-2 md:grid-cols-3 lg:grid-cols-6 lg:divide-x divide-slate-200';
+}
+
 export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
   homeStats,
   renderPolicy = productionRenderPolicy,
   bindingRegistry = elementBindingRegistry,
 }) => {
+  const columnsCount = Math.min(Math.max(homeStats.length, 2), 6);
+  const hasOddMobileItem = homeStats.length % 2 === 1;
+
   return (
     <section id={SECTION_ANCHOR_IDS.homeStats} data-page-builder-section-key="home.stats" className="py-10 sm:py-12 bg-slate-50/30 relative overflow-hidden border-y border-slate-200 z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
@@ -34,9 +45,10 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
             editable: false,
             collectionPath: 'items',
           }), bindingRegistry)}
-          className="grid grid-cols-2 md:grid-cols-4 gap-y-6 sm:gap-y-8 gap-x-8 md:divide-x divide-slate-200"
+          className={`grid ${resolveStatsGridClass(homeStats.length)} gap-y-6 sm:gap-y-8 gap-x-4 lg:gap-x-0`}
         >
           {homeStats.map((stat, i) => {
+            const isLastOddItem = hasOddMobileItem && i === homeStats.length - 1;
             const itemPath = createCollectionItemPath('items', stat.id);
             const valueBinding = createElementBinding({
               sectionKey: 'home.stats',
@@ -61,7 +73,7 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
               <RevealItem
                 key={stat.id}
                 index={i}
-                columns={4}
+                columns={columnsCount}
                 step={0.1}
                 variant="up"
                 distance="lg"
@@ -76,7 +88,7 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
                   itemId: stat.id,
                   collectionPath: 'items',
                 }), bindingRegistry)}
-                className="text-center group"
+                className={`text-center group px-2 lg:px-4 ${isLastOddItem ? 'col-span-2 md:col-span-1' : ''}`}
               >
                 <div className={`${typeStat} text-slate-800 mb-4 flex items-center justify-center h-16 ${renderPolicy.motionEnabled ? 'group-hover:scale-110 group-hover:text-orange-500 transition-all duration-500' : ''}`}>
                   <Counter

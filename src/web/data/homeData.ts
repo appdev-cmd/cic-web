@@ -48,7 +48,8 @@ export const homeStats = [
   { val: 35, suffix: '+', label: 'Năm kinh nghiệm' },
   { val: 300, suffix: '+', label: 'Giải pháp công nghệ' },
   { val: 5000, suffix: '+', label: 'Dự án thành công' },
-  { val: 100, suffix: '+', label: 'Đối tác toàn cầu' }
+  { val: 100, suffix: '+', label: 'Đối tác toàn cầu' },
+  { val: 4000, suffix: '+', label: 'Khách hàng' }
 ];
 
 export const homeAwards = [

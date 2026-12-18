@@ -57,7 +57,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'home.stats': {
-    label: 'Thống kê', description: 'Bốn chỉ số theo thiết kế hiện tại.', canHide: true, canMove: true,
+    label: 'Thống kê', description: 'Các chỉ số thống kê nổi bật trên trang chủ.', canHide: true, canMove: true,
     editableContract: {
       sectionKey: 'home.stats',
       fields: [
@@ -66,7 +66,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
         { path: 'items.*.label', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
       ],
       collections: {
-        items: { path: 'items', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'blocked', remove: 'blocked' }, layoutBehavior: { wrap: true } },
+        items: { path: 'items', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'enabled', remove: 'enabled' }, layoutBehavior: { wrap: true } },
       },
     },
   },

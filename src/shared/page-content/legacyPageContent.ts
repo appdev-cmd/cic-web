@@ -59,9 +59,10 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
       stats: {
         items: [
           { id: 'stat-en-1', value: 35, suffix: '+', label: 'Years Experience' },
-          { id: 'stat-en-2', value: 5000, suffix: '+', label: 'Trusted Clients' },
-          { id: 'stat-en-3', value: 100, suffix: '+', label: 'Specialized Solutions' },
-          { id: 'stat-en-4', value: 50, suffix: '+', label: 'Tech Specialists' },
+          { id: 'stat-en-2', value: 300, suffix: '+', label: 'Tech Solutions' },
+          { id: 'stat-en-3', value: 5000, suffix: '+', label: 'Delivered Projects' },
+          { id: 'stat-en-4', value: 100, suffix: '+', label: 'Global Partners' },
+          { id: 'stat-en-5', value: 4000, suffix: '+', label: 'Customers' },
         ],
       },
       awards: {
