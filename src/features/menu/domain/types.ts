@@ -1,3 +1,5 @@
+import type { MegaMenuFooterConfig, MenuDisplayStyle } from './megaMenuContract';
+
 export interface MenuGroupDto {
   id: string;
   name: string;
@@ -16,6 +18,9 @@ export interface MenuItemDto {
   open_in_new_tab: boolean;
   icon_name?: string;
   is_visible: boolean;
+  display_style?: MenuDisplayStyle;
+  description?: string;
+  mega_footer_config?: MegaMenuFooterConfig | null;
 }
 
 export interface MenuTreeItemDto extends MenuItemDto {
@@ -33,6 +38,9 @@ export interface SaveMenuItemInput {
   open_in_new_tab: boolean;
   icon_name?: string;
   is_visible: boolean;
+  display_style?: MenuDisplayStyle;
+  description?: string | null;
+  mega_footer_config?: MegaMenuFooterConfig | null;
 }
 
 export interface SaveMenuGroupInput {

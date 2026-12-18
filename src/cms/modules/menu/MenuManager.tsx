@@ -274,6 +274,9 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
         open_in_new_tab: savedItem.open_in_new_tab,
         icon_name: savedItem.icon_name,
         is_visible: savedItem.is_visible,
+        display_style: savedItem.display_style ?? 'dropdown',
+        description: savedItem.description ?? null,
+        mega_footer_config: savedItem.mega_footer_config ?? null,
       };
 
       const res = await saveMenuItemAction(input, activeLocale);
@@ -577,6 +580,7 @@ export const MenuManager: React.FC<MenuManagerProps> = ({
       <MenuItemEditor
         item={editingItem}
         groupId={activeGroup?.id || '1'}
+        locale={activeLocale}
         isOpen={isItemEditorOpen}
         onClose={() => setIsItemEditorOpen(false)}
         onSave={handleSaveItem}

@@ -406,7 +406,12 @@ CREATE TABLE "cic_menus_items" (
   "parent_id" integer REFERENCES cic_menus_items(id) ON DELETE SET NULL, -- ← fs_menus_items.parent_id | ✅ FK CHUẨN (tự tham chiếu): Bảng đích menus_items chính là bảng này — khai báo REFERENCES menus_items(id) ON DELETE SET NULL. LƯU Ý: nếu dữ liệu cũ dùng sentinel 0 cho "không có cha/gốc", cần dọn 0→NULL trước khi migrate (giống 5 bảng cây phân cấp đã áp dụng: areas, menus_admin, contents_categories, news_categories, products_categories).
   "name" varchar(255), -- ← fs_menus_items.name + fs_menus_items_en.name | Nội dung theo ngôn ngữ — nằm trực tiếp trong bảng độc lập (không tách bảng dịch riêng, theo quyết định tách VI/EN độc lập).
   "name_en" varchar(255) NULL, -- ← fs_menus_items_en.name | [ĐỢT 10 — GỘP VI/EN] Nhãn hiển thị mục menu (Tiếng Anh).
-  "link_en" varchar(255) NULL -- ← fs_menus_items_en.link | [ĐỢT 10 — GỘP VI/EN] Đường dẫn URL đích của mục menu trên phiên bản Tiếng Anh (VD: /en/products).
+  "link_en" varchar(255) NULL, -- ← fs_menus_items_en.link | [ĐỢT 10 — GỘP VI/EN] Đường dẫn URL đích của mục menu trên phiên bản Tiếng Anh (VD: /en/products).
+  "display_style" varchar(24) NOT NULL DEFAULT 'dropdown' CHECK (display_style IN ('dropdown', 'mega_menu')), -- Kiểu hiển thị trên desktop của mục menu cấp 1 (dropdown 1 cột hoặc mega_menu đa cột).
+  "description" text NULL, -- Mô tả ngắn tùy chọn cho mục con trong Mega Menu (Tiếng Việt).
+  "description_en" text NULL, -- Mô tả ngắn tùy chọn cho mục con trong Mega Menu (Tiếng Anh).
+  "mega_footer_config" jsonb NULL, -- Cấu hình thanh tiện ích đáy Mega Menu (Tiếng Việt: danh sách link phụ + nút CTA).
+  "mega_footer_config_en" jsonb NULL -- Cấu hình thanh tiện ích đáy Mega Menu (Tiếng Anh: danh sách link phụ + nút CTA).
 );
 
 -- [BẢNG MỚI] Danh sách trụ sở và chi nhánh theo workspace, có liên hệ và bản đồ riêng.

@@ -63,13 +63,38 @@ export interface HeroSlide {
   sub: string;
 }
 
+export interface NavDropdownItem {
+  name: string;
+  href: string;
+  target?: '_blank' | '_self';
+  icon?: string;
+  description?: string;
+  children?: NavDropdownItem[];
+}
+
+export interface NavMegaFooterConfig {
+  links: Array<{
+    label: string;
+    href: string;
+    target?: '_blank' | '_self';
+  }>;
+  cta?: {
+    label: string;
+    action: 'consultation' | 'link';
+    href?: string;
+    target?: '_blank' | '_self';
+  } | null;
+}
+
 export interface NavLink {
   name: string;
   href: string;
   active?: boolean;
   target?: '_blank' | '_self';
   icon?: string;
-  dropdown?: { name: string; href: string; target?: '_blank' | '_self'; icon?: string }[];
+  displayStyle?: 'dropdown' | 'mega_menu';
+  dropdown?: NavDropdownItem[];
+  megaFooter?: NavMegaFooterConfig | null;
 }
 
 export interface EventSpeaker {

@@ -1,3 +1,5 @@
+import type { MegaMenuFooterConfig, MenuDisplayStyle } from '@/features/menu/domain/megaMenuContract';
+
 export interface MenuItem {
   id: string;
   group_id: string;
@@ -9,6 +11,9 @@ export interface MenuItem {
   open_in_new_tab: boolean;
   icon_name?: string;
   is_visible: boolean;
+  display_style?: MenuDisplayStyle;
+  description?: string;
+  mega_footer_config?: MegaMenuFooterConfig | null;
   children?: MenuItem[];
 }
 

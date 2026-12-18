@@ -10,10 +10,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { MenuItem } from './types';
+import { MenuMegaConfigSection } from './MenuMegaConfigSection';
 
 interface MenuItemEditorProps {
   item: MenuItem | null;
   groupId?: string;
+  locale?: 'vi' | 'en';
   isOpen: boolean;
   onClose: () => void;
   onSave: (updatedItem: MenuItem) => void;
@@ -25,6 +27,7 @@ interface MenuItemEditorProps {
 export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
   item,
   groupId,
+  locale = 'vi',
   isOpen,
   onClose,
   onSave,
@@ -39,14 +42,21 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
     icon_name: '',
     is_visible: true,
     parent_id: null,
+    display_style: 'dropdown',
+    description: '',
+    mega_footer_config: null,
   });
 
   const [activeTab, setActiveTab] = useState<'general' | 'target' | 'appearance' | 'visibility'>('general');
 
   useEffect(() => {
+    setActiveTab('general');
     if (item) {
       setFormData({
         ...item,
+        display_style: item.display_style ?? 'dropdown',
+        description: item.description ?? '',
+        mega_footer_config: item.mega_footer_config ?? null,
       });
     } else {
       setFormData({
@@ -56,6 +66,9 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
         icon_name: '',
         is_visible: true,
         parent_id: null,
+        display_style: 'dropdown',
+        description: '',
+        mega_footer_config: null,
       });
     }
   }, [item, isOpen]);
@@ -68,6 +81,8 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
 
     const parentNode = availableParents.find((p) => p.id === formData.parent_id);
     const resolvedDepth = parentNode ? parentNode.depth + 1 : 0;
+    const isRoot = !formData.parent_id && resolvedDepth === 0;
+    const resolvedDisplayStyle = isRoot ? (formData.display_style ?? 'dropdown') : 'dropdown';
 
     const updated: MenuItem = {
       id: item ? item.id : `item_${Date.now()}`,
@@ -80,6 +95,9 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
       open_in_new_tab: !!formData.open_in_new_tab,
       icon_name: formData.icon_name || '',
       is_visible: formData.is_visible !== false,
+      display_style: resolvedDisplayStyle,
+      description: formData.description?.trim() ? formData.description.trim() : undefined,
+      mega_footer_config: resolvedDisplayStyle === 'mega_menu' ? (formData.mega_footer_config ?? null) : null,
       children: item?.children || [],
     };
 
@@ -206,6 +224,26 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
                   Giới hạn phân cấp độ sâu của nhóm menu này: Tối đa {maxDepth} cấp.
                 </p>
               </div>
+
+              {/* Short description (for child items inside Mega Menu) */}
+              {formData.parent_id && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                    Mô tả ngắn (tùy chọn — hiển thị trong Mega Menu)
+                  </label>
+                  <textarea
+                    rows={2}
+                    maxLength={500}
+                    value={formData.description || ''}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Ví dụ: Khí nhà kính · CBAM · LCA/EPD · ESG · Công trình xanh"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Hiển thị dưới dạng dòng phụ nhỏ bên dưới tên mục khi menu cha bật chế độ Mega Menu.
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
@@ -222,9 +260,12 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
                     required
                     value={formData.url || ''}
                     onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                    placeholder="/san-pham hoặc https://domain.com"
+                    placeholder="/services/... hoặc # (cho tiêu đề cột Mega Menu)"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                   />
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Có thể nhập &quot;#&quot; nếu mục cấp 2 chỉ dùng làm tiêu đề cột nhóm trong Mega Menu.
+                  </p>
                 </div>
               </div>
 
@@ -264,6 +305,30 @@ export const MenuItemEditor: React.FC<MenuItemEditorProps> = ({
                   Hỗ trợ các icon từ thư viện Lucide React.
                 </p>
               </div>
+
+              {!formData.parent_id ? (
+                <MenuMegaConfigSection
+                  locale={locale}
+                  displayStyle={formData.display_style ?? 'dropdown'}
+                  megaFooterConfig={formData.mega_footer_config}
+                  onChangeDisplayStyle={(style) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      display_style: style,
+                    }))
+                  }
+                  onChangeMegaFooterConfig={(config) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      mega_footer_config: config,
+                    }))
+                  }
+                />
+              ) : (
+                <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 text-xs text-slate-500 dark:text-slate-400">
+                  Cấu hình kiểu hiển thị <strong>Dropdown / Mega Menu</strong> được thiết lập ở mục Cấp 1 (Root).
+                </div>
+              )}
 
             </div>
           )}

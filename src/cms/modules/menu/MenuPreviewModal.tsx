@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { X, Monitor, Tablet, Smartphone, Eye, CheckCircle, ExternalLink, Menu as MenuIcon, ChevronDown, ChevronRight, Globe, Layers, Search, Sparkles } from 'lucide-react';
 import { MenuItem, MenuGroup } from './types';
+
+function filterVisibleMenuItems(nodes: MenuItem[]): MenuItem[] {
+  return nodes
+    .filter((node) => node.is_visible !== false)
+    .map((node) => ({
+      ...node,
+      children: node.children ? filterVisibleMenuItems(node.children) : undefined,
+    }));
+}
 
 interface MenuPreviewModalProps {
   isOpen: boolean;
@@ -16,8 +25,23 @@ export const MenuPreviewModal: React.FC<MenuPreviewModalProps> = ({
   items,
 }) => {
   const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [activeSubMenu, setActiveSubMenu] = useState<string | null>('item_03');
+  const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const visibleItems = useMemo(() => filterVisibleMenuItems(items), [items]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const defaultItem =
+      visibleItems.find((i) => i.display_style === 'mega_menu' && i.children?.length) ??
+      visibleItems.find((i) => i.children?.length) ??
+      null;
+    setActiveSubMenu(defaultItem ? defaultItem.id : null);
+  }, [isOpen, visibleItems]);
+
+  const activeMegaNavItem = visibleItems.find(
+    (i) => i.id === activeSubMenu && i.display_style === 'mega_menu' && i.children?.length
+  );
 
   useEffect(() => {
     if (!isOpen) return;
@@ -153,9 +177,10 @@ export const MenuPreviewModal: React.FC<MenuPreviewModalProps> = ({
 
               {/* Desktop Menu */}
               {device !== 'mobile' ? (
-                <nav className="flex items-center gap-3.5 xl:gap-5 overflow-x-auto [scrollbar-width:none]">
-                  {items.map((navItem) => {
+                <nav className="flex items-center gap-3.5 xl:gap-5">
+                  {visibleItems.map((navItem) => {
                     const hasChildren = navItem.children && navItem.children.length > 0;
+                    const isMega = navItem.display_style === 'mega_menu';
                     const isActive = activeSubMenu === navItem.id;
 
                     return (
@@ -173,8 +198,8 @@ export const MenuPreviewModal: React.FC<MenuPreviewModalProps> = ({
                           {hasChildren && <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />}
                         </button>
 
-                        {/* Dropdown Menu Preview */}
-                        {hasChildren && isActive && (
+                        {/* Classic 1-column Dropdown Preview */}
+                        {hasChildren && !isMega && isActive && (
                           <div className="absolute top-full left-0 w-64 bg-white dark:bg-slate-800 shadow-xl rounded-xl border border-slate-200 dark:border-slate-700 py-2 z-20 animate-in fade-in slide-in-from-top-2">
                             {navItem.children!.map((child) => (
                               <div key={child.id} className="px-3 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700/50">
@@ -224,6 +249,66 @@ export const MenuPreviewModal: React.FC<MenuPreviewModalProps> = ({
               >
                 Tải Báo Giá
               </button>
+
+              {/* Mega Menu Centered Preview Panel */}
+              {device !== 'mobile' && activeMegaNavItem && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2 w-[min(calc(100%-2rem),860px)] z-30 animate-in fade-in slide-in-from-top-2">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+                    <div
+                      className={`grid divide-x divide-slate-100 dark:divide-slate-800 ${
+                        activeMegaNavItem.children!.length === 2
+                          ? 'grid-cols-2'
+                          : activeMegaNavItem.children!.length >= 4
+                          ? 'grid-cols-4'
+                          : 'grid-cols-3'
+                      }`}
+                    >
+                      {activeMegaNavItem.children!.map((col) => (
+                        <div key={col.id} className="p-4 space-y-2">
+                          <div className="text-[10px] font-extrabold uppercase tracking-wider text-orange-600 pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                            {col.label}
+                          </div>
+                          <div className="space-y-1.5">
+                            {(col.children && col.children.length > 0 ? col.children : [col]).map((leaf) => (
+                              <div key={leaf.id} className="rounded-lg px-2 py-1.5 hover:bg-orange-50/70 dark:hover:bg-slate-800">
+                                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                                  {leaf.label}
+                                </div>
+                                {leaf.description && (
+                                  <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                                    {leaf.description}
+                                  </div>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {activeMegaNavItem.mega_footer_config && (
+                      <div className="bg-slate-50 dark:bg-slate-800/80 border-t border-slate-100 dark:border-slate-800 px-5 py-2.5 flex items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {activeMegaNavItem.mega_footer_config.links.map((fl, i) => (
+                            <span
+                              key={i}
+                              className="text-xs font-semibold text-slate-700 dark:text-slate-200"
+                            >
+                              {i > 0 ? '· ' : ''}
+                              {fl.label}
+                            </span>
+                          ))}
+                        </div>
+                        {activeMegaNavItem.mega_footer_config.cta && (
+                          <span className="px-3 py-1 rounded-lg bg-orange-600 text-white text-xs font-bold shrink-0">
+                            {activeMegaNavItem.mega_footer_config.cta.label}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
             </header>
 
             {/* Mobile Drawer Drawer Simulation */}
@@ -233,8 +318,8 @@ export const MenuPreviewModal: React.FC<MenuPreviewModalProps> = ({
                   Mobile Menu Navigation
                 </p>
                 <div className="space-y-2">
-                  {items.map((m) => (
-                    <div key={m.id} className="border-b border-slate-800 pb-1">
+                  {visibleItems.map((m) => (
+                    <div key={m.id} className="border-b border-slate-800 pb-2">
                       <p className="text-xs font-bold text-white flex items-center justify-between">
                         <span>{m.label}</span>
                         {m.children && <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
@@ -242,9 +327,20 @@ export const MenuPreviewModal: React.FC<MenuPreviewModalProps> = ({
                       {m.children && (
                         <div className="ml-3 mt-1 space-y-1">
                           {m.children.map((c) => (
-                            <p key={c.id} className="text-[11px] text-slate-300">
-                              - {c.label}
-                            </p>
+                            <div key={c.id}>
+                              <p className="text-[11px] font-semibold text-orange-400">
+                                {c.label}
+                              </p>
+                              {c.children && c.children.length > 0 && (
+                                <div className="ml-2 mt-0.5 space-y-0.5">
+                                  {c.children.map((gc) => (
+                                    <p key={gc.id} className="text-[11px] text-slate-300">
+                                      • {gc.label}
+                                    </p>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
                           ))}
                         </div>
                       )}

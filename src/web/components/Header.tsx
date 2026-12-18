@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -19,6 +19,14 @@ import type { PublicSystemSettings } from '@/features/system-settings/domain/mod
 import { useI18n } from '@/shared/i18n';
 import { resolveLanguageSwitchHref } from '@/web/utils/publicLinks';
 import { resolveNewsCategoryGroup } from '@/web/features/news/newsCategoryMatch';
+import {
+  handleSubNavClick,
+  resolvePublicNavHref,
+  viewFromNavSegment,
+} from '@/web/features/navigation/menuNavigationHandlers';
+import { DesktopDropdownMenu } from '@/web/features/navigation/components/DesktopDropdownMenu';
+import { DesktopMegaMenu } from '@/web/features/navigation/components/DesktopMegaMenu';
+import { MobileNavSubmenu } from '@/web/features/navigation/components/MobileNavSubmenu';
 
 interface HeaderProps {
   embedded?: boolean;
@@ -102,8 +110,36 @@ export const Header = ({
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [expandedMobileMenu, setExpandedMobileMenu] = useState<string | null>(null);
+  const [openMegaMenuName, setOpenMegaMenuName] = useState<string | null>(null);
+  const megaMenuCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [localSearchQuery, setLocalSearchQuery] = useState('');
+
+  const openMegaMenu = (name: string) => {
+    if (megaMenuCloseTimerRef.current) {
+      clearTimeout(megaMenuCloseTimerRef.current);
+      megaMenuCloseTimerRef.current = null;
+    }
+    setOpenMegaMenuName(name);
+  };
+
+  const scheduleCloseMegaMenu = () => {
+    if (megaMenuCloseTimerRef.current) {
+      clearTimeout(megaMenuCloseTimerRef.current);
+    }
+    megaMenuCloseTimerRef.current = setTimeout(() => {
+      setOpenMegaMenuName(null);
+      megaMenuCloseTimerRef.current = null;
+    }, 140);
+  };
+
+  const closeMegaMenuImmediately = () => {
+    if (megaMenuCloseTimerRef.current) {
+      clearTimeout(megaMenuCloseTimerRef.current);
+      megaMenuCloseTimerRef.current = null;
+    }
+    setOpenMegaMenuName(null);
+  };
 
   const handleGlobalSearch = () => {
     if (localSearchQuery.trim()) {
@@ -135,13 +171,24 @@ export const Header = ({
         if (isSearchOpen) {
           setIsSearchOpen(false);
         }
+        if (openMegaMenuName) {
+          closeMegaMenuImmediately();
+        }
       }
     };
     window.addEventListener('keydown', handleEscape);
     return () => {
       window.removeEventListener('keydown', handleEscape);
     };
-  }, [mobileMenuOpen, isSearchOpen]);
+  }, [mobileMenuOpen, isSearchOpen, openMegaMenuName]);
+
+  useEffect(() => {
+    return () => {
+      if (megaMenuCloseTimerRef.current) {
+        clearTimeout(megaMenuCloseTimerRef.current);
+      }
+    };
+  }, []);
 
   const isSolidView = variant === 'solid' || (variant === undefined && (currentView === 'products' || currentView === 'about' || currentView === 'services' || currentView === 'projects' || currentView === 'news' || currentView === 'events' || currentView === 'contact' || currentView === 'privacy' || currentView === 'terms' || currentView === 'search'));
   // Header should be styled as white/dark-text if we are in solid page views OR if we scrolled down on homepage
@@ -159,7 +206,7 @@ export const Header = ({
             : 'bg-transparent'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex items-center justify-between h-full gap-3">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 w-full flex items-center justify-between h-full gap-3 relative">
           <div className="flex items-center gap-2 h-full shrink-0">
             <a 
               href={locale === 'en' ? '/en' : '/'}
@@ -196,20 +243,24 @@ export const Header = ({
 
           <nav className="hidden lg:flex items-center justify-center gap-3 xl:gap-6 min-w-0">
             {navLinks.map((link) => {
-              const hasDropdown = !!link.dropdown;
+              const hasDropdown = !!link.dropdown && link.dropdown.length > 0;
+              const isMegaMenu = link.displayStyle === 'mega_menu';
               const linkView = viewFromSegment(link.href.replace(/^\/en/, '').split('/').filter(Boolean)[0]);
               const isActive = (currentView === linkView && linkView !== 'home') || 
                                (currentView === 'home' && (activeLink === link.name || link.href === '/' || link.href === '/en'));
               return (
                 <div 
                   key={link.name} 
-                  className="relative group py-2"
+                  className={`${isMegaMenu ? 'static' : 'relative'} group py-2`}
+                  onMouseEnter={isMegaMenu && hasDropdown ? () => openMegaMenu(link.name) : undefined}
+                  onMouseLeave={isMegaMenu && hasDropdown ? scheduleCloseMegaMenu : undefined}
                 >
                   <a
                     href={resolvePublicHref(link.href)}
                     target={link.target === '_blank' ? '_blank' : undefined}
                     rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
                     onClick={(e) => {
+                      closeMegaMenuImmediately();
                       if (link.target === '_blank') return;
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
                       navigateTo(resolvePublicHref(link.href));
@@ -274,53 +325,78 @@ export const Header = ({
                     {hasDropdown && (
                       <ChevronDown 
                         size={14} 
-                        className="transition-transform duration-300 group-hover:rotate-180 opacity-70 group-hover:opacity-100" 
+                        className={`transition-transform duration-300 opacity-70 group-hover:opacity-100 ${
+                          isMegaMenu && openMegaMenuName === link.name ? 'rotate-180' : 'group-hover:rotate-180'
+                        }`} 
                       />
                     )}
                   </a>
 
-                  {/* Dropdown Menu */}
-                  {hasDropdown && (
-                    <div className="absolute top-full left-0 pt-2 opacity-0 translate-y-2 pointer-events-none group-hover:opacity-100 group-hover:translate-y-0 group-hover:pointer-events-auto transition-all duration-200 z-50">
-                      <div className="bg-white rounded-[8px] shadow-2xl border border-slate-100 py-3 px-2 min-w-[240px] flex flex-col gap-1">
-                        {link.dropdown?.map((subItem) => (
-                          <a
-                            key={subItem.name}
-                            href={resolvePublicHref(subItem.href)}
-                            target={subItem.target === '_blank' ? '_blank' : undefined}
-                            rel={subItem.target === '_blank' ? 'noopener noreferrer' : undefined}
-                            onClick={(e) => {
-                              if (subItem.target === '_blank') return;
-                              if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                              if (onNavigate) e.preventDefault();
-                              navigateTo(resolvePublicHref(subItem.href));
-                              if (linkView === 'about') {
-                                e.preventDefault();
-                                setCurrentView('about');
-                                setActiveLink(link.name);
-                                if (subItem.name.includes('cấu') || subItem.name.includes('Structure')) {
-                                  setAboutSubTab('structure');
-                                } else if (subItem.name.includes('lực') || subItem.name.includes('Experience')) {
-                                  setAboutSubTab('experience');
-                                } else {
-                                  setAboutSubTab('overview');
-                                }
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              } else if (linkView === 'services') {
-                                e.preventDefault();
-                                setCurrentView('services');
-                                setActiveLink(link.name);
-                                onSelectService?.(subItem.name);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }
-                            }}
-                            className="block px-4 py-2 text-[15px] font-normal text-slate-800 hover:text-orange-600 hover:bg-slate-50 transition-all text-left whitespace-nowrap rounded-[8px]"
-                          >
-                            {subItem.name}
-                          </a>
-                        ))}
-                      </div>
-                    </div>
+                  {hasDropdown && isMegaMenu ? (
+                    <DesktopMegaMenu
+                      link={link}
+                      isOpen={openMegaMenuName === link.name}
+                      onMouseEnter={() => openMegaMenu(link.name)}
+                      onMouseLeave={scheduleCloseMegaMenu}
+                      onClose={closeMegaMenuImmediately}
+                      onItemClick={(event, subItem) =>
+                        handleSubNavClick({
+                          event,
+                          href: subItem.href,
+                          target: subItem.target,
+                          rootLabel: link.name,
+                          itemLabel: subItem.name,
+                          hasOnNavigate: Boolean(onNavigate),
+                          navigateTo,
+                          onClose: closeMegaMenuImmediately,
+                          setCurrentView: (view) => setCurrentView(view),
+                          setActiveLink,
+                          setAboutSubTab,
+                          onSelectService,
+                          onSelectNewsCategory,
+                          resolveNewsCategoryGroup,
+                        })
+                      }
+                      onFooterLinkClick={(event, href, target) => {
+                        if (target === '_blank') {
+                          closeMegaMenuImmediately();
+                          return;
+                        }
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        if (onNavigate) event.preventDefault();
+                        closeMegaMenuImmediately();
+                        const resolved = resolvePublicNavHref(href);
+                        navigateTo(resolved);
+                        const footerView = viewFromNavSegment(
+                          resolved.replace(/^\/en/, '').split('/').filter(Boolean)[0]
+                        );
+                        setCurrentView(footerView === 'home' ? 'home' : footerView);
+                      }}
+                      onOpenConsultation={onOpenConsultation}
+                    />
+                  ) : (
+                    hasDropdown && (
+                      <DesktopDropdownMenu
+                        link={link}
+                        onItemClick={(event, subItem) =>
+                          handleSubNavClick({
+                            event,
+                            href: subItem.href,
+                            target: subItem.target,
+                            rootLabel: link.name,
+                            itemLabel: subItem.name,
+                            hasOnNavigate: Boolean(onNavigate),
+                            navigateTo,
+                            setCurrentView: (view) => setCurrentView(view),
+                            setActiveLink,
+                            setAboutSubTab,
+                            onSelectService,
+                            onSelectNewsCategory,
+                            resolveNewsCategoryGroup,
+                          })
+                        }
+                      />
+                    )
                   )}
                 </div>
               );
@@ -593,62 +669,44 @@ export const Header = ({
                         )}
                       </div>
                       {hasDropdown && isExpanded && (
-                        <div className="flex flex-col gap-0.5 pl-3 my-1 border-l-2 border-orange-500/40 ml-3 bg-slate-950/30 rounded-r-lg py-1">
-                          {link.dropdown?.map((subItem) => (
-                            <a
-                              key={subItem.name}
-                              href={resolvePublicHref(subItem.href)}
-                              target={subItem.target === '_blank' ? '_blank' : undefined}
-                              rel={subItem.target === '_blank' ? 'noopener noreferrer' : undefined}
-                              className="text-sm font-normal text-slate-300 hover:text-orange-400 transition-colors py-1.5 px-2 rounded hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                              onClick={(e) => {
-                                if (subItem.target === '_blank') {
-                                  setMobileMenuOpen(false);
-                                  return;
-                                }
-                                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                                if (onNavigate) e.preventDefault();
-                                navigateTo(resolvePublicHref(subItem.href));
-                                setMobileMenuOpen(false);
-                                if (linkView === 'about') {
-                                  e.preventDefault();
-                                  setCurrentView('about');
-                                  setActiveLink(link.name);
-                                  if (/co-cau-to-chuc|organization|structure/i.test(`${subItem.href} ${subItem.name}`)) {
-                                    setAboutSubTab('structure');
-                                  } else if (/nang-luc|experience|capacity/i.test(`${subItem.href} ${subItem.name}`)) {
-                                    setAboutSubTab('experience');
-                                  } else {
-                                    setAboutSubTab('overview');
-                                  }
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                } else if (linkView === 'services') {
-                                  e.preventDefault();
-                                  setCurrentView('services');
-                                  setActiveLink(link.name);
-                                  if (onSelectService) onSelectService(subItem.href);
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                } else if (linkView === 'news') {
-                                  e.preventDefault();
-                                  setCurrentView('news');
-                                  setActiveLink(link.name);
-                                  if (onSelectNewsCategory) {
-                                    const queryMatch = subItem.href.match(/[?&]category=([^&]+)/i);
-                                    const catSlug = queryMatch ? decodeURIComponent(queryMatch[1]) : subItem.href.split('/').filter(Boolean).pop();
-                                    const group = resolveNewsCategoryGroup(catSlug, subItem.name);
-                                    onSelectNewsCategory(group === 'other' ? 'all' : group);
-                                  }
-                                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                                } else {
-                                  setCurrentView('home');
-                                  setActiveLink(link.name);
-                                }
-                              }}
-                            >
-                              {subItem.name}
-                            </a>
-                          ))}
-                        </div>
+                        <MobileNavSubmenu
+                          link={link}
+                          onCloseMobileDrawer={() => setMobileMenuOpen(false)}
+                          onOpenConsultation={onOpenConsultation}
+                          onItemClick={(event, subItem) =>
+                            handleSubNavClick({
+                              event,
+                              href: subItem.href,
+                              target: subItem.target,
+                              rootLabel: link.name,
+                              itemLabel: subItem.name,
+                              hasOnNavigate: Boolean(onNavigate),
+                              navigateTo,
+                              onClose: () => setMobileMenuOpen(false),
+                              setCurrentView: (view) => setCurrentView(view),
+                              setActiveLink,
+                              setAboutSubTab,
+                              onSelectService,
+                              onSelectNewsCategory,
+                              resolveNewsCategoryGroup,
+                            })
+                          }
+                          onFooterLinkClick={(event, href, target) => {
+                            if (target === '_blank') {
+                              setMobileMenuOpen(false);
+                              return;
+                            }
+                            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                            if (onNavigate) event.preventDefault();
+                            setMobileMenuOpen(false);
+                            const resolved = resolvePublicNavHref(href);
+                            navigateTo(resolved);
+                            const footerView = viewFromNavSegment(
+                              resolved.replace(/^\/en/, '').split('/').filter(Boolean)[0]
+                            );
+                            setCurrentView(footerView === 'home' ? 'home' : footerView);
+                          }}
+                        />
                       )}
                     </div>
                   );

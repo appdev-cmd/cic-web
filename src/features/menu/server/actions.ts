@@ -1,12 +1,30 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { requireMenuPermission } from '../permissions';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { invalidateNavigationCache } from './queries';
+import {
+  normalizeMenuDisplayStyle,
+  parseMegaMenuFooterConfig,
+  saveMenuItemInputSchema,
+} from '../domain/megaMenuContract';
 import type { MenuGroupDto, MenuItemDto, ReorderMenuItemInput, SaveMenuGroupInput, SaveMenuItemInput } from '../domain/types';
+
+function refreshMenuCaches() {
+  invalidateNavigationCache();
+  try {
+    revalidateTag('public-navigation', 'max');
+  } catch {
+    // Ignore outside request context
+  }
+  revalidatePath('/cms/frontend-menus');
+  revalidatePath('/cms/menu');
+  revalidatePath('/');
+  revalidatePath('/en');
+}
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -22,20 +40,28 @@ export async function saveMenuItemAction(
   workspace: 'vi' | 'en' = 'vi'
 ): Promise<ActionResult<MenuItemDto>> {
   try {
+    const parsed = saveMenuItemInputSchema.parse(input);
     const isEn = workspace === 'en';
-    const isCreate = !input.id || input.id.startsWith('item_') || isNaN(Number(input.id));
+    const isCreate = !parsed.id || parsed.id.startsWith('item_') || isNaN(Number(parsed.id));
     const actor = await requireMenuPermission(isCreate ? 'create' : 'edit');
     const sql = getPostgresClient();
 
-    const groupId = Number(input.group_id);
-    const parentId = input.parent_id ? Number(input.parent_id) : null;
-    const target = input.open_in_new_tab ? '_blank' : '_self';
-    const ordering = Number(input.display_order || 1);
-    const level = Number(input.depth || 0);
-    const published = input.is_visible !== false;
-    const icon = input.icon_name || null;
-    const name = input.label.trim();
-    const link = input.url.trim();
+    const groupId = Number(parsed.group_id);
+    const parentId = parsed.parent_id ? Number(parsed.parent_id) : null;
+    const target = parsed.open_in_new_tab ? '_blank' : '_self';
+    const ordering = Number(parsed.display_order || 1);
+    const level = Number(parsed.depth || 0);
+    const published = parsed.is_visible !== false;
+    const icon = parsed.icon_name || null;
+    const name = parsed.label.trim();
+    const link = parsed.url.trim();
+    const displayStyle =
+      parentId === null && level === 0
+        ? normalizeMenuDisplayStyle(parsed.display_style)
+        : 'dropdown';
+    const description = parsed.description?.trim() ? parsed.description.trim() : null;
+    const megaFooterConfig =
+      displayStyle === 'mega_menu' ? parseMegaMenuFooterConfig(parsed.mega_footer_config) : null;
 
     let resultItem: MenuItemDto;
 
@@ -43,16 +69,24 @@ export async function saveMenuItemAction(
       const rows = isEn
         ? await sql`
             INSERT INTO cic_menus_items (
-              group_id, parent_id, name, link, name_en, link_en, target, ordering, level, published, icon, show_admin, is_rewrite, created_time, updated_time
+              group_id, parent_id, name, link, name_en, link_en, target, ordering, level, published, icon,
+              display_style, description, description_en, mega_footer_config, mega_footer_config_en,
+              show_admin, is_rewrite, created_time, updated_time
             ) VALUES (
-              ${groupId}, ${parentId}, ${name}, ${link}, ${name}, ${link}, ${target}, ${ordering}, ${level}, ${published}, ${icon}, true, true, now(), now()
+              ${groupId}, ${parentId}, ${name}, ${link}, ${name}, ${link}, ${target}, ${ordering}, ${level}, ${published}, ${icon},
+              ${displayStyle}, ${description}, ${description}, ${megaFooterConfig ? sql.json(megaFooterConfig as never) : null}, ${megaFooterConfig ? sql.json(megaFooterConfig as never) : null},
+              true, true, now(), now()
             ) RETURNING id
           `
         : await sql`
             INSERT INTO cic_menus_items (
-              group_id, parent_id, name, link, target, ordering, level, published, icon, show_admin, is_rewrite, created_time, updated_time
+              group_id, parent_id, name, link, target, ordering, level, published, icon,
+              display_style, description, mega_footer_config,
+              show_admin, is_rewrite, created_time, updated_time
             ) VALUES (
-              ${groupId}, ${parentId}, ${name}, ${link}, ${target}, ${ordering}, ${level}, ${published}, ${icon}, true, true, now(), now()
+              ${groupId}, ${parentId}, ${name}, ${link}, ${target}, ${ordering}, ${level}, ${published}, ${icon},
+              ${displayStyle}, ${description}, ${megaFooterConfig ? sql.json(megaFooterConfig as never) : null},
+              true, true, now(), now()
             ) RETURNING id
           `;
 
@@ -65,9 +99,12 @@ export async function saveMenuItemAction(
         display_order: ordering,
         label: name,
         url: link,
-        open_in_new_tab: input.open_in_new_tab,
+        open_in_new_tab: parsed.open_in_new_tab,
         icon_name: icon || undefined,
         is_visible: published,
+        display_style: displayStyle,
+        description: description || undefined,
+        mega_footer_config: megaFooterConfig,
       };
 
       await writeAuditEvent(actor, {
@@ -81,7 +118,7 @@ export async function saveMenuItemAction(
         after: resultItem,
       });
     } else {
-      const itemId = Number(input.id);
+      const itemId = Number(parsed.id);
       if (isEn) {
         await sql`
           UPDATE cic_menus_items
@@ -94,6 +131,9 @@ export async function saveMenuItemAction(
               level = ${level},
               published = ${published},
               icon = ${icon},
+              display_style = ${displayStyle},
+              description_en = ${description},
+              mega_footer_config_en = ${megaFooterConfig ? sql.json(megaFooterConfig as never) : null},
               updated_time = now()
           WHERE id = ${itemId}
         `;
@@ -109,6 +149,9 @@ export async function saveMenuItemAction(
               level = ${level},
               published = ${published},
               icon = ${icon},
+              display_style = ${displayStyle},
+              description = ${description},
+              mega_footer_config = ${megaFooterConfig ? sql.json(megaFooterConfig as never) : null},
               updated_time = now()
           WHERE id = ${itemId}
         `;
@@ -122,9 +165,12 @@ export async function saveMenuItemAction(
         display_order: ordering,
         label: name,
         url: link,
-        open_in_new_tab: input.open_in_new_tab,
+        open_in_new_tab: parsed.open_in_new_tab,
         icon_name: icon || undefined,
         is_visible: published,
+        display_style: displayStyle,
+        description: description || undefined,
+        mega_footer_config: megaFooterConfig,
       };
 
       await writeAuditEvent(actor, {
@@ -139,11 +185,7 @@ export async function saveMenuItemAction(
       });
     }
 
-    invalidateNavigationCache();
-    revalidatePath('/cms/frontend-menus');
-    revalidatePath('/cms/menu');
-    revalidatePath('/');
-    revalidatePath('/en');
+    refreshMenuCaches();
     return { success: true, data: resultItem };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể lưu mục menu.';
@@ -175,11 +217,7 @@ export async function deleteMenuItemAction(
       result: 'success',
     });
 
-    invalidateNavigationCache();
-    revalidatePath('/cms/frontend-menus');
-    revalidatePath('/cms/menu');
-    revalidatePath('/');
-    revalidatePath('/en');
+    refreshMenuCaches();
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể xóa mục menu.';
@@ -231,11 +269,7 @@ export async function reorderMenuItemsAction(
       );
     });
 
-    invalidateNavigationCache();
-    revalidatePath('/cms/frontend-menus');
-    revalidatePath('/cms/menu');
-    revalidatePath('/');
-    revalidatePath('/en');
+    refreshMenuCaches();
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể sắp xếp menu.';
@@ -269,11 +303,7 @@ export async function toggleMenuItemVisibilityAction(
       after: { published: isVisible },
     });
 
-    invalidateNavigationCache();
-    revalidatePath('/cms/frontend-menus');
-    revalidatePath('/cms/menu');
-    revalidatePath('/');
-    revalidatePath('/en');
+    refreshMenuCaches();
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể đổi trạng thái hiển thị.';
@@ -355,9 +385,7 @@ export async function saveMenuGroupAction(
       });
     }
 
-    invalidateNavigationCache();
-    revalidatePath('/cms/frontend-menus');
-    revalidatePath('/cms/menu');
+    refreshMenuCaches();
     return { success: true, data: resultGroup };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể lưu nhóm menu.';
@@ -395,9 +423,7 @@ export async function deleteMenuGroupAction(
       );
     });
 
-    invalidateNavigationCache();
-    revalidatePath('/cms/frontend-menus');
-    revalidatePath('/cms/menu');
+    refreshMenuCaches();
     return { success: true };
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Không thể xóa nhóm menu.';

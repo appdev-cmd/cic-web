@@ -118,12 +118,21 @@ export const MenuTreeEditor: React.FC<MenuTreeEditorProps> = ({
                 <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                   {node.label}
                 </span>
-
+                {node.depth === 0 && node.display_style === 'mega_menu' && (
+                  <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-orange-50 text-orange-700 border border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:border-orange-800 shrink-0">
+                    Mega Menu
+                  </span>
+                )}
               </div>
 
               <p className="text-[10px] text-slate-500 dark:text-slate-400 font-mono truncate">
                 {node.url} {node.open_in_new_tab ? '(_blank)' : ''}
               </p>
+              {node.description && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                  {node.description}
+                </p>
+              )}
             </div>
           </div>
 
