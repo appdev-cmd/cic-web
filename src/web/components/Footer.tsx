@@ -6,12 +6,8 @@
 
 import React, { useState } from 'react';
 import { 
-  MapPin, 
-  Phone, 
-  Mail, 
   ExternalLink, 
   Facebook, 
-  Linkedin, 
   Youtube, 
   Globe 
 } from 'lucide-react';
@@ -24,6 +20,7 @@ import { sanitizeHtmlContent, sanitizeHref } from '@/shared/lib/sanitize';
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { enrichSubmissionSource, trackFormConversion } from '@/shared/lib/analytics';
+import { FooterBranchBlock } from './FooterBranchBlock';
 
 interface FooterProps {
   settings?: PublicSystemSettings;
@@ -187,15 +184,6 @@ export const Footer = ({
               <a href={sanitizeHref(values.facebook || 'https://www.facebook.com/CICTechnologyandConsultancyVN/')} target="_blank" rel="noopener noreferrer" aria-label="Facebook" className="w-12 h-12 rounded-[8px] border border-white/10 flex items-center justify-center hover:bg-[#1877F2] hover:border-[#1877F2] text-white transition-all shadow-lg group">
                 <Facebook size={20} className="group-hover:scale-110 transition-transform" />
               </a>
-              {values.linkedin_url ? (
-                <a href={sanitizeHref(values.linkedin_url)} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" className="w-12 h-12 rounded-[8px] border border-white/10 flex items-center justify-center hover:bg-[#0A66C2] hover:border-[#0A66C2] text-white transition-all shadow-lg group">
-                  <Linkedin size={20} className="group-hover:scale-110 transition-transform" />
-                </a>
-              ) : (
-                <span aria-label="LinkedIn" aria-disabled="true" className="w-12 h-12 rounded-[8px] border border-white/10 flex items-center justify-center text-white/50 shadow-lg group cursor-not-allowed">
-                  <Linkedin size={20} className="group-hover:scale-110 transition-transform" />
-                </span>
-              )}
               <a href={sanitizeHref(values.youtube || 'https://www.youtube.com/channel/UCVrD2Lw1V96ggdwQNs87qEQ')} target="_blank" rel="noopener noreferrer" aria-label="YouTube" className="w-12 h-12 rounded-[8px] border border-white/10 flex items-center justify-center hover:bg-[#FF0000] hover:border-[#FF0000] text-white transition-all shadow-lg group">
                 <Youtube size={20} className="group-hover:scale-110 transition-transform" />
               </a>
@@ -272,59 +260,34 @@ export const Footer = ({
 
           {/* Contact Details */}
           <div className="lg:col-span-3 space-y-10">
-            <div>
-              <h3 className={`${typeLabel} text-white mb-6 flex items-center gap-2`}>
-                <MapPin size={18} className="text-orange-600" /> {t.footer.headOfficeTitle}
-              </h3>
-              <div className={`${typeCaption} space-y-4 text-slate-400`}>
-                <p className="leading-relaxed">{headOffice?.address || (locale === 'en' ? '4th Floor, VG Building, 235 Nguyen Trai, Thanh Xuan, Hanoi, Vietnam' : 'Tầng 4, Tòa nhà VG Building, Số 235 Nguyễn Trãi, Phường Khương Đình, Thành phố Hà Nội, Việt Nam')}</p>
-                <div className="flex flex-col gap-2">
-                  <a href={`tel:${(headOffice?.phone || values.tel || '02439761381').replace(/\D/g, '')}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                    <Phone size={14} className="text-orange-600" /> {headOffice?.phone || values.tel || '024 3976 1381'}
-                  </a>
-                  {values.tel2?.trim() ? (
-                    <a href={`tel:${values.tel2.trim().replace(/\D/g, '')}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                      <Phone size={14} className="text-orange-600" />
-                      <span>
-                        {locale === 'en' ? 'Support: ' : 'CSKH / Kỹ thuật: '}
-                        {values.tel2.trim()}
-                      </span>
-                    </a>
-                  ) : null}
-                  <a href={`mailto:${headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                    <Mail size={14} className="text-orange-600" /> {headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}
-                  </a>
-                  {values.domain ? (
-                    <a href={sanitizeHref(values.domain.startsWith('http') ? values.domain : `https://${values.domain}`)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                      <ExternalLink size={14} className="text-orange-600" /> {values.domain.replace(/^https?:\/\//i, '').replace(/\/+$/, '')}
-                    </a>
-                  ) : null}
-                  {values.teamview?.trim() ? (
-                    <a href={sanitizeHref(values.teamview.trim().startsWith('http') ? values.teamview.trim() : `https://${values.teamview.trim()}`)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                      <ExternalLink size={14} className="text-orange-600" />
-                      <span>{locale === 'en' ? 'Remote Support' : 'Hỗ trợ từ xa'}</span>
-                    </a>
-                  ) : null}
-                </div>
-              </div>
-            </div>
+            <FooterBranchBlock
+              title={headOffice?.name || t.footer.headOfficeTitle}
+              address={
+                headOffice?.address ||
+                (locale === 'en'
+                  ? '4th Floor, VG Building, No. 235 Nguyen Trai, Khuong Dinh Ward, Hanoi, Vietnam'
+                  : 'Tầng 4, Tòa nhà VG Building, Số 235 Nguyễn Trãi, Phường Khương Đình, Thành phố Hà Nội, Việt Nam')
+              }
+              mapQuery={headOffice?.mapSearchQuery}
+              phone={headOffice?.phone || values.tel || '024 3976 1381'}
+              supportPhone={values.tel2}
+              email={headOffice?.email || values.public_email || values.admin_email || 'info@cic.com.vn'}
+              domain={values.domain}
+              teamview={values.teamview}
+              locale={locale === 'en' ? 'en' : 'vi'}
+            />
 
-            {otherBranches.map((branch) => <div key={branch.id}>
-              <h3 className={`${typeLabel} text-white mb-6 flex items-center gap-2`}>
-                <MapPin size={18} className="text-orange-600" /> {branch.name}
-              </h3>
-              <div className={`${typeCaption} space-y-4 text-slate-400`}>
-                <p className="leading-relaxed">{branch.address}</p>
-                <div className="flex flex-col gap-2">
-                  <a href={`tel:${branch.phone.replace(/\D/g, '')}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                    <Phone size={14} className="text-orange-600" /> {branch.phone}
-                  </a>
-                  <a href={`mailto:${branch.email}`} className="flex items-center gap-2 hover:text-orange-600 transition-all font-bold">
-                    <Mail size={14} className="text-orange-600" /> {branch.email}
-                  </a>
-                </div>
-              </div>
-            </div>)}
+            {otherBranches.map((branch) => (
+              <FooterBranchBlock
+                key={branch.id}
+                title={branch.name}
+                address={branch.address}
+                mapQuery={branch.mapSearchQuery}
+                phone={branch.phone}
+                email={branch.email}
+                locale={locale === 'en' ? 'en' : 'vi'}
+              />
+            ))}
           </div>
         </div>
 
@@ -335,11 +298,6 @@ export const Footer = ({
             ) : (
               <p>© {new Date().getFullYear()} {(values.site_name || 'CIC TECHNOLOGY').toUpperCase()}. ALL RIGHTS RESERVED.</p>
             )}
-            {values.tax_id?.trim() ? (
-              <span className="text-slate-400">
-                {locale === 'en' ? `Tax ID: ${values.tax_id.trim()}` : `MST: ${values.tax_id.trim()}`}
-              </span>
-            ) : null}
             {values.bct_badge_url && (
               <a href={sanitizeHref(values.bct_badge_url)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-orange-400 hover:underline">
                 <span>{locale === 'en' ? 'Ministry of Industry & Trade Certified' : 'Chứng nhận Bộ Công Thương'}</span>
