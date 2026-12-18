@@ -122,7 +122,7 @@ export const HomeDevelopedSoftwareSection: React.FC<HomeDevelopedSoftwareSection
         </div>
 
         {(data.footerNote || data.ctaLabel) && (
-          <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-slate-200/80 pt-6 sm:flex-row sm:items-center">
+          <div className="mt-7 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             {data.footerNote ? (
               <p
                 data-page-builder-config-path={JSON.stringify(['footerNote'])}
