@@ -53,10 +53,21 @@ function parseExactOfferPrice(raw: string | number | null | undefined): ParsedOf
   };
 }
 
+function normalizeProductBrand(name: string, rawBrand?: string | null): string | undefined {
+  const trimmed = rawBrand?.trim() || '';
+  const isGeneric = !trimmed || /^(khác|other|n\/a|none|-)$/i.test(trimmed);
+  if (!isGeneric) return trimmed;
+  if (/\b(enjicad|enjibim|pms[- ]?cde|cic)\b/i.test(name)) {
+    return 'CIC';
+  }
+  return undefined;
+}
+
 export function ProductJsonLd({ name, description, image, sku, brand, url, price }: ProductJsonLdProps) {
   const imageUrl = resolvePublicAssetUrl(image);
   const productUrl = resolvePublicAssetUrl(url);
   const parsedPrice = parseExactOfferPrice(price);
+  const resolvedBrand = normalizeProductBrand(name, brand);
 
   const offers = parsedPrice
     ? {
@@ -76,7 +87,7 @@ export function ProductJsonLd({ name, description, image, sku, brand, url, price
     ...(imageUrl ? { image: imageUrl } : {}),
     ...(sku ? { sku } : {}),
     ...(productUrl ? { url: productUrl } : {}),
-    ...(brand ? { brand: { '@type': 'Brand', name: brand } } : {}),
+    ...(resolvedBrand ? { brand: { '@type': 'Brand', name: resolvedBrand } } : {}),
     ...(offers ? { offers } : {}),
   };
 

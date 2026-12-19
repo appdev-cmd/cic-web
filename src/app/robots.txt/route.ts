@@ -3,6 +3,33 @@ import { CANONICAL_SITE_URL } from '@/lib/seo/siteUrl';
 
 export const dynamic = 'force-dynamic';
 
+const AI_CRAWLER_DIRECTIVES = [
+  'User-agent: GPTBot',
+  'Allow: /',
+  'Disallow: /cms',
+  'Disallow: /api/',
+  '',
+  'User-agent: OAI-SearchBot',
+  'Allow: /',
+  'Disallow: /cms',
+  'Disallow: /api/',
+  '',
+  'User-agent: ClaudeBot',
+  'Allow: /',
+  'Disallow: /cms',
+  'Disallow: /api/',
+  '',
+  'User-agent: PerplexityBot',
+  'Allow: /',
+  'Disallow: /cms',
+  'Disallow: /api/',
+  '',
+  'User-agent: Google-Extended',
+  'Allow: /',
+  'Disallow: /cms',
+  'Disallow: /api/',
+].join('\n');
+
 function normalizeRobotsTxt(raw: string): string {
   const lines = raw
     .split(/\r?\n/)
@@ -25,7 +52,9 @@ function normalizeRobotsTxt(raw: string): string {
     lines.push('Disallow: /index.php');
   }
 
-  return `${lines.join('\n').trim()}\n\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`;
+  const hasAiBots = lowered.some((line) => line === 'user-agent: gptbot');
+  const body = lines.join('\n').trim();
+  return `${body}${hasAiBots ? '' : `\n\n${AI_CRAWLER_DIRECTIVES}`}\n\nSitemap: ${CANONICAL_SITE_URL}/sitemap.xml\n`;
 }
 
 export async function GET() {
@@ -50,6 +79,8 @@ export async function GET() {
     'Disallow: /cms',
     'Disallow: /api/',
     'Disallow: /index.php',
+    '',
+    AI_CRAWLER_DIRECTIVES,
     '',
     `Sitemap: ${CANONICAL_SITE_URL}/sitemap.xml`,
     '',

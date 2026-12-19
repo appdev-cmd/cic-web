@@ -15,9 +15,16 @@ const REDIRECT_BYPASS_PREFIXES = ['/cms', '/api', '/auth', '/_next', '/flipbook'
 const REDIRECT_BYPASS_EXACT = new Set([
   '/sitemap.xml',
   '/robots.txt',
+  '/llms.txt',
+  '/llms-full.txt',
   '/favicon.ico',
   '/pdf.worker.min.mjs',
 ]);
+
+function isNonProductionPreviewHost(rawHost: string | null): boolean {
+  const host = (rawHost || '').split(',')[0]?.trim().toLowerCase().split(':')[0] || '';
+  return host.endsWith('.vercel.app') || host.startsWith('staging.');
+}
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -79,11 +86,15 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith('/cms') || pathname.startsWith('/auth') || pathname.startsWith('/api/auth')) {
     return refreshSupabaseSession(request);
   }
-  return NextResponse.next({
+  const response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   });
+  if (isNonProductionPreviewHost(request.headers.get('x-forwarded-host') || request.headers.get('host'))) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
+  return response;
 }
 
 export const config = {

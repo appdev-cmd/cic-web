@@ -4,14 +4,14 @@ const isProd = process.env.NODE_ENV === 'production';
 
 const cspHeader = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${isProd ? '' : "'unsafe-eval' "}https://www.googletagmanager.com`,
+  `script-src 'self' 'unsafe-inline' ${isProd ? '' : "'unsafe-eval' "}https://www.googletagmanager.com https://erp.cic.com.vn https://erp2.cic.com.vn https://chat.cic.com.vn`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' blob: data: https: http:",
   "media-src 'self' blob: data: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://loom.com https://www.facebook.com https://web.facebook.com https://www.google.com https://maps.google.com https://drive.google.com https://docs.google.com https://www.canva.com https://canva.com https://www.figma.com https://embed.figma.com https://sketchfab.com https://www.sketchfab.com https://app.powerbi.com https://forms.office.com https://forms.microsoft.com https://onedrive.live.com",
+  "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://youtube-nocookie.com https://player.vimeo.com https://www.loom.com https://loom.com https://www.facebook.com https://web.facebook.com https://www.google.com https://maps.google.com https://drive.google.com https://docs.google.com https://www.canva.com https://canva.com https://www.figma.com https://embed.figma.com https://sketchfab.com https://www.sketchfab.com https://app.powerbi.com https://forms.office.com https://forms.microsoft.com https://onedrive.live.com https://chat.cic.com.vn",
   "worker-src 'self' blob:",
-  `connect-src 'self' https://*.supabase.co https://*.googletagmanager.com https://*.google-analytics.com https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com${isProd ? '' : ' ws: wss:'}`,
+  `connect-src 'self' https://*.supabase.co https://*.googletagmanager.com https://*.google-analytics.com https://www.google-analytics.com https://analytics.google.com https://stats.g.doubleclick.net https://www.google.com https://erp.cic.com.vn https://erp2.cic.com.vn https://chat.cic.com.vn${isProd ? '' : ' ws: wss:'}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -27,6 +27,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: 'www.cic.com.vn' },
       { protocol: 'https', hostname: 'cic.com.vn' },
+      { protocol: 'https', hostname: 'web.cic.com.vn' },
+      { protocol: 'https', hostname: 'erp.cic.com.vn' },
     ],
   },
   async redirects() {
