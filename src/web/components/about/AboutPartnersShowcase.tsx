@@ -1,8 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowRight } from 'lucide-react';
 import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { SectionHeader } from '@shared/components/Typography';
 import { createElementBinding } from '@shared/visual-editing/elementBindingTypes';
@@ -19,6 +18,9 @@ import { bindElement, textFrom } from './aboutUtils';
 
 export type AboutPartnersShowcasePanel = 'partners' | 'clients';
 
+const STICKY_TOP_OFFSET = 148;
+const SCROLL_SWITCH_THRESHOLD = 0.45;
+
 export interface AboutPartnersShowcaseProps {
   partnersConfig: Record<string, unknown>;
   displayedClientLogos: readonly AboutClientLogoItem[];
@@ -31,6 +33,100 @@ export interface AboutPartnersShowcaseProps {
   onConfigValueChange?: (sectionId: string, path: Array<string | number>, value: any) => void;
 }
 
+interface StatBlockProps {
+  label: string;
+  value: string;
+  description: string;
+  tone: 'orange' | 'navy';
+  active: boolean;
+  labelPath: string;
+  valuePath: string;
+  descPath: string;
+  interactive?: boolean;
+  id?: string;
+  controlsId?: string;
+  onClick?: () => void;
+}
+
+const StatBlock: React.FC<StatBlockProps> = ({
+  label,
+  value,
+  description,
+  tone,
+  active,
+  labelPath,
+  valuePath,
+  descPath,
+  interactive = false,
+  id,
+  controlsId,
+  onClick,
+}) => {
+  const barClass = active
+    ? 'bg-orange-600'
+    : 'bg-slate-200/80 group-hover:bg-orange-300/80';
+
+  const labelClass = active ? 'text-slate-600' : 'text-slate-400/70';
+
+  const valueClass =
+    tone === 'orange'
+      ? active
+        ? 'text-orange-600'
+        : 'text-orange-500/30'
+      : active
+      ? 'text-[#131c2b]'
+      : 'text-slate-300';
+
+  const descClass = active ? 'text-slate-700' : 'text-slate-400/75';
+
+  const content = (
+    <>
+      <span
+        aria-hidden="true"
+        className={`w-[4px] shrink-0 rounded-full transition-colors duration-300 ${barClass}`}
+      />
+      <div className="py-1 pl-5 text-left">
+        <div
+          data-page-builder-config-path={labelPath}
+          className={`text-xs font-bold uppercase tracking-[0.12em] transition-colors duration-300 sm:text-[13px] ${labelClass}`}
+        >
+          {label}
+        </div>
+        <div
+          data-page-builder-config-path={valuePath}
+          className={`mt-1.5 font-display text-5xl font-black leading-[1.02] tracking-tight transition-colors duration-300 sm:text-[60px] xl:text-[64px] ${valueClass}`}
+        >
+          {value}
+        </div>
+        <p
+          data-page-builder-config-path={descPath}
+          className={`mt-3 max-w-[270px] text-sm font-normal leading-[1.6] transition-colors duration-300 sm:text-[15px] ${descClass}`}
+        >
+          {description}
+        </p>
+      </div>
+    </>
+  );
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        role="tab"
+        id={id}
+        aria-selected={active}
+        aria-controls={controlsId}
+        onClick={onClick}
+        className="group flex w-full cursor-pointer items-stretch rounded-lg p-1 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className="flex items-stretch p-1">{content}</div>;
+};
+
 export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
   partnersConfig,
   displayedClientLogos,
@@ -42,16 +138,81 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
   editMode = false,
   onConfigValueChange,
 }) => {
+  const stageRef = useRef<HTMLDivElement>(null);
   const [activePanel, setActivePanel] = useState<AboutPartnersShowcasePanel>('partners');
-  const defaults = getDefaultAboutPartnersStats(isEn ? 'en' : 'vi');
 
+  const defaults = getDefaultAboutPartnersStats(isEn ? 'en' : 'vi');
   const globalStatLabel = textFrom(partnersConfig, 'globalStatLabel', defaults.globalStatLabel);
   const globalStatValue = textFrom(partnersConfig, 'globalStatValue', defaults.globalStatValue);
   const globalStatDesc = textFrom(partnersConfig, 'globalStatDesc', defaults.globalStatDesc);
-
   const clientStatLabel = textFrom(partnersConfig, 'clientStatLabel', defaults.clientStatLabel);
   const clientStatValue = textFrom(partnersConfig, 'clientStatValue', defaults.clientStatValue);
   const clientStatDesc = textFrom(partnersConfig, 'clientStatDesc', defaults.clientStatDesc);
+
+  const useStickyScroll = !editMode && renderPolicy.motionEnabled;
+
+  useEffect(() => {
+    if (!useStickyScroll || typeof window === 'undefined') return;
+
+    const desktopMedia = window.matchMedia('(min-width: 1024px)');
+    const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let rafId = 0;
+
+    const updateFromScroll = () => {
+      rafId = 0;
+      if (!desktopMedia.matches || reducedMedia.matches) return;
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const rect = stage.getBoundingClientRect();
+      const totalScrollable = Math.max(1, rect.height - window.innerHeight + STICKY_TOP_OFFSET);
+      const progress = Math.max(0, Math.min(1, (-rect.top + STICKY_TOP_OFFSET) / totalScrollable));
+      const nextPanel: AboutPartnersShowcasePanel =
+        progress < SCROLL_SWITCH_THRESHOLD ? 'partners' : 'clients';
+      setActivePanel((prev) => (prev === nextPanel ? prev : nextPanel));
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateFromScroll);
+      }
+    };
+
+    updateFromScroll();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
+  }, [useStickyScroll]);
+
+  const scrollToPanel = useCallback((panel: AboutPartnersShowcasePanel) => {
+    setActivePanel(panel);
+    const stage = stageRef.current;
+    if (!stage || typeof window === 'undefined') return;
+
+    const rect = stage.getBoundingClientRect();
+    const stageTop = window.scrollY + rect.top;
+    const totalScrollable = Math.max(1, rect.height - window.innerHeight + STICKY_TOP_OFFSET);
+    const targetY =
+      panel === 'partners'
+        ? stageTop - STICKY_TOP_OFFSET
+        : stageTop - STICKY_TOP_OFFSET + totalScrollable * 0.68;
+
+    window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+  }, []);
+
+  const handleMapLayoutChange = useCallback(
+    (nextLayout: StoredPartnerMapLayout) => {
+      if (targetMapSection?.id) {
+        onConfigValueChange?.(targetMapSection.id, ['partnerMapLayout'], nextLayout);
+      }
+    },
+    [targetMapSection?.id, onConfigValueChange]
+  );
 
   const isPartnersActive = activePanel === 'partners';
   const isClientsActive = activePanel === 'clients';
@@ -137,178 +298,137 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
           </div>
         </Reveal>
 
-        {/* 2-Column Interactive Split: Left Stat Switchers <-> Right Map / Logo Wall */}
-        <div className="mt-10 grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-          {/* LEFT: Clickable Stat Switchers */}
-          <div
-            role="tablist"
-            aria-label={
-              isEn ? 'Partners and clients view selector' : 'Chuyển đổi giữa đối tác và khách hàng'
-            }
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:gap-7"
-          >
-            {/* Switcher 1: Global Partners (100+) */}
-            <button
-              type="button"
-              role="tab"
-              id="about-partners-tab-map"
-              aria-selected={isPartnersActive}
-              aria-controls="about-partners-panel-map"
-              onClick={() => setActivePanel('partners')}
-              className={`group relative flex cursor-pointer items-stretch rounded-xl p-2 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                isPartnersActive ? 'opacity-100' : 'opacity-45 hover:opacity-80'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`w-1 shrink-0 rounded-full transition-colors duration-300 ${
-                  isPartnersActive ? 'bg-orange-600' : 'bg-slate-200 group-hover:bg-orange-300'
-                }`}
-              />
-              <div className="pl-5 py-1.5">
+        {/* DESKTOP: Scroll-Linked Sticky Showcase (Method 2 — frameless right panels) */}
+        {useStickyScroll && (
+          <div ref={stageRef} className="relative mt-10 hidden lg:block lg:h-[175vh]">
+            <div className="sticky top-[148px] py-4">
+              <div className="grid items-center gap-10 lg:grid-cols-[minmax(260px,3.5fr)_minmax(0,8.5fr)]">
+                {/* LEFT: Clean Slide-Faithful Stat Switchers */}
                 <div
-                  data-page-builder-config-path={JSON.stringify(['globalStatLabel'])}
-                  className={`text-xs font-extrabold uppercase tracking-[0.14em] transition-colors ${
-                    isPartnersActive ? 'text-slate-600' : 'text-slate-500'
-                  }`}
+                  role="tablist"
+                  aria-label={
+                    isEn
+                      ? 'Partners and clients view selector'
+                      : 'Chuyển đổi giữa đối tác và khách hàng'
+                  }
+                  className="flex flex-col gap-10"
                 >
-                  {globalStatLabel}
+                  <StatBlock
+                    interactive
+                    id="about-partners-tab-map"
+                    controlsId="about-partners-panel-map"
+                    active={isPartnersActive}
+                    tone="orange"
+                    label={globalStatLabel}
+                    value={globalStatValue}
+                    description={globalStatDesc}
+                    labelPath={JSON.stringify(['globalStatLabel'])}
+                    valuePath={JSON.stringify(['globalStatValue'])}
+                    descPath={JSON.stringify(['globalStatDesc'])}
+                    onClick={() => scrollToPanel('partners')}
+                  />
+                  <StatBlock
+                    interactive
+                    id="about-partners-tab-clients"
+                    controlsId="about-partners-panel-clients"
+                    active={isClientsActive}
+                    tone="navy"
+                    label={clientStatLabel}
+                    value={clientStatValue}
+                    description={clientStatDesc}
+                    labelPath={JSON.stringify(['clientStatLabel'])}
+                    valuePath={JSON.stringify(['clientStatValue'])}
+                    descPath={JSON.stringify(['clientStatDesc'])}
+                    onClick={() => scrollToPanel('clients')}
+                  />
                 </div>
-                <div
-                  data-page-builder-config-path={JSON.stringify(['globalStatValue'])}
-                  className={`mt-1.5 font-display text-5xl font-black leading-none tracking-tight transition-colors sm:text-6xl ${
-                    isPartnersActive ? 'text-orange-600' : 'text-orange-400/80'
-                  }`}
-                >
-                  {globalStatValue}
-                </div>
-                <p
-                  data-page-builder-config-path={JSON.stringify(['globalStatDesc'])}
-                  className={`mt-3 max-w-[260px] text-sm leading-relaxed transition-colors sm:text-[15px] ${
-                    isPartnersActive ? 'text-slate-700' : 'text-slate-500'
-                  }`}
-                >
-                  {globalStatDesc}
-                </p>
-                {!isPartnersActive && (
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-orange-600">
-                    {isEn ? 'View partner map' : 'Xem bản đồ đối tác'}
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                )}
-              </div>
-            </button>
 
-            {/* Switcher 2: Domestic Clients (4.000+) */}
-            <button
-              type="button"
-              role="tab"
-              id="about-partners-tab-clients"
-              aria-selected={isClientsActive}
-              aria-controls="about-partners-panel-clients"
-              onClick={() => setActivePanel('clients')}
-              className={`group relative flex cursor-pointer items-stretch rounded-xl p-2 text-left transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                isClientsActive ? 'opacity-100' : 'opacity-45 hover:opacity-80'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`w-1 shrink-0 rounded-full transition-colors duration-300 ${
-                  isClientsActive ? 'bg-orange-600' : 'bg-slate-200 group-hover:bg-orange-300'
-                }`}
-              />
-              <div className="pl-5 py-1.5">
-                <div
-                  data-page-builder-config-path={JSON.stringify(['clientStatLabel'])}
-                  className={`text-xs font-extrabold uppercase tracking-[0.14em] transition-colors ${
-                    isClientsActive ? 'text-slate-700' : 'text-slate-500'
-                  }`}
-                >
-                  {clientStatLabel}
+                {/* RIGHT: Frameless Live Map <-> Frameless 48-Logo Grid */}
+                <div className="min-w-0">
+                  <AnimatePresence mode="wait" initial={false}>
+                    {isPartnersActive ? (
+                      <motion.div
+                        key="partners-map-panel"
+                        role="tabpanel"
+                        id="about-partners-panel-map"
+                        aria-labelledby="about-partners-tab-map"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
+                        className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl"
+                      >
+                        <CountryPartnerNetwork
+                          isEditable={false}
+                          layoutData={savedMapLayout}
+                          onLayoutChange={handleMapLayoutChange}
+                        />
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="clients-logo-panel"
+                        role="tabpanel"
+                        id="about-partners-panel-clients"
+                        aria-labelledby="about-partners-tab-clients"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -12 }}
+                        transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
+                      >
+                        <AboutClientLogoWall
+                          logos={displayedClientLogos}
+                          motionEnabled={renderPolicy.motionEnabled}
+                          editMode={false}
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
-                <div
-                  data-page-builder-config-path={JSON.stringify(['clientStatValue'])}
-                  className={`mt-1.5 font-display text-5xl font-black leading-none tracking-tight transition-colors sm:text-6xl ${
-                    isClientsActive ? 'text-slate-900' : 'text-slate-400'
-                  }`}
-                >
-                  {clientStatValue}
-                </div>
-                <p
-                  data-page-builder-config-path={JSON.stringify(['clientStatDesc'])}
-                  className={`mt-3 max-w-[260px] text-sm leading-relaxed transition-colors sm:text-[15px] ${
-                    isClientsActive ? 'text-slate-700' : 'text-slate-500'
-                  }`}
-                >
-                  {clientStatDesc}
-                </p>
-                {!isClientsActive && (
-                  <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-bold text-orange-600">
-                    {isEn ? 'View client logos' : 'Xem logo khách hàng'}
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </span>
-                )}
               </div>
-            </button>
+            </div>
+          </div>
+        )}
+
+        {/* MOBILE / EDIT MODE / REDUCED MOTION: Cleanly stacked 2 rows */}
+        <div className={`mt-10 space-y-12 ${useStickyScroll ? 'lg:hidden' : ''}`}>
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(260px,3.5fr)_minmax(0,8.5fr)] lg:gap-10">
+            <StatBlock
+              active
+              tone="orange"
+              label={globalStatLabel}
+              value={globalStatValue}
+              description={globalStatDesc}
+              labelPath={JSON.stringify(['globalStatLabel'])}
+              valuePath={JSON.stringify(['globalStatValue'])}
+              descPath={JSON.stringify(['globalStatDesc'])}
+            />
+            <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
+              <CountryPartnerNetwork
+                isEditable={editMode}
+                layoutData={savedMapLayout}
+                onLayoutChange={handleMapLayoutChange}
+              />
+            </div>
           </div>
 
-          {/* RIGHT: Interactive Display Stage (Map <-> Logo Wall) */}
-          <div className="min-w-0 lg:col-span-8">
-            <AnimatePresence mode="wait" initial={false}>
-              {isPartnersActive ? (
-                <motion.div
-                  key="partners-map-panel"
-                  role="tabpanel"
-                  id="about-partners-panel-map"
-                  aria-labelledby="about-partners-tab-map"
-                  {...(renderPolicy.motionEnabled
-                    ? {
-                        initial: { opacity: 0, y: 12 },
-                        animate: { opacity: 1, y: 0 },
-                        exit: { opacity: 0, y: -12 },
-                        transition: { duration: MOTION_DURATION.fast, ease: CIC_EASE },
-                      }
-                    : { initial: false })}
-                  className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-2 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.12)] sm:p-3"
-                >
-                  <CountryPartnerNetwork
-                    isEditable={editMode}
-                    layoutData={savedMapLayout}
-                    onLayoutChange={(nextLayout) => {
-                      if (targetMapSection?.id) {
-                        onConfigValueChange?.(
-                          targetMapSection.id,
-                          ['partnerMapLayout'],
-                          nextLayout
-                        );
-                      }
-                    }}
-                  />
-                </motion.div>
-              ) : (
-                <motion.div
-                  key="clients-logo-panel"
-                  role="tabpanel"
-                  id="about-partners-panel-clients"
-                  aria-labelledby="about-partners-tab-clients"
-                  {...(renderPolicy.motionEnabled
-                    ? {
-                        initial: { opacity: 0, y: 12 },
-                        animate: { opacity: 1, y: 0 },
-                        exit: { opacity: 0, y: -12 },
-                        transition: { duration: MOTION_DURATION.fast, ease: CIC_EASE },
-                      }
-                    : { initial: false })}
-                >
-                  <AboutClientLogoWall
-                    logos={displayedClientLogos}
-                    isEn={isEn}
-                    motionEnabled={renderPolicy.motionEnabled}
-                    editMode={editMode}
-                  />
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(260px,3.5fr)_minmax(0,8.5fr)] lg:gap-10">
+            <StatBlock
+              active
+              tone="navy"
+              label={clientStatLabel}
+              value={clientStatValue}
+              description={clientStatDesc}
+              labelPath={JSON.stringify(['clientStatLabel'])}
+              valuePath={JSON.stringify(['clientStatValue'])}
+              descPath={JSON.stringify(['clientStatDesc'])}
+            />
+            <div className="min-w-0">
+              <AboutClientLogoWall
+                logos={displayedClientLogos}
+                motionEnabled={renderPolicy.motionEnabled}
+                editMode={editMode}
+              />
+            </div>
           </div>
         </div>
       </div>

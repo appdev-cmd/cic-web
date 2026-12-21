@@ -297,7 +297,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
   },
   'about.partners': {
     label: 'Đối tác chiến lược & Khách hàng tiêu biểu',
-    description: 'Khối tương tác 2 chế độ: Đối tác toàn cầu (100+ / Bản đồ mạng lưới đối tác) và Khách hàng trong nước (4.000+ / Lưới logo xổ ra).',
+    description: 'Khối tương tác cuộn 2 trạng thái: Đối tác toàn cầu (100+ / Bản đồ đối tác) và Khách hàng trong nước (4.000+ / Lưới 48 logo tiêu biểu).',
     editableContract: {
       sectionKey: 'about.partners',
       fields: [
