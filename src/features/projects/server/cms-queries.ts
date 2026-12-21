@@ -3,6 +3,10 @@ import { revalidateTag, unstable_cache } from 'next/cache';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { CmsProject, ProjectRelationOption, ProjectsModuleData } from '@/cms/modules/projects/types';
+import {
+  PROJECT_LAYOUT_MODES,
+  type ProjectLayoutMode,
+} from '../domain/projectLayoutContract';
 
 export type ProjectLocale = 'vi' | 'en';
 
@@ -26,6 +30,7 @@ async function loadCmsProjects(locale: ProjectLocale): Promise<ProjectsModuleDat
       SELECT id, title, alias, tagline, summary, content, image, sector, solution,
              technologies, customer_name, location, start_year, end_year, is_ongoing,
              is_featured, published, ordering, seo_title, seo_keyword, seo_description,
+             layout_mode, layout_config, layout_config_en,
              title_en, alias_en, tagline_en, summary_en, content_en, sector_en,
              solution_en, location_en, seo_title_en, seo_keyword_en, seo_description_en,
              created_time, updated_time
@@ -108,6 +113,11 @@ async function loadCmsProjects(locale: ProjectLocale): Promise<ProjectsModuleDat
       seo_title: pick(row.seo_title_en, row.seo_title),
       seo_keyword: pick(row.seo_keyword_en, row.seo_keyword),
       seo_description: pick(row.seo_description_en, row.seo_description),
+      layout_mode: PROJECT_LAYOUT_MODES.includes(row.layout_mode as ProjectLayoutMode)
+        ? (row.layout_mode as ProjectLayoutMode)
+        : 'classic',
+      layout_config: row.layout_config ? String(row.layout_config) : '',
+      layout_config_en: row.layout_config_en ? String(row.layout_config_en) : '',
       title_en: String(row.title_en ?? ''),
       alias_en: String(row.alias_en ?? ''),
       tagline_en: String(row.tagline_en ?? ''),

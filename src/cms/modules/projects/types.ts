@@ -1,3 +1,5 @@
+import type { ProjectLayoutMode } from '@/features/projects/domain/projectLayoutContract';
+
 export interface CmsProject {
   id: string;
   title: string;
@@ -5,6 +7,9 @@ export interface CmsProject {
   tagline: string;
   summary: string;
   content: string;
+  layout_mode?: ProjectLayoutMode;
+  layout_config?: string;
+  layout_config_en?: string;
   sector: string;
   solution: string;
   technologies: string[];

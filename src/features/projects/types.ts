@@ -1,3 +1,5 @@
+import type { ProjectLayoutMode, ProjectPageConfig } from './domain/projectLayoutContract';
+
 export type ProjectListItemViewModel = {
   id: string;
   title: string;
@@ -15,6 +17,7 @@ export type ProjectListItemViewModel = {
   isOngoing: boolean;
   isFeatured: boolean;
   timeDisplay: string;
+  layoutMode?: ProjectLayoutMode;
 };
 
 export type ProjectRelationLink = {
@@ -28,6 +31,7 @@ export type ProjectRelationLink = {
 
 export type ProjectDetailViewModel = ProjectListItemViewModel & {
   content: string | null;
+  layoutConfig?: ProjectPageConfig | null;
   seoTitle: string | null;
   seoKeyword: string | null;
   seoDescription: string | null;

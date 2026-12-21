@@ -118,6 +118,7 @@ Toàn bộ tài nguyên ảnh, PDF và file đính kèm của `cic-web` phục v
 | `npm run media:verify-downloads` | `[SAFE]` | Kiểm tra 100% file đính kèm nội bộ của `cic_products` & `cic_news` đang xuất bản đều tồn tại và `size > 0` trên đĩa cục bộ. |
 | `node scripts/sync-legacy-download-files.mjs` | `[SAFE]` | Đồng bộ bộ cài & HDSD legacy (`/download/TienIch/...` và `rdwdemov6setup.exe`) về `images/upload_file/legacy_tienich/`. |
 | `node --env-file=.env.local scripts/sync-legacy-mysql-delta.mjs` | `[WRITE]` | Đồng bộ delta bản ghi & ảnh mới từ `db_migrate/cic14005_cic_fs.sql` vào `cic_web` (hỗ trợ `--dry-run`, không ghi đè Page Builder/CMS). |
+| `node scripts/seed-project-layouts.mjs` | `[WRITE]` | Migration idempotent bổ sung cột `layout_mode`, `layout_config`, `layout_config_en` cho `cic_projects`, seed dự án CSS **Thép Việt Ý** (`/images/projects/thep-viet-y/*`) và chuyển 3 dự án BIM thực tế sang Page Builder `bim`. |
 | `npm run db:export-seed` | `[SAFE]` | Xuất toàn bộ **68 bảng** schema `cic_web` (`0` bảng trong `public`), triggers, sequence sync và guard RLS sang `db_migrate/production_seed_full.sql` & `db_migrate/production_data_only.sql`. |
 | `npm run db:export-production` | `[SAFE]` | **Chạy trọn gói** `media:export-local` rồi đến `db:export-seed` trước khi backup hoặc chuyển server. |
 | `npm run db:seed-production` | `[WRITE]` | Nạp `db_migrate/production_seed_full.sql` vào DB đích (`DATABASE_URL`) qua `psql --single-transaction -v ON_ERROR_STOP=1` với `PGCLIENTENCODING=UTF8`. |

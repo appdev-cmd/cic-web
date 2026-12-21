@@ -2,14 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 import {
   ArrowLeft,
   ChevronRight,
   MapPin,
   Calendar,
   CheckCircle2,
-  Quote,
   ArrowRight,
   MessageSquare,
 } from 'lucide-react';
@@ -21,6 +20,8 @@ import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { useI18n } from '@/shared/i18n';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { ProjectPageBuilderView } from './layouts/ProjectPageBuilderView';
+import { ProjectRelatedAndCta } from './layouts/ProjectRelatedAndCta';
 
 interface ProjectDetailRuntimeViewProps {
   project: ProjectDetailViewModel;
@@ -55,6 +56,20 @@ export function ProjectDetailRuntimeView({
       setIsConsultationOpen(true);
     }
   };
+
+  if (project.layoutMode && project.layoutMode !== 'classic' && project.layoutConfig) {
+    return (
+      <ProjectPageBuilderView
+        project={project}
+        config={project.layoutConfig}
+        onBack={onBack}
+        onNavigateHome={onNavigateHome}
+        onNavigateToProduct={onNavigateToProduct}
+        onNavigateToService={onNavigateToService}
+        onOpenConsultation={onOpenConsultation}
+      />
+    );
+  }
 
   return (
     <div className="pt-8 pb-20 relative z-10 bg-slate-50/50 overflow-x-clip">
@@ -282,116 +297,16 @@ export function ProjectDetailRuntimeView({
             </aside>
           </div>
 
-          {/* Related Projects Section */}
-          {project.relatedProjects && project.relatedProjects.length > 0 && (
-            <section className="space-y-6 pt-6 border-t border-slate-200/80">
-              <Reveal variant="up" distance="sm" className="flex justify-between items-end">
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-orange-600 block">
-                    {isEn ? 'Other Projects' : 'Dự án khác'}
-                  </span>
-                  <h3 className="text-lg sm:text-xl font-extrabold text-slate-950 mt-1">
-                    {isEn ? 'Featured Projects' : 'Dự án tiêu biểu'}
-                  </h3>
-                </div>
-              </Reveal>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                {project.relatedProjects.map((proj, idx) => (
-                  <RevealItem
-                    key={proj.id}
-                    index={idx}
-                    columns={3}
-                    step={0.1}
-                    variant="up"
-                    distance="sm"
-                    duration={MOTION_DURATION.card}
-                    className="flex"
-                  >
-                    <Link
-                      href={locale === 'en' ? `/en/projects/${proj.slug}` : `/projects/${proj.slug}`}
-                      className="w-full bg-white border border-slate-200 hover:border-orange-500 group cursor-pointer flex flex-col hover:shadow-md transition-all duration-300 rounded-[10px] overflow-hidden"
-                    >
-                      <div className="aspect-video overflow-hidden relative bg-slate-100">
-                        {proj.image ? (
-                          <img
-                            src={proj.image}
-                            alt={proj.title}
-                            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                            referrerPolicy="no-referrer"
-                          />
-                        ) : null}
-                      </div>
-                      <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
-                        <div className="space-y-1">
-                          {proj.solution && (
-                            <span className="text-xs font-bold uppercase tracking-wider text-orange-600 block">
-                              {proj.solution}
-                            </span>
-                          )}
-                          <h4 className="text-base font-bold text-slate-900 line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors">
-                            {proj.title}
-                          </h4>
-                        </div>
-                        <span className="text-[13px] font-bold text-orange-600 flex items-center gap-1 pt-2">
-                          {isEn ? 'View details' : 'Xem chi tiết'}{' '}
-                          <ArrowRight
-                            size={14}
-                            className="transition-transform group-hover:translate-x-1 text-orange-600"
-                          />
-                        </span>
-                      </div>
-                    </Link>
-                  </RevealItem>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* CTA Section */}
-          <Reveal
-            as="section"
-            variant="up"
-            distance="sm"
-            duration={MOTION_DURATION.base}
-            className="py-12 px-6 sm:px-10 rounded-[12px] bg-gradient-to-br from-orange-600 via-amber-600 to-orange-700 text-white text-center relative overflow-hidden shadow-md space-y-5"
-          >
-            <div className="relative z-10 max-w-2xl mx-auto space-y-3">
-              <h2 className="text-xl sm:text-2xl font-extrabold leading-tight">
-                {isEn ? 'Ready to digitalize your project journey?' : 'Sẵn sàng khởi đầu hành trình số hóa dự án của bạn?'}
-              </h2>
-              <p className="text-white/90 text-xs sm:text-sm font-normal leading-relaxed">
-                {isEn
-                  ? 'Let CIC Technology experts support your engineering optimization, BIM adoption, and infrastructure digital transformation today.'
-                  : 'Hãy để đội ngũ chuyên gia CIC Technology hỗ trợ bạn tối ưu hóa thiết kế, ứng dụng mô hình BIM và chuyển đổi số quy trình quản lý hạ tầng ngay hôm nay.'}
-              </p>
-              <div className="flex flex-wrap justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={handleOpenConsultation}
-                  className="bg-white text-orange-600 hover:bg-slate-100 px-6 py-3 rounded-[8px] font-bold text-xs uppercase tracking-wider shadow-md transition-all hover:scale-105 cursor-pointer"
-                >
-                  {isEn ? 'Request Consultation' : 'Yêu cầu tư vấn ngay'}
-                </button>
-                {onBack ? (
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="border border-white/60 hover:border-white text-white px-6 py-3 rounded-[8px] font-bold text-xs uppercase tracking-wider hover:bg-white/10 transition-all cursor-pointer inline-flex items-center justify-center"
-                  >
-                    {isEn ? 'Explore All Projects' : 'Khám phá tất cả dự án'}
-                  </button>
-                ) : (
-                  <Link
-                    href={projectsHref}
-                    className="border border-white/60 hover:border-white text-white px-6 py-3 rounded-[8px] font-bold text-xs uppercase tracking-wider hover:bg-white/10 transition-all cursor-pointer inline-flex items-center justify-center"
-                  >
-                    {isEn ? 'Explore All Projects' : 'Khám phá tất cả dự án'}
-                  </Link>
-                )}
-              </div>
-            </div>
-          </Reveal>
+          {/* Related Projects & CTA Section */}
+          <ProjectRelatedAndCta
+            relatedProjects={project.relatedProjects}
+            showRelated
+            showCta
+            locale={isEn ? 'en' : 'vi'}
+            projectsHref={projectsHref}
+            onBack={onBack}
+            onOpenConsultation={handleOpenConsultation}
+          />
         </div>
       </div>
 

@@ -345,6 +345,7 @@ export const ProjectsManager: React.FC<Props> = ({
         <>
           <ProjectFormView
             project={editing}
+            allProjects={projects}
             productOptions={productOptions}
             serviceOptions={serviceOptions}
             sectorOptions={sectors}

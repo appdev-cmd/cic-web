@@ -16,6 +16,9 @@ const projectSnapshotSchema = z.object({
     tagline: nullableText,
     summary: nullableText,
     content: nullableText,
+    layout_mode: z.string().optional(),
+    layout_config: optionalNullableText,
+    layout_config_en: optionalNullableText,
     sector: nullableText,
     solution: nullableText,
     technologies: z.array(z.string()),
@@ -61,7 +64,8 @@ const nullableInt = (value: unknown) => value == null ? null : Number(value);
 
 export async function moveProjectToTrash(sql: Sql, projectId: number, actorId: number): Promise<{ trashId: string; title: string }> {
   const [row] = await sql`
-    SELECT id,title,alias,tagline,summary,content,sector,solution,technologies,customer_name,location,
+    SELECT id,title,alias,tagline,summary,content,layout_mode,layout_config,layout_config_en,
+      sector,solution,technologies,customer_name,location,
       title_en,alias_en,tagline_en,summary_en,content_en,sector_en,solution_en,location_en,
       start_year,end_year,is_ongoing,image,is_featured,published,ordering,seo_title,seo_keyword,
       seo_description,seo_title_en,seo_keyword_en,seo_description_en,
@@ -76,7 +80,11 @@ export async function moveProjectToTrash(sql: Sql, projectId: number, actorId: n
     version: 1,
     record: {
       id: Number(row.id), title: String(row.title), alias: String(row.alias), tagline: nullable(row.tagline),
-      summary: nullable(row.summary), content: nullable(row.content), sector: nullable(row.sector), solution: nullable(row.solution),
+      summary: nullable(row.summary), content: nullable(row.content),
+      layout_mode: row.layout_mode ? String(row.layout_mode) : 'classic',
+      layout_config: nullable(row.layout_config),
+      layout_config_en: nullable(row.layout_config_en),
+      sector: nullable(row.sector), solution: nullable(row.solution),
       technologies: Array.isArray(row.technologies) ? row.technologies.map(String) : [], customer_name: nullable(row.customer_name),
       location: nullable(row.location),
       title_en: nullable(row.title_en), alias_en: nullable(row.alias_en), tagline_en: nullable(row.tagline_en),
@@ -156,13 +164,15 @@ async function restoreProject(sql: Sql, rawSnapshot: unknown, mode: TrashRestore
     : (record.alias_en ?? null);
   await sql`
     INSERT INTO cic_projects
-      (id,title,alias,tagline,summary,content,sector,solution,technologies,customer_name,location,
+      (id,title,alias,tagline,summary,content,layout_mode,layout_config,layout_config_en,sector,solution,technologies,customer_name,location,
        title_en,alias_en,tagline_en,summary_en,content_en,sector_en,solution_en,location_en,
        start_year,end_year,is_ongoing,image,is_featured,published,ordering,seo_title,seo_keyword,seo_description,
        seo_title_en,seo_keyword_en,seo_description_en,created_by,updated_by,created_time,updated_time)
     OVERRIDING SYSTEM VALUE
     VALUES
-      (${record.id},${record.title},${alias},${record.tagline},${record.summary},${record.content},${record.sector},${record.solution},
+      (${record.id},${record.title},${alias},${record.tagline},${record.summary},${record.content},
+       ${record.layout_mode ?? 'classic'},${record.layout_config ?? null},${record.layout_config_en ?? null},
+       ${record.sector},${record.solution},
        ${sql.array(record.technologies ?? [], 1009)},${record.customer_name},${record.location},
        ${record.title_en ?? null},${aliasEn},${record.tagline_en ?? null},${record.summary_en ?? null},${record.content_en ?? null},
        ${record.sector_en ?? null},${record.solution_en ?? null},${record.location_en ?? null},

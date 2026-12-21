@@ -1,6 +1,17 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
+import {
+  parseProjectPageConfig,
+  PROJECT_LAYOUT_MODES,
+  type ProjectLayoutMode,
+} from '../domain/projectLayoutContract';
 import type { ProjectListItemViewModel, ProjectDetailViewModel, ProjectRelationLink } from '../types';
+
+function normalizeLayoutMode(value?: string | null): ProjectLayoutMode {
+  return PROJECT_LAYOUT_MODES.includes(value as ProjectLayoutMode)
+    ? (value as ProjectLayoutMode)
+    : 'classic';
+}
 
 type ProjectRow = {
   id: number | string;
@@ -23,6 +34,9 @@ type ProjectRow = {
   seo_title?: string | null;
   seo_keyword?: string | null;
   seo_description?: string | null;
+  layout_mode?: string | null;
+  layout_config?: string | null;
+  layout_config_en?: string | null;
 };
 
 export function formatProjectPeriod(
@@ -55,6 +69,7 @@ export function mapProjectListItem(row: ProjectRow, locale: 'vi' | 'en' = 'vi'):
     isOngoing: Boolean(row.is_ongoing),
     isFeatured: Boolean(row.is_featured),
     timeDisplay: formatProjectPeriod(row.start_year, row.end_year, Boolean(row.is_ongoing), locale),
+    layoutMode: normalizeLayoutMode(row.layout_mode),
   };
 }
 
@@ -75,7 +90,7 @@ export async function listPublishedProjects(locale: 'vi' | 'en' = 'vi'): Promise
                technologies,
                customer_name,
                NULLIF(btrim(location_en), '') AS location,
-               start_year, end_year, is_ongoing, is_featured, ordering
+               start_year, end_year, is_ongoing, is_featured, ordering, layout_mode
         FROM cic_projects
         WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
         ORDER BY CASE WHEN is_featured = true THEN 0 ELSE 1 END ASC,
@@ -86,7 +101,7 @@ export async function listPublishedProjects(locale: 'vi' | 'en' = 'vi'): Promise
     : await sql<ProjectRow[]>`
         SELECT id, title, alias, tagline, summary, image, sector, solution,
                technologies, customer_name, location, start_year, end_year, is_ongoing,
-               is_featured, ordering
+               is_featured, ordering, layout_mode
         FROM cic_projects
         WHERE published = true AND NULLIF(btrim(title), '') IS NOT NULL
         ORDER BY CASE WHEN is_featured = true THEN 0 ELSE 1 END ASC,
@@ -117,6 +132,7 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
                customer_name,
                NULLIF(btrim(location_en), '') AS location,
                start_year, end_year, is_ongoing, is_featured, ordering,
+               layout_mode, layout_config, layout_config_en,
                COALESCE(NULLIF(btrim(seo_title_en), ''), title_en) AS seo_title,
                NULLIF(btrim(seo_keyword_en), '') AS seo_keyword,
                NULLIF(btrim(seo_description_en), '') AS seo_description
@@ -127,7 +143,8 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
     : await sql<ProjectRow[]>`
         SELECT id, title, alias, tagline, summary, content, image, sector, solution,
                technologies, customer_name, location, start_year, end_year, is_ongoing,
-               is_featured, ordering, seo_title, seo_keyword, seo_description
+               is_featured, ordering, layout_mode, layout_config, layout_config_en,
+               seo_title, seo_keyword, seo_description
         FROM cic_projects
         WHERE published = true AND NULLIF(btrim(title), '') IS NOT NULL AND (lower(btrim(alias)) = lower(btrim(${slug})) OR lower(btrim(alias_en)) = lower(btrim(${slug})))
         LIMIT 1
@@ -235,10 +252,15 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
   ];
 
   const baseItem = mapProjectListItem(row, locale);
+  const rawLayoutConfig = isEn
+    ? row.layout_config_en?.trim() || row.layout_config
+    : row.layout_config;
+  const layoutConfig = parseProjectPageConfig(rawLayoutConfig);
 
   return {
     ...baseItem,
     content: row.content ?? null,
+    layoutConfig,
     seoTitle: row.seo_title ?? row.title,
     seoKeyword: row.seo_keyword ?? null,
     seoDescription: row.seo_description ?? row.summary,

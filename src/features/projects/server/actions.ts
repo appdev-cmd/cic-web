@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requirePermission } from '@/server/auth/guards';
 import { projectInputSchema } from '../schemas/projectInput';
+import { collectProjectConfigMediaUrls } from '../domain/projectLayoutContract';
 import { createProject, deleteProject, deleteProjects, updateProject, updateProjects } from './repository';
 import { getPostgresClient } from '@/server/db/postgres';
 import { invalidateHomePageCache } from '@/features/static-pages/server/homeResolver';
@@ -91,7 +92,13 @@ export async function createProjectAction(payload: unknown) {
   const { input, relations } = parsePayload(payload);
   const result = await createProject(input, relations, user.legacyUserId);
   await assignUncategorizedMediaToFolder(
-    [input.image, input.content, input.content_en],
+    [
+      input.image,
+      input.content,
+      input.content_en,
+      ...collectProjectConfigMediaUrls(input.layout_config),
+      ...collectProjectConfigMediaUrls(input.layout_config_en),
+    ],
     'projects',
     'vi'
   );
@@ -104,7 +111,13 @@ export async function updateProjectAction(id: string, payload: unknown) {
   const { input, relations } = parsePayload(payload);
   const result = await updateProject(idSchema.parse(id), input, relations, user.legacyUserId);
   await assignUncategorizedMediaToFolder(
-    [input.image, input.content, input.content_en],
+    [
+      input.image,
+      input.content,
+      input.content_en,
+      ...collectProjectConfigMediaUrls(input.layout_config),
+      ...collectProjectConfigMediaUrls(input.layout_config_en),
+    ],
     'projects',
     'vi'
   );

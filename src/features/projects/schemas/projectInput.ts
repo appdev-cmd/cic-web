@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  parseProjectPageConfig,
+  PROJECT_LAYOUT_MODES,
+} from '../domain/projectLayoutContract';
 
 /** Write contract mirrors cic_projects constraints; UI-only fields are excluded. */
 export const projectInputSchema = z.object({
@@ -7,6 +11,9 @@ export const projectInputSchema = z.object({
   tagline: z.string().nullable().optional(),
   summary: z.string().nullable().optional(),
   content: z.string().nullable().optional(),
+  layout_mode: z.enum(PROJECT_LAYOUT_MODES).default('classic'),
+  layout_config: z.string().nullable().optional(),
+  layout_config_en: z.string().nullable().optional(),
   sector: z.string().max(150).nullable().optional(),
   solution: z.string().max(255).nullable().optional(),
   technologies: z.array(z.string().trim().min(1)).default([]),
@@ -34,6 +41,8 @@ export const projectInputSchema = z.object({
   seo_keyword_en: z.string().max(500).nullable().optional(),
   seo_description_en: z.string().nullable().optional(),
 }).refine((value) => value.end_year == null || value.start_year == null || value.end_year >= value.start_year, { path: ['end_year'], message: 'end_year must be greater than or equal to start_year' })
-  .refine((value) => !value.is_ongoing || value.end_year == null, { path: ['end_year'], message: 'Ongoing projects cannot have an end_year' });
+  .refine((value) => !value.is_ongoing || value.end_year == null, { path: ['end_year'], message: 'Ongoing projects cannot have an end_year' })
+  .refine((value) => !value.layout_config?.trim() || Boolean(parseProjectPageConfig(value.layout_config)), { path: ['layout_config'], message: 'Invalid project layout_config JSON schema' })
+  .refine((value) => !value.layout_config_en?.trim() || Boolean(parseProjectPageConfig(value.layout_config_en)), { path: ['layout_config_en'], message: 'Invalid project layout_config_en JSON schema' });
 
 export type ProjectInput = z.infer<typeof projectInputSchema>;

@@ -1,4 +1,5 @@
 import type { ProjectDetailViewModel, ProjectListItemViewModel, ProjectRelationLink } from '@/features/projects/types';
+import { parseProjectPageConfig } from '@/features/projects/domain/projectLayoutContract';
 import { normalizeMediaUrl } from '@/shared/lib/rich-text-normalize';
 import type { CmsProject, ProjectRelationOption } from './types';
 
@@ -29,6 +30,7 @@ function mapCmsProjectToListItem(project: CmsProject): ProjectListItemViewModel 
     isOngoing: Boolean(project.is_ongoing),
     isFeatured: Boolean(project.is_featured),
     timeDisplay: formatProjectPeriodText(project),
+    layoutMode: project.layout_mode ?? 'classic',
   };
 }
 
@@ -87,6 +89,7 @@ export function buildProjectPreviewViewModel(
   return {
     ...baseItem,
     content: project.content || null,
+    layoutConfig: parseProjectPageConfig(project.layout_config),
     seoTitle: project.seo_title || project.title || null,
     seoKeyword: project.seo_keyword || null,
     seoDescription: project.seo_description || project.summary || null,

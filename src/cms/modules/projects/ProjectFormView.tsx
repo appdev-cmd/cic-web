@@ -36,9 +36,13 @@ import {
 } from '@/features/ai-operator/server/shared-actions';
 import type { CmsProject, ProjectRelationOption } from './types';
 import { FEATURED_CONTENT_LIMITS } from '../featuredContentPolicy';
+import { LayoutTemplate } from 'lucide-react';
+import type { ProjectLayoutMode } from '@/features/projects/domain/projectLayoutContract';
+import { ProjectPageBuilderTab } from './studio/ProjectPageBuilderTab';
 
 interface Props {
   project: CmsProject | null;
+  allProjects?: CmsProject[];
   productOptions: ProjectRelationOption[];
   serviceOptions: ProjectRelationOption[];
   sectorOptions?: string[];
@@ -69,6 +73,7 @@ const slugify = (value: string) =>
 
 export const ProjectFormView: React.FC<Props> = ({
   project,
+  allProjects = [],
   productOptions,
   serviceOptions,
   sectorOptions = [],
@@ -88,6 +93,9 @@ export const ProjectFormView: React.FC<Props> = ({
         tagline: '',
         summary: '',
         content: '',
+        layout_mode: 'classic',
+        layout_config: '',
+        layout_config_en: '',
         sector: '',
         solution: '',
         technologies: [],
@@ -123,6 +131,9 @@ export const ProjectFormView: React.FC<Props> = ({
   );
 
   const [form, setForm] = useState(initial);
+  const [editorTab, setEditorTab] = useState<'meta' | 'builder'>(
+    initial.layout_mode && initial.layout_mode !== 'classic' ? 'builder' : 'meta',
+  );
   const [technologyInput, setTechnologyInput] = useState(initial.technologies.join('\n'));
   const [manualAlias, setManualAlias] = useState(Boolean(project));
   const [error, setError] = useState('');
@@ -546,6 +557,70 @@ export const ProjectFormView: React.FC<Props> = ({
         </div>
       )}
 
+      {/* Primary Tabs: Metadata vs Full-Width Visual Page Builder */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
+        <div className="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200 gap-1">
+          <button
+            type="button"
+            onClick={() => setEditorTab('meta')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              editorTab === 'meta'
+                ? 'bg-orange-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:text-orange-600'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            Thông tin &amp; Metadata
+          </button>
+          <button
+            type="button"
+            onClick={() => setEditorTab('builder')}
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              editorTab === 'builder'
+                ? 'bg-orange-600 text-white shadow-xs'
+                : 'bg-white text-slate-600 hover:text-orange-600'
+            }`}
+          >
+            <LayoutTemplate className="h-4 w-4" />
+            Visual Page Builder
+            {form.layout_mode && form.layout_mode !== 'classic' ? (
+              <span
+                className={`ml-1 px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase ${
+                  editorTab === 'builder'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-orange-50 text-orange-700 border border-orange-200'
+                }`}
+              >
+                {form.layout_mode}
+              </span>
+            ) : null}
+          </button>
+        </div>
+        <span className="text-xs text-slate-500">
+          Chế độ hiện tại:{' '}
+          <strong className="text-slate-800">
+            {form.layout_mode === 'bim'
+              ? 'Page Builder – BIM'
+              : form.layout_mode === 'css'
+                ? 'Page Builder – CSS (Net Zero)'
+                : 'Bài viết RichText'}
+          </strong>
+        </span>
+      </div>
+
+      {editorTab === 'builder' ? (
+        <ProjectPageBuilderTab
+          form={form}
+          technologies={splitLines(technologyInput)}
+          allProjects={allProjects}
+          productOptions={productOptions}
+          serviceOptions={serviceOptions}
+          onChangeMode={(mode: ProjectLayoutMode) => set('layout_mode', mode)}
+          onChangeConfig={(loc, serialized) =>
+            set(loc === 'en' ? 'layout_config_en' : 'layout_config', serialized)
+          }
+        />
+      ) : (
       <div className="grid gap-6 xl:grid-cols-3">
         {/* Main Column */}
         <div className="min-w-0 space-y-6 xl:col-span-2">
@@ -1047,6 +1122,7 @@ export const ProjectFormView: React.FC<Props> = ({
           />
         </aside>
       </div>
+      )}
 
       {mediaPickerOpen && (
         <PageMediaPickerModal
