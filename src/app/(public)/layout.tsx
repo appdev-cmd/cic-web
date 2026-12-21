@@ -144,6 +144,12 @@ export default async function PublicLayout({ children }: Readonly<{ children: Re
         {children}
       </WebsiteShell>
       <PageViewTracker />
+      <Script
+        id="cic-erp-touch"
+        src={`${process.env.NEXT_PUBLIC_ERP_ORIGIN || 'https://erp.cic.com.vn'}/mkt-touch.js`}
+        data-site="cic-web"
+        strategy="afterInteractive"
+      />
     </>
   );
 }

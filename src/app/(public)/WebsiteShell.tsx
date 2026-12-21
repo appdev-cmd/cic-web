@@ -100,9 +100,9 @@ export function WebsiteShell({
                   ? [{ 
                       id: 'hotline',
                       icon: <Phone size={22} className="animate-pulse text-white" />, 
-                      label: `Hotline: ${hotline}`,
+                      label: `Hotline: ${hotline.split(/(?:\s*[/;|,]\s*|\s+[-–—]\s+)/)[0]?.trim() || hotline}`,
                       color: 'bg-orange-600 hover:bg-orange-500 shadow-orange-600/20', 
-                      link: `tel:${hotline.replace(/\D/g, '')}`
+                      link: `tel:${(hotline.split(/(?:\s*[/;|,]\s*|\s+[-–—]\s+)/)[0] || hotline).replace(/\D/g, '')}`
                     }]
                   : []),
                 ...(zaloUrl

@@ -2,7 +2,7 @@ import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
 
 export interface CachedRedirectRule {
-  id: number;
+  id: number | string;
   targetPath: string;
   statusCode: 301 | 302;
 }
@@ -48,17 +48,35 @@ export function normalizeRedirectPath(raw: string): string {
 
 async function loadActiveRedirectsFromDb(): Promise<Map<string, CachedRedirectRule>> {
   const sql = getPostgresClient();
-  const rows = await sql<
-    { id: number; source_path: string; target_path: string; status_code: number }[]
-  >`
-    SELECT id, source_path, target_path, status_code
-    FROM cic_redirects
-    WHERE is_active = true
-    ORDER BY id DESC
-  `;
+  const [erpRows, localRows] = await Promise.all([
+    sql<{ id: string; source_path: string; target_path: string; status_code: number }[]>`
+      SELECT id::text AS id, source_path, target_url AS target_path, status_code
+      FROM public.mkt_web_redirects
+      WHERE asset_id = '337832b9-0e71-498b-8f3a-a0b687dccb8e'::uuid
+        AND is_active = true
+      ORDER BY updated_at DESC
+    `.catch(() => []),
+    sql<{ id: number; source_path: string; target_path: string; status_code: number }[]>`
+      SELECT id, source_path, target_path, status_code
+      FROM cic_redirects
+      WHERE is_active = true
+      ORDER BY id DESC
+    `,
+  ]);
 
   const nextMap = new Map<string, CachedRedirectRule>();
-  for (const row of rows) {
+  for (const row of erpRows) {
+    const normalizedSource = normalizeRedirectPath(row.source_path);
+    if (!normalizedSource) continue;
+    if (!nextMap.has(normalizedSource)) {
+      nextMap.set(normalizedSource, {
+        id: row.id,
+        targetPath: row.target_path.trim(),
+        statusCode: row.status_code === 302 ? 302 : 301,
+      });
+    }
+  }
+  for (const row of localRows) {
     const normalizedSource = normalizeRedirectPath(row.source_path);
     if (!normalizedSource) continue;
     if (!nextMap.has(normalizedSource)) {
@@ -112,10 +130,14 @@ export function invalidateRedirectCache(): void {
   state.cacheLoadedAt = 0;
 }
 
-function recordRedirectHit(id: number): void {
+function recordRedirectHit(id: number | string): void {
   try {
     const sql = getPostgresClient();
-    void sql`UPDATE cic_redirects SET hit_count = hit_count + 1 WHERE id = ${id}`.catch(() => {});
+    if (typeof id === 'string') {
+      void sql`UPDATE public.mkt_web_redirects SET hit_count = COALESCE(hit_count, 0) + 1 WHERE id = ${id}::uuid`.catch(() => {});
+    } else {
+      void sql`UPDATE cic_redirects SET hit_count = hit_count + 1 WHERE id = ${id}`.catch(() => {});
+    }
   } catch {
     // Non-blocking hit counter
   }

@@ -31,8 +31,12 @@ export function ArticleJsonLd({
   const publishedIso = toIsoDate(datePublished);
   const modifiedIso = toIsoDate(dateModified);
 
-  const author = authorName?.trim()
-    ? { '@type': 'Person', name: authorName.trim() }
+  const cleanedAuthor = authorName?.trim();
+  const isGenericAuthor =
+    !cleanedAuthor ||
+    /^(admin|administrator|quantri|quản trị|system|root)$/i.test(cleanedAuthor);
+  const author = !isGenericAuthor
+    ? { '@type': 'Person', name: cleanedAuthor }
     : { '@id': `${CANONICAL_SITE_URL}/#organization` };
 
   const schema: Record<string, unknown> = {
