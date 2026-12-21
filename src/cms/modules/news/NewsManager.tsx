@@ -20,6 +20,8 @@ import { NewsFormView } from './NewsFormView';
 import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { ArticlePreviewModal } from './components/ArticlePreviewModal';
+import { CategorySpotlightNotice } from './components/CategorySpotlightNotice';
+import { isShareholderCategory } from '@/features/news/domain/newsSpotlight';
 import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
@@ -113,14 +115,35 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
   const [quickPinArticleId, setQuickPinArticleId] = useState<string | null>(null);
   const [isSavingFeatured, setIsSavingFeatured] = useState(false);
 
+  const shareholderCategoryIds = useMemo(() => {
+    const ids = new Set<string>(['11', '12', '13', '14', '15']);
+    for (const c of categories) {
+      if (
+        isShareholderCategory(c.alias, c.name) ||
+        c.parent_id === '11' ||
+        ids.has(c.id)
+      ) {
+        ids.add(c.id);
+      }
+    }
+    return ids;
+  }, [categories]);
+
+  const isShareholderArticle = (art: NewsArticle): boolean => {
+    if (shareholderCategoryIds.has(art.category_id)) return true;
+    const cat = categories.find((c) => c.id === art.category_id);
+    return cat ? isShareholderCategory(cat.alias, cat.name) : false;
+  };
+
   const orderedFeaturedIds = useMemo(
     () =>
       scopeFilteredArticles
-        .filter((a) => a.published && a.is_hot)
+        .filter((a) => a.published && a.is_hot && !isShareholderArticle(a))
         .sort((a, b) => (a.ordering || 50) - (b.ordering || 50))
         .slice(0, FEATURED_CONTENT_LIMITS.news)
         .map((a) => a.id),
-    [scopeFilteredArticles]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scopeFilteredArticles, shareholderCategoryIds, categories]
   );
 
   const featuredRankById = useMemo(
@@ -131,7 +154,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
   const orderedNonFeaturedIds = useMemo(() => {
     const pinnedSet = new Set(orderedFeaturedIds);
     return scopeFilteredArticles
-      .filter((a) => a.published && !pinnedSet.has(a.id))
+      .filter((a) => a.published && !pinnedSet.has(a.id) && !isShareholderArticle(a))
       .sort((a, b) => {
         const aOrd = (a.ordering ?? 50) >= 100 ? a.ordering : 999999;
         const bOrd = (b.ordering ?? 50) >= 100 ? b.ordering : 999999;
@@ -141,7 +164,8 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
       })
       .map((a) => a.id);
-  }, [scopeFilteredArticles, orderedFeaturedIds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scopeFilteredArticles, orderedFeaturedIds, shareholderCategoryIds, categories]);
 
   // Final Filtered List (Featured #1..#5 first, then Normal by ordering / recency)
   const filteredArticles = useMemo(() => {
@@ -278,6 +302,10 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     if (!target) return;
     if (!target.published) {
       showToast('Chỉ ghim được bài viết Đã xuất bản.');
+      return;
+    }
+    if (isShareholderArticle(target)) {
+      showToast('Tài liệu Quan hệ cổ đông hiển thị dạng bảng PDF, không ghim Tin nổi bật.');
       return;
     }
     const next = toggleQuickPinInLists({
@@ -646,6 +674,30 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
               <div className="flex justify-end md:col-span-2"><button type="button" disabled={!searchQuery && selectedCategory === 'ALL' && statusFilter === 'ALL'} onClick={() => { setSearchQuery(''); setSelectedCategory('ALL'); setStatusFilter('ALL'); setCurrentPage(1); }} className="flex h-9 w-24 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-slate-800"><RotateCcw className="h-3.5 w-3.5" />{dict.common.reset}</button></div>
             </div>
 
+            {/* Category Spotlight Preview Banner (matches public /news Method A) */}
+            {selectedCategory !== 'ALL' && (() => {
+              const catObj = categories.find((c) => c.id === selectedCategory);
+              const isSelectedCatShareholder =
+                shareholderCategoryIds.has(selectedCategory) ||
+                (catObj ? isShareholderCategory(catObj.alias, catObj.name) : false);
+              const publishedInCat = scopeFilteredArticles.filter(
+                (a) => a.published && a.category_id === selectedCategory
+              );
+              return (
+                <CategorySpotlightNotice
+                  categoryName={catObj?.name ?? getCategoryName(selectedCategory)}
+                  isShareholder={isSelectedCatShareholder}
+                  publishedArticles={publishedInCat}
+                  featuredRankById={featuredRankById}
+                  canEdit={capabilities.edit}
+                  onOpenFeaturedModal={(targetId) => {
+                    setQuickPinArticleId(targetId ?? null);
+                    setIsFeaturedModalOpen(true);
+                  }}
+                />
+              );
+            })()}
+
             {/* BULK ACTIONS BAR */}
             <CmsBulkActionBar
               selectedCount={selectedIds.length}
@@ -741,14 +793,12 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                                     setIsFeaturedModalOpen(true);
                                   }}
                                   title="Bấm để mở danh sách sắp xếp thứ tự bài viết Nổi bật (#1 → #6)"
-                                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 transition-colors cursor-pointer"
+                                  className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 border border-orange-200 dark:border-orange-800/60 hover:border-orange-400 transition-colors cursor-pointer"
                                 >
                                   ★ Nổi bật #{featuredRankById.get(art.id)}
                                   {featuredRankById.get(art.id) === 1
-                                    ? ' (Tin Tâm điểm)'
-                                    : (featuredRankById.get(art.id) ?? 0) <= 4
-                                    ? ' (Đáng chú ý)'
-                                    : ' (Trang chủ)'}
+                                    ? ' (Tâm điểm)'
+                                    : ' (Chuyên mục & Trang chủ)'}
                                 </button>
                               )}
                             </div>
@@ -816,11 +866,13 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              disabled={!capabilities.edit || !art.published}
+                              disabled={!capabilities.edit || !art.published || isShareholderArticle(art)}
                               onClick={() => void handleToggleHot(art.id)}
                               aria-pressed={featuredRankById.has(art.id)}
                               title={
-                                !art.published
+                                isShareholderArticle(art)
+                                  ? 'Tài liệu Quan hệ cổ đông hiển thị dạng bảng PDF, không ghim Tin nổi bật'
+                                  : !art.published
                                   ? 'Chỉ ghim được bài viết Đã xuất bản'
                                   : featuredRankById.has(art.id)
                                   ? 'Đang ghim Nổi bật — Bấm để bỏ ghim ngay'
@@ -910,18 +962,20 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}
         title="Quản lý & Sắp xếp Tin tức Nổi bật"
-        description="Ghim tối đa 6 bài Tin tức Nổi bật (#1 → #6) hiển thị trên Trang chủ (2 slide × 3 bài) và khu vực Tin Tâm điểm / Đáng chú ý / Hot News, cùng thứ tự nhóm Thường bên dưới."
+        description="Ghim tối đa 6 bài Nổi bật (#1 → #6): #1 làm Tin Tâm điểm ở /news (Tất cả & đúng chuyên mục), #2–#6 làm Tin Tâm điểm khi người dùng lọc đúng chuyên mục của bài đó. Cả 6 bài đều hiển thị trên Trang chủ (2 slide × 3 bài) và thanh Hot News. Cột phải 'Tin mới nhất' luôn tự lấy 3 bài mới nhất theo ngày đăng (loại trừ tài liệu Quan hệ cổ đông)."
         maxSlots={FEATURED_CONTENT_LIMITS.news}
         slotLabels={NEWS_SPOTLIGHT_SLOT_LABELS}
         items={
           isFeaturedModalOpen
-            ? scopeFilteredArticles.map((a) => ({
-                id: a.id,
-                title: a.title,
-                subtitle: `/${a.alias}`,
-                badge: getCategoryName(a.category_id),
-                published: a.published,
-              }))
+            ? scopeFilteredArticles
+                .filter((a) => !isShareholderArticle(a))
+                .map((a) => ({
+                  id: a.id,
+                  title: a.title,
+                  subtitle: `/${a.alias}`,
+                  badge: getCategoryName(a.category_id),
+                  published: a.published,
+                }))
             : []
         }
         initialPinnedIds={orderedFeaturedIds}

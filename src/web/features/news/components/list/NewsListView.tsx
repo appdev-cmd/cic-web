@@ -1,7 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { PublicNewsCategoryItem, PublicNewsItem } from '../../types';
+import {
+  comparePinnedHotNews,
+  isShareholderNewsItem,
+} from '@/features/news/domain/newsSpotlight';
 import { useNewsFilters } from '../../hooks/useNewsFilters';
 import { NewsTicker } from './NewsTicker';
 import { NewsHeroSection } from './NewsHeroSection';
@@ -31,64 +35,52 @@ export function NewsListView({
 }: NewsListViewProps) {
   const { t, locale } = useI18n();
   const isEn = locale === 'en';
+  const listTopRef = useRef<HTMLDivElement>(null);
   const [pdfDownloadedId, setPdfDownloadedId] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState(0);
-
-  const isNotShareholder = (item: PublicNewsItem) =>
-    item.category !== 'shareholder' &&
-    item.category !== 'quan-he-co-dong' &&
-    item.categoryId !== '11' &&
-    item.parentCategoryId !== '11';
-
-  // Hero section items: Ưu tiên các bài được đánh dấu nổi bật (isHot) theo đúng thứ tự user sắp xếp trong CMS, nếu thiếu mới lấy thêm bài mới nhất
-  const highlightedNews = useMemo(() => {
-    const getTime = (item: PublicNewsItem) => {
-      const ts = item.rawDate ? new Date(item.rawDate).getTime() : NaN;
-      return Number.isFinite(ts) ? ts : 0;
-    };
-    const hotArticles = items
-      .filter((item) => item.isHot && isNotShareholder(item))
-      .sort((a, b) => {
-        const ordA = a.ordering && a.ordering > 0 ? a.ordering : 999;
-        const ordB = b.ordering && b.ordering > 0 ? b.ordering : 999;
-        if (ordA !== ordB) return ordA - ordB;
-        return getTime(b) - getTime(a) || Number(b.id) - Number(a.id);
-      });
-    if (hotArticles.length >= 4) {
-      return hotArticles.slice(0, 4);
-    }
-    const hotIds = new Set(hotArticles.map((item) => item.id));
-    const nonHotArticles = items
-      .filter((item) => !hotIds.has(item.id) && isNotShareholder(item))
-      .sort((a, b) => {
-        const ordA = (a.ordering ?? 0) >= 100 ? (a.ordering ?? 999999) : 999999;
-        const ordB = (b.ordering ?? 0) >= 100 ? (b.ordering ?? 999999) : 999999;
-        if (ordA !== ordB) return ordA - ordB;
-        return getTime(b) - getTime(a) || Number(b.id) - Number(a.id);
-      });
-    return [...hotArticles, ...nonHotArticles].slice(0, 4);
-  }, [items]);
-
-  const highlightedIds = useMemo(
-    () => highlightedNews.map((item) => item.id),
-    [highlightedNews]
-  );
 
   const filters = useNewsFilters({
     items,
     categories,
     initialCategory: initialCategory || 'all',
-    heroHighlightedIds: highlightedIds,
   });
 
-  // Hot news ticker list
+  // Resolve display label for active category (for Hero context badge)
+  const activeCategoryLabel = useMemo(() => {
+    if (filters.activeCategory === 'all') return null;
+    const match = categories.find(
+      (c) => c.alias === filters.activeCategory || c.id === filters.activeCategory
+    );
+    if (match?.name) return match.name;
+    if (filters.activeCategory === 'company' || filters.activeCategory === 'tin-cong-ty') {
+      return isEn ? 'Company News' : 'Tin công ty';
+    }
+    if (filters.activeCategory === 'specialty' || filters.activeCategory === 'tin-chuyen-nganh') {
+      return isEn ? 'Technical Insights' : 'Tin chuyên ngành';
+    }
+    if (filters.activeCategory === 'promotion' || filters.activeCategory === 'tin-khuyen-mai') {
+      return isEn ? 'Promotions' : 'Tin khuyến mại';
+    }
+    if (filters.activeCategory === 'recruitment' || filters.activeCategory === 'tin-tuyen-dung') {
+      return isEn ? 'Careers' : 'Tin tuyển dụng';
+    }
+    return null;
+  }, [filters.activeCategory, categories, isEn]);
+
+  // Hot news ticker list (global non-shareholder hot stories)
   const breakingNewsList = useMemo(() => {
-    const hot = items
-      .filter((item) => item.isHot && isNotShareholder(item))
-      .sort((a, b) => (a.ordering || 999) - (b.ordering || 999));
+    const eligible = items.filter((item) => !isShareholderNewsItem(item));
+    const hot = eligible.filter((item) => item.isHot).sort(comparePinnedHotNews);
     if (hot.length > 0) return hot.slice(0, 6);
-    return highlightedNews.length > 0 ? highlightedNews : items.filter(isNotShareholder).slice(0, 6);
-  }, [items, highlightedNews]);
+    return eligible.slice(0, 6);
+  }, [items]);
+
+  const handlePageChange = (page: number) => {
+    filters.setCurrentPage(page);
+    if (typeof window !== 'undefined' && listTopRef.current) {
+      listTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleDownloadAttachment = (e: React.MouseEvent, item: PublicNewsItem) => {
     e.stopPropagation();
@@ -129,11 +121,21 @@ export function NewsListView({
     return isEn ? 'News' : 'Tin tức';
   };
 
+  const showHeroNow =
+    !filters.isShareholderActive &&
+    filters.heroSelection.showHero &&
+    Boolean(filters.heroSelection.mainStory) &&
+    filters.currentPage === 1;
+
+  const shouldRenderGrid =
+    !filters.isShareholderActive &&
+    !(filters.heroSelection.showHero && filters.paginatedNews.length === 0);
+
   return (
     <div className="min-h-screen bg-slate-50/50 text-slate-800 overflow-x-clip">
       <div className="py-8 sm:py-12 border-b border-slate-200/80">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {/* Main Title & Editorial Headline */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          {/* 1. Main Title & Editorial Headline */}
           <Reveal trigger="mount" variant="left" distance="sm" className="border-l-4 border-orange-600 pl-6 space-y-2">
             <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
               {t.news.catalogTitle}
@@ -143,22 +145,13 @@ export function NewsListView({
             </p>
           </Reveal>
 
-          {/* Running News Ticker */}
+          {/* 2. Running News Ticker */}
           <NewsTicker
             breakingNews={breakingNewsList}
             onSelectNews={onSelectNews}
           />
 
-          {/* HERO NEWSROOM SECTION (Top Highlight Story + Vertical Side Features) */}
-          {filters.activeCategory === 'all' && !filters.hasActiveFilters && highlightedNews.length > 0 && (
-            <NewsHeroSection
-              highlightedNews={highlightedNews}
-              onSelectNews={onSelectNews}
-              getTypeSimpleText={getTypeSimpleText}
-            />
-          )}
-
-          {/* CATEGORY SELECTOR PILL TABS */}
+          {/* 3. CATEGORY SELECTOR PILL TABS (Anchored above dynamic content — zero layout jump) */}
           <NewsCategoryTabs
             categories={categories}
             activeCategory={filters.activeCategory}
@@ -167,7 +160,7 @@ export function NewsListView({
             onSelectShareholderDocType={filters.setShareholderDocType}
           />
 
-          {/* FILTER AND SEARCH BAR */}
+          {/* 4. FILTER AND SEARCH BAR (Anchored directly under tabs) */}
           <NewsFilterBar
             activeCategory={filters.activeCategory}
             searchQuery={filters.searchQuery}
@@ -193,8 +186,8 @@ export function NewsListView({
             hasActiveFilters={filters.hasActiveFilters}
           />
 
-          {/* MAIN NEWS CONTENT CONTAINER */}
-          <div className="pt-2">
+          {/* 5. DYNAMIC CONTENT AREA (Per-category Hero + non-duplicate Grid / Shareholder PDFs) */}
+          <div ref={listTopRef} className="scroll-mt-24 space-y-8 pt-2">
             {filters.isShareholderActive ? (
               <ShareholderDocumentList
                 items={filters.paginatedNews}
@@ -203,12 +196,43 @@ export function NewsListView({
                 downloadProgress={downloadProgress}
               />
             ) : (
-              <NewsGrid
-                items={filters.paginatedNews}
-                onSelectNews={onSelectNews}
-                getTypeSimpleText={getTypeSimpleText}
-                onResetFilters={filters.resetFilters}
-              />
+              <>
+                {showHeroNow && filters.heroSelection.mainStory && (
+                  <NewsHeroSection
+                    key={filters.activeCategory}
+                    mainStory={filters.heroSelection.mainStory}
+                    mainStoryIsPinned={filters.heroSelection.mainStoryIsPinned}
+                    sideStories={filters.heroSelection.sideStories}
+                    activeCategoryLabel={activeCategoryLabel}
+                    isAllCategory={filters.activeCategory === 'all'}
+                    onSelectNews={onSelectNews}
+                    getTypeSimpleText={getTypeSimpleText}
+                  />
+                )}
+
+                {shouldRenderGrid && (
+                  <div className="space-y-5">
+                    {showHeroNow && filters.paginatedNews.length > 0 && (
+                      <div className="flex items-center justify-between gap-3 pt-2 pb-2 border-b border-slate-200/80">
+                        <h2 className="text-sm font-extrabold uppercase tracking-tight text-slate-900">
+                          {isEn ? 'More Articles' : 'Bài viết khác'}
+                        </h2>
+                        <span className="text-xs font-semibold text-slate-500">
+                          {isEn
+                            ? `${filters.totalGridItems} articles`
+                            : `${filters.totalGridItems} bài viết`}
+                        </span>
+                      </div>
+                    )}
+                    <NewsGrid
+                      items={filters.paginatedNews}
+                      onSelectNews={onSelectNews}
+                      getTypeSimpleText={getTypeSimpleText}
+                      onResetFilters={filters.resetFilters}
+                    />
+                  </div>
+                )}
+              </>
             )}
           </div>
 
@@ -216,7 +240,7 @@ export function NewsListView({
           <NewsPagination
             currentPage={filters.currentPage}
             totalPages={filters.totalPages}
-            onPageChange={filters.setCurrentPage}
+            onPageChange={handlePageChange}
           />
 
           {/* BOTTOM CTA BANNER */}

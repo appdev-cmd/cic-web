@@ -1,4 +1,4 @@
 export const NEWS_PLACEMENT_LIMITS = {
-  featured: 4,
-  homepage: 4,
+  featured: 6,
+  homepage: 6,
 } as const;

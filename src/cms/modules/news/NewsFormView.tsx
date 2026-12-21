@@ -34,8 +34,8 @@ import { RichTextEditor } from '../static_pages/RichTextEditor';
 import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 import type { CmsMediaPickerItem } from '../../data/MediaPickerDataSource';
 import { ProductFileInput } from '../products/ProductFileInput';
+import { isShareholderCategory } from '@/features/news/domain/newsSpotlight';
 import type { NewsArticle, NewsCategory, RelatedProductItem } from './types';
-import { NEWS_PLACEMENT_LIMITS } from './newsPlacementPolicy';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import { ArticlePreviewModal } from './components/ArticlePreviewModal';
@@ -154,9 +154,24 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
   const isShareholderSelected = Boolean(
     selectedCategory &&
       (selectedCategory.id === '11' ||
-        /co-dong|bao-cao|dieu-le/i.test(selectedCategory.alias || '') ||
-        /cổ đông|báo cáo|điều lệ/i.test(selectedCategory.name || ''))
+        selectedCategory.parent_id === '11' ||
+        isShareholderCategory(selectedCategory.alias, selectedCategory.name))
   );
+
+  const handleCategoryChange = (nextCategoryId: string) => {
+    setCategoryId(nextCategoryId);
+    const nextCat = categories.find((c) => c.id === nextCategoryId);
+    const isNextShareholder = Boolean(
+      nextCat &&
+        (nextCat.id === '11' ||
+          nextCat.parent_id === '11' ||
+          isShareholderCategory(nextCat.alias, nextCat.name))
+    );
+    if (isNextShareholder) {
+      setIsHot(false);
+      setShowInHomepage(false);
+    }
+  };
 
   const getCategoryName = () => selectedCategory?.name || '';
 
@@ -743,7 +758,7 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                 <SearchableSelect
                   options={categories.map((item) => ({ id: item.id, label: item.name }))}
                   selectedId={categoryId}
-                  onChange={setCategoryId}
+                  onChange={handleCategoryChange}
                 />
               </div>
               {/* Tóm tắt bài viết / Sapo - Có thể nhập để thêm thông tin hoặc để trống */}
@@ -1109,9 +1124,9 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                   maxSlots={6}
                   roleDescription={
                     <>
-                      Thứ tự tự động: <strong>#1</strong> làm Tin Tâm điểm lớn đầu trang,{' '}
-                      <strong>#2–#4</strong> vào cột Đáng chú ý trang Tin tức,{' '}
-                      <strong>Top 6</strong> hiển thị trên Trang chủ (2 slide × 3 bài) &amp; thanh chữ Hot News.
+                      <strong>#1</strong> làm Tin Tâm điểm lớn ở trang Tin tức (<em>Tất cả</em> &amp; chuyên mục của bài);{' '}
+                      <strong>#2–#6</strong> làm Tin Tâm điểm khi người dùng lọc đúng chuyên mục của bài đó.{' '}
+                      Cả <strong>Top 6</strong> đều hiển thị trên Trang chủ (2 slide × 3 bài) &amp; thanh Hot News. Cột phải <em>Tin mới nhất</em> luôn tự lấy 3 bài mới nhất theo ngày đăng.
                     </>
                   }
                   onOpenFeaturedModal={onOpenFeaturedModal}

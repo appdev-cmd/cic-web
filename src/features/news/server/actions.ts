@@ -10,6 +10,7 @@ import { invalidateHomePageCache } from '@/features/static-pages/server/homeReso
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { translateStructuredContentFields } from '@/features/ai-operator/server/translation-service';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
+import { isShareholderCategory } from '../domain/newsSpotlight';
 import { assignUncategorizedMediaToFolder } from '@/features/media/server/autoClassify';
 
 const refresh = () => {
@@ -249,27 +250,53 @@ export async function saveNewsUnifiedOrderAction(payload: {
 }): Promise<{ ok: true; error?: string } | { ok: false; error: string }> {
   try {
     await requirePermission('news', 'edit');
-    const pinnedNums = Array.from(
+    const rawPinnedNums = Array.from(
       new Set(
         (payload.pinnedIds ?? [])
           .map(Number)
           .filter((n) => Number.isInteger(n) && n > 0)
       )
-    ).slice(0, 6);
-    const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
-    const normalNums =
-      payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)
-        ? Array.from(
-            new Set(
-              payload.nonFeaturedIds
-                .map(Number)
-                .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n))
-            )
-          )
-        : [];
-    const normalOrders = normalNums.map((_, idx) => 100 + idx);
+    );
+    let pinnedNums = rawPinnedNums.slice(0, 6);
 
     await withTransaction(async (tx) => {
+      if (rawPinnedNums.length > 0) {
+        const candidateRows = await tx.unsafe<
+          Array<{ id: number; cat_id: number | null; cat_alias: string | null; cat_name: string | null; parent_id: number | null }>
+        >(
+          `SELECT n.id, c.id AS cat_id, c.alias AS cat_alias, c.name AS cat_name, c.parent_id
+           FROM cic_news n
+           LEFT JOIN cic_news_categories c ON c.id = n.category_id
+           WHERE n.id = ANY($1::int[])`,
+          [rawPinnedNums]
+        );
+        const shareholderArticleIds = new Set(
+          candidateRows
+            .filter(
+              (r) =>
+                isShareholderCategory(r.cat_alias, r.cat_name) ||
+                String(r.cat_id ?? '') === '11' ||
+                String(r.parent_id ?? '') === '11'
+            )
+            .map((r) => Number(r.id))
+        );
+        pinnedNums = rawPinnedNums
+          .filter((id) => !shareholderArticleIds.has(id))
+          .slice(0, 6);
+      }
+      const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
+      const normalNums =
+        payload.nonFeaturedChanged && Array.isArray(payload.nonFeaturedIds)
+          ? Array.from(
+              new Set(
+                payload.nonFeaturedIds
+                  .map(Number)
+                  .filter((n) => Number.isInteger(n) && n > 0 && !pinnedNums.includes(n))
+              )
+            )
+          : [];
+      const normalOrders = normalNums.map((_, idx) => 100 + idx);
+
       await tx.unsafe(
         `UPDATE cic_news
          SET is_hot = false,

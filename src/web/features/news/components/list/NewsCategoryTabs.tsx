@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { PublicNewsCategoryItem } from '../../types';
+import { isShareholderCategory } from '@/features/news/domain/newsSpotlight';
 import { useI18n } from '@/shared/i18n';
 
 export type NewsCategoryTabId = string;
@@ -71,7 +72,7 @@ export function NewsCategoryTabs({
   const { t, locale } = useI18n();
   const effectiveCategories = useMemo(() => {
     return categories.length > 0 ? categories : (locale === 'en' ? EN_FALLBACK_CATEGORIES : FALLBACK_CATEGORIES);
-  }, [categories]);
+  }, [categories, locale]);
 
   // Top level categories (no parentId)
   const topCategories = useMemo(() => {
@@ -96,10 +97,9 @@ export function NewsCategoryTabs({
     return effectiveCategories.filter((c) => c.parentId === currentCategoryObj.id);
   }, [effectiveCategories, currentCategoryObj, activeCategory]);
 
-  const isShareholderCategory = 
-    activeCategory === 'shareholder' ||
-    activeCategory === 'quan-he-co-dong' ||
-    currentCategoryObj?.alias === 'quan-he-co-dong' ||
+  const isShareholderCategoryActive =
+    isShareholderCategory(activeCategory) ||
+    isShareholderCategory(currentCategoryObj?.alias, currentCategoryObj?.name) ||
     currentCategoryObj?.id === '11';
 
   const getCategoryDisplayName = (cat: { alias?: string; name: string }) => {
@@ -119,7 +119,7 @@ export function NewsCategoryTabs({
   };
 
   return (
-    <div className="space-y-4 pt-4 border-t border-slate-200">
+    <div className="space-y-4 pt-3 border-t border-slate-200/80">
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         {/* Tab: Tất cả */}
         <button
@@ -174,7 +174,7 @@ export function NewsCategoryTabs({
       </div>
 
       {/* SUBMENU TABS (for Shareholder or categories with children) */}
-      {(isShareholderCategory || childCategories.length > 0) && (
+      {(isShareholderCategoryActive || childCategories.length > 0) && (
         <div className="pt-2 pb-1 border-t border-slate-100 flex items-center gap-2 overflow-x-auto scrollbar-none">
           {/* Subtab: Tất cả tài liệu */}
           <button

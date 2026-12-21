@@ -5,6 +5,7 @@ import { withTransaction } from '@/server/db/postgres';
 import { writeAuditEvent } from '@/server/audit/writer';
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { moveNewsToTrash } from '@/features/trash/server/adapters/news';
+import { isShareholderCategory } from '../domain/newsSpotlight';
 import type { NewsInput } from '../schemas/newsInput';
 import { assertNewsPlacementCapacity, type NewsLocale } from './placement';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
@@ -53,8 +54,21 @@ async function validate(sql: Sql, locale: NewsLocale, id: number | null, value: 
     }
   }
 
-  if (!(await sql.unsafe(`SELECT 1 FROM cic_news_categories WHERE id=$1`, [value.categoryId])).length) {
+  const catRows = await sql.unsafe<Array<{ id: number; alias: string; name: string; parent_id: number | null }>>(
+    `SELECT id, alias, name, parent_id FROM cic_news_categories WHERE id=$1`,
+    [value.categoryId]
+  );
+  if (!catRows.length) {
     throw new Error('Danh mục tin tức không hợp lệ.');
+  }
+  const cat = catRows[0];
+  const isShareholderCat =
+    isShareholderCategory(cat.alias, cat.name) ||
+    String(cat.id) === '11' ||
+    String(cat.parent_id ?? '') === '11';
+  if (isShareholderCat) {
+    value.isHot = false;
+    value.showInHomepage = false;
   }
   // Filter out self-reference or stale deleted related IDs gracefully instead of blocking save/publish on legacy articles.
   const filteredRelatedNews = value.relatedNewsIds.filter((relId) => relId !== (id ?? -1));

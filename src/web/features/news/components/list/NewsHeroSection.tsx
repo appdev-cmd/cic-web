@@ -9,22 +9,32 @@ import { MOTION_DURATION, Reveal, staggerDelay } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface NewsHeroSectionProps {
-  highlightedNews: PublicNewsItem[];
+  mainStory: PublicNewsItem;
+  mainStoryIsPinned: boolean;
+  sideStories: PublicNewsItem[];
+  activeCategoryLabel?: string | null;
+  isAllCategory?: boolean;
   onSelectNews: (id: string) => void;
   getTypeSimpleText: (item: PublicNewsItem) => string;
 }
 
 export function NewsHeroSection({
-  highlightedNews,
+  mainStory,
+  mainStoryIsPinned,
+  sideStories,
+  activeCategoryLabel,
+  isAllCategory = false,
   onSelectNews: _onSelectNews,
   getTypeSimpleText,
 }: NewsHeroSectionProps) {
   const { t, locale } = useI18n();
-  if (highlightedNews.length === 0) return null;
-
-  const mainStory = highlightedNews[0];
-  const sideStories = highlightedNews.slice(1, 4);
+  const isEn = locale === 'en';
   const mainHref = buildPublicDetailHref(locale, 'news', mainStory.slug || mainStory.id);
+  const badgeLabel = mainStoryIsPinned
+    ? t.news.featuredPosts
+    : isEn
+    ? 'Latest Spotlight'
+    : 'Tiêu điểm mới nhất';
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch pt-2 overflow-x-clip">
@@ -35,7 +45,7 @@ export function NewsHeroSection({
           className="w-full group cursor-pointer relative overflow-hidden bg-slate-950 min-h-[360px] lg:min-h-[420px] flex flex-col justify-end rounded-[12px]"
         >
           {mainStory.img?.trim() ? (
-            <img 
+            <img
               src={mainStory.img.trim()}
               alt={mainStory.title}
               className="absolute inset-0 w-full h-full object-cover opacity-85 group-hover:opacity-100 group-hover:scale-[1.05] transition-all duration-500 ease-out"
@@ -43,14 +53,21 @@ export function NewsHeroSection({
             />
           ) : null}
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
-          
+
           <div className="relative z-10 p-6 lg:p-8 space-y-3">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="px-3 py-1 bg-[#FC5115] text-white text-[10px] font-black uppercase tracking-wider rounded-[8px]">
-                {t.news.featuredPosts}
+                {badgeLabel}
               </span>
-              <span className="text-xs text-slate-300 font-semibold flex items-center gap-1">
-                <Clock size={13} className="text-[#FC5115]" /> {mainStory.date}
+              <span className="text-xs text-slate-200 font-semibold flex items-center gap-1.5">
+                <Clock size={13} className="text-[#FC5115]" />
+                <span>{mainStory.date}</span>
+                {isAllCategory && (
+                  <>
+                    <span className="text-slate-400">•</span>
+                    <span className="text-slate-100 font-semibold">{getTypeSimpleText(mainStory)}</span>
+                  </>
+                )}
               </span>
             </div>
 
@@ -66,11 +83,20 @@ export function NewsHeroSection({
         </Link>
       </Reveal>
 
-      {/* SECONDARY SIDE HIGHLIGHTS (5 cols - 3 stacked cards) */}
+      {/* SECONDARY SIDE HIGHLIGHTS (5 cols - 3 truly newest cards) */}
       <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
-        <div className="text-xs font-black uppercase tracking-widest text-slate-400 pb-2 border-b border-slate-200 flex items-center justify-between">
-          <span className="text-slate-900 font-extrabold text-sm uppercase tracking-tight">{t.news.latestPosts}</span>
-          <TrendingUp size={16} className="text-[#FC5115]" />
+        <div className="text-xs font-black uppercase tracking-widest text-slate-400 pb-2 border-b border-slate-200 flex items-center justify-between gap-2">
+          <span className="text-slate-900 font-extrabold text-sm uppercase tracking-tight">
+            {t.news.latestPosts}
+          </span>
+          <div className="flex items-center gap-2 min-w-0">
+            {!isAllCategory && activeCategoryLabel && (
+              <span className="text-[11px] font-semibold normal-case tracking-normal text-slate-500 truncate">
+                {activeCategoryLabel}
+              </span>
+            )}
+            <TrendingUp size={16} className="text-[#FC5115] shrink-0" />
+          </div>
         </div>
 
         <div className="flex-1 flex flex-col justify-between gap-2.5">
@@ -90,9 +116,9 @@ export function NewsHeroSection({
                 {/* Thumbnail Image */}
                 <div className="w-32 sm:w-36 lg:w-40 h-24 lg:h-28 shrink-0 overflow-hidden relative bg-slate-900 rounded-[10px] flex items-center justify-center">
                   {sideItem.img?.trim() ? (
-                    <img 
-                      src={sideItem.img.trim()} 
-                      alt={sideItem.title} 
+                    <img
+                      src={sideItem.img.trim()}
+                      alt={sideItem.title}
                       className="w-full h-full object-cover group-hover:scale-[1.08] transition-transform duration-500"
                       referrerPolicy="no-referrer"
                     />

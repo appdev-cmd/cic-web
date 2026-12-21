@@ -1,21 +1,25 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { PublicNewsCategoryItem, PublicNewsItem } from '../types';
-import { isShareholderCategory, resolveNewsCategoryGroup } from '../newsCategoryMatch';
+import {
+  compareNewsByRecency,
+  comparePinnedHotNews,
+  isShareholderCategory,
+  matchesNewsCategory,
+  resolveNewsHeroSelection,
+} from '@/features/news/domain/newsSpotlight';
 
 interface UseNewsFiltersOptions {
   items: PublicNewsItem[];
   categories?: PublicNewsCategoryItem[];
   initialCategory?: string;
-  heroHighlightedIds?: string[];
 }
 
 export function useNewsFilters({
   items,
   categories = [],
   initialCategory = 'all',
-  heroHighlightedIds = [],
 }: UseNewsFiltersOptions) {
   const [activeCategory, setActiveCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,6 +37,13 @@ export function useNewsFilters({
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState<number>(1);
+
+  // Sync active tab when navigating between /news?category=... links
+  useEffect(() => {
+    setActiveCategory(initialCategory || 'all');
+    setShareholderDocType('Tất cả tài liệu');
+    setCurrentPage(1);
+  }, [initialCategory]);
 
   // Check if any filter is active
   const hasActiveFilters = useMemo(() => {
@@ -86,46 +97,32 @@ export function useNewsFilters({
     [activeCategory]
   );
 
+  // Step 1: Match items against the active category tab (Single Source of Truth)
+  const categoryMatchedItems = useMemo(() => {
+    return items.filter((item) => matchesNewsCategory(item, activeCategory, categories));
+  }, [items, activeCategory, categories]);
+
+  // Step 2: Derive the Hero Spotlight strictly from the active category
+  const heroSelection = useMemo(
+    () =>
+      resolveNewsHeroSelection(categoryMatchedItems, {
+        isShareholder: isShareholderActive,
+        hasActiveFilters,
+      }),
+    [categoryMatchedItems, isShareholderActive, hasActiveFilters]
+  );
+
+  const heroIdSet = useMemo(
+    () => new Set(heroSelection.heroIds),
+    [heroSelection.heroIds]
+  );
+
+  // Step 3: Filter remaining grid items (deduplicating Hero items when Hero is shown)
   const filteredNews = useMemo(() => {
-    const isHeroVisible = activeCategory === 'all' && !hasActiveFilters && heroHighlightedIds.length > 0;
-
-    const getTime = (item: PublicNewsItem) => {
-      const ts = item.rawDate ? new Date(item.rawDate).getTime() : NaN;
-      return Number.isFinite(ts) ? ts : 0;
-    };
-
-    return items
+    return categoryMatchedItems
       .filter((item) => {
-        // Category filter
-        if (activeCategory !== 'all') {
-          const selectedCat = categories.find(
-            (c) => c.alias === activeCategory || c.id === activeCategory
-          );
-          const childCats = categories.filter(
-            (c) => selectedCat && c.parentId === selectedCat.id
-          );
-          const childIds = childCats.map((c) => c.id);
-          const childAliases = childCats.map((c) => c.alias);
-
-          const isDirectMatch =
-            item.category === activeCategory ||
-            item.categoryId === activeCategory ||
-            (selectedCat && (item.category === selectedCat.alias || item.categoryId === selectedCat.id));
-
-          const isChildMatch =
-            childIds.includes(item.categoryId ?? '') ||
-            childAliases.includes(item.category);
-
-          const isLegacyMatch =
-            (activeCategory === 'company' && (item.category === 'tin-cong-ty' || item.categoryId === '7')) ||
-            (activeCategory === 'specialty' && (item.category === 'tin-chuyen-nganh' || item.categoryId === '8')) ||
-            (activeCategory === 'promotion' && (item.category === 'tin-khuyen-mai' || item.categoryId === '9')) ||
-            (activeCategory === 'recruitment' && (item.category === 'tin-tuyen-dung' || item.categoryId === '10')) ||
-            (activeCategory === 'shareholder' && (item.category === 'quan-he-co-dong' || item.categoryId === '11' || isChildMatch));
-
-          if (!isDirectMatch && !isChildMatch && !isLegacyMatch) {
-            return false;
-          }
+        if (heroSelection.showHero && heroIdSet.has(item.id)) {
+          return false;
         }
 
         // Search query
@@ -181,30 +178,25 @@ export function useNewsFilters({
         return true;
       })
       .sort((a, b) => {
-        // Khi khối nổi bật đã hiển thị ở trên, bên dưới chỉ sắp xếp theo thứ tự user tự đặt (>=100) rồi đến Mới nhất.
-        // Khi lọc theo chuyên mục/tìm kiếm (khối nổi bật ẩn), đưa bài nổi bật của chuyên mục đó lên đầu rồi đến thứ tự user đặt -> Mới nhất.
-        if (!isHeroVisible) {
-          const hotA = a.isHot ? 0 : 1;
-          const hotB = b.isHot ? 0 : 1;
-          if (hotA !== hotB) return hotA - hotB;
-          if (a.isHot && b.isHot) {
-            const pA = a.ordering && a.ordering > 0 ? a.ordering : 999;
-            const pB = b.ordering && b.ordering > 0 ? b.ordering : 999;
-            if (pA !== pB) return pA - pB;
-          }
+        // Remaining pinned hot articles stay near the top in their CMS order
+        const hotA = a.isHot ? 0 : 1;
+        const hotB = b.isHot ? 0 : 1;
+        if (hotA !== hotB) return hotA - hotB;
+        if (a.isHot && b.isHot) {
+          return comparePinnedHotNews(a, b);
         }
-        const customA = !a.isHot && (a.ordering ?? 0) >= 100 ? (a.ordering ?? 999999) : 999999;
-        const customB = !b.isHot && (b.ordering ?? 0) >= 100 ? (b.ordering ?? 999999) : 999999;
+        // Custom normal ordering (>= 100) from CMS reorder modal
+        const customA = (a.ordering ?? 0) >= 100 ? (a.ordering ?? 999999) : 999999;
+        const customB = (b.ordering ?? 0) >= 100 ? (b.ordering ?? 999999) : 999999;
         if (customA !== customB) return customA - customB;
 
-        return getTime(b) - getTime(a) || Number(b.id) - Number(a.id);
+        return compareNewsByRecency(a, b);
       });
   }, [
-    items,
-    categories,
+    categoryMatchedItems,
+    heroSelection.showHero,
+    heroIdSet,
     activeCategory,
-    hasActiveFilters,
-    heroHighlightedIds,
     isShareholderActive,
     searchQuery,
     companySubType,
@@ -219,15 +211,20 @@ export function useNewsFilters({
   ]);
 
   const itemsPerPage = isShareholderActive ? 10 : 9;
-  const totalItems = filteredNews.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const totalGridItems = filteredNews.length;
+  const totalCategoryItems = heroSelection.showHero
+    ? totalGridItems + heroSelection.heroIds.length
+    : totalGridItems;
+  const totalPages = Math.max(1, Math.ceil(totalGridItems / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * itemsPerPage;
   const paginatedNews = filteredNews.slice(startIndex, startIndex + itemsPerPage);
 
   return {
     activeCategory,
     setActiveCategory: handleSelectCategory,
     isShareholderActive,
+    heroSelection,
     searchQuery,
     setSearchQuery: (q: string) => { setSearchQuery(q); setCurrentPage(1); },
     companySubType,
@@ -248,13 +245,15 @@ export function useNewsFilters({
     setShareholderYear: (v: number) => { setShareholderYear(v); setCurrentPage(1); },
     shareholderDocType,
     setShareholderDocType: (v: string) => { setShareholderDocType(v); setCurrentPage(1); },
-    currentPage,
+    currentPage: safeCurrentPage,
     setCurrentPage,
     hasActiveFilters,
     resetFilters,
     filteredNews,
     paginatedNews,
     totalPages,
-    totalItems,
+    totalGridItems,
+    totalCategoryItems,
+    totalItems: totalCategoryItems,
   };
 }
