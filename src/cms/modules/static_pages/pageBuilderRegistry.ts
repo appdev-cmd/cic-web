@@ -296,8 +296,8 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'about.partners': {
-    label: 'Đối tác chiến lược',
-    description: 'Dải logo đối tác và album ảnh Bento Grid.',
+    label: 'Đối tác chiến lược & Khách hàng tiêu biểu',
+    description: 'Khối tương tác 2 chế độ: Đối tác toàn cầu (100+ / Bản đồ mạng lưới đối tác) và Khách hàng trong nước (4.000+ / Lưới logo xổ ra).',
     editableContract: {
       sectionKey: 'about.partners',
       fields: [
@@ -305,12 +305,21 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
         { path: 'title', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'subtitle', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'description', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'globalStatLabel', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'globalStatValue', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'globalStatDesc', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'clientStatLabel', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'clientStatValue', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
+        { path: 'clientStatDesc', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
       ],
       media: {
         images: { path: 'items.*.imageId', semantic: 'image', ownership: 'embedded', replace: 'enabled' },
-        gallery: { path: 'galleryImages.*', semantic: 'image', ownership: 'section-config', replace: 'enabled' },
+        clientLogos: { path: 'clientLogos.*.logo', semantic: 'image', ownership: 'embedded', replace: 'enabled' },
       },
-      collections: { items: { path: 'items', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'enabled', remove: 'enabled' }, layoutBehavior: { wrap: true } } },
+      collections: {
+        items: { path: 'items', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'enabled', remove: 'enabled' }, layoutBehavior: { wrap: true } },
+        clientLogos: { path: 'clientLogos', identity: 'persistent-item-id', capabilities: { reorder: 'enabled', add: 'enabled', remove: 'enabled' }, layoutBehavior: { wrap: true } },
+      },
     },
   },
   'about.organization': {

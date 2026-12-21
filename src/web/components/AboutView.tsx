@@ -5,7 +5,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { getHomeAwards, getHomePartners } from '../features/home/homeData';
+import { getHomeAwards } from '../features/home/homeData';
+import {
+  DEFAULT_ABOUT_CLIENT_LOGOS,
+  type AboutClientLogoItem,
+} from '@/shared/page-content/aboutClientsDefaults';
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import type { AboutCapacityModel, AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
@@ -63,7 +67,6 @@ export const AboutView = ({
   const isEn = locale === 'en';
 
   const homeAwards = useMemo(getHomeAwards, []);
-  const partners = useMemo(getHomePartners, []);
 
   const configFor = (sectionKey: string) =>
     pageSections?.find((section) => section.sectionKey === sectionKey)?.config ?? {};
@@ -83,7 +86,9 @@ export const AboutView = ({
   const targetMapSection =
     pageSections?.find((section) => section.sectionKey === 'about.experience') ??
     pageSections?.find((section) => section.sectionKey === 'about.capacity');
-  const savedMapLayout = (experienceConfig.partnerMapLayout ??
+  const targetPartnersSection = pageSections?.find((section) => section.sectionKey === 'about.partners');
+  const savedPartnersMapLayout = (partnersConfig.partnerMapLayout ??
+    experienceConfig.partnerMapLayout ??
     capacityConfig.partnerMapLayout) as StoredPartnerMapLayout | undefined;
 
   const [localTab, setLocalTab] = useState<AboutTabKey>(activeTab);
@@ -135,52 +140,6 @@ export const AboutView = ({
         })
       : defaultOfferingsItems;
 
-  const defaultGalleryImages = [
-    '/images/about/customer/PR_2-scaled.jpg',
-    '/images/about/customer/CIC-hop-tac-quoc-te.jpg',
-    '/images/about/customer/bentley-innovation-day.jpg',
-    '/images/about/customer/CIC_hop-tac-quoc-te.jpg',
-  ];
-  const displayedGalleryImages =
-    Array.isArray(partnersConfig.galleryImages) && partnersConfig.galleryImages.length === 4
-      ? partnersConfig.galleryImages.map(String)
-      : defaultGalleryImages;
-
-  const displayedPartnerActivities = useMemo(() => {
-    const rawActivities = Array.isArray(partnersConfig.activities)
-      ? (partnersConfig.activities as Array<Record<string, unknown>>)
-      : [];
-    const defaultColSpans = ['md:col-span-8', 'md:col-span-4', 'md:col-span-4', 'md:col-span-8'];
-    const defaultPositions = [
-      'object-[center_78%]',
-      'object-[55%_20%]',
-      'object-[38%_25%]',
-      'object-[center_62%]',
-    ];
-    if (rawActivities.length > 0) {
-      return rawActivities.map((act, idx) => ({
-        id: typeof act.id === 'string' && act.id ? act.id : `act-${idx + 1}`,
-        tag: typeof act.tag === 'string' ? act.tag : '',
-        title: typeof act.title === 'string' ? act.title : '',
-        caption: typeof act.caption === 'string' ? act.caption : '',
-        alt: typeof act.alt === 'string' && act.alt ? act.alt : (typeof act.title === 'string' ? act.title : 'Hoạt động đối tác'),
-        imageUrl: typeof act.imageUrl === 'string' && act.imageUrl ? act.imageUrl : (displayedGalleryImages[idx] || ''),
-        colSpan: typeof act.colSpan === 'string' && act.colSpan ? act.colSpan : (defaultColSpans[idx % 4] ?? 'md:col-span-6'),
-        objectPosition: typeof act.objectPosition === 'string' && act.objectPosition ? act.objectPosition : (defaultPositions[idx % 4] ?? 'object-center'),
-      }));
-    }
-    return displayedGalleryImages.map((imgUrl, idx) => ({
-      id: `act-${idx + 1}`,
-      tag: '',
-      title: '',
-      caption: '',
-      alt: isEn ? 'Partner activity' : 'Hoạt động đối tác',
-      imageUrl: imgUrl,
-      colSpan: defaultColSpans[idx % 4] ?? 'md:col-span-6',
-      objectPosition: defaultPositions[idx % 4] ?? 'object-center',
-    }));
-  }, [partnersConfig.activities, displayedGalleryImages, isEn]);
-
   const defaultMilestones = aboutContent?.timeline?.milestones || [];
   const timelineMilestones = Array.isArray(timelineConfig.milestones)
     ? (timelineConfig.milestones as Array<{ id?: string; year?: string; description?: string; title?: string } | null | undefined>)
@@ -210,24 +169,31 @@ export const AboutView = ({
     return valid.length > 0 ? valid : defaultCoreValues;
   }, [strategyCoreValues, defaultCoreValues]);
 
-  const displayedPartners = useMemo(() => {
-    const items = Array.isArray(partnersConfig.items) ? partnersConfig.items : [];
-    if (items.length > 0) {
-      return items.flatMap((item, index) =>
-        item && typeof item === 'object' && !Array.isArray(item)
-          ? [{
-              entityId: typeof item.id === 'string' ? item.id : `partner-${index + 1}`,
-              name: typeof item.name === 'string' ? item.name : '',
-              logo: typeof item.imageId === 'string' && item.imageId.trim()
-                ? resolveMediaUrl(item.imageId)
-                : (typeof item.logo === 'string' ? resolveMediaUrl(item.logo) : ''),
-              link: typeof item.link === 'string' ? item.link : '',
-            }]
-          : []
-      );
+  const displayedClientLogos: readonly AboutClientLogoItem[] = useMemo(() => {
+    const raw = Array.isArray(partnersConfig.clientLogos) ? partnersConfig.clientLogos : [];
+    if (raw.length > 0) {
+      const mapped = raw.flatMap((item, index) => {
+        if (!item || typeof item !== 'object' || Array.isArray(item)) return [];
+        const rec = item as Record<string, unknown>;
+        const name = typeof rec.name === 'string' ? rec.name.trim() : '';
+        const logoRaw =
+          typeof rec.logo === 'string' && rec.logo.trim()
+            ? rec.logo.trim()
+            : typeof rec.imageId === 'string' && rec.imageId.trim()
+              ? rec.imageId.trim()
+              : '';
+        if (!name && !logoRaw) return [];
+        return [{
+          id: typeof rec.id === 'string' && rec.id.trim() ? rec.id : `client-${index + 1}`,
+          name,
+          logo: logoRaw ? resolveMediaUrl(logoRaw) : '',
+          featured: Boolean(rec.featured),
+        }];
+      });
+      if (mapped.length > 0) return mapped;
     }
-    return partners.map((partner, index) => ({ ...partner, entityId: `legacy-partner-${index + 1}`, link: '' }));
-  }, [partners, partnersConfig.items, resolveMediaUrl]);
+    return DEFAULT_ABOUT_CLIENT_LOGOS;
+  }, [partnersConfig.clientLogos, resolveMediaUrl]);
 
   const displayedAwards = useMemo(() => {
     const items = Array.isArray(awardsConfig.items) ? awardsConfig.items : [];
@@ -361,13 +327,15 @@ export const AboutView = ({
                 displayedMilestones={displayedMilestones}
                 displayedCoreValues={displayedCoreValues}
                 displayedOfferingsItems={displayedOfferingsItems}
-                displayedGalleryImages={displayedGalleryImages}
-                displayedPartnerActivities={displayedPartnerActivities}
                 displayedAwards={displayedAwards}
-                displayedPartners={displayedPartners}
+                displayedClientLogos={displayedClientLogos}
+                savedMapLayout={savedPartnersMapLayout}
+                targetMapSection={targetPartnersSection ?? targetMapSection}
                 bindingRegistry={bindingRegistry}
                 renderPolicy={renderPolicy}
                 resolveMediaUrl={resolveMediaUrl}
+                editMode={editMode}
+                onConfigValueChange={onConfigValueChange}
               />
             )}
 
@@ -386,7 +354,7 @@ export const AboutView = ({
                 capacityContent={capacityContent}
                 displayedMetrics={displayedMetrics}
                 displayedExperienceItems={displayedExperienceItems}
-                savedMapLayout={savedMapLayout}
+                savedMapLayout={savedPartnersMapLayout}
                 targetMapSection={targetMapSection}
                 bindingRegistry={bindingRegistry}
                 renderPolicy={renderPolicy}

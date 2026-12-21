@@ -1,11 +1,14 @@
 import { motion } from 'motion/react';
-import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
+import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { Award, Globe, ShieldCheck } from 'lucide-react';
 import type { AboutOfferingItem } from '@/shared/page-content/aboutOfferingsDefaults';
 import { SectionHeader } from '@shared/components/Typography';
 import { AwardsSlider } from '../AwardsSlider';
 import { AboutOfferingsSection } from './AboutOfferingsSection';
 import { AboutTimelineSection } from './AboutTimelineSection';
+import { AboutPartnersShowcase } from './AboutPartnersShowcase';
+import type { AboutClientLogoItem } from '@/shared/page-content/aboutClientsDefaults';
+import type { StoredPartnerMapLayout } from '../CountryPartnerNetwork';
 import { createElementBinding, createCollectionItemPath } from '@shared/visual-editing/elementBindingTypes';
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
@@ -36,13 +39,15 @@ interface AboutOverviewTabProps {
   displayedMilestones: readonly { id?: string; year?: string; description?: string; title?: string }[];
   displayedCoreValues: readonly ({ id?: string; value?: string } | string)[];
   displayedOfferingsItems: Array<AboutOfferingItem>;
-  displayedGalleryImages: string[];
-  displayedPartnerActivities?: AboutPartnerActivityItem[];
   displayedAwards: Array<{ name: string; img: string }>;
-  displayedPartners: Array<{ entityId: string; name: string; logo: string; link: string }>;
+  displayedClientLogos: readonly AboutClientLogoItem[];
+  savedMapLayout?: StoredPartnerMapLayout;
+  targetMapSection?: { id?: string };
   bindingRegistry: ElementBindingRegistry;
   renderPolicy: PageRenderPolicy;
   resolveMediaUrl: (id: string) => string;
+  editMode?: boolean;
+  onConfigValueChange?: (sectionId: string, path: Array<string | number>, value: any) => void;
 }
 
 export function AboutOverviewTab({
@@ -57,13 +62,15 @@ export function AboutOverviewTab({
   displayedMilestones,
   displayedCoreValues,
   displayedOfferingsItems,
-  displayedGalleryImages,
-  displayedPartnerActivities,
   displayedAwards,
-  displayedPartners,
+  displayedClientLogos,
+  savedMapLayout,
+  targetMapSection,
   bindingRegistry,
   renderPolicy,
   resolveMediaUrl,
+  editMode = false,
+  onConfigValueChange,
 }: AboutOverviewTabProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
@@ -359,190 +366,18 @@ export function AboutOverviewTab({
         </div>
       </section>
 
-      {/* Partners Section */}
-      <section id={SECTION_ANCHOR_IDS.aboutPartners} data-page-builder-section-key="about.partners" className="py-10 bg-transparent border-b border-slate-100 overflow-hidden relative z-10">
-        <div className="max-w-7xl mx-auto px-6 mb-12 relative z-10">
-          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
-            <SectionHeader
-              title={textFrom(partnersConfig, 'title', isEn ? 'Strategic Partners & Key Clients' : 'Đối tác chiến lược & Khách hàng tiêu biểu')}
-              sub={textFrom(partnersConfig, 'subtitle', isEn ? 'Cooperating with leading global tech corporations' : 'Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới')}
-              titleProps={
-                {
-                  ...bindElement<HTMLHeadingElement>(
-                    bindingRegistry,
-                    createElementBinding({ sectionKey: 'about.partners', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-                  ),
-                  'data-page-builder-config-path': JSON.stringify(['title']),
-                } as any
-              }
-              subProps={
-                {
-                  ...bindElement<HTMLParagraphElement>(
-                    bindingRegistry,
-                    createElementBinding({ sectionKey: 'about.partners', elementPath: 'subtitle', semantic: 'text', ownership: 'section-config', editable: true })
-                  ),
-                  'data-page-builder-config-path': JSON.stringify(['subtitle']),
-                } as any
-              }
-            />
-
-            <div className="text-center mt-6 mb-12">
-              <p
-                {...bindElement(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.partners', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
-                )}
-                data-page-builder-config-path={JSON.stringify(['description'])}
-                className="text-sm md:text-base text-slate-600 max-w-4xl mx-auto leading-relaxed font-normal text-center"
-              >
-                {textFrom(
-                  partnersConfig,
-                  'description',
-                  isEn
-                    ? 'With a nationwide network, CIC is currently a trusted partner of more than 1,000 customers in Vietnam and an official partner of many world-leading technology companies.'
-                    : 'Với mạng lưới khách hàng rộng khắp trên cả nước, CIC hiện là đối tác tin cậy của hơn 1.000 khách hàng tại Việt Nam và là đối tác chính thức của nhiều hãng công nghệ hàng đầu thế giới.'
-                )}
-              </p>
-            </div>
-          </Reveal>
-
-          {/* Modern Photo Album (Bento Grid 8-4 / 4-8 matching robot-web) */}
-          <div className="mt-10 grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-5 auto-rows-[250px] sm:auto-rows-[300px] md:auto-rows-[340px] lg:auto-rows-[380px] mb-12">
-            {(displayedPartnerActivities && displayedPartnerActivities.length > 0
-              ? displayedPartnerActivities
-              : displayedGalleryImages.map((img, idx) => ({
-                  id: `gallery-${idx}`,
-                  tag: '',
-                  title: '',
-                  caption: '',
-                  alt: isEn ? 'Partner activity' : 'Hoạt động đối tác',
-                  imageUrl: img,
-                  colSpan: idx === 0 || idx === 3 ? 'md:col-span-8' : 'md:col-span-4',
-                  objectPosition: 'object-center',
-                }))
-            ).map((act, slotIdx) => {
-              const rawId = act.imageUrl || '';
-              const resolvedSrc = resolveMediaUrl(rawId)?.trim() || '';
-              const hasActivitiesInConfig = Array.isArray(partnersConfig.activities) && partnersConfig.activities.length > slotIdx;
-              const mediaPath = hasActivitiesInConfig
-                ? JSON.stringify(['activities', slotIdx, 'imageUrl'])
-                : JSON.stringify(['galleryImages', slotIdx]);
-              return (
-                <RevealItem
-                  key={act.id || slotIdx}
-                  index={slotIdx}
-                  columns={2}
-                  step={0.1}
-                  variant="scale"
-                  duration={MOTION_DURATION.base}
-                  disabled={!renderPolicy.motionEnabled}
-                  data-page-builder-media-path={mediaPath}
-                  data-page-builder-media-id={rawId}
-                  className={`${act.colSpan} group relative rounded-[14px] overflow-hidden shadow-xs hover:shadow-xl border border-slate-200/80 transition-all duration-300 bg-slate-100`}
-                >
-                  {resolvedSrc ? (
-                    <img
-                      data-page-builder-media-path={mediaPath}
-                      data-page-builder-media-id={rawId}
-                      src={resolvedSrc}
-                      alt={act.alt || (isEn ? 'Partner activity' : 'Hoạt động đối tác')}
-                      loading="lazy"
-                      decoding="async"
-                      className={`w-full h-full object-cover ${act.objectPosition} ${
-                        renderPolicy.motionEnabled ? 'transition-transform duration-500 group-hover:scale-105' : ''
-                      }`}
-                    />
-                  ) : null}
-                  {(act.tag || act.title || act.caption) ? (
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/35 to-transparent opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-5 sm:p-6 text-white">
-                      {act.tag ? (
-                        <span
-                          data-page-builder-config-path={hasActivitiesInConfig ? JSON.stringify(['activities', slotIdx, 'tag']) : undefined}
-                          className="text-[11px] font-bold text-orange-300 uppercase tracking-wider mb-1"
-                        >
-                          {act.tag}
-                        </span>
-                      ) : null}
-                      {act.title ? (
-                        <h3
-                          data-page-builder-config-path={hasActivitiesInConfig ? JSON.stringify(['activities', slotIdx, 'title']) : undefined}
-                          className="text-base sm:text-lg font-bold text-white drop-shadow-sm mb-1 line-clamp-1"
-                        >
-                          {act.title}
-                        </h3>
-                      ) : null}
-                      {act.caption ? (
-                        <p
-                          data-page-builder-config-path={hasActivitiesInConfig ? JSON.stringify(['activities', slotIdx, 'caption']) : undefined}
-                          className="text-xs sm:text-sm text-slate-200 line-clamp-2 leading-relaxed font-normal"
-                        >
-                          {act.caption}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                  )}
-                </RevealItem>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Partner Logos Marquee (Full-color crisp logos, smooth CSS marquee matching robot-web) */}
-        <Reveal
-          variant="fade"
-          delay={0.12}
-          disabled={!renderPolicy.motionEnabled}
-          data-page-collection="partner"
-          className="relative group z-10 overflow-hidden py-4"
-        >
-          <div className="absolute left-0 top-0 bottom-0 w-24 md:w-32 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none" />
-          <div className="absolute right-0 top-0 bottom-0 w-24 md:w-32 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none" />
-
-          <div
-            className={
-              renderPolicy.motionEnabled
-                ? 'flex gap-6 w-max animate-partner-marquee'
-                : 'mx-auto grid max-w-7xl grid-cols-2 gap-4 px-6 md:grid-cols-4'
-            }
-          >
-            {(renderPolicy.motionEnabled
-              ? [...displayedPartners, ...displayedPartners]
-              : displayedPartners
-            ).map((partner, i) => (
-              <div
-                key={`${partner.entityId}-${i}`}
-                {...bindElement<HTMLDivElement>(
-                  bindingRegistry,
-                  createElementBinding({
-                    sectionKey: 'about.partners',
-                    elementPath: createCollectionItemPath('items', partner.entityId),
-                    semantic: 'embedded-item',
-                    ownership: 'embedded',
-                    editable: false,
-                    itemId: partner.entityId,
-                    collectionPath: 'items',
-                  })
-                )}
-                className="flex-shrink-0 flex items-center justify-center p-4 md:p-6 rounded-[10px] bg-white border border-slate-100 hover:shadow-xl hover:border-orange-200 hover:-translate-y-1 transition-all duration-300 h-20 md:h-24 w-44 md:w-48 group/partner"
-              >
-                {partner.logo ? (
-                  <img
-                    src={partner.logo}
-                    alt={partner.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="max-h-12 md:max-h-14 w-full object-contain group-hover/partner:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <span className="whitespace-normal text-center text-sm font-bold capitalize text-slate-700">{partner.name}</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </Reveal>
-      </section>
+      {/* Partners & Clients Interactive Showcase */}
+      <AboutPartnersShowcase
+        partnersConfig={partnersConfig}
+        displayedClientLogos={displayedClientLogos}
+        savedMapLayout={savedMapLayout}
+        targetMapSection={targetMapSection}
+        bindingRegistry={bindingRegistry}
+        renderPolicy={renderPolicy}
+        isEn={isEn}
+        editMode={editMode}
+        onConfigValueChange={onConfigValueChange}
+      />
     </motion.div>
   );
 }
