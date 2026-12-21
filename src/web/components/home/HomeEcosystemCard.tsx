@@ -4,40 +4,58 @@ import React from 'react';
 import { ArrowRight } from 'lucide-react';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import type { HomeEcosystemItem } from '../HomeEcosystemSection';
+import {
+  isSustainabilityEcosystemItem,
+  type EcosystemBentoTileLayout,
+} from './ecosystemBentoLayout';
 
 export interface HomeEcosystemCardProps {
   item: HomeEcosystemItem;
   index: number;
+  layout: EcosystemBentoTileLayout;
   editMode?: boolean;
   isEn?: boolean;
   onSelect: (item: HomeEcosystemItem) => void;
 }
 
 /**
- * Full-bleed photo card for the homepage Technology Ecosystem grid.
+ * Responsive Bento photo tile for the homepage Technology Ecosystem grid.
  * Uses a stretched accessible button overlay only outside editMode so semantic
  * headings and CMS inline-editing targets remain intact in both modes.
  */
 export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
   item,
   index,
+  layout,
   editMode = false,
   isEn = false,
   onSelect,
 }) => {
   const imageSrc = item.image?.trim() ?? '';
-  const displayIndex = String(index + 1).padStart(2, '0');
+  const isSustainability = isSustainabilityEcosystemItem(item);
+  const isFeature = layout.variant === 'feature';
+  const shouldRenderDescription = layout.showDescription || editMode;
+
   const cardClasses = [
-    'group relative flex h-[360px] w-full flex-col justify-end overflow-hidden rounded-xl bg-slate-900 text-left shadow-[0_8px_28px_-12px_rgba(15,23,42,0.28)] transition-[transform,box-shadow] duration-300 sm:h-[390px] lg:h-[420px]',
+    'group relative flex h-full w-full flex-col justify-end overflow-hidden rounded-[10px] bg-[#111c2e] text-left ring-1 ring-inset ring-white/10 transition-[transform,box-shadow] duration-300',
+    layout.minHeightClass,
     !editMode
-      ? 'hover:-translate-y-1 hover:shadow-[0_20px_42px_-16px_rgba(15,23,42,0.42)]'
+      ? 'hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-16px_rgba(15,23,42,0.42)]'
       : '',
   ]
     .filter(Boolean)
     .join(' ');
 
+  const overlayClasses = isSustainability
+    ? 'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082a22]/95 via-[#082a22]/55 to-[#082a22]/25 transition-opacity duration-300'
+    : 'pointer-events-none absolute inset-0 bg-gradient-to-b from-[#061421]/10 via-[#081424]/45 via-30% to-[#070f1b]/95 transition-opacity duration-300';
+
+  const headingClasses = isFeature
+    ? 'mt-2 font-display text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-white sm:text-2xl lg:text-[26px] xl:text-[28px]'
+    : 'mt-2 font-display text-[17px] font-bold leading-[1.25] tracking-[-0.015em] text-white sm:text-[19px] lg:text-[21px]';
+
   return (
-    <article data-ecosystem-card className={cardClasses}>
+    <article data-ecosystem-card data-bento-variant={layout.variant} className={cardClasses}>
       {imageSrc ? (
         <img
           src={imageSrc}
@@ -45,32 +63,28 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
           loading="lazy"
           data-page-builder-media-path={JSON.stringify(['items', index, 'imageId'])}
           data-page-builder-media-id={imageSrc}
-          className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out motion-safe:group-hover:scale-105"
+          className="absolute inset-0 size-full object-cover opacity-90 transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.055]"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950"
+          className="absolute inset-0 bg-gradient-to-br from-slate-800 via-[#111c2e] to-slate-950"
         />
       )}
 
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/55 via-45% to-slate-950/10 transition-opacity duration-300"
-      />
+      <span aria-hidden="true" className={overlayClasses} />
 
-      <div className="relative z-10 flex flex-col p-6 sm:p-7">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-200/90">
-          <span>{displayIndex}</span>
-          <span aria-hidden="true">·</span>
-          <span data-page-builder-config-path={JSON.stringify(['items', index, 'badge'])}>
-            {item.badge}
-          </span>
-        </div>
+      <div className={`relative z-10 flex max-w-[95%] flex-col ${layout.paddingClass}`}>
+        <span
+          data-page-builder-config-path={JSON.stringify(['items', index, 'badge'])}
+          className="text-[10px] font-bold uppercase tracking-[0.13em] text-slate-200/90 sm:text-[11px]"
+        >
+          {item.badge}
+        </span>
 
         <h3
           data-page-builder-config-path={JSON.stringify(['items', index, 'title'])}
-          className="mb-2.5 font-display text-xl font-extrabold leading-[1.2] tracking-[-0.015em] text-white sm:text-[22px]"
+          className={headingClasses}
         >
           {hasSafeInlineHtml(item.title) ? (
             <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.title) }} />
@@ -79,21 +93,23 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
           )}
         </h3>
 
-        <p
-          data-page-builder-config-path={JSON.stringify(['items', index, 'description'])}
-          className="mb-4 line-clamp-2 text-xs leading-relaxed text-slate-200/85 sm:text-[13px]"
-        >
-          {hasSafeInlineHtml(item.description) ? (
-            <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.description) }} />
-          ) : (
-            item.description
-          )}
-        </p>
+        {shouldRenderDescription ? (
+          <p
+            data-page-builder-config-path={JSON.stringify(['items', index, 'description'])}
+            className="mt-2.5 line-clamp-2 max-w-[420px] text-xs leading-relaxed text-slate-200/90 sm:text-[13.5px]"
+          >
+            {hasSafeInlineHtml(item.description) ? (
+              <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.description) }} />
+            ) : (
+              item.description
+            )}
+          </p>
+        ) : null}
 
-        <span className="inline-flex items-center gap-1.5 text-sm font-bold text-white transition-colors duration-200 group-hover:text-orange-300">
-          {isEn ? 'Explore' : 'Khám phá'}
+        <span className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-bold text-white transition-colors duration-200 group-hover:text-orange-300 sm:mt-4 sm:text-[13px]">
+          {isEn ? 'Explore solution' : 'Chi tiết giải pháp'}
           <ArrowRight
-            className="size-4 transition-transform duration-200 group-hover:translate-x-1"
+            className="size-3.5 transition-transform duration-200 group-hover:translate-x-1 sm:size-4"
             aria-hidden="true"
           />
         </span>
@@ -103,7 +119,7 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
         <button
           type="button"
           onClick={() => onSelect(item)}
-          aria-label={isEn ? `Explore ${item.title}` : `Khám phá ${item.title}`}
+          aria-label={isEn ? `Explore ${item.title}` : `Chi tiết ${item.title}`}
           className="absolute inset-0 z-20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500"
         />
       ) : null}

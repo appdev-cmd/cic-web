@@ -7,6 +7,7 @@ import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize
 import { useI18n } from '@/shared/i18n';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 import { HomeEcosystemCard } from './home/HomeEcosystemCard';
+import { getEcosystemBentoTileLayout } from './home/ecosystemBentoLayout';
 
 export interface HomeEcosystemItem {
   id: string;
@@ -72,25 +73,30 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
 
         <div
           data-page-collection="ecosystem"
-          className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
+          className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6"
         >
-          {items.map((item, index) => (
-            <Reveal
-              key={item.id}
-              variant="up"
-              distance="md"
-              delay={staggerDelay(index, 3, 0.07, 0.21)}
-              disabled={editMode}
-            >
-              <HomeEcosystemCard
-                item={item}
-                index={index}
-                editMode={editMode}
-                isEn={isEn}
-                onSelect={onSelect}
-              />
-            </Reveal>
-          ))}
+          {items.map((item, index) => {
+            const layout = getEcosystemBentoTileLayout(index, items.length);
+            return (
+              <Reveal
+                key={item.id}
+                variant="up"
+                distance="md"
+                delay={staggerDelay(index, 3, 0.06, 0.18)}
+                disabled={editMode}
+                className={`${layout.colSpanClass} h-full`}
+              >
+                <HomeEcosystemCard
+                  item={item}
+                  index={index}
+                  layout={layout}
+                  editMode={editMode}
+                  isEn={isEn}
+                  onSelect={onSelect}
+                />
+              </Reveal>
+            );
+          })}
         </div>
       </div>
     </section>

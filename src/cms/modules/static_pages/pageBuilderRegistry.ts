@@ -91,7 +91,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'home.ecosystem': {
-    label: 'Hệ sinh thái công nghệ', description: 'Lưới thẻ ảnh hệ sinh thái công nghệ (3 cột), mỗi mục có ảnh và liên kết riêng.', canHide: true, canMove: true,
+    label: 'Hệ sinh thái công nghệ', description: 'Bố cục Bento ô lớn–nhỏ (2 ô nổi bật đầu + lưới linh hoạt tự lấp kín hàng với 7–8 mục), mỗi mục có ảnh và liên kết riêng.', canHide: true, canMove: true,
     editableContract: {
       sectionKey: 'home.ecosystem',
       fields: [
