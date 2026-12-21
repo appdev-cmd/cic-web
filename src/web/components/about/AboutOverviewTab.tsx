@@ -5,6 +5,7 @@ import type { AboutOfferingItem } from '@/shared/page-content/aboutOfferingsDefa
 import { SectionHeader } from '@shared/components/Typography';
 import { AwardsSlider } from '../AwardsSlider';
 import { AboutOfferingsSection } from './AboutOfferingsSection';
+import { AboutTimelineSection } from './AboutTimelineSection';
 import { createElementBinding, createCollectionItemPath } from '@shared/visual-editing/elementBindingTypes';
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
@@ -140,141 +141,14 @@ export function AboutOverviewTab({
       </section>
 
       {/* 3. Tiến Trình Phát Triển (Timeline) */}
-      <section id={SECTION_ANCHOR_IDS.aboutTimeline} data-page-builder-section-key="about.timeline" className="py-6 md:py-8 bg-transparent relative overflow-hidden border-b border-slate-100 z-10">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
-          <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled} className="text-center mb-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-orange-50 text-orange-600 rounded-[8px] mb-2">
-              <span className={`w-2 h-2 rounded-full bg-orange-600 ${renderPolicy.motionEnabled ? 'animate-pulse' : ''}`}></span>
-              <span
-                {...bindElement(
-                  bindingRegistry,
-                  createElementBinding({ sectionKey: 'about.timeline', elementPath: 'badge', semantic: 'text', ownership: 'section-config', editable: true })
-                )}
-                data-page-builder-config-path={JSON.stringify(['badge'])}
-                className="text-[10px] font-black uppercase tracking-widest"
-              >
-                {textFrom(timelineConfig, 'badge', isEn ? '35-Year Journey' : 'Hành trình 35 năm')}
-              </span>
-            </div>
-            <h2
-              {...bindElement(
-                bindingRegistry,
-                createElementBinding({ sectionKey: 'about.timeline', elementPath: 'title', semantic: 'text', ownership: 'section-config', editable: true })
-              )}
-              data-page-builder-config-path={JSON.stringify(['title'])}
-              className="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-2"
-            >
-              {(() => {
-                const t = textFrom(timelineConfig, 'title', isEn ? '35-Year Journey' : (aboutContent.timeline.title || 'Hành trình 35 năm'));
-                if (t.toLowerCase().includes('35 năm')) {
-                  const [p1] = t.split(/35\s*năm/i);
-                  return (
-                    <>
-                      <span className="text-slate-900">{p1 || 'Hành trình '}</span>
-                      <span className="text-orange-600">35 năm</span>
-                    </>
-                  );
-                }
-                if (t.toLowerCase().includes('35-year') || t.toLowerCase().includes('35 year')) {
-                  return (
-                    <>
-                      <span className="text-orange-600">35-Year</span>{' '}
-                      <span className="text-slate-900">Journey</span>
-                    </>
-                  );
-                }
-                return <span className="text-slate-900">{t}</span>;
-              })()}
-            </h2>
-            <p
-              {...bindElement(
-                bindingRegistry,
-                createElementBinding({ sectionKey: 'about.timeline', elementPath: 'description', semantic: 'text', ownership: 'section-config', editable: true })
-              )}
-              data-page-builder-config-path={JSON.stringify(['description'])}
-              className="text-slate-500 max-w-2xl mx-auto text-sm"
-            >
-              {textFrom(
-                timelineConfig,
-                'description',
-                isEn
-                  ? 'The journey of rising to become one of the pioneers in technology and construction consulting in Vietnam.'
-                  : 'Chặng đường vươn lên trở thành một trong những đơn vị tiên phong trong lĩnh vực công nghệ và tư vấn xây dựng tại Việt Nam.'
-              )}
-            </p>
-          </Reveal>
-
-          <div className="relative max-w-6xl mx-auto px-4 mt-4 md:mt-6">
-            {/* Horizontal Line - Thin */}
-            <div className="absolute top-[28px] left-[10%] right-[10%] h-[1px] bg-slate-300 hidden md:block"></div>
-
-            <div
-              {...bindElement(
-                bindingRegistry,
-                createElementBinding({ sectionKey: 'about.timeline', elementPath: 'milestones', semantic: 'collection', ownership: 'embedded', editable: false, collectionPath: 'milestones' })
-              )}
-              className="grid grid-cols-1 md:grid-cols-5 gap-6 md:gap-8 relative z-10"
-            >
-              {displayedMilestones.map((item, index) => {
-                if (!item || typeof item !== 'object') return null;
-                const itemId = item.id ?? `ms-${index}`;
-                const itemPath = createCollectionItemPath('milestones', itemId);
-                return (
-                  <RevealItem
-                    key={`timeline-item-${itemId}-${index}`}
-                    index={index}
-                    columns={5}
-                    step={0.08}
-                    maxDelay={0.35}
-                    variant="up"
-                    distance="md"
-                    duration={MOTION_DURATION.card}
-                    disabled={!renderPolicy.motionEnabled}
-                    {...bindElement(
-                      bindingRegistry,
-                      createElementBinding({ sectionKey: 'about.timeline', elementPath: itemPath, semantic: 'embedded-item', ownership: 'embedded', editable: false, itemId, collectionPath: 'milestones' })
-                    )}
-                    className="relative flex flex-col items-center text-center group"
-                  >
-                    {/* Dot */}
-                    <div
-                      className={`hidden md:flex w-3 h-3 rounded-full bg-orange-500 ring-[6px] ring-white mb-6 relative z-10 items-center justify-center -translate-y-1/2 mt-[28px] ${
-                        renderPolicy.motionEnabled ? 'group-hover:scale-150 group-hover:bg-orange-600 transition-all duration-300' : ''
-                      }`}
-                    >
-                      <div className={`absolute inset-0 rounded-full bg-orange-500 opacity-50 ${renderPolicy.motionEnabled ? 'animate-ping' : ''}`}></div>
-                    </div>
-
-                    {/* Content */}
-                    <div className="w-full flex flex-col items-center md:-mt-4">
-                      <h3
-                        {...bindElement(
-                          bindingRegistry,
-                          createElementBinding({ sectionKey: 'about.timeline', elementPath: `${itemPath}.year`, semantic: 'text', ownership: 'embedded', editable: true, itemId, collectionPath: 'milestones' })
-                        )}
-                        data-page-builder-config-path={JSON.stringify(['milestones', index, 'year'])}
-                        className="text-3xl font-black text-slate-900 tracking-tighter mb-2"
-                      >
-                        {item.year ?? ''}
-                      </h3>
-                      <p
-                        {...bindElement(
-                          bindingRegistry,
-                          createElementBinding({ sectionKey: 'about.timeline', elementPath: `${itemPath}.description`, semantic: 'text', ownership: 'embedded', editable: true, itemId, collectionPath: 'milestones' })
-                        )}
-                        data-page-builder-config-path={JSON.stringify(['milestones', index, 'description'])}
-                        className="text-slate-600 text-sm leading-relaxed"
-                      >
-                        {item.description ?? ''}
-                      </p>
-                    </div>
-                  </RevealItem>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </section>
+      <AboutTimelineSection
+        timelineConfig={timelineConfig}
+        aboutContent={aboutContent}
+        displayedMilestones={displayedMilestones}
+        bindingRegistry={bindingRegistry}
+        renderPolicy={renderPolicy}
+        isEn={isEn}
+      />
 
       {/* 2. Định Hướng Chiến Lược */}
       <section id={SECTION_ANCHOR_IDS.aboutStrategy} data-page-builder-section-key="about.strategy" className="py-10 bg-slate-50 border-b border-slate-100 z-10 relative overflow-hidden">
