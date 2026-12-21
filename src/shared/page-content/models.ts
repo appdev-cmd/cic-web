@@ -143,12 +143,15 @@ export interface HomeNewsModel {
   items: readonly HomeNewsItemModel[];
 }
 
+export type HomePartnerGroup = 'partner' | 'client';
+
 export interface HomePartnerItemModel {
   id?: string;
   name: string;
   logo: string;
   imageId?: string;
   link?: string;
+  group?: HomePartnerGroup;
 }
 
 export interface HomePartnersModel {

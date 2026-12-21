@@ -173,13 +173,14 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'home.partners': {
-    label: 'Đối tác chiến lược', description: 'Danh sách đối tác theo thứ tự marquee.', canHide: true, canMove: true,
+    label: 'Đối tác & Khách hàng', description: 'Hiển thị 2 hàng chạy ngược chiều: Hàng 1 Đối tác toàn cầu (←), Hàng 2 Khách hàng & Tổ hợp VC Group (→).', canHide: true, canMove: true,
     editableContract: {
       sectionKey: 'home.partners',
       fields: [
         { path: 'title', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'subtitle', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'items.*.name', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
+        { path: 'items.*.group', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
       ],
       media: {
         images: { path: 'items.*.logo', semantic: 'image', ownership: 'embedded', replace: 'enabled' },

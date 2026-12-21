@@ -627,10 +627,18 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     const rawItems = Array.isArray(cfg.items) ? cfg.items : [];
     const items: readonly HomePartnerItemModel[] =
       rawItems.length > 0
-        ? rawItems.map((item: Record<string, unknown>) => ({
-            name: typeof item.name === 'string' ? item.name : '',
-            logo: normalizeImageUrl(item.logo || item.imageId || item.image),
-          }))
+        ? rawItems.map((item: Record<string, unknown>, idx: number) => {
+            const logo = normalizeImageUrl(item.logo || item.imageId || item.image);
+            const group = item.group === 'client' ? 'client' : item.group === 'partner' ? 'partner' : undefined;
+            return {
+              id: typeof item.id === 'string' ? item.id : `partner-${idx + 1}`,
+              name: typeof item.name === 'string' ? item.name : '',
+              logo,
+              imageId: typeof item.imageId === 'string' && item.imageId ? item.imageId : (logo || undefined),
+              link: typeof item.link === 'string' ? item.link : undefined,
+              group,
+            };
+          })
         : partners.items;
     partners = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : partners.badge,

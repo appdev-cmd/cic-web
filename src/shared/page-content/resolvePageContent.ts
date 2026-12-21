@@ -282,6 +282,7 @@ function resolveHomeContent(
         logo: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.logo === 'string' ? item.logo : ''),
         imageId: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.logo === 'string' ? item.logo : undefined),
         link: typeof item.link === 'string' ? item.link : undefined,
+        group: item.group === 'client' ? 'client' : item.group === 'partner' ? 'partner' : undefined,
       }));
     const finalItems = cfgItems.length > 0 ? cfgItems : (partners?.items ?? []);
     partners = {

@@ -2,6 +2,7 @@ import { getHomeData } from '@web/features/home/homeData';
 import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/shared/customerInteractionContract';
 import type { AboutCapacityModel, AboutPageModel, ContactPageModel, HomePageModel, HomeStatModel } from './models';
 import { getDefaultDevelopedSoftware } from './developedSoftwareDefaults';
+import { getDefaultHomePartners } from './homePartnersDefaults';
 
 interface LegacyHomeStat {
   val: number;
@@ -24,7 +25,6 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
     heroSlides,
     projects,
     newsItems,
-    partners,
     marqueeTexts,
     upcomingHomeEvents,
     pastHomeEvents,
@@ -95,10 +95,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
         title: 'News, Insights & Industry Updates',
         items: newsItems.map((n, idx) => ({ id: `legacy-news-en-${idx}`, ...n })),
       },
-      partners: {
-        title: 'Global Strategic Partners',
-        items: partners,
-      },
+      partners: getDefaultHomePartners('en'),
       contactCta: {
         title: 'Ready to Engineer Your Digital Future?',
         description: 'Our certified engineering advisory team is ready to consult and deliver the most suitable solutions for your organization.',
@@ -156,10 +153,7 @@ export function getLegacyHomePageContent(locale: 'vi' | 'en' = 'vi'): HomePageMo
       title: 'Tin tức và Góc nhìn',
       items: newsItems.map((n, idx) => ({ id: `legacy-news-${idx}`, ...n })),
     },
-    partners: {
-      title: 'Đối tác chiến lược',
-      items: partners,
-    },
+    partners: getDefaultHomePartners('vi'),
     contactCta: {
       title: 'Sẵn sàng kiến tạo Tương lai số',
       description: 'Đội ngũ chuyên gia CIC sẵn sàng lắng nghe và tư vấn giải pháp phù hợp nhất với nhu cầu doanh nghiệp của bạn.',

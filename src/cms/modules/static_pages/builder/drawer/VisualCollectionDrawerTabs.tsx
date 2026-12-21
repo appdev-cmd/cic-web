@@ -365,6 +365,26 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
 
   const drag = useDrawerDragReorder(handleReorder);
   const partnerSpec = getPageBuilderMediaSpec(partnersSection.sectionKey, ['items', 0, 'imageId']);
+  const isHomeDualRow = partnersSection.sectionKey === 'home.partners';
+  const partnerCount = items.filter((item) => item?.group !== 'client').length;
+  const clientCount = items.filter((item) => item?.group === 'client').length;
+
+  const appendPartnerItem = (group: 'partner' | 'client') => {
+    const curr = [
+      ...items,
+      {
+        id: `${group}_${Date.now()}`,
+        name: group === 'client' ? 'Khách hàng mới' : 'Đối tác mới',
+        imageId: '',
+        logo: '',
+        ...(isHomeDualRow ? { group } : {}),
+      },
+    ];
+    if (partnersSection.sectionKey === 'about.partners') {
+      onUpdateSectionConfig(partnersSection.id, ['syncWithHome'], false);
+    }
+    onUpdateSectionConfig(partnersSection.id, ['items'], curr);
+  };
 
   return (
     <div className="space-y-4">
@@ -393,41 +413,46 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-            Logo Đối tác chiến lược ({items.length})
+            {isHomeDualRow
+              ? `Đối tác & Khách hàng (${items.length})`
+              : `Logo Đối tác chiến lược (${items.length})`}
           </h3>
-          <p className="text-xs text-slate-500">Kéo thả các thẻ bên dưới để sắp xếp thứ tự logo hiển thị.</p>
+          <p className="text-xs text-slate-500">
+            {isHomeDualRow
+              ? `Hàng 1 · Đối tác toàn cầu (${partnerCount}) chạy ←  |  Hàng 2 · Khách hàng & VC Group (${clientCount}) chạy →`
+              : 'Kéo thả các thẻ bên dưới để sắp xếp thứ tự logo hiển thị.'}
+          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            const curr = [
-              ...items,
-              {
-                id: `partner_${Date.now()}`,
-                name: 'Đối tác mới',
-                imageId: '',
-                logo: '',
-              },
-            ];
-            if (partnersSection.sectionKey === 'about.partners') {
-              onUpdateSectionConfig(partnersSection.id, ['syncWithHome'], false);
-            }
-            onUpdateSectionConfig(partnersSection.id, ['items'], curr);
-          }}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          Thêm Logo đối tác
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => appendPartnerItem('partner')}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-500 cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {isHomeDualRow ? 'Thêm Đối tác (Hàng 1)' : 'Thêm Logo đối tác'}
+          </button>
+          {isHomeDualRow && (
+            <button
+              type="button"
+              onClick={() => appendPartnerItem('client')}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Thêm Khách hàng (Hàng 2)
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {items.map((item, idx) => {
           const rawLogo = String(item?.logo || item?.imageId || '');
           const logoSrc = resolvePreviewImageUrl(rawLogo, mediaImages);
+          const itemGroup: 'partner' | 'client' = item?.group === 'client' ? 'client' : 'partner';
           return (
             <div
               key={String(item?.id ?? idx)}
@@ -465,6 +490,27 @@ export const PartnersDrawerTab: React.FC<CollectionEditorProps> = ({
                   <Trash2 className="h-3 w-3" />
                 </button>
               </div>
+
+              {isHomeDualRow && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateSectionConfig(
+                      partnersSection.id,
+                      ['items', idx, 'group'],
+                      itemGroup === 'client' ? 'partner' : 'client'
+                    )
+                  }
+                  title="Nhấn để chuyển hàng hiển thị"
+                  className={`inline-flex w-full items-center justify-center rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition cursor-pointer ${
+                    itemGroup === 'client'
+                      ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100'
+                      : 'border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100'
+                  }`}
+                >
+                  {itemGroup === 'client' ? 'Hàng 2 · Khách hàng' : 'Hàng 1 · Đối tác'}
+                </button>
+              )}
 
               <div className="relative flex h-20 items-center justify-center overflow-hidden rounded-lg border border-slate-200/80 bg-white p-2 dark:border-slate-800 dark:bg-slate-900">
                 {logoSrc ? (

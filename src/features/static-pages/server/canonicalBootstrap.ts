@@ -2,6 +2,7 @@ import 'server-only';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
 import { getDefaultDevelopedSoftware } from '@/shared/page-content/developedSoftwareDefaults';
+import { getDefaultHomePartners } from '@/shared/page-content/homePartnersDefaults';
 import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/features/flipbook/domain/flipbookContract';
 
 interface SeedSectionDef {
@@ -475,13 +476,14 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                 sectionKey: 'home.partners',
                 sectionType: 'partner_marquee',
                 position: 10,
-                config: {
-                  title: isEn ? 'Global Strategic Partners' : 'Đối tác chiến lược',
-                  subtitle: isEn
-                    ? 'Collaborating with world-leading technology corporations'
-                    : 'Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới',
-                  items: REAL_PARTNERS,
-                },
+                config: (() => {
+                  const defaultHomePartners = getDefaultHomePartners(isEn ? 'en' : 'vi');
+                  return {
+                    title: defaultHomePartners.title,
+                    subtitle: defaultHomePartners.subtitle,
+                    items: defaultHomePartners.items,
+                  };
+                })(),
               },
               {
                 sectionKey: 'home.contact_cta',
