@@ -60,78 +60,97 @@ export function ProjectsShowcaseBlock({
                 )}
               </div>
 
-              {(group.featured?.length ?? 0) > 0 && (
-                <div className={`grid gap-6 mb-6 ${group.featured!.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
-                  {group.featured!.map((proj, idx) => (
-                    <article
-                      key={idx}
-                      className={`rounded-[10px] overflow-hidden border border-slate-200 bg-white shadow-sm ${
-                        group.featured!.length === 1 ? 'grid grid-cols-1 md:grid-cols-[1.1fr_1fr] items-center' : ''
-                      }`}
-                    >
-                      {proj.image && (
-                        <div className="p-4 pb-0 md:pb-4">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onOpenLightbox?.({
-                                url: proj.image!,
-                                caption: proj.imageCaption || proj.title,
-                              })
-                            }
-                            className="group block w-full overflow-hidden rounded-[8px] bg-slate-100 cursor-pointer"
-                          >
-                            <img
-                              src={proj.image}
-                              alt={proj.imageCaption || proj.title}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-[230px] sm:h-[260px] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                            />
-                          </button>
-                        </div>
-                      )}
-                      <div className="p-5 sm:p-6">
-                        {proj.title && (
-                          <h4 className="text-base font-bold text-slate-900 mb-2">
-                            {proj.href ? (
-                              <a href={proj.href} target="_blank" rel="noopener noreferrer" className={`hover:underline ${p.accentText}`}>
-                                {proj.title}
-                              </a>
-                            ) : (
-                              proj.title
-                            )}
-                          </h4>
+              {(group.featured?.length ?? 0) > 0 && (() => {
+                const featCount = group.featured!.length;
+                const featGridClass =
+                  featCount === 1
+                    ? 'grid-cols-1'
+                    : featCount === 3
+                    ? 'grid-cols-1 md:grid-cols-3'
+                    : 'grid-cols-1 md:grid-cols-2';
+                return (
+                  <div className={`grid gap-6 mb-6 ${featGridClass}`}>
+                    {group.featured!.map((proj, idx) => (
+                      <article
+                        key={idx}
+                        className={`rounded-[10px] overflow-hidden border border-slate-200 bg-white shadow-sm flex flex-col ${
+                          featCount === 1 ? 'md:grid md:grid-cols-[1.1fr_1fr] items-center' : ''
+                        }`}
+                      >
+                        {proj.image && (
+                          <div className="p-4 pb-0 md:pb-4">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onOpenLightbox?.({
+                                  url: proj.image!,
+                                  caption: proj.imageCaption || proj.title,
+                                })
+                              }
+                              className="group block w-full overflow-hidden rounded-[8px] bg-slate-100 cursor-pointer"
+                            >
+                              <img
+                                src={proj.image}
+                                alt={proj.imageCaption || proj.title}
+                                referrerPolicy="no-referrer"
+                                className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                                  featCount === 3 ? 'aspect-[16/10]' : 'h-[230px] sm:h-[260px]'
+                                }`}
+                              />
+                            </button>
+                          </div>
                         )}
-                        <p className="text-sm text-slate-600 leading-relaxed">{proj.description}</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-
-              {(group.records?.length ?? 0) > 0 && (
-                <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {group.records!.map((rec, idx) => (
-                    <li
-                      key={idx}
-                      className="rounded-[10px] border border-slate-200 bg-white/90 px-5 py-4 text-sm leading-relaxed"
-                    >
-                      {rec.title && (
-                        <strong className="block font-bold text-slate-900 mb-1">
-                          {rec.href ? (
-                            <a href={rec.href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${p.accentText}`}>
-                              {rec.title}
-                            </a>
-                          ) : (
-                            rec.title
+                        <div className="p-5 sm:p-6 flex-1">
+                          {proj.title && (
+                            <h4 className="text-base font-bold text-slate-900 mb-2">
+                              {proj.href ? (
+                                <a href={proj.href} target="_blank" rel="noopener noreferrer" className={`hover:underline ${p.accentText}`}>
+                                  {proj.title}
+                                </a>
+                              ) : (
+                                proj.title
+                              )}
+                            </h4>
                           )}
-                        </strong>
-                      )}
-                      <span className="text-slate-600">{rec.description}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                          <p className="text-sm text-slate-600 leading-relaxed">{proj.description}</p>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                );
+              })()}
+
+              {(group.records?.length ?? 0) > 0 && (() => {
+                const recCount = group.records!.length;
+                return (
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {group.records!.map((rec, idx) => {
+                      const isLastOdd = recCount > 1 && recCount % 2 === 1 && idx === recCount - 1;
+                      return (
+                        <li
+                          key={idx}
+                          className={`rounded-[10px] border border-slate-200 bg-white/90 px-5 py-4 text-sm leading-relaxed ${
+                            isLastOdd ? 'md:col-span-2' : ''
+                          }`}
+                        >
+                          {rec.title && (
+                            <strong className="block font-bold text-slate-900 mb-1">
+                              {rec.href ? (
+                                <a href={rec.href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${p.accentText}`}>
+                                  {rec.title}
+                                </a>
+                              ) : (
+                                rec.title
+                              )}
+                            </strong>
+                          )}
+                          <span className="text-slate-600">{rec.description}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                );
+              })()}
             </div>
           ))}
         </div>

@@ -28,8 +28,13 @@ export function FeatureGalleryBlock({
   const isLeft = block.layout === 'split_left';
   const bullets = block.bullets ?? [];
 
-  const renderFigure = (img: FeatureGalleryBlock['images'][number], idx: number, aspectClass: string) => (
-    <figure key={idx} className="flex flex-col">
+  const renderFigure = (
+    img: FeatureGalleryBlock['images'][number],
+    idx: number,
+    aspectClass: string,
+    wrapperClass = '',
+  ) => (
+    <figure key={idx} className={`flex flex-col ${wrapperClass}`}>
       <button
         type="button"
         onClick={() => onOpenLightbox?.({ url: img.url, caption: img.caption })}
@@ -121,7 +126,16 @@ export function FeatureGalleryBlock({
   const stackedGridClass =
     images.length === 4
       ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
+      : images.length === 5
+      ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5'
       : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
+
+  const getStackedFigureSpan = (idx: number) => {
+    if (images.length === 5) {
+      return idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3';
+    }
+    return '';
+  };
 
   const splitGalleryCol = hasImages ? (
     <div className={images.length === 2 ? 'grid grid-cols-2 gap-4' : 'grid grid-cols-1'}>
@@ -155,7 +169,9 @@ export function FeatureGalleryBlock({
           <div className="space-y-9">
             {textCol}
             <div className={stackedGridClass}>
-              {images.map((img, idx) => renderFigure(img, idx, 'aspect-[16/10]'))}
+              {images.map((img, idx) =>
+                renderFigure(img, idx, 'aspect-[16/10]', getStackedFigureSpan(idx)),
+              )}
             </div>
           </div>
         ) : (
