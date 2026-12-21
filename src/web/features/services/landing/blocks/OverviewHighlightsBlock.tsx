@@ -37,7 +37,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
           )}
         </div>
 
-        <div className={hasRightCol ? 'grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-10 lg:gap-14 items-start' : ''}>
+        <div className={hasRightCol ? 'grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-10 lg:gap-14 items-center' : ''}>
           {block.introHtml && (
             <div className={`text-base leading-[1.7] max-w-[68ch] ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
               <RichTextContent html={block.introHtml} />

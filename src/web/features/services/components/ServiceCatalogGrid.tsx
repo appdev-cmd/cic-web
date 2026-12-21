@@ -217,8 +217,21 @@ export function ServiceCatalogGrid({
                   >
                     <ServiceVisualArtwork
                       preset={preset}
-                      image={service.image}
+                      image={
+                        preset === 'bim'
+                          ? service.landingConfig?.hero.visualImage || service.image
+                          : service.image
+                      }
                       alt={cleanTitle}
+                      infoCaption={
+                        preset === 'bim' ? service.landingConfig?.hero.visualInfoCaption : undefined
+                      }
+                      infoTitle={
+                        preset === 'bim' ? service.landingConfig?.hero.visualInfoTitle : undefined
+                      }
+                      miniTags={
+                        preset === 'bim' ? service.landingConfig?.hero.visualMiniTags : undefined
+                      }
                       compact={preset !== 'image'}
                     />
                   </div>

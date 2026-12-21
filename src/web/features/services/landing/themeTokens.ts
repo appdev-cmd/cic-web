@@ -100,8 +100,8 @@ export function getServiceSurfaceClasses(
     return 'bg-[#0b1b36] text-white';
   }
   if (surface === 'soft') {
-    if (accent === 'green') return 'bg-[#eff5f1] text-slate-900';
-    return 'bg-slate-50 text-slate-900';
+    if (accent === 'green') return 'bg-[#eff5f1] text-slate-900 border-t border-[#d5e6db]/80';
+    return 'bg-slate-50 text-slate-900 border-t border-slate-200/70';
   }
   return 'bg-white text-slate-900';
 }

@@ -16,6 +16,35 @@ interface SolutionsGroupBlockProps {
   onOpenLightbox?: (img: { url: string; caption?: string }) => void;
 }
 
+function getSolutionsGridLayout(count: number, featuredFirst?: boolean) {
+  if (count === 2) {
+    return { gridClass: 'grid-cols-1 md:grid-cols-2', getSpanClass: () => '' };
+  }
+  if (count === 4 && !featuredFirst) {
+    return { gridClass: 'grid-cols-1 md:grid-cols-2', getSpanClass: () => '' };
+  }
+  if (count === 5 && !featuredFirst) {
+    return {
+      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6',
+      getSpanClass: (idx: number) => (idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3'),
+    };
+  }
+  if (featuredFirst && count === 7) {
+    return {
+      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6',
+      getSpanClass: (idx: number) => {
+        if (idx === 0) return 'md:col-span-2 lg:col-span-4';
+        if (idx < 5) return 'lg:col-span-2';
+        return 'lg:col-span-3';
+      },
+    };
+  }
+  return {
+    gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3',
+    getSpanClass: (idx: number) => (featuredFirst && idx === 0 ? 'lg:col-span-2' : ''),
+  };
+}
+
 export function SolutionsGroupBlock({
   block,
   accent,
@@ -79,7 +108,7 @@ export function SolutionsGroupBlock({
               })}
             </div>
 
-            <div className="p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 items-start">
+            <div className="p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 items-center">
               <div className="min-w-0">
                 {activeItem.subtitle && (
                   <span className={`inline-block text-[11px] font-bold uppercase tracking-widest mb-2 ${p.eyebrow}`}>
@@ -136,19 +165,22 @@ export function SolutionsGroupBlock({
         )}
 
         {/* Mode: Grid */}
-        {block.displayMode === 'grid' && items.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {items.map((item, idx) => {
-              const isFeaturedCard = Boolean(block.featuredFirst && idx === 0);
-              return (
-                <article
-                  key={item.id}
-                  className={`rounded-[10px] p-6 sm:p-7 border transition-shadow ${
-                    isFeaturedCard
-                      ? `lg:col-span-2 text-white border-transparent shadow-md ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'}`
-                      : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
-                  }`}
-                >
+        {block.displayMode === 'grid' && items.length > 0 && (() => {
+          const layout = getSolutionsGridLayout(items.length, block.featuredFirst);
+          return (
+            <div className={`grid ${layout.gridClass} gap-6`}>
+              {items.map((item, idx) => {
+                const isFeaturedCard = Boolean(block.featuredFirst && idx === 0);
+                const spanClass = layout.getSpanClass(idx);
+                return (
+                  <article
+                    key={item.id}
+                    className={`rounded-[10px] p-6 sm:p-7 border transition-shadow ${spanClass} ${
+                      isFeaturedCard
+                        ? `text-white border-transparent shadow-md ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'}`
+                        : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
+                    }`}
+                  >
                   <div className={`w-10 h-10 rounded-[8px] flex items-center justify-center mb-4 ${isFeaturedCard ? 'bg-white/10 text-orange-300' : `${p.accentSoftBg} ${p.accentText}`}`}>
                     <Layers size={20} />
                   </div>
@@ -165,11 +197,12 @@ export function SolutionsGroupBlock({
                       <RichTextContent html={item.bodyHtml} />
                     </div>
                   )}
-                </article>
-              );
-            })}
-          </div>
-        )}
+                  </article>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         {/* Mode: Accordion */}
         {block.displayMode === 'accordion' && items.length > 0 && (

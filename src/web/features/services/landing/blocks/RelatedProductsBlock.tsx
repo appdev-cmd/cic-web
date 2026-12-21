@@ -59,45 +59,70 @@ export function RelatedProductsBlock({
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {products.slice(0, 8).map((prod) => (
-            <Link
-              key={prod.id}
-              href={`${isEn ? '/en/products' : '/products'}?q=${encodeURIComponent(prod.name)}`}
-              className="group rounded-[10px] border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition-all flex flex-col"
-            >
-              <div className="h-[148px] bg-slate-50 flex items-center justify-center p-4 overflow-hidden">
-                {prod.img ? (
-                  <img
-                    src={prod.img}
-                    alt={prod.name}
-                    referrerPolicy="no-referrer"
-                    className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                    CIC
-                  </span>
-                )}
-              </div>
-              <div className="p-4 flex flex-col flex-1 border-t border-slate-100">
-                {prod.brand && (
-                  <span className={`text-[11px] font-bold uppercase tracking-wider mb-1 ${p.eyebrow}`}>
-                    {prod.brand}
-                  </span>
-                )}
-                <h3 className="text-[15px] font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
-                  {prod.name}
-                </h3>
-                {prod.desc && (
-                  <p className="mt-1.5 text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                    {prod.desc}
-                  </p>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
+        {(() => {
+          const displayed = products.slice(0, 8);
+          const isWideCard = displayed.length <= 2;
+          const gridClass =
+            displayed.length === 1
+              ? 'grid-cols-1 max-w-2xl'
+              : displayed.length === 2
+              ? 'grid-cols-1 md:grid-cols-2 gap-6'
+              : displayed.length === 3
+              ? 'grid-cols-1 sm:grid-cols-3 gap-5'
+              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5';
+
+          return (
+            <div className={`grid ${gridClass}`}>
+              {displayed.map((prod) => (
+                <Link
+                  key={prod.id}
+                  href={`${isEn ? '/en/products' : '/products'}?q=${encodeURIComponent(prod.name)}`}
+                  className={`group rounded-[10px] border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition-all flex ${
+                    isWideCard ? 'flex-col sm:flex-row' : 'flex-col'
+                  }`}
+                >
+                  <div
+                    className={`bg-slate-50 flex items-center justify-center p-5 overflow-hidden shrink-0 ${
+                      isWideCard ? 'h-[160px] sm:h-auto sm:w-[220px]' : 'h-[148px]'
+                    }`}
+                  >
+                    {prod.img ? (
+                      <img
+                        src={prod.img}
+                        alt={prod.name}
+                        referrerPolicy="no-referrer"
+                        className="max-h-full max-w-full object-contain transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <span className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                        CIC
+                      </span>
+                    )}
+                  </div>
+                  <div
+                    className={`p-5 flex flex-col flex-1 justify-center ${
+                      isWideCard ? 'border-t sm:border-t-0 sm:border-l border-slate-100' : 'border-t border-slate-100'
+                    }`}
+                  >
+                    {prod.brand && (
+                      <span className={`text-[11px] font-bold uppercase tracking-wider mb-1.5 ${p.eyebrow}`}>
+                        {prod.brand}
+                      </span>
+                    )}
+                    <h3 className={`${isWideCard ? 'text-base' : 'text-[15px]'} font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug`}>
+                      {prod.name}
+                    </h3>
+                    {prod.desc && (
+                      <p className="mt-2 text-xs sm:text-sm text-slate-500 line-clamp-3 leading-relaxed">
+                        {prod.desc}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              ))}
+            </div>
+          );
+        })()}
       </div>
     </section>
   );
