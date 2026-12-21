@@ -440,6 +440,11 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         published: updated.editorial_status === 'published',
         ordering: updated.display_order,
         relatedProductIds: updated.related_product_ids ?? [],
+        layoutMode: updated.layout_mode ?? 'article',
+        themeAccent: updated.theme_accent ?? 'orange',
+        cardVisualPreset: updated.card_visual_preset ?? 'image',
+        landingConfig: updated.landing_config ?? '',
+        landingConfigEn: updated.landing_config_en ?? '',
         title_en: updated.title_en ?? '',
         alias_en: updated.alias_en ?? '',
         summary_en: updated.summary_en ?? '',
@@ -738,6 +743,15 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                             {item.title}
                           </button>
                           <div className="flex items-center gap-1.5 text-[11px] text-slate-400 flex-wrap">
+                            <span
+                              className={`px-2 py-0.5 rounded-md text-[10px] font-bold border shrink-0 ${
+                                item.layout_mode === 'landing'
+                                  ? 'bg-orange-50 text-orange-700 border-orange-200'
+                                  : 'bg-slate-100 text-slate-600 border-slate-200'
+                              }`}
+                            >
+                              {item.layout_mode === 'landing' ? 'Landing Page' : 'Bài viết'}
+                            </span>
                             <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800 shrink-0">
                               {getServiceDomainLabel(
                                 item.category_key ?? availableDomains[0]?.key ?? 'construction_bim',

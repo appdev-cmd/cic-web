@@ -6,6 +6,11 @@ import {
   resolveServiceDomainKey,
   type ServicesPageCtaOption,
 } from '../domain/serviceCatalogContract';
+import {
+  serviceLayoutModeSchema,
+  serviceThemeAccentSchema,
+  serviceVisualPresetSchema,
+} from '../domain/serviceLandingContract';
 import { getCmsServicesPageConfig } from './pageConfig';
 
 interface RawCtaOptionRow {
@@ -26,7 +31,7 @@ export async function getCmsServices(locale: ServiceLocale) {
   const isEn = locale === 'en';
   const [rows, products, activity, pageConfig, ctaRows] = await Promise.all([
     sql.unsafe(
-      `SELECT s.id,s.title,s.alias,s.summary,s.content,s.tags,s.category_name,s.image,s.seo_title,s.seo_keyword,s.seo_description,s.title_en,s.alias_en,s.summary_en,s.content_en,s.seo_title_en,s.seo_keyword_en,s.seo_description_en,s.published,s.ordering,s.created_time,s.updated_time,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids FROM cic_services s ORDER BY coalesce(s.updated_time, s.created_time) DESC NULLS LAST, s.ordering, s.id`
+      `SELECT s.id,s.title,s.alias,s.summary,s.content,s.tags,s.category_name,s.image,s.seo_title,s.seo_keyword,s.seo_description,s.title_en,s.alias_en,s.summary_en,s.content_en,s.seo_title_en,s.seo_keyword_en,s.seo_description_en,s.layout_mode,s.theme_accent,s.card_visual_preset,s.landing_config,s.landing_config_en,s.published,s.ordering,s.created_time,s.updated_time,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids FROM cic_services s ORDER BY coalesce(s.updated_time, s.created_time) DESC NULLS LAST, s.ordering, s.id`
     ),
     sql.unsafe(
       `SELECT id,name,name_en,alias,alias_en,image,published FROM cic_products WHERE name NOT ILIKE '[Du lieu da bi xoa%' ORDER BY name,id`
@@ -125,6 +130,11 @@ export async function getCmsServices(locale: ServiceLocale) {
       seo_title_en: String(r.seo_title_en ?? ''),
       seo_keyword_en: String(r.seo_keyword_en ?? ''),
       seo_description_en: String(r.seo_description_en ?? ''),
+      layout_mode: serviceLayoutModeSchema.safeParse(String(r.layout_mode ?? 'article').trim()).data ?? 'article',
+      theme_accent: serviceThemeAccentSchema.safeParse(String(r.theme_accent ?? 'orange').trim()).data ?? 'orange',
+      card_visual_preset: serviceVisualPresetSchema.safeParse(String(r.card_visual_preset ?? 'image').trim()).data ?? 'image',
+      landing_config: String(r.landing_config ?? ''),
+      landing_config_en: String(r.landing_config_en ?? ''),
       editorial_status: r.published === true || r.published === 1 ? ('published' as const) : ('draft' as const),
       display_order: Number(r.ordering ?? 0),
       created_at: r.created_time ? new Date(String(r.created_time)).toISOString() : '',

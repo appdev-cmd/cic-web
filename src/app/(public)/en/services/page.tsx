@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
 import { getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
+import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
-import type { ServiceViewModel } from '@/features/services/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,20 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const view = (s: ServiceViewModel) => ({
-  id: s.id,
-  slug: s.slug,
-  title: s.title,
-  tagline: s.summary,
-  shortDesc: s.summary,
-  category: 'CIC Consulting Services',
-  domain: s.domain,
-  image: s.image,
-  tags: s.tags,
-  htmlContent: s.content,
-  relatedProductIds: s.relatedProductIds,
-});
-
 export default async function EnServicesPage() {
   const [services, pageConfig] = await Promise.all([
     listPublishedServices('en'),
@@ -43,5 +29,11 @@ export default async function EnServicesPage() {
   const allProductIds = Array.from(new Set(services.flatMap((s) => s.relatedProductIds)));
   const products = await getPublishedServiceProducts('en', allProductIds);
 
-  return <ServicesRuntimeView services={services.map(view)} products={products} pageConfig={pageConfig} />;
+  return (
+    <ServicesRuntimeView
+      services={services.map((s) => mapServiceViewModelToDetail(s, 'en'))}
+      products={products}
+      pageConfig={pageConfig}
+    />
+  );
 }

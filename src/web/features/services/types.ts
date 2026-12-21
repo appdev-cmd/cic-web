@@ -1,4 +1,10 @@
 import type { ServiceDomainKey } from '@/features/services/domain/serviceCatalogContract';
+import type {
+  ServiceLandingConfig,
+  ServiceLayoutMode,
+  ServiceThemeAccent,
+  ServiceVisualPreset,
+} from '@/features/services/domain/serviceLandingContract';
 
 export interface ServiceDetail {
   id: string;
@@ -13,6 +19,10 @@ export interface ServiceDetail {
   tags?: string[];
   htmlContent: string;
   relatedProductIds?: number[];
+  layoutMode?: ServiceLayoutMode;
+  themeAccent?: ServiceThemeAccent;
+  cardVisualPreset?: ServiceVisualPreset;
+  landingConfig?: ServiceLandingConfig | null;
   whyNeedTitle?: string;
   whyNeed?: string[];
   scopeTitle?: string;

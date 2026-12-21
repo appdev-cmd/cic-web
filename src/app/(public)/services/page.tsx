@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
 import { getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
+import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
 
@@ -20,20 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-const view = (service: Awaited<ReturnType<typeof listPublishedServices>>[number]) => ({
-  id: service.id,
-  slug: service.slug,
-  title: service.title,
-  tagline: service.summary,
-  shortDesc: service.summary,
-  category: 'Dịch vụ CIC',
-  domain: service.domain,
-  image: service.image,
-  tags: service.tags,
-  htmlContent: service.content,
-  relatedProductIds: service.relatedProductIds,
-});
-
 export default async function ServicesPage() {
   const [services, pageConfig] = await Promise.all([
     listPublishedServices('vi'),
@@ -41,5 +28,11 @@ export default async function ServicesPage() {
   ]);
   const ids = [...new Set(services.flatMap((item) => item.relatedProductIds))];
   const products = await getPublishedServiceProducts('vi', ids);
-  return <ServicesRuntimeView services={services.map(view)} products={products} pageConfig={pageConfig} />;
+  return (
+    <ServicesRuntimeView
+      services={services.map((item) => mapServiceViewModelToDetail(item, 'vi'))}
+      products={products}
+      pageConfig={pageConfig}
+    />
+  );
 }

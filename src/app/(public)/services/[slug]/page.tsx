@@ -1,24 +1,12 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { getPublishedServiceBySlug, getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { BreadcrumbJsonLd, ServiceJsonLd } from '@/features/seo/components';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
+import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
 
 export const dynamic = 'force-dynamic';
-
-const view = (service: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug>>>) => ({
-  id: service.id,
-  slug: service.slug,
-  title: service.title,
-  tagline: service.summary,
-  shortDesc: service.summary,
-  category: 'Dịch vụ CIC',
-  domain: service.domain,
-  image: service.image,
-  tags: service.tags,
-  htmlContent: service.content,
-  relatedProductIds: service.relatedProductIds,
-});
 
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
@@ -89,8 +77,11 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     }
     notFound();
   }
-  const all = await listPublishedServices('vi');
-  const products = await getPublishedServiceProducts('vi', service.relatedProductIds);
+  const [all, products, pageConfig] = await Promise.all([
+    listPublishedServices('vi'),
+    getPublishedServiceProducts('vi', service.relatedProductIds),
+    getPublicServicesPageConfig('vi'),
+  ]);
 
   return (
     <>
@@ -103,8 +94,12 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
         ]}
       />
       <ServicesRuntimeView
-        services={[view(service), ...all.filter((item) => item.id !== service.id).map(view)]}
+        services={[
+          mapServiceViewModelToDetail(service, 'vi'),
+          ...all.filter((item) => item.id !== service.id).map((item) => mapServiceViewModelToDetail(item, 'vi')),
+        ]}
         products={products}
+        pageConfig={pageConfig}
         initialServiceId={service.id}
       />
     </>

@@ -80,7 +80,13 @@ export async function saveServiceAction(locale: unknown, id: unknown, payload: u
     actor
   );
   await assignUncategorizedMediaToFolder(
-    [parsedInput.image, parsedInput.content, parsedInput.content_en],
+    [
+      parsedInput.image,
+      parsedInput.content,
+      parsedInput.content_en,
+      parsedInput.landingConfig ?? '',
+      parsedInput.landingConfigEn ?? '',
+    ],
     'services',
     parsedLocale
   );

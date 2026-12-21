@@ -1,3 +1,4 @@
+import { parseServiceLandingConfig } from '@/features/services/domain/serviceLandingContract';
 import type { Product } from '@/shared/types';
 import { normalizeMediaUrl } from '@/shared/lib/rich-text-normalize';
 import type { ServiceDetail } from '@/web/features/services/types';
@@ -25,6 +26,10 @@ export function mapCmsServiceToPreviewDetail(service: ServiceItem): ServiceDetai
     image: normalizeMediaUrl(service.thumbnail_url),
     htmlContent: service.description,
     relatedProductIds,
+    layoutMode: service.layout_mode ?? 'article',
+    themeAccent: service.theme_accent ?? 'orange',
+    cardVisualPreset: service.card_visual_preset ?? 'image',
+    landingConfig: parseServiceLandingConfig(service.landing_config || service.landing_config_en),
   };
 }
 

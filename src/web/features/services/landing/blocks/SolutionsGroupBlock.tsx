@@ -1,0 +1,207 @@
+'use client';
+
+import { useState } from 'react';
+import { Layers, Plus } from 'lucide-react';
+import type {
+  ServiceThemeAccent,
+  SolutionsGroupBlock,
+} from '@/features/services/domain/serviceLandingContract';
+import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
+import { typeH2, typeH3, typeH4, typeLabel } from '@/shared/components/Typography';
+import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
+
+interface SolutionsGroupBlockProps {
+  block: SolutionsGroupBlock;
+  accent: ServiceThemeAccent;
+  onOpenLightbox?: (img: { url: string; caption?: string }) => void;
+}
+
+export function SolutionsGroupBlock({
+  block,
+  accent,
+  onOpenLightbox,
+}: SolutionsGroupBlockProps) {
+  const p = SERVICE_THEME_PALETTES[accent];
+  const surfaceClass = getServiceSurfaceClasses(block.surface, accent);
+  const isDark = block.surface === 'dark';
+  const [activeTabIdx, setActiveTabIdx] = useState(0);
+
+  const items = block.items ?? [];
+  const activeItem = items[activeTabIdx] ?? items[0];
+
+  return (
+    <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-9 max-w-[850px]">
+          {block.eyebrow && (
+            <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
+              {block.eyebrow}
+            </span>
+          )}
+          {block.title && (
+            <h2 className={`${typeH2} !normal-case ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              {block.title}
+            </h2>
+          )}
+          {block.description && (
+            <p className={`mt-3 text-base leading-relaxed max-w-[68ch] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              {block.description}
+            </p>
+          )}
+        </div>
+
+        {/* Mode: Tabs */}
+        {block.displayMode === 'tabs' && items.length > 0 && activeItem && (
+          <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden shadow-sm">
+            <div
+              role="tablist"
+              aria-label={block.title || 'Danh sách giải pháp'}
+              className="flex overflow-x-auto bg-slate-100 border-b border-slate-200"
+            >
+              {items.map((item, idx) => {
+                const selected = idx === activeTabIdx;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setActiveTabIdx(idx)}
+                    className={`flex-1 min-w-[140px] px-4 py-4 text-sm font-bold border-b-[3px] transition-colors cursor-pointer whitespace-nowrap ${
+                      selected
+                        ? `bg-white ${p.accentText} ${p.tabActiveBorder}`
+                        : 'border-b-transparent text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.title}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 items-start">
+              <div className="min-w-0">
+                {activeItem.subtitle && (
+                  <span className={`inline-block text-[11px] font-bold uppercase tracking-widest mb-2 ${p.eyebrow}`}>
+                    {activeItem.subtitle}
+                  </span>
+                )}
+                <h3 className={`${typeH3} text-slate-900 mb-3`}>{activeItem.title}</h3>
+                {activeItem.bodyHtml && (
+                  <div className="text-base leading-[1.65] text-slate-600 mb-4">
+                    <RichTextContent html={activeItem.bodyHtml} />
+                  </div>
+                )}
+                {activeItem.bullets && activeItem.bullets.length > 0 && (
+                  <ul className="space-y-2.5 mt-4">
+                    {activeItem.bullets.map((b, i) => (
+                      <li key={i} className="relative pl-6 text-[15px] leading-relaxed text-slate-700">
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 top-2 w-2 h-2 border-2 rounded-[2px] ${p.bulletSquareBorder}`}
+                        />
+                        {b}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              {activeItem.image && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onOpenLightbox?.({
+                      url: activeItem.image!,
+                      caption: activeItem.imageCaption || activeItem.title,
+                    })
+                  }
+                  className="group relative block w-full overflow-hidden rounded-[10px] border border-slate-200 bg-slate-50 cursor-pointer"
+                >
+                  <img
+                    src={activeItem.image}
+                    alt={activeItem.imageCaption || activeItem.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full aspect-[4/3] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  {activeItem.imageCaption && (
+                    <span className="block px-3 py-2 text-xs text-slate-600 text-left bg-white border-t border-slate-100">
+                      {activeItem.imageCaption}
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Mode: Grid */}
+        {block.displayMode === 'grid' && items.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {items.map((item, idx) => {
+              const isFeaturedCard = Boolean(block.featuredFirst && idx === 0);
+              return (
+                <article
+                  key={item.id}
+                  className={`rounded-[10px] p-6 sm:p-7 border transition-shadow ${
+                    isFeaturedCard
+                      ? `lg:col-span-2 text-white border-transparent shadow-md ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'}`
+                      : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
+                  }`}
+                >
+                  <div className={`w-10 h-10 rounded-[8px] flex items-center justify-center mb-4 ${isFeaturedCard ? 'bg-white/10 text-orange-300' : `${p.accentSoftBg} ${p.accentText}`}`}>
+                    <Layers size={20} />
+                  </div>
+                  {item.subtitle && (
+                    <span className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isFeaturedCard ? p.heroAccentText : p.eyebrow}`}>
+                      {item.subtitle}
+                    </span>
+                  )}
+                  <h3 className={`${typeH4} mb-2.5 ${isFeaturedCard ? 'text-white' : 'text-slate-900'}`}>
+                    {item.title}
+                  </h3>
+                  {item.bodyHtml && (
+                    <div className={`text-sm leading-relaxed ${isFeaturedCard ? 'text-slate-200' : 'text-slate-600'}`}>
+                      <RichTextContent html={item.bodyHtml} />
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Mode: Accordion */}
+        {block.displayMode === 'accordion' && items.length > 0 && (
+          <div className="border-t border-slate-200 divide-y divide-slate-200">
+            {items.map((item) => (
+              <details key={item.id} className="group">
+                <summary className="list-none flex items-center justify-between gap-6 py-5 px-2 cursor-pointer">
+                  <span className={`${typeH3} text-lg sm:text-xl ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    {item.title}
+                  </span>
+                  <span className={`w-7 h-7 rounded-full border border-slate-300 flex items-center justify-center shrink-0 transition-transform group-open:rotate-45 ${p.accentText}`}>
+                    <Plus size={15} />
+                  </span>
+                </summary>
+                <div className={`pb-6 px-2 max-w-[68ch] text-base leading-[1.65] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {item.bodyHtml && <RichTextContent html={item.bodyHtml} />}
+                  {item.bullets && item.bullets.length > 0 && (
+                    <ul className="space-y-2 mt-3">
+                      {item.bullets.map((b, i) => (
+                        <li key={i} className="relative pl-5 text-[15px]">
+                          <span aria-hidden="true" className={`absolute left-0 top-2.5 w-1.5 h-1.5 rounded-full ${p.bulletDot}`} />
+                          {b}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

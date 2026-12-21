@@ -1,25 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
 import { getPublishedServiceBySlug, getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { BreadcrumbJsonLd, ServiceJsonLd } from '@/features/seo/components';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
+import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
 
 export const dynamic = 'force-dynamic';
-
-const view = (s: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug>>>) => ({
-  id: s.id,
-  slug: s.slug,
-  title: s.title,
-  tagline: s.summary,
-  shortDesc: s.summary,
-  category: 'CIC Consulting Services',
-  domain: s.domain,
-  image: s.image,
-  tags: s.tags,
-  htmlContent: s.content,
-  relatedProductIds: s.relatedProductIds,
-});
 
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
@@ -77,9 +65,10 @@ export default async function EnServiceDetailPage({ params }: { params: Promise<
     notFound();
   }
 
-  const [all, products] = await Promise.all([
+  const [all, products, pageConfig] = await Promise.all([
     listPublishedServices('en'),
     getPublishedServiceProducts('en', service.relatedProductIds),
+    getPublicServicesPageConfig('en'),
   ]);
 
   return (
@@ -93,8 +82,12 @@ export default async function EnServiceDetailPage({ params }: { params: Promise<
         ]}
       />
       <ServicesRuntimeView
-        services={[view(service), ...all.filter((item) => item.id !== service.id).map(view)]}
+        services={[
+          mapServiceViewModelToDetail(service, 'en'),
+          ...all.filter((item) => item.id !== service.id).map((item) => mapServiceViewModelToDetail(item, 'en')),
+        ]}
         products={products}
+        pageConfig={pageConfig}
         initialServiceId={service.id}
       />
     </>

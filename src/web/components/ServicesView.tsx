@@ -24,6 +24,7 @@ import {
   ServiceHeroSection,
   type ServiceCategoryKey,
 } from '../features/services/components';
+import { ServiceLandingView } from '../features/services/landing/ServiceLandingView';
 import { getServicesData } from '../features/services/servicesData';
 import type { ServiceDetail } from '../features/services/types';
 import { ConsultationModal } from './ConsultationModal';
@@ -125,6 +126,22 @@ export const ServicesView = ({
   };
 
   if (activeService) {
+    if (activeService.layoutMode === 'landing' && activeService.landingConfig) {
+      return (
+        <ServiceLandingView
+          service={activeService}
+          allServices={servicesData}
+          relatedProducts={currentRelatedProducts}
+          locale={isEn ? 'en' : 'vi'}
+          hotline={hotline}
+          email={email}
+          onNavigateHome={onNavigateHome}
+          onNavigateToList={handleBackToList}
+          onSelectService={handleSelectService}
+        />
+      );
+    }
+
     return (
       <ServiceDetailContent
         activeService={activeService}

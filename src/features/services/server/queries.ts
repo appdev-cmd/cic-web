@@ -4,11 +4,17 @@ import { normalizeMediaUrl } from '@/shared/lib/content';
 import type { Product } from '@/shared/types';
 import type { ServiceLocale, ServiceViewModel } from '../types';
 import { resolveServiceDomainKey } from '../domain/serviceCatalogContract';
+import {
+  parseServiceLandingConfig,
+  serviceLayoutModeSchema,
+  serviceThemeAccentSchema,
+  serviceVisualPresetSchema,
+} from '../domain/serviceLandingContract';
 
 const projection = (locale: ServiceLocale) =>
   locale === 'en'
-    ? `s.id,s.title_en AS title,COALESCE(NULLIF(btrim(s.alias_en),''),s.alias) AS alias,COALESCE(NULLIF(btrim(s.summary_en),''),NULLIF(btrim(s.summary),''),'') AS summary,COALESCE(NULLIF(btrim(s.content_en),''),NULLIF(btrim(s.content),''),'') AS content,s.tags,s.category_name,s.image,s.published,s.ordering,COALESCE(NULLIF(btrim(s.seo_title_en),''),s.title_en) AS seo_title,NULLIF(btrim(s.seo_keyword_en),'') AS seo_keyword,NULLIF(btrim(s.seo_description_en),'') AS seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`
-    : `s.id,s.title,s.alias,s.summary,s.content,s.tags,s.category_name,s.image,s.published,s.ordering,s.seo_title,s.seo_keyword,s.seo_description,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`;
+    ? `s.id,s.title_en AS title,COALESCE(NULLIF(btrim(s.alias_en),''),s.alias) AS alias,COALESCE(NULLIF(btrim(s.summary_en),''),NULLIF(btrim(s.summary),''),'') AS summary,COALESCE(NULLIF(btrim(s.content_en),''),NULLIF(btrim(s.content),''),'') AS content,s.tags,s.category_name,s.image,s.published,s.ordering,COALESCE(NULLIF(btrim(s.seo_title_en),''),s.title_en) AS seo_title,NULLIF(btrim(s.seo_keyword_en),'') AS seo_keyword,NULLIF(btrim(s.seo_description_en),'') AS seo_description,s.layout_mode,s.theme_accent,s.card_visual_preset,COALESCE(NULLIF(btrim(s.landing_config_en),''),NULLIF(btrim(s.landing_config),''),'') AS landing_config_resolved,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`
+    : `s.id,s.title,s.alias,s.summary,s.content,s.tags,s.category_name,s.image,s.published,s.ordering,s.seo_title,s.seo_keyword,s.seo_description,s.layout_mode,s.theme_accent,s.card_visual_preset,COALESCE(NULLIF(btrim(s.landing_config),''),'') AS landing_config_resolved,(SELECT array_agg(product_id ORDER BY ordering,product_id) FROM cic_services_products_rel WHERE service_id=s.id) related_product_ids`;
 
 const mapService = (row: Record<string, unknown>): ServiceViewModel => {
   const title = String(row.title ?? '');
@@ -17,6 +23,9 @@ const mapService = (row: Record<string, unknown>): ServiceViewModel => {
     .split(',')
     .map((tag) => tag.trim())
     .filter(Boolean);
+  const layoutModeParsed = serviceLayoutModeSchema.safeParse(String(row.layout_mode ?? 'article').trim());
+  const themeAccentParsed = serviceThemeAccentSchema.safeParse(String(row.theme_accent ?? 'orange').trim());
+  const visualPresetParsed = serviceVisualPresetSchema.safeParse(String(row.card_visual_preset ?? 'image').trim());
   return {
     id: String(row.id),
     title,
@@ -37,6 +46,10 @@ const mapService = (row: Record<string, unknown>): ServiceViewModel => {
     seoKeywords: String(row.seo_keyword ?? ''),
     seoDescription: String(row.seo_description ?? ''),
     relatedProductIds: Array.isArray(row.related_product_ids) ? row.related_product_ids.map(Number) : [],
+    layoutMode: layoutModeParsed.success ? layoutModeParsed.data : 'article',
+    themeAccent: themeAccentParsed.success ? themeAccentParsed.data : 'orange',
+    cardVisualPreset: visualPresetParsed.success ? visualPresetParsed.data : 'image',
+    landingConfig: parseServiceLandingConfig(String(row.landing_config_resolved ?? '')),
   };
 };
 

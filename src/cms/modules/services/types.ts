@@ -4,6 +4,11 @@
  */
 
 import type { ServiceDomainKey } from '@/features/services/domain/serviceCatalogContract';
+import type {
+  ServiceLayoutMode,
+  ServiceThemeAccent,
+  ServiceVisualPreset,
+} from '@/features/services/domain/serviceLandingContract';
 
 export type EditorialStatus = 'draft' | 'published';
 
@@ -25,6 +30,11 @@ export interface ServiceItem {
   updated_at: string;
   is_deleted?: boolean;
   related_product_ids?: string[];
+  layout_mode?: ServiceLayoutMode;
+  theme_accent?: ServiceThemeAccent;
+  card_visual_preset?: ServiceVisualPreset;
+  landing_config?: string;
+  landing_config_en?: string;
   title_en?: string;
   alias_en?: string;
   summary_en?: string;

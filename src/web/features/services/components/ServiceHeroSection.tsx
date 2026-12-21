@@ -1,8 +1,8 @@
 'use client';
 
-import { ArrowDownRight, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { ServicesPageConfigView } from '@/features/services/domain/serviceCatalogContract';
-import { Reveal } from '@shared/motion';
+import { typeBodyLead, typeButton, typeHero, typeLabel } from '@/shared/components/Typography';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface ServiceHeroSectionProps {
@@ -20,89 +20,57 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
   };
 
   return (
-    <section id={SECTION_ANCHOR_IDS.servicesHero} className="pt-8 md:pt-10 pb-10 md:pb-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Editorial Breadcrumb */}
+    <section
+      id={SECTION_ANCHOR_IDS.servicesHero}
+      className="relative overflow-hidden bg-[#0b1b36] text-white py-14 md:py-20"
+    >
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage:
+            'linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
+          backgroundSize: '52px 52px',
+        }}
+      />
+
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <nav
           aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
-          className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-7"
+          className="flex items-center gap-2 text-xs font-semibold text-slate-300 mb-6"
         >
           <button
             type="button"
             onClick={() => onNavigateHome?.()}
-            className="hover:text-orange-600 transition-colors cursor-pointer"
+            className="hover:text-white transition-colors cursor-pointer"
           >
             {isEn ? 'Home' : 'Trang chủ'}
           </button>
-          <ChevronRight size={13} className="text-slate-300 shrink-0" />
-          <span className="text-slate-900 font-semibold">{isEn ? 'Services' : 'Dịch vụ'}</span>
+          <ChevronRight size={13} className="text-slate-500 shrink-0" />
+          <span className="text-white">{isEn ? 'Services' : 'Dịch vụ'}</span>
         </nav>
 
-        {/* Split Hero Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-          {/* Left Editorial Column */}
-          <Reveal trigger="mount" variant="left" distance="sm">
-            <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-[1.14] text-slate-900">
-              {pageConfig.heroTitleLine1}
-              <span className="block text-orange-600 mt-1">{pageConfig.heroTitleLine2}</span>
-            </h1>
+        <span className={`block ${typeLabel} text-slate-300 mb-4`}>
+          {isEn ? 'CIC TECHNOLOGY & CONSULTANCY JSC' : 'CÔNG TY CỔ PHẦN CÔNG NGHỆ VÀ TƯ VẤN CIC'}
+        </span>
 
-            <p className="mt-4 text-[15px] text-slate-600 leading-relaxed max-w-[490px]">
-              {pageConfig.heroDescription}
-            </p>
+        <h1 className={`${typeHero} text-white max-w-[980px]`}>
+          {pageConfig.heroTitleLine1}
+          <span className="block text-orange-400 mt-1">{pageConfig.heroTitleLine2}</span>
+        </h1>
 
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={handleScrollToCatalog}
-                className="inline-flex items-center gap-2.5 px-6 py-3 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold shadow-sm shadow-orange-600/20 transition-all cursor-pointer group"
-              >
-                <span>{pageConfig.heroCtaLabel}</span>
-                <ArrowDownRight
-                  size={16}
-                  className="transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5"
-                />
-              </button>
-            </div>
-          </Reveal>
+        <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <p className={`${typeBodyLead} text-slate-300 max-w-[600px]`}>
+            {pageConfig.heroDescription}
+          </p>
 
-          {/* Right 3-Tile Architectural Collage */}
-          <Reveal trigger="mount" variant="up" distance="sm" delay={0.08}>
-            <div className="grid grid-cols-1 sm:grid-cols-[1.62fr_1fr] gap-2.5 sm:h-[336px]">
-              {/* Tall Left Tile */}
-              <div className="rounded-[12px] overflow-hidden bg-slate-100 h-[230px] sm:h-full relative border border-slate-200/60">
-                <img
-                  src={pageConfig.heroPrimaryImage}
-                  alt={isEn ? 'CIC engineering and BIM modeling specialists' : 'Đội ngũ kỹ sư BIM và tư vấn kỹ thuật CIC'}
-                  className="w-full h-full object-cover"
-                />
-              </div>
-
-              {/* Right Stacked Tiles */}
-              <div className="grid grid-cols-2 sm:grid-cols-1 sm:grid-rows-2 gap-2.5 h-full">
-                <div className="rounded-[12px] overflow-hidden bg-slate-100 h-[148px] sm:h-full relative border border-slate-200/60">
-                  <img
-                    src={pageConfig.heroSecondaryImage}
-                    alt={isEn ? 'CIC BIM Digital Twin Center team' : 'Trung tâm BIM Digital Twin CIC'}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                <div className="rounded-[12px] overflow-hidden bg-slate-100 h-[148px] sm:h-full relative border border-slate-200/60">
-                  <img
-                    src={pageConfig.heroTertiaryImage}
-                    alt={isEn ? 'CIC digital twin and engineering technology' : 'Giải pháp BIM Digital Twin và công nghệ kỹ thuật CIC'}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        </div>
-
-        {/* Hairline Divider with Orange Accent Rule */}
-        <div className="mt-10 md:mt-12 h-px bg-slate-200 relative">
-          <span className="absolute left-0 top-0 w-[84px] h-[2px] bg-orange-600" aria-hidden="true" />
+          <button
+            type="button"
+            onClick={handleScrollToCatalog}
+            className={`inline-flex items-center justify-center px-6 py-3 rounded-[8px] bg-orange-600 hover:bg-orange-700 text-white shadow-sm transition-all hover:-translate-y-0.5 cursor-pointer shrink-0 ${typeButton} !normal-case`}
+          >
+            {pageConfig.heroCtaLabel}
+          </button>
         </div>
       </div>
     </section>

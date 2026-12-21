@@ -14,12 +14,46 @@ import {
   mergeServicesPageConfig,
   SERVICES_PAGE_CONFIG_KEY,
 } from '../domain/serviceCatalogContract';
+import {
+  parseServiceLandingConfig,
+  type ServiceLandingBlock,
+  type ServiceLandingConfig,
+} from '../domain/serviceLandingContract';
 
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
 const nullIfEmpty = (value?: string | null) => {
   const trimmed = (value ?? '').trim();
   return trimmed ? trimmed : null;
 };
+
+function sanitizeLandingBlockHtml(block: ServiceLandingBlock): ServiceLandingBlock {
+  switch (block.type) {
+    case 'overview_highlights':
+      return { ...block, introHtml: block.introHtml ? cleanHtml(block.introHtml) : '' };
+    case 'solutions_group':
+      return {
+        ...block,
+        items: block.items.map((item) => ({
+          ...item,
+          bodyHtml: item.bodyHtml ? cleanHtml(item.bodyHtml) : '',
+        })),
+      };
+    case 'feature_gallery':
+      return { ...block, bodyHtml: block.bodyHtml ? cleanHtml(block.bodyHtml) : '' };
+    default:
+      return block;
+  }
+}
+
+function sanitizeLandingConfigJson(raw?: string | null): string | null {
+  const parsed = parseServiceLandingConfig(raw);
+  if (!parsed) return null;
+  const sanitized: ServiceLandingConfig = {
+    ...parsed,
+    blocks: parsed.blocks.map(sanitizeLandingBlockHtml),
+  };
+  return JSON.stringify(sanitized);
+}
 
 async function validate(sql: Sql, locale: ServiceLocale, id: number | null, input: ServiceInput) {
   const aliasColumn = locale === 'en' ? 'alias_en' : 'alias';
@@ -84,6 +118,7 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
 
     let rows;
     if (locale === 'en' && id) {
+      const sanitizedLandingEn = sanitizeLandingConfigJson(input.landingConfigEn || input.landingConfig);
       const values = [
         input.title_en?.trim() || input.title,
         input.alias_en?.trim() || input.alias,
@@ -95,6 +130,10 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
         input.seo_title_en?.trim() || input.seoTitle,
         input.seo_keyword_en?.trim() || input.seoKeywords,
         input.seo_description_en?.trim() || input.seoDescription,
+        input.layoutMode,
+        input.themeAccent,
+        input.cardVisualPreset,
+        sanitizedLandingEn,
         input.published ? 1 : 0,
         effectiveOrdering,
       ];
@@ -109,6 +148,10 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
         'seo_title_en',
         'seo_keyword_en',
         'seo_description_en',
+        'layout_mode',
+        'theme_accent',
+        'card_visual_preset',
+        'landing_config_en',
         'published',
         'ordering',
       ];
@@ -118,6 +161,8 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
       );
     } else {
       const isEnInsert = locale === 'en';
+      const sanitizedLandingVi = sanitizeLandingConfigJson(input.landingConfig);
+      const sanitizedLandingEn = sanitizeLandingConfigJson(input.landingConfigEn);
       const values = [
         input.title,
         input.alias,
@@ -129,6 +174,11 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
         input.seoTitle,
         input.seoKeywords,
         input.seoDescription,
+        input.layoutMode,
+        input.themeAccent,
+        input.cardVisualPreset,
+        sanitizedLandingVi,
+        sanitizedLandingEn ?? (isEnInsert ? sanitizedLandingVi : null),
         input.published ? 1 : 0,
         effectiveOrdering,
         isEnInsert ? (input.title_en?.trim() || input.title) : nullIfEmpty(input.title_en),
@@ -154,6 +204,11 @@ export async function saveService(locale: ServiceLocale, id: number | null, inpu
         'seo_title',
         'seo_keyword',
         'seo_description',
+        'layout_mode',
+        'theme_accent',
+        'card_visual_preset',
+        'landing_config',
+        'landing_config_en',
         'published',
         'ordering',
         'title_en',

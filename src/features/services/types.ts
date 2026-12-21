@@ -1,4 +1,10 @@
 import type { ServiceDomainKey } from './domain/serviceCatalogContract';
+import type {
+  ServiceLandingConfig,
+  ServiceLayoutMode,
+  ServiceThemeAccent,
+  ServiceVisualPreset,
+} from './domain/serviceLandingContract';
 
 export type ServiceLocale = 'vi' | 'en';
 
@@ -17,4 +23,8 @@ export type ServiceViewModel = {
   seoKeywords: string;
   seoDescription: string;
   relatedProductIds: number[];
+  layoutMode: ServiceLayoutMode;
+  themeAccent: ServiceThemeAccent;
+  cardVisualPreset: ServiceVisualPreset;
+  landingConfig: ServiceLandingConfig | null;
 };

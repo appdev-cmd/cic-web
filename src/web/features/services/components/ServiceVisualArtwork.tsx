@@ -1,0 +1,237 @@
+'use client';
+
+import type { ServiceVisualPreset } from '@/features/services/domain/serviceLandingContract';
+
+interface ServiceVisualArtworkProps {
+  preset: ServiceVisualPreset;
+  image?: string;
+  alt?: string;
+  label?: string;
+  infoCaption?: string;
+  infoTitle?: string;
+  miniTags?: string[];
+  compact?: boolean;
+}
+
+export function ServiceVisualArtwork({
+  preset,
+  image,
+  alt = '',
+  label,
+  infoCaption,
+  infoTitle,
+  miniTags,
+  compact = false,
+}: ServiceVisualArtworkProps) {
+  const cleanImage = image?.trim() || '';
+
+  if (preset === 'image') {
+    return (
+      <div className={`relative w-full overflow-hidden ${compact ? 'h-full min-h-[240px]' : 'aspect-[4/3] rounded-[10px] border border-slate-700/80 shadow-xl'} bg-slate-900`}>
+        {cleanImage ? (
+          <img
+            src={cleanImage}
+            alt={alt}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-[linear-gradient(rgba(148,163,184,0.08)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.08)_1px,transparent_1px)] bg-[size:32px_32px] text-slate-400 text-xs font-bold uppercase tracking-widest">
+            CIC Services
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (preset === 'bim') {
+    const imgSrc = cleanImage || '/images/services/landing/kix-sp9deagm12vz.jpg';
+    const tags = miniTags && miniTags.length > 0 ? miniTags : ['3D', '4D', '5D', '6D'];
+    return (
+      <div className={`relative border border-slate-700 rounded-[10px] bg-slate-900 text-white shadow-[12px_14px_0_rgba(15,23,42,0.45)] ${compact ? 'p-3 pt-4 w-full max-w-[380px]' : 'p-4 pt-12 lg:-rotate-1'}`}>
+        {!compact && (
+          <span className="absolute left-5 top-4 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300">
+            {label || 'BIM / DIGITAL TWIN'}
+          </span>
+        )}
+        <img
+          src={imgSrc}
+          alt={alt || 'Mô hình BIM trong giải pháp Digital Twins'}
+          referrerPolicy="no-referrer"
+          className="w-full aspect-[3/2] object-cover rounded-[8px] block"
+        />
+        <div className={`flex flex-wrap items-center justify-between gap-2.5 ${compact ? 'pt-3 px-1' : 'pt-4 px-1.5 pb-1'}`}>
+          <div className="min-w-0">
+            <span className="block text-[11px] font-semibold text-slate-300">
+              {infoCaption || 'Dữ liệu công trình'}
+            </span>
+            <strong className={`block font-bold tracking-[-0.02em] leading-snug text-white ${compact ? 'text-sm' : 'text-lg'}`}>
+              {infoTitle || 'Một môi trường. Nhiều kết nối.'}
+            </strong>
+          </div>
+          <div className="flex gap-1.5 shrink-0">
+            {tags.slice(0, 4).map((tag) => (
+              <b
+                key={tag}
+                className="border border-slate-600 rounded-[6px] px-2 py-1 text-[11px] font-bold tracking-wider leading-none text-orange-300"
+              >
+                {tag}
+              </b>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (preset === 'cost') {
+    const heights = ['42%', '67%', '53%', '84%', '72%', '96%'];
+    return (
+      <div className={`relative border border-slate-700 bg-slate-900 text-white rounded-[10px] shadow-[12px_14px_0_rgba(15,23,42,0.45)] ${compact ? 'p-4 w-full max-w-[360px]' : 'px-6 pt-14 pb-6'}`}>
+        {!compact && (
+          <span className="absolute left-6 top-5 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300">
+            {label || 'CONSTRUCTION ECONOMICS'}
+          </span>
+        )}
+        <div className={`flex items-center justify-between border-b border-slate-700 ${compact ? 'pb-2.5 text-sm' : 'pb-4 text-lg'} font-bold`}>
+          <span>Hệ dữ liệu chi phí</span>
+          <svg className="w-6 h-6 text-orange-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 17V7m5 10V4m5 13v-6m5 6V2M2 21h20" />
+          </svg>
+        </div>
+        <div className={`flex items-center gap-2 ${compact ? 'py-2.5' : 'py-4'} text-[11px] font-bold tracking-wider text-slate-300`}>
+          <b className="text-orange-300 mr-auto">Đơn giá</b>
+          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">Vật liệu</span>
+          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">Nhân công</span>
+          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">Ca máy</span>
+        </div>
+        <div
+          className={`flex items-end gap-3 border-b border-slate-600 ${compact ? 'h-[86px]' : 'h-[150px]'}`}
+          style={{ background: 'repeating-linear-gradient(to top, transparent 0 34px, rgba(148,163,184,0.18) 35px)' }}
+        >
+          {heights.map((h, i) => (
+            <i
+              key={i}
+              style={{ height: h }}
+              className={`flex-1 rounded-t-[4px] ${i % 2 === 0 ? 'bg-gradient-to-t from-orange-800 to-orange-400' : 'bg-gradient-to-t from-slate-800 to-slate-500'}`}
+            />
+          ))}
+        </div>
+        <div className={`flex items-center justify-between gap-3 ${compact ? 'mt-2.5 text-xs' : 'mt-4 text-sm'} font-semibold`}>
+          <span>Chỉ số giá xây dựng</span>
+          <span className="text-[11px] font-medium text-slate-400 text-right leading-tight max-w-[140px]">
+            Minh họa cấu trúc dữ liệu
+          </span>
+        </div>
+      </div>
+    );
+  }
+
+  if (preset === 'building') {
+    return (
+      <div className={`relative w-full ${compact ? 'flex flex-col items-center justify-center' : ''}`}>
+        {!compact && (
+          <span className="absolute left-5 top-3 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 z-10">
+            {label || 'DESIGN / ENGINEERING / TECHNOLOGY'}
+          </span>
+        )}
+        <svg viewBox="0 0 560 390" role="img" aria-label="Đồ họa mô hình kỹ thuật tòa nhà" className={`${compact ? 'h-[185px] w-auto' : 'w-full h-auto'} block`}>
+          <defs>
+            <pattern id="cicSvcGrid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M32 0H0V32" fill="none" stroke="#28404f" strokeWidth="0.6" />
+            </pattern>
+          </defs>
+          <rect width="560" height="390" fill="url(#cicSvcGrid)" />
+          <g stroke="#b4c8cf" fill="none" strokeWidth="1" transform="translate(0 -15)">
+            <path d="m125 120 150-75 165 50-150 75zM125 120v210l165 50 150-75V95M290 170v210" />
+            <path d="M125 141 290 191 440 116M125 162 290 212 440 137M125 183 290 233 440 158M125 204 290 254 440 179M125 225 290 275 440 200M125 246 290 296 440 221M125 267 290 317 440 242M125 288 290 338 440 263M125 309 290 359 440 284M125 330 290 380 440 305" />
+            <path d="M158 130v210M191 140v210M224 150v210M257 160v210M320 155v210M350 140v210M380 125v210M410 110v210" />
+          </g>
+          <g transform="translate(0 -15)">
+            <path d="m125 120 165 50 150-75M290 170v210" stroke="#fb923c" strokeWidth="3" fill="none" />
+            <circle cx="125" cy="120" r="4.5" fill="#fb923c" />
+            <circle cx="290" cy="170" r="4.5" fill="#fb923c" />
+            <circle cx="440" cy="95" r="4.5" fill="#fb923c" />
+          </g>
+        </svg>
+        <div className={`${compact ? 'text-center mt-1' : 'text-right pr-2'} text-[11px] font-bold uppercase tracking-[0.1em] text-slate-300`}>
+          TỪ PHƯƠNG ÁN ĐẾN HỒ SƠ KỸ THUẬT
+        </div>
+      </div>
+    );
+  }
+
+  if (preset === 'green') {
+    return (
+      <div className={`relative grid place-items-center mx-auto ${compact ? 'w-[220px] h-[220px]' : 'w-full max-w-[420px] aspect-square'}`}>
+        <div className="absolute border border-emerald-400/35 rounded-full w-[95%] h-[54%] -rotate-[27deg]" />
+        <div className="absolute border border-emerald-400/35 rounded-full w-[88%] h-[72%] rotate-[48deg]" />
+        <div
+          className="relative w-[66%] aspect-square rounded-full border border-emerald-400/70 flex flex-col items-center justify-center overflow-hidden shadow-[inset_-22px_-25px_45px_rgba(0,24,33,0.5),0_0_80px_rgba(28,149,115,0.2)]"
+          style={{ background: 'radial-gradient(circle at 32% 25%, #3d8f78, #123f3d 58%, #0b222b)' }}
+        >
+          <span className={`${compact ? 'text-[11px]' : 'text-sm'} font-bold tracking-[0.14em] text-emerald-100 uppercase`}>
+            Net Zero
+          </span>
+          <strong className={`${compact ? 'text-4xl' : 'text-6xl'} font-black tracking-[-0.04em] leading-none text-white tabular-nums`}>
+            2050
+          </strong>
+          {!compact && (
+            <small className="text-[11px] font-bold tracking-[0.08em] text-emerald-100/90 mt-2 text-center px-3">
+              DỮ LIỆU · GIẢI PHÁP · CÔNG NGHỆ
+            </small>
+          )}
+        </div>
+        <span className={`absolute left-[2%] top-[20%] bg-[#103b38] border border-emerald-600/60 rounded-[8px] font-bold tracking-wider text-emerald-200 shadow-md ${compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'}`}>
+          GHG / ESG
+        </span>
+        <span className={`absolute right-[0%] top-[56%] bg-[#103b38] border border-emerald-600/60 rounded-[8px] font-bold tracking-wider text-emerald-200 shadow-md ${compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'}`}>
+          LCA / EPD
+        </span>
+        <span className={`absolute left-[8%] bottom-[6%] bg-[#103b38] border border-emerald-600/60 rounded-[8px] font-bold tracking-wider text-emerald-200 shadow-md ${compact ? 'px-2 py-1 text-[10px]' : 'px-3 py-1.5 text-[11px]'}`}>
+          ENERGY / CCUS
+        </span>
+      </div>
+    );
+  }
+
+  // preset === 'wind'
+  return (
+    <div className={`relative w-full ${compact ? 'max-w-[360px]' : ''}`}>
+      {!compact && (
+        <span className="absolute left-4 top-3 text-[11px] font-bold uppercase tracking-[0.12em] text-cyan-200 z-10">
+          {label || 'WIND RESOURCE / EYA'}
+        </span>
+      )}
+      <svg viewBox="0 0 560 360" role="img" aria-label="Đồ họa tuabin điện gió và dữ liệu trường gió" className="w-full h-auto block">
+        <g fill="none" stroke="#1f6170" strokeWidth="1.2">
+          <path d="M0 285q180-75 560 10M0 315q250-75 560 0M0 342q280-55 560 0" />
+          <path d="M0 60q100-45 230 0t330 0M0 86q120-45 230 0t330 0" strokeDasharray="4 9" />
+        </g>
+        {[
+          { x: 160, y: 145, s: 1.08 },
+          { x: 335, y: 200, s: 0.75 },
+          { x: 455, y: 238, s: 0.52 },
+        ].map((t, idx) => (
+          <g key={idx} transform={`translate(${t.x} ${t.y}) scale(${t.s})`}>
+            <path d="M-4 0-8 160H8L4 0" fill="#b1d9dd" />
+            <g fill="#e6f6f5" stroke="#7ec3c9" strokeWidth="1">
+              <path d="M0 0-6-92Q9-84 6-24L4 0Z" />
+              <path d="m0 0 82 44q-15 8-60-26L0 4Z" />
+              <path d="m0 0-76 52q-2-15 56-40L-2-4Z" />
+              <circle r="8.5" fill="#0c7f91" />
+            </g>
+          </g>
+        ))}
+      </svg>
+      <div className={`${compact ? 'px-2 pb-1' : 'px-3'} flex flex-col gap-0.5`}>
+        <strong className={`${compact ? 'text-sm' : 'text-lg'} font-bold text-cyan-200`}>
+          Gió → Dữ liệu → Sản lượng
+        </strong>
+        <span className="text-[11px] font-bold tracking-wider uppercase text-cyan-300/80">
+          Energy Yield Assessment
+        </span>
+      </div>
+    </div>
+  );
+}

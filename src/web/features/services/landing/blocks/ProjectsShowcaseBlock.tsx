@@ -1,0 +1,147 @@
+'use client';
+
+import type {
+  ProjectsShowcaseBlock,
+  ServiceThemeAccent,
+} from '@/features/services/domain/serviceLandingContract';
+import { typeH2, typeH3, typeLabel } from '@/shared/components/Typography';
+import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
+
+interface ProjectsShowcaseBlockProps {
+  block: ProjectsShowcaseBlock;
+  accent: ServiceThemeAccent;
+  onOpenLightbox?: (img: { url: string; caption?: string }) => void;
+}
+
+export function ProjectsShowcaseBlock({
+  block,
+  accent,
+  onOpenLightbox,
+}: ProjectsShowcaseBlockProps) {
+  const p = SERVICE_THEME_PALETTES[accent];
+  const surfaceClass = getServiceSurfaceClasses(block.surface, accent);
+  const isDark = block.surface === 'dark';
+
+  return (
+    <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 max-w-[920px]">
+          {block.eyebrow && (
+            <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
+              {block.eyebrow}
+            </span>
+          )}
+          {block.title && (
+            <h2 className={`${typeH2} !normal-case ${isDark ? 'text-white' : 'text-slate-900'}`}>
+              {block.title}
+            </h2>
+          )}
+          {block.description && (
+            <p className={`mt-3 text-base leading-relaxed max-w-[68ch] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              {block.description}
+            </p>
+          )}
+        </div>
+
+        <div className="space-y-12">
+          {(block.groups ?? []).map((group) => (
+            <div
+              key={group.id}
+              className={`pt-9 border-t ${isDark ? 'border-white/15' : 'border-slate-200'}`}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-7">
+                <h3 className={`${typeH3} max-w-[760px] ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  {group.title}
+                </h3>
+                {group.badge && (
+                  <span className={`self-start whitespace-nowrap px-3.5 py-1.5 rounded-[8px] text-xs font-bold ${p.accentSoftBg} ${p.accentText}`}>
+                    {group.badge}
+                  </span>
+                )}
+              </div>
+
+              {(group.featured?.length ?? 0) > 0 && (
+                <div className={`grid gap-6 mb-6 ${group.featured!.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2'}`}>
+                  {group.featured!.map((proj, idx) => (
+                    <article
+                      key={idx}
+                      className={`rounded-[10px] overflow-hidden border border-slate-200 bg-white shadow-sm ${
+                        group.featured!.length === 1 ? 'grid grid-cols-1 md:grid-cols-[1.1fr_1fr] items-center' : ''
+                      }`}
+                    >
+                      {proj.image && (
+                        <div className="p-4 pb-0 md:pb-4">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onOpenLightbox?.({
+                                url: proj.image!,
+                                caption: proj.imageCaption || proj.title,
+                              })
+                            }
+                            className="group block w-full overflow-hidden rounded-[8px] bg-slate-100 cursor-pointer"
+                          >
+                            <img
+                              src={proj.image}
+                              alt={proj.imageCaption || proj.title}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-[230px] sm:h-[260px] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                          </button>
+                        </div>
+                      )}
+                      <div className="p-5 sm:p-6">
+                        {proj.title && (
+                          <h4 className="text-base font-bold text-slate-900 mb-2">
+                            {proj.href ? (
+                              <a href={proj.href} target="_blank" rel="noopener noreferrer" className={`hover:underline ${p.accentText}`}>
+                                {proj.title}
+                              </a>
+                            ) : (
+                              proj.title
+                            )}
+                          </h4>
+                        )}
+                        <p className="text-sm text-slate-600 leading-relaxed">{proj.description}</p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+
+              {(group.records?.length ?? 0) > 0 && (
+                <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {group.records!.map((rec, idx) => (
+                    <li
+                      key={idx}
+                      className="rounded-[10px] border border-slate-200 bg-white/90 px-5 py-4 text-sm leading-relaxed"
+                    >
+                      {rec.title && (
+                        <strong className="block font-bold text-slate-900 mb-1">
+                          {rec.href ? (
+                            <a href={rec.href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${p.accentText}`}>
+                              {rec.title}
+                            </a>
+                          ) : (
+                            rec.title
+                          )}
+                        </strong>
+                      )}
+                      <span className="text-slate-600">{rec.description}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {block.footerNote && (
+          <p className={`mt-8 text-sm leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+            {block.footerNote}
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
