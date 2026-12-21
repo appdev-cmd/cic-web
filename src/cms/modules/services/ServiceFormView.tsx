@@ -299,6 +299,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
         <ServiceContentTab
           formData={formData}
           locale={locale === 'en' ? 'en' : 'vi'}
+          productOptions={productOptions}
           onChange={handleChange}
           onGenerateOutline={handleAiOutline}
         />

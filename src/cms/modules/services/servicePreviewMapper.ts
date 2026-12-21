@@ -33,7 +33,7 @@ export function mapCmsServiceToPreviewDetail(service: ServiceItem): ServiceDetai
   };
 }
 
-function mapProductOptionToPreviewProduct(
+export function mapProductOptionToPreviewProduct(
   option: NonNullable<ServicesModuleData['productOptions']>[number],
 ): Product | null {
   const numericId = Number(option.id);

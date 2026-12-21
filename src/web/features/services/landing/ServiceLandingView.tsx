@@ -1,10 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowUpRight, Layers } from 'lucide-react';
-import type {
-  ServiceLandingBlock,
-  ServiceThemeAccent,
+import {
+  SERVICE_BLOCK_META,
+  type ServiceLandingBlock,
+  type ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
 import { typeH2, typeH4, typeLabel } from '@/shared/components/Typography';
 import type { Product } from '@shared/types';
@@ -19,8 +20,19 @@ import { ServiceLandingContactBlock } from './blocks/ServiceLandingContactBlock'
 import { ServiceLandingHero } from './blocks/ServiceLandingHero';
 import { ServiceLightboxModal } from './blocks/ServiceLightboxModal';
 import { SolutionsGroupBlock } from './blocks/SolutionsGroupBlock';
+import { StudioInsertDivider, StudioSectionFrame } from './blocks/StudioSectionFrame';
 import { TimelineStepsBlock } from './blocks/TimelineStepsBlock';
 import { SERVICE_THEME_PALETTES } from './themeTokens';
+
+export interface ServiceLandingStudioBridge {
+  selectedId: 'hero' | string | null;
+  onSelect: (id: 'hero' | string) => void;
+  onMoveBlock: (index: number, delta: -1 | 1) => void;
+  onToggleVisible: (index: number) => void;
+  onDuplicateBlock: (index: number) => void;
+  onDeleteBlock: (index: number) => void;
+  onRequestInsertAt: (insertIndex: number) => void;
+}
 
 interface ServiceLandingViewProps {
   service: ServiceDetail;
@@ -29,6 +41,7 @@ interface ServiceLandingViewProps {
   locale: 'vi' | 'en';
   hotline: string;
   email: string;
+  studio?: ServiceLandingStudioBridge;
   onNavigateHome?: () => void;
   onNavigateToList?: () => void;
   onSelectService?: (id: string) => void;
@@ -41,6 +54,7 @@ export function ServiceLandingView({
   locale,
   hotline,
   email,
+  studio,
   onNavigateHome,
   onNavigateToList,
   onSelectService,
@@ -51,17 +65,19 @@ export function ServiceLandingView({
   const p = SERVICE_THEME_PALETTES[accent];
   const [lightboxImage, setLightboxImage] = useState<{ url: string; caption?: string } | null>(null);
 
-  const visibleBlocks = useMemo(
-    () => (config?.blocks ?? []).filter((b) => b.visible !== false),
-    [config],
+  const allBlocks = useMemo(() => config?.blocks ?? [], [config]);
+
+  const displayedBlocks = useMemo(
+    () => (studio ? allBlocks : allBlocks.filter((b) => b.visible !== false)),
+    [allBlocks, studio],
   );
 
   const navItems = useMemo(
     () =>
-      visibleBlocks
-        .filter((b) => Boolean(b.navLabel?.trim()))
+      allBlocks
+        .filter((b) => b.visible !== false && Boolean(b.navLabel?.trim()))
         .map((b) => ({ id: b.id || 'lien-he', label: b.navLabel!.trim() })),
-    [visibleBlocks],
+    [allBlocks],
   );
 
   const otherServices = useMemo(
@@ -132,17 +148,37 @@ export function ServiceLandingView({
     }
   };
 
+  const heroNode = (
+    <ServiceLandingHero
+      hero={config.hero}
+      serviceTitle={service.title}
+      accent={accent}
+      fallbackImage={service.image}
+      isEn={isEn}
+      onNavigateHome={onNavigateHome}
+      onNavigateToList={onNavigateToList}
+    />
+  );
+
+  const rootStyle = studio
+    ? ({ '--public-header-height': '0px' } as CSSProperties)
+    : undefined;
+
   return (
-    <div className="min-h-screen bg-white">
-      <ServiceLandingHero
-        hero={config.hero}
-        serviceTitle={service.title}
-        accent={accent}
-        fallbackImage={service.image}
-        isEn={isEn}
-        onNavigateHome={onNavigateHome}
-        onNavigateToList={onNavigateToList}
-      />
+    <div className="min-h-screen bg-white" style={rootStyle}>
+      {studio ? (
+        <StudioSectionFrame
+          id="hero"
+          label="Hero"
+          isHero
+          selected={studio.selectedId === 'hero'}
+          onSelect={() => studio.onSelect('hero')}
+        >
+          {heroNode}
+        </StudioSectionFrame>
+      ) : (
+        heroNode
+      )}
 
       {config.showStickyNav !== false && navItems.length > 0 && (
         <div className="sticky top-[var(--public-header-height)] z-30 bg-white border-b border-slate-200 shadow-xs">
@@ -154,6 +190,7 @@ export function ServiceLandingView({
               <a
                 key={item.id}
                 href={`#${item.id}`}
+                onClick={studio ? (e) => e.preventDefault() : undefined}
                 className={`py-4 text-sm font-semibold text-slate-600 whitespace-nowrap transition-colors ${p.accentTextHover}`}
               >
                 {item.label}
@@ -163,7 +200,38 @@ export function ServiceLandingView({
         </div>
       )}
 
-      {visibleBlocks.map(renderBlock)}
+      {studio ? (
+        <>
+          {displayedBlocks.map((block, idx) => (
+            <Fragment key={block.id}>
+              <StudioInsertDivider onInsert={() => studio.onRequestInsertAt(idx)} />
+              <StudioSectionFrame
+                id={block.id}
+                label={SERVICE_BLOCK_META[block.type].labelVi}
+                selected={studio.selectedId === block.id}
+                isHidden={block.visible === false}
+                canMoveUp={idx > 0}
+                canMoveDown={idx < displayedBlocks.length - 1}
+                onSelect={() => studio.onSelect(block.id)}
+                onMoveUp={() => studio.onMoveBlock(idx, -1)}
+                onMoveDown={() => studio.onMoveBlock(idx, 1)}
+                onToggleVisible={() => studio.onToggleVisible(idx)}
+                onDuplicate={() => studio.onDuplicateBlock(idx)}
+                onDelete={() => studio.onDeleteBlock(idx)}
+              >
+                {renderBlock(block)}
+              </StudioSectionFrame>
+            </Fragment>
+          ))}
+          <StudioInsertDivider
+            alwaysVisible
+            label={displayedBlocks.length === 0 ? 'Thêm Block đầu tiên' : 'Thêm Block mới vào cuối trang'}
+            onInsert={() => studio.onRequestInsertAt(displayedBlocks.length)}
+          />
+        </>
+      ) : (
+        displayedBlocks.map(renderBlock)
+      )}
 
       {config.showRelatedServices !== false && otherServices.length > 0 && (
         <section className="py-14 md:py-16 bg-white border-t border-slate-100">
