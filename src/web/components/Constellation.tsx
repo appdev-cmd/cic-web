@@ -3,12 +3,14 @@ import React, { useEffect, useRef } from 'react';
 export const Constellation: React.FC<{
   density?: number;
   lineDistance?: number;
+  lineOpacity?: number;
   particleColor?: string;
   lineColor?: string;
 }> = ({
   density = 14000,
   lineDistance = 250,
-  particleColor = 'rgba(234, 88, 12, 0.3)',
+  lineOpacity = 0.18,
+  particleColor = 'rgba(234, 88, 12, 0.2)',
   lineColor = 'rgba(234, 88, 12, '
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -17,13 +19,24 @@ export const Constellation: React.FC<{
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let particles: Particle[] = [];
     let animationFrameId: number;
-    let w = canvas.width = canvas.offsetWidth;
-    let h = canvas.height = canvas.offsetHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let w = canvas.offsetWidth || window.innerWidth;
+    let h = canvas.offsetHeight || window.innerHeight;
+    const resizeCanvas = (nextW: number, nextH: number) => {
+      w = nextW;
+      h = nextH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resizeCanvas(w, h);
     let mx = -1000;
     let my = -1000;
     let isHovering = false;
@@ -131,14 +144,14 @@ export const Constellation: React.FC<{
         ctx.beginPath();
         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
         if (this.isBurst) {
-          ctx.fillStyle = lineColor + this.life + ')';
+          ctx.fillStyle = lineColor + this.life * 0.55 + ')';
         } else {
           if (isHovering) {
              const dx = mx - this.x;
              const dy = my - this.y;
              const dist = Math.sqrt(dx * dx + dy * dy);
              if (dist < 200) {
-                 ctx.fillStyle = lineColor + (0.4 + (200 - dist) / 200 * 0.6) + ')';
+                 ctx.fillStyle = lineColor + (0.22 + ((200 - dist) / 200) * 0.28) + ')';
              } else {
                  ctx.fillStyle = particleColor;
              }
@@ -174,22 +187,22 @@ export const Constellation: React.FC<{
 
           if (dist < lineDistance) {
             ctx.beginPath();
-            let baseAlpha = 0.35 - (dist / lineDistance) * 0.35; 
-            
+            let baseAlpha = lineOpacity - (dist / lineDistance) * lineOpacity;
+
             if (isHovering) {
               const mx1 = mx - particles[i].x;
               const my1 = my - particles[i].y;
               const distToMouse1 = Math.sqrt(mx1 * mx1 + my1 * my1);
-              
+
               const mx2 = mx - particles[j].x;
               const my2 = my - particles[j].y;
               const distToMouse2 = Math.sqrt(mx2 * mx2 + my2 * my2);
-              
+
               if (distToMouse1 < mouseRadius || distToMouse2 < mouseRadius) {
-                baseAlpha += 0.2;
+                baseAlpha += lineOpacity * 0.6;
               }
             }
-            
+
             ctx.strokeStyle = lineColor + baseAlpha + ')';
             ctx.lineWidth = 0.5;
             ctx.moveTo(particles[i].x, particles[i].y);
@@ -206,8 +219,7 @@ export const Constellation: React.FC<{
     animate();
 
     const handleResize = () => {
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
+      resizeCanvas(window.innerWidth, window.innerHeight);
       init();
     };
     window.addEventListener('resize', handleResize);
@@ -219,7 +231,7 @@ export const Constellation: React.FC<{
       window.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('click', handleClick);
     };
-  }, [density, lineDistance, particleColor, lineColor]);
+  }, [density, lineDistance, lineOpacity, particleColor, lineColor]);
 
   return (
     <div ref={containerRef} className="absolute inset-0 z-0 overflow-hidden pointer-events-none">

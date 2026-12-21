@@ -68,11 +68,12 @@ export function WebsiteShell({
         {/* Interactive Background Engine (Chỉ hiển thị tại Trang Chủ) */}
         {(pathname === '/' || pathname === '/en') && (
         <div className="fixed inset-0 z-0 pointer-events-none opacity-100">
-          <Constellation 
-            density={16000} 
-            lineDistance={160} 
-            particleColor="rgba(234, 88, 12, 0.4)" 
-            lineColor="rgba(234, 88, 12, " 
+          <Constellation
+            density={16000}
+            lineDistance={160}
+            lineOpacity={0.18}
+            particleColor="rgba(234, 88, 12, 0.22)"
+            lineColor="rgba(234, 88, 12, "
           />
         </div>
       )}

@@ -42,7 +42,7 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
   const isBuilder = !!editMode;
 
   return (
-    <section data-page-builder-section-key="home.projects" id={SECTION_ANCHOR_IDS.homeProjects} className="py-10 sm:py-12 bg-white relative overflow-hidden border-t border-slate-100 z-10">
+    <section data-page-builder-section-key="home.projects" id={SECTION_ANCHOR_IDS.homeProjects} className="py-10 sm:py-12 bg-white/40 relative overflow-hidden border-t border-slate-100 z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <Reveal variant="up" distance="sm" disabled={isBuilder}>
           <SectionHeader 

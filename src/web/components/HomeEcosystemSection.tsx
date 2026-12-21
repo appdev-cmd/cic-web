@@ -41,7 +41,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
     <section
       data-page-builder-section-key="home.ecosystem"
       id={SECTION_ANCHOR_IDS.homeEcosystem}
-      className="relative scroll-mt-24 border-t border-slate-100 bg-white py-12 text-slate-950 sm:py-16 lg:scroll-mt-28"
+      className="relative z-10 scroll-mt-24 border-t border-slate-100 bg-white/40 py-12 text-slate-950 sm:py-16 lg:scroll-mt-28"
     >
       <div className="mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={editMode}>
