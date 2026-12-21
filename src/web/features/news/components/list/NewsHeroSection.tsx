@@ -12,8 +12,6 @@ interface NewsHeroSectionProps {
   mainStory: PublicNewsItem;
   mainStoryIsPinned: boolean;
   sideStories: PublicNewsItem[];
-  activeCategoryLabel?: string | null;
-  isAllCategory?: boolean;
   onSelectNews: (id: string) => void;
   getTypeSimpleText: (item: PublicNewsItem) => string;
 }
@@ -22,8 +20,6 @@ export function NewsHeroSection({
   mainStory,
   mainStoryIsPinned,
   sideStories,
-  activeCategoryLabel,
-  isAllCategory = false,
   onSelectNews: _onSelectNews,
   getTypeSimpleText,
 }: NewsHeroSectionProps) {
@@ -62,12 +58,8 @@ export function NewsHeroSection({
               <span className="text-xs text-slate-200 font-semibold flex items-center gap-1.5">
                 <Clock size={13} className="text-[#FC5115]" />
                 <span>{mainStory.date}</span>
-                {isAllCategory && (
-                  <>
-                    <span className="text-slate-400">•</span>
-                    <span className="text-slate-100 font-semibold">{getTypeSimpleText(mainStory)}</span>
-                  </>
-                )}
+                <span className="text-slate-400">•</span>
+                <span className="text-slate-100 font-semibold">{getTypeSimpleText(mainStory)}</span>
               </span>
             </div>
 
@@ -83,20 +75,13 @@ export function NewsHeroSection({
         </Link>
       </Reveal>
 
-      {/* SECONDARY SIDE HIGHLIGHTS (5 cols - 3 truly newest cards) */}
+      {/* SECONDARY SIDE HIGHLIGHTS (5 cols - 3 truly newest cards globally) */}
       <div className="lg:col-span-5 flex flex-col justify-between gap-2.5">
         <div className="text-xs font-black uppercase tracking-widest text-slate-400 pb-2 border-b border-slate-200 flex items-center justify-between gap-2">
           <span className="text-slate-900 font-extrabold text-sm uppercase tracking-tight">
             {t.news.latestPosts}
           </span>
-          <div className="flex items-center gap-2 min-w-0">
-            {!isAllCategory && activeCategoryLabel && (
-              <span className="text-[11px] font-semibold normal-case tracking-normal text-slate-500 truncate">
-                {activeCategoryLabel}
-              </span>
-            )}
-            <TrendingUp size={16} className="text-[#FC5115] shrink-0" />
-          </div>
+          <TrendingUp size={16} className="text-[#FC5115] shrink-0" />
         </div>
 
         <div className="flex-1 flex flex-col justify-between gap-2.5">

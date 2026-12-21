@@ -1124,9 +1124,9 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
                   maxSlots={6}
                   roleDescription={
                     <>
-                      <strong>#1</strong> làm Tin Tâm điểm lớn ở trang Tin tức (<em>Tất cả</em> &amp; chuyên mục của bài);{' '}
-                      <strong>#2–#6</strong> làm Tin Tâm điểm khi người dùng lọc đúng chuyên mục của bài đó.{' '}
-                      Cả <strong>Top 6</strong> đều hiển thị trên Trang chủ (2 slide × 3 bài) &amp; thanh Hot News. Cột phải <em>Tin mới nhất</em> luôn tự lấy 3 bài mới nhất theo ngày đăng.
+                      <strong>#1</strong> làm Tin Tâm điểm cố định đầu trang <code>/news</code>;{' '}
+                      <strong>#2–#6</strong> ưu tiên đầu lưới tin bên dưới thanh danh mục.{' '}
+                      Cả <strong>Top 6</strong> đều hiển thị trên Trang chủ (2 slide × 3 bài) &amp; thanh Hot News. Cột phải <em>Tin mới nhất</em> luôn tự lấy 3 bài mới nhất toàn hệ thống.
                     </>
                   }
                   onOpenFeaturedModal={onOpenFeaturedModal}

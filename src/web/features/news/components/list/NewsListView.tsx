@@ -45,28 +45,6 @@ export function NewsListView({
     initialCategory: initialCategory || 'all',
   });
 
-  // Resolve display label for active category (for Hero context badge)
-  const activeCategoryLabel = useMemo(() => {
-    if (filters.activeCategory === 'all') return null;
-    const match = categories.find(
-      (c) => c.alias === filters.activeCategory || c.id === filters.activeCategory
-    );
-    if (match?.name) return match.name;
-    if (filters.activeCategory === 'company' || filters.activeCategory === 'tin-cong-ty') {
-      return isEn ? 'Company News' : 'Tin công ty';
-    }
-    if (filters.activeCategory === 'specialty' || filters.activeCategory === 'tin-chuyen-nganh') {
-      return isEn ? 'Technical Insights' : 'Tin chuyên ngành';
-    }
-    if (filters.activeCategory === 'promotion' || filters.activeCategory === 'tin-khuyen-mai') {
-      return isEn ? 'Promotions' : 'Tin khuyến mại';
-    }
-    if (filters.activeCategory === 'recruitment' || filters.activeCategory === 'tin-tuyen-dung') {
-      return isEn ? 'Careers' : 'Tin tuyển dụng';
-    }
-    return null;
-  }, [filters.activeCategory, categories, isEn]);
-
   // Hot news ticker list (global non-shareholder hot stories)
   const breakingNewsList = useMemo(() => {
     const eligible = items.filter((item) => !isShareholderNewsItem(item));
@@ -121,15 +99,9 @@ export function NewsListView({
     return isEn ? 'News' : 'Tin tức';
   };
 
-  const showHeroNow =
-    !filters.isShareholderActive &&
-    filters.heroSelection.showHero &&
-    Boolean(filters.heroSelection.mainStory) &&
-    filters.currentPage === 1;
-
   const shouldRenderGrid =
     !filters.isShareholderActive &&
-    !(filters.heroSelection.showHero && filters.paginatedNews.length === 0);
+    !(filters.shouldDeduplicateHero && filters.paginatedNews.length === 0);
 
   return (
     <div className="min-h-screen bg-slate-50/50 text-slate-800 overflow-x-clip">
@@ -151,99 +123,78 @@ export function NewsListView({
             onSelectNews={onSelectNews}
           />
 
-          {/* 3. CATEGORY SELECTOR PILL TABS (Anchored above dynamic content — zero layout jump) */}
-          <NewsCategoryTabs
-            categories={categories}
-            activeCategory={filters.activeCategory}
-            onSelectCategory={filters.setActiveCategory}
-            shareholderDocType={filters.shareholderDocType}
-            onSelectShareholderDocType={filters.setShareholderDocType}
-          />
+          {/* 3. PERSISTENT GLOBAL HERO NEWSROOM SECTION (Always stays visible above tabs — 0px layout jump) */}
+          {filters.heroSelection.showHero && filters.heroSelection.mainStory && (
+            <NewsHeroSection
+              mainStory={filters.heroSelection.mainStory}
+              mainStoryIsPinned={filters.heroSelection.mainStoryIsPinned}
+              sideStories={filters.heroSelection.sideStories}
+              onSelectNews={onSelectNews}
+              getTypeSimpleText={getTypeSimpleText}
+            />
+          )}
 
-          {/* 4. FILTER AND SEARCH BAR (Anchored directly under tabs) */}
-          <NewsFilterBar
-            activeCategory={filters.activeCategory}
-            searchQuery={filters.searchQuery}
-            onSearchChange={filters.setSearchQuery}
-            companySubType={filters.companySubType}
-            onCompanySubTypeChange={filters.setCompanySubType}
-            specialtySubType={filters.specialtySubType}
-            onSpecialtySubTypeChange={filters.setSpecialtySubType}
-            internationalSubType={filters.internationalSubType}
-            onInternationalSubTypeChange={filters.setInternationalSubType}
-            recruitmentDept={filters.recruitmentDept}
-            onRecruitmentDeptChange={filters.setRecruitmentDept}
-            recruitmentLoc={filters.recruitmentLoc}
-            onRecruitmentLocChange={filters.setRecruitmentLoc}
-            recruitmentStatus={filters.recruitmentStatus}
-            onRecruitmentStatusChange={filters.setRecruitmentStatus}
-            promotionStatus={filters.promotionStatus}
-            onPromotionStatusChange={filters.setPromotionStatus}
-            shareholderYear={filters.shareholderYear}
-            onShareholderYearChange={filters.setShareholderYear}
-            onResetFilters={filters.resetFilters}
-            totalFilteredCount={filters.totalItems}
-            hasActiveFilters={filters.hasActiveFilters}
-          />
+          {/* 4. CATEGORY TABS + FILTER BAR + LISTING CONTENT */}
+          <div ref={listTopRef} className="scroll-mt-24 space-y-6 pt-2">
+            <NewsCategoryTabs
+              categories={categories}
+              activeCategory={filters.activeCategory}
+              onSelectCategory={filters.setActiveCategory}
+              shareholderDocType={filters.shareholderDocType}
+              onSelectShareholderDocType={filters.setShareholderDocType}
+            />
 
-          {/* 5. DYNAMIC CONTENT AREA (Per-category Hero + non-duplicate Grid / Shareholder PDFs) */}
-          <div ref={listTopRef} className="scroll-mt-24 space-y-8 pt-2">
-            {filters.isShareholderActive ? (
-              <ShareholderDocumentList
-                items={filters.paginatedNews}
-                onDownloadAttachment={handleDownloadAttachment}
-                pdfDownloadedId={pdfDownloadedId}
-                downloadProgress={downloadProgress}
-              />
-            ) : (
-              <>
-                {showHeroNow && filters.heroSelection.mainStory && (
-                  <NewsHeroSection
-                    key={filters.activeCategory}
-                    mainStory={filters.heroSelection.mainStory}
-                    mainStoryIsPinned={filters.heroSelection.mainStoryIsPinned}
-                    sideStories={filters.heroSelection.sideStories}
-                    activeCategoryLabel={activeCategoryLabel}
-                    isAllCategory={filters.activeCategory === 'all'}
-                    onSelectNews={onSelectNews}
-                    getTypeSimpleText={getTypeSimpleText}
-                  />
-                )}
+            <NewsFilterBar
+              activeCategory={filters.activeCategory}
+              searchQuery={filters.searchQuery}
+              onSearchChange={filters.setSearchQuery}
+              companySubType={filters.companySubType}
+              onCompanySubTypeChange={filters.setCompanySubType}
+              specialtySubType={filters.specialtySubType}
+              onSpecialtySubTypeChange={filters.setSpecialtySubType}
+              internationalSubType={filters.internationalSubType}
+              onInternationalSubTypeChange={filters.setInternationalSubType}
+              recruitmentDept={filters.recruitmentDept}
+              onRecruitmentDeptChange={filters.setRecruitmentDept}
+              recruitmentLoc={filters.recruitmentLoc}
+              onRecruitmentLocChange={filters.setRecruitmentLoc}
+              recruitmentStatus={filters.recruitmentStatus}
+              onRecruitmentStatusChange={filters.setRecruitmentStatus}
+              promotionStatus={filters.promotionStatus}
+              onPromotionStatusChange={filters.setPromotionStatus}
+              shareholderYear={filters.shareholderYear}
+              onShareholderYearChange={filters.setShareholderYear}
+              onResetFilters={filters.resetFilters}
+              totalFilteredCount={filters.totalItems}
+              hasActiveFilters={filters.hasActiveFilters}
+            />
 
-                {shouldRenderGrid && (
-                  <div className="space-y-5">
-                    {showHeroNow && filters.paginatedNews.length > 0 && (
-                      <div className="flex items-center justify-between gap-3 pt-2 pb-2 border-b border-slate-200/80">
-                        <h2 className="text-sm font-extrabold uppercase tracking-tight text-slate-900">
-                          {isEn ? 'More Articles' : 'Bài viết khác'}
-                        </h2>
-                        <span className="text-xs font-semibold text-slate-500">
-                          {isEn
-                            ? `${filters.totalGridItems} articles`
-                            : `${filters.totalGridItems} bài viết`}
-                        </span>
-                      </div>
-                    )}
-                    <NewsGrid
-                      items={filters.paginatedNews}
-                      onSelectNews={onSelectNews}
-                      getTypeSimpleText={getTypeSimpleText}
-                      onResetFilters={filters.resetFilters}
-                    />
-                  </div>
-                )}
-              </>
-            )}
+            <div className="pt-2">
+              {filters.isShareholderActive ? (
+                <ShareholderDocumentList
+                  items={filters.paginatedNews}
+                  onDownloadAttachment={handleDownloadAttachment}
+                  pdfDownloadedId={pdfDownloadedId}
+                  downloadProgress={downloadProgress}
+                />
+              ) : shouldRenderGrid ? (
+                <NewsGrid
+                  items={filters.paginatedNews}
+                  onSelectNews={onSelectNews}
+                  getTypeSimpleText={getTypeSimpleText}
+                  onResetFilters={filters.resetFilters}
+                />
+              ) : null}
+            </div>
+
+            <NewsPagination
+              currentPage={filters.currentPage}
+              totalPages={filters.totalPages}
+              onPageChange={handlePageChange}
+            />
           </div>
 
-          {/* PAGINATION CONTROLS */}
-          <NewsPagination
-            currentPage={filters.currentPage}
-            totalPages={filters.totalPages}
-            onPageChange={handlePageChange}
-          />
-
-          {/* BOTTOM CTA BANNER */}
+          {/* 5. BOTTOM CTA BANNER */}
           <NewsCtaSection onOpenConsultation={onOpenConsultation} />
         </div>
       </div>

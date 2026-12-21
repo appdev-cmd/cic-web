@@ -119,7 +119,7 @@ export function NewsCategoryTabs({
   };
 
   return (
-    <div className="space-y-4 pt-3 border-t border-slate-200/80">
+    <div className="space-y-4 pt-4 border-t border-slate-200">
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         {/* Tab: Tất cả */}
         <button

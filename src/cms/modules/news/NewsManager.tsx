@@ -797,8 +797,8 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                                 >
                                   ★ Nổi bật #{featuredRankById.get(art.id)}
                                   {featuredRankById.get(art.id) === 1
-                                    ? ' (Tâm điểm)'
-                                    : ' (Chuyên mục & Trang chủ)'}
+                                    ? ' (Tâm điểm /news)'
+                                    : ' (Trang chủ & Ưu tiên)'}
                                 </button>
                               )}
                             </div>
@@ -962,7 +962,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}
         title="Quản lý & Sắp xếp Tin tức Nổi bật"
-        description="Ghim tối đa 6 bài Nổi bật (#1 → #6): #1 làm Tin Tâm điểm ở /news (Tất cả & đúng chuyên mục), #2–#6 làm Tin Tâm điểm khi người dùng lọc đúng chuyên mục của bài đó. Cả 6 bài đều hiển thị trên Trang chủ (2 slide × 3 bài) và thanh Hot News. Cột phải 'Tin mới nhất' luôn tự lấy 3 bài mới nhất theo ngày đăng (loại trừ tài liệu Quan hệ cổ đông)."
+        description="Ghim tối đa 6 bài Nổi bật (#1 → #6): #1 làm Tin Tâm điểm cố định đầu trang /news, #2–#6 ưu tiên đầu lưới tin khi lọc bên dưới. Cả 6 bài đều hiển thị trên Trang chủ (2 slide × 3 bài) và thanh Hot News. Cột phải 'Tin mới nhất' luôn tự lấy 3 bài mới nhất toàn hệ thống (loại trừ tài liệu Quan hệ cổ đông)."
         maxSlots={FEATURED_CONTENT_LIMITS.news}
         slotLabels={NEWS_SPOTLIGHT_SLOT_LABELS}
         items={

@@ -97,31 +97,30 @@ export function useNewsFilters({
     [activeCategory]
   );
 
-  // Step 1: Match items against the active category tab (Single Source of Truth)
-  const categoryMatchedItems = useMemo(() => {
-    return items.filter((item) => matchesNewsCategory(item, activeCategory, categories));
-  }, [items, activeCategory, categories]);
-
-  // Step 2: Derive the Hero Spotlight strictly from the active category
+  // Persistent global Hero Spotlight (stays anchored above category tabs regardless of selected tab/search)
   const heroSelection = useMemo(
-    () =>
-      resolveNewsHeroSelection(categoryMatchedItems, {
-        isShareholder: isShareholderActive,
-        hasActiveFilters,
-      }),
-    [categoryMatchedItems, isShareholderActive, hasActiveFilters]
+    () => resolveNewsHeroSelection(items),
+    [items]
   );
+
+  const shouldDeduplicateHero =
+    activeCategory === 'all' && !hasActiveFilters && heroSelection.showHero;
 
   const heroIdSet = useMemo(
     () => new Set(heroSelection.heroIds),
     [heroSelection.heroIds]
   );
 
-  // Step 3: Filter remaining grid items (deduplicating Hero items when Hero is shown)
+  // Match items against the active category tab (Single Source of Truth)
+  const categoryMatchedItems = useMemo(() => {
+    return items.filter((item) => matchesNewsCategory(item, activeCategory, categories));
+  }, [items, activeCategory, categories]);
+
+  // Filter grid items (deduplicate Hero IDs ONLY on the default unfiltered "All" tab)
   const filteredNews = useMemo(() => {
     return categoryMatchedItems
       .filter((item) => {
-        if (heroSelection.showHero && heroIdSet.has(item.id)) {
+        if (shouldDeduplicateHero && heroIdSet.has(item.id)) {
           return false;
         }
 
@@ -178,7 +177,7 @@ export function useNewsFilters({
         return true;
       })
       .sort((a, b) => {
-        // Remaining pinned hot articles stay near the top in their CMS order
+        // Pinned hot articles stay prioritized at the top in their CMS order
         const hotA = a.isHot ? 0 : 1;
         const hotB = b.isHot ? 0 : 1;
         if (hotA !== hotB) return hotA - hotB;
@@ -194,7 +193,7 @@ export function useNewsFilters({
       });
   }, [
     categoryMatchedItems,
-    heroSelection.showHero,
+    shouldDeduplicateHero,
     heroIdSet,
     activeCategory,
     isShareholderActive,
@@ -212,7 +211,7 @@ export function useNewsFilters({
 
   const itemsPerPage = isShareholderActive ? 10 : 9;
   const totalGridItems = filteredNews.length;
-  const totalCategoryItems = heroSelection.showHero
+  const totalCategoryItems = shouldDeduplicateHero
     ? totalGridItems + heroSelection.heroIds.length
     : totalGridItems;
   const totalPages = Math.max(1, Math.ceil(totalGridItems / itemsPerPage));
@@ -225,6 +224,7 @@ export function useNewsFilters({
     setActiveCategory: handleSelectCategory,
     isShareholderActive,
     heroSelection,
+    shouldDeduplicateHero,
     searchQuery,
     setSearchQuery: (q: string) => { setSearchQuery(q); setCurrentPage(1); },
     companySubType,

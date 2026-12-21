@@ -9,12 +9,12 @@ export const FEATURED_CONTENT_LIMITS = {
 export type FeaturedContentType = keyof typeof FEATURED_CONTENT_LIMITS;
 
 export const NEWS_SPOTLIGHT_SLOT_LABELS = [
-  'Tin Tâm điểm đầu trang /news (Tất cả & chuyên mục của bài) + Trang chủ Slide 1 (#1) + Hot News #1',
-  'Tin Tâm điểm khi lọc đúng chuyên mục + Trang chủ Slide 1 (#2) + Hot News #2',
-  'Tin Tâm điểm khi lọc đúng chuyên mục + Trang chủ Slide 1 (#3) + Hot News #3',
-  'Tin Tâm điểm khi lọc đúng chuyên mục + Trang chủ Slide 2 (#4) + Hot News #4',
-  'Tin Tâm điểm khi lọc đúng chuyên mục + Trang chủ Slide 2 (#5) + Hot News #5',
-  'Tin Tâm điểm khi lọc đúng chuyên mục + Trang chủ Slide 2 (#6) + Hot News #6',
+  'Tin Tâm điểm cố định đầu trang /news + Trang chủ Slide 1 (#1) + Hot News #1',
+  'Ưu tiên đầu lưới tin (/news) + Trang chủ Slide 1 (#2) + Hot News #2',
+  'Ưu tiên đầu lưới tin (/news) + Trang chủ Slide 1 (#3) + Hot News #3',
+  'Ưu tiên đầu lưới tin (/news) + Trang chủ Slide 2 (#4) + Hot News #4',
+  'Ưu tiên đầu lưới tin (/news) + Trang chủ Slide 2 (#5) + Hot News #5',
+  'Ưu tiên đầu lưới tin (/news) + Trang chủ Slide 2 (#6) + Hot News #6',
 ];
 
 export const EVENT_SPOTLIGHT_SLOT_LABELS = [
