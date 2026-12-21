@@ -48,7 +48,7 @@ export function ServiceVisualArtwork({
     const imgSrc = cleanImage || '/images/services/landing/kix-sp9deagm12vz.jpg';
     const tags = miniTags && miniTags.length > 0 ? miniTags : ['3D', '4D', '5D', '6D'];
     return (
-      <div className={`relative border border-slate-700 rounded-[10px] bg-slate-900 text-white shadow-[12px_14px_0_rgba(15,23,42,0.45)] ${compact ? 'p-3 pt-4 w-full max-w-[380px]' : 'p-4 pt-12 lg:-rotate-1'}`}>
+      <div className={`relative border border-[#55717e] rounded-[9px] bg-[#102d3d] text-white shadow-[16px_20px_0_rgba(27,59,75,0.35)] ${compact ? 'p-3 pt-4 w-full max-w-[380px]' : 'p-4 pt-12 lg:[transform:perspective(1000px)_rotateY(-7deg)_rotateX(2deg)]'}`}>
         {!compact && (
           <span className="absolute left-5 top-4 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300">
             {label || 'BIM / DIGITAL TWIN'}

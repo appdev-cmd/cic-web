@@ -93,7 +93,9 @@ export function ProjectsShowcaseBlock({
                                 src={proj.image}
                                 alt={proj.imageCaption || proj.title}
                                 referrerPolicy="no-referrer"
-                                className={`w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] ${
+                                className={`w-full transition-transform duration-300 group-hover:scale-[1.02] ${
+                                  block.imageFit === 'cover' ? 'object-cover' : 'object-contain bg-[#f5f7f5] p-1'
+                                } ${
                                   featCount === 3 ? 'aspect-[16/10]' : 'h-[230px] sm:h-[260px]'
                                 }`}
                               />

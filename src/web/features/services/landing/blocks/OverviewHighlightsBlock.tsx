@@ -17,9 +17,70 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
   const p = SERVICE_THEME_PALETTES[accent];
   const surfaceClass = getServiceSurfaceClasses(block.surface, accent);
   const isDark = block.surface === 'dark';
+  const panelStyle = block.panelStyle ?? 'dark';
   const hasStat = Boolean(block.statValue?.trim());
   const hasHighlights = Boolean(block.highlights && block.highlights.length > 0);
   const hasRightCol = hasStat || hasHighlights;
+
+  // Editorial layout (Sustainability `.s-overview`: left heading, right accented prose + clean list)
+  if (panelStyle === 'editorial') {
+    return (
+      <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.45fr] gap-10 lg:gap-16 items-start">
+            <div className="lg:sticky lg:top-[calc(var(--public-header-height)+76px)]">
+              {block.eyebrow && (
+                <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
+                  {block.eyebrow}
+                </span>
+              )}
+              {block.title && (
+                <h2 className={`${typeH2} !normal-case ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  {block.title}
+                </h2>
+              )}
+            </div>
+
+            <div className="min-w-0 space-y-6">
+              {block.introHtml && (
+                <div
+                  className={`border-l-[3px] pl-6 text-base sm:text-[17px] leading-[1.8] space-y-3 ${
+                    isDark ? 'border-emerald-300 text-slate-200' : `${p.accentBorderLeft} text-slate-700`
+                  }`}
+                >
+                  <RichTextContent html={block.introHtml} />
+                </div>
+              )}
+
+              {hasHighlights && (
+                <div className={`pt-5 border-t ${isDark ? 'border-white/15' : 'border-slate-200'}`}>
+                  {block.highlightsTitle && (
+                    <span className={`block text-[11px] font-bold uppercase tracking-[0.12em] mb-3.5 ${isDark ? p.darkAccentText : p.eyebrow}`}>
+                      {block.highlightsTitle}
+                    </span>
+                  )}
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
+                    {block.highlights.map((item, idx) => (
+                      <li
+                        key={idx}
+                        className={`relative pl-5 text-[15px] leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-700'}`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`absolute left-0 top-2.5 w-1.5 h-1.5 rounded-full ${isDark ? 'bg-emerald-300' : p.bulletDot}`}
+                        />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
@@ -39,14 +100,14 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
 
         <div className={hasRightCol ? 'grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-10 lg:gap-14 items-center' : ''}>
           {block.introHtml && (
-            <div className={`text-base leading-[1.7] max-w-[68ch] ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
+            <div className={`text-base leading-[1.75] max-w-[68ch] ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
               <RichTextContent html={block.introHtml} />
             </div>
           )}
 
           {hasStat ? (
             <div className={`border-t-2 ${p.accentBorderTop} pt-6`}>
-              <strong className={`block text-5xl md:text-6xl font-black tracking-[-0.03em] tabular-nums leading-none ${p.accentText}`}>
+              <strong className={`block text-6xl md:text-7xl font-normal tracking-[-0.04em] tabular-nums leading-none ${p.accentText}`}>
                 {block.statValue}
               </strong>
               {block.statCaption && (
@@ -57,26 +118,43 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
               {block.statLinkLabel && block.statLinkHref && (
                 <a
                   href={block.statLinkHref}
-                  className={`inline-block mt-3 text-sm font-bold border-b border-current pb-0.5 ${isDark ? p.darkAccentText : p.accentText}`}
+                  className={`inline-block mt-3 text-sm font-semibold border-b border-current pb-0.5 ${isDark ? p.darkAccentText : p.accentText}`}
                 >
                   {block.statLinkLabel}
                 </a>
               )}
             </div>
-          ) : hasHighlights ? (
-            <div className={`p-7 rounded-[10px] border-t-4 shadow-md text-white ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'} ${p.accentBorderTop}`}>
+          ) : hasHighlights && panelStyle === 'soft' ? (
+            /* Soft Outcome Panel (Wind `.outcome-panel`) */
+            <div className={`p-7 sm:p-8 rounded-[6px] border-t-[3px] ${p.accentSoftBg} ${p.accentBorderTop}`}>
               {block.highlightsTitle && (
-                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 mb-4">
+                <span className={`block text-[11px] font-bold uppercase tracking-[0.12em] mb-4 ${p.eyebrow}`}>
                   {block.highlightsTitle}
                 </span>
               )}
               <ul className="space-y-3.5">
                 {block.highlights.map((item, idx) => (
-                  <li key={idx} className="relative pl-6 text-[15px] leading-relaxed text-slate-100">
+                  <li key={idx} className="relative pl-5 text-[15px] leading-relaxed text-slate-700 pb-3 border-b border-slate-200/80 last:border-b-0 last:pb-0">
                     <span
                       aria-hidden="true"
-                      className={`absolute left-0 top-2 w-2 h-2 border-2 rounded-[2px] ${p.bulletSquareBorder}`}
+                      className={`absolute left-0 top-2.5 w-1.5 h-1.5 rounded-full ${p.bulletDot}`}
                     />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : hasHighlights ? (
+            /* Dark Impact Box (BIM `.impact-box`) */
+            <div className={`p-7 sm:p-8 rounded-[6px] border-t-4 shadow-md text-white ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'} ${p.accentBorderTop}`}>
+              {block.highlightsTitle && (
+                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 mb-4">
+                  {block.highlightsTitle}
+                </span>
+              )}
+              <ul className="divide-y divide-slate-700/80">
+                {block.highlights.map((item, idx) => (
+                  <li key={idx} className="py-3.5 first:pt-0 last:pb-0 text-[15px] leading-relaxed text-slate-100">
                     {item}
                   </li>
                 ))}

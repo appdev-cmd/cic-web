@@ -56,15 +56,37 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
           </select>
         </div>
         {block.displayMode === 'grid' && (
-          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 pt-6 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={Boolean(block.featuredFirst)}
-              onChange={(e) => onChange({ ...block, featuredFirst: e.target.checked })}
-              className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
-            />
-            Thẻ đầu tiên nổi bật rộng 2 cột (nền tối)
-          </label>
+          <div className="space-y-2.5">
+            <div>
+              <label className={labelCls}>Phong cách lưới</label>
+              <select
+                value={block.gridVariant ?? 'cards'}
+                onChange={(e) =>
+                  onChange({
+                    ...block,
+                    gridVariant: e.target.value as SolutionsGroupBlock['gridVariant'],
+                  })
+                }
+                className={inputCls}
+              >
+                <option value="cards">Thẻ tiêu chuẩn có đánh số (Đơn giá / Công nghệ)</option>
+                <option value="reasons">Vạch nhấn dọc không khung (Lý do chọn CIC)</option>
+                <option value="sectors">Khối lĩnh vực viền đỉnh (Loại công trình)</option>
+                <option value="directory">Mục lục nhảy nhanh #id (6 giải pháp Bền vững)</option>
+              </select>
+            </div>
+            {(block.gridVariant ?? 'cards') === 'cards' && (
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(block.featuredFirst)}
+                  onChange={(e) => onChange({ ...block, featuredFirst: e.target.checked })}
+                  className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
+                />
+                Thẻ đầu tiên nổi bật rộng 2 cột (nền tối)
+              </label>
+            )}
+          </div>
         )}
       </div>
 
@@ -105,6 +127,18 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                 />
               </div>
             </div>
+            {block.displayMode === 'grid' && block.gridVariant === 'directory' && (
+              <div>
+                <label className={labelCls}>Liên kết nhảy (VD: #giai-phap-1)</label>
+                <input
+                  type="text"
+                  value={item.href ?? ''}
+                  onChange={(e) => updateItem(idx, { href: e.target.value })}
+                  placeholder="#giai-phap-1"
+                  className={`${inputCls} font-mono text-xs`}
+                />
+              </div>
+            )}
             <div>
               <label className={labelCls}>Nội dung mô tả (HTML cơ bản)</label>
               <textarea
@@ -174,6 +208,7 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                   bullets: [],
                   image: '',
                   imageCaption: '',
+                  href: '',
                 },
               ],
             })

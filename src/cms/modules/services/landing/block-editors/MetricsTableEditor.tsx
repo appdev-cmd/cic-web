@@ -34,6 +34,7 @@ export function MetricsTableEditor({ block, onChange }: Props) {
           >
             <option value="table">Bảng dữ liệu / Chứng chỉ</option>
             <option value="stats">3 cột con số nổi bật</option>
+            <option value="checklist">Danh sách tiêu chuẩn (2 cột)</option>
             <option value="tags">Danh sách thẻ (VD: Tỉnh thành)</option>
           </select>
         </div>
@@ -154,6 +155,67 @@ export function MetricsTableEditor({ block, onChange }: Props) {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-orange-200 bg-orange-50 text-orange-700 text-xs font-semibold hover:bg-orange-100 cursor-pointer"
           >
             <Plus size={14} /> Thêm chỉ số
+          </button>
+        </div>
+      )}
+
+      {block.displayMode === 'checklist' && (
+        <div className="space-y-2.5 border-t border-slate-200 pt-3">
+          {(block.checklist ?? []).map((item, idx) => (
+            <div key={idx} className="grid grid-cols-1 sm:grid-cols-[1fr_1.6fr_auto] gap-2 items-start">
+              <input
+                type="text"
+                placeholder="Tên tiêu chuẩn"
+                value={item.title}
+                onChange={(e) =>
+                  onChange({
+                    ...block,
+                    checklist: (block.checklist ?? []).map((it, i) =>
+                      i === idx ? { ...it, title: e.target.value } : it,
+                    ),
+                  })
+                }
+                className={inputCls}
+              />
+              <input
+                type="text"
+                placeholder="Mô tả chi tiết"
+                value={item.text}
+                onChange={(e) =>
+                  onChange({
+                    ...block,
+                    checklist: (block.checklist ?? []).map((it, i) =>
+                      i === idx ? { ...it, text: e.target.value } : it,
+                    ),
+                  })
+                }
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  onChange({
+                    ...block,
+                    checklist: (block.checklist ?? []).filter((_, i) => i !== idx),
+                  })
+                }
+                className="p-2 rounded-[8px] border border-red-200 bg-white text-red-600 hover:bg-red-50 cursor-pointer"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...block,
+                checklist: [...(block.checklist ?? []), { title: '', text: '' }],
+              })
+            }
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-orange-200 bg-orange-50 text-orange-700 text-xs font-semibold hover:bg-orange-100 cursor-pointer"
+          >
+            <Plus size={14} /> Thêm tiêu chuẩn
           </button>
         </div>
       )}

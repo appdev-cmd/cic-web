@@ -40,7 +40,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
 
         {/* Display mode: table */}
         {block.displayMode === 'table' && (block.tableRows?.length ?? 0) > 0 && (
-          <div className="overflow-x-auto rounded-[10px] border border-white/10">
+          <div className="overflow-x-auto rounded-[8px] border border-white/10">
             <table className="w-full min-w-[620px] border-collapse text-sm leading-relaxed">
               {block.tableCaption && (
                 <caption className={`text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-300 bg-slate-900/60' : 'text-slate-500 bg-slate-50'}`}>
@@ -49,7 +49,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
               )}
               {(block.tableHeaders?.length ?? 0) > 0 && (
                 <thead>
-                  <tr className={isDark ? 'bg-slate-900 text-slate-200' : 'bg-slate-100 text-slate-800'}>
+                  <tr className={isDark ? 'bg-[#193442] text-slate-200' : 'bg-slate-100 text-slate-800'}>
                     {block.tableHeaders!.map((header, idx) => (
                       <th key={idx} className={`text-left px-5 py-4 font-semibold border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
                         {header}
@@ -62,7 +62,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                 {block.tableRows!.map((row, rIdx) => (
                   <tr
                     key={rIdx}
-                    className={`border-b last:border-b-0 ${isDark ? 'border-slate-800' : 'border-slate-200'}`}
+                    className={`border-b last:border-b-0 ${isDark ? 'border-slate-700/70' : 'border-slate-200'}`}
                   >
                     {row.map((cell, cIdx) => (
                       <td
@@ -83,6 +83,35 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
               </tbody>
             </table>
           </div>
+        )}
+
+        {/* Display mode: checklist (Wind `.dark .check-list` — 2-column technical standards) */}
+        {block.displayMode === 'checklist' && (block.checklist?.length ?? 0) > 0 && (
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-7">
+            {block.checklist!.map((item, idx) => (
+              <li
+                key={idx}
+                className={`relative pl-7 pb-5 border-b ${
+                  isDark ? 'border-white/15' : 'border-slate-200'
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-2 w-2.5 h-2.5 border-2 rounded-[2px] ${
+                    isDark ? 'border-cyan-300' : p.bulletSquareBorder
+                  }`}
+                />
+                {item.title && (
+                  <strong className={`block text-base font-bold mb-1.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                    {item.title}
+                  </strong>
+                )}
+                <span className={`text-[15px] leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
+                  {item.text}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
 
         {/* Display mode: stats */}
@@ -106,14 +135,14 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
 
         {/* Display mode: tags */}
         {block.displayMode === 'tags' && (block.tags?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3">
             {block.tags!.map((tag, idx) => (
               <span
                 key={idx}
-                className={`px-4 py-2.5 rounded-[8px] border text-sm font-medium ${
+                className={`px-5 py-3 rounded-[4px] border text-[15px] font-medium ${
                   isDark
                     ? 'border-white/15 bg-white/5 text-slate-100'
-                    : 'border-slate-200 bg-slate-50 text-slate-800'
+                    : 'border-slate-200 bg-slate-50/80 text-slate-800'
                 }`}
               >
                 {tag}

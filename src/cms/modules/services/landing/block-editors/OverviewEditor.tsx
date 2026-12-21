@@ -35,9 +35,26 @@ export function OverviewEditor({ block, onChange }: Props) {
       </div>
 
       <div className="border-t border-slate-200 pt-4 space-y-3">
-        <h4 className="text-xs font-bold uppercase tracking-wider text-orange-700">
-          Cột phải — Chế độ Hộp giá trị (Highlights)
-        </h4>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-orange-700">
+            Cột phải — Chế độ Giá trị cốt lõi (Highlights)
+          </h4>
+          <select
+            aria-label="Kiểu khung tổng quan"
+            value={block.panelStyle ?? 'dark'}
+            onChange={(e) =>
+              onChange({
+                ...block,
+                panelStyle: e.target.value as 'dark' | 'soft' | 'editorial',
+              })
+            }
+            className="px-2.5 py-1.5 text-xs rounded-[8px] border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+          >
+            <option value="dark">Hộp nền tối (BIM)</option>
+            <option value="soft">Hộp màu nhạt (Điện gió)</option>
+            <option value="editorial">Biên tập vạch nhấn dọc (Bền vững)</option>
+          </select>
+        </div>
         <div>
           <label className={labelCls}>Tiêu đề hộp giá trị</label>
           <input

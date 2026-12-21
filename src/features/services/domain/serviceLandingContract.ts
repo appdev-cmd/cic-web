@@ -108,6 +108,7 @@ export const overviewHighlightsBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('overview_highlights'),
   introHtml: optHtml(50_000),
+  panelStyle: z.enum(['dark', 'soft', 'editorial']).optional().default('dark'),
   highlightsTitle: optStr(120),
   highlights: z.array(shortStr(400)).max(12).optional().default([]),
   statValue: optStr(40),
@@ -124,6 +125,7 @@ export const solutionsGroupItemSchema = z.object({
   bullets: z.array(shortStr(500)).max(20).optional().default([]),
   image: optStr(1000),
   imageCaption: optStr(300),
+  href: optStr(300),
 });
 
 export const solutionsGroupBlockSchema = z.object({
@@ -131,6 +133,7 @@ export const solutionsGroupBlockSchema = z.object({
   type: z.literal('solutions_group'),
   description: optStr(800),
   displayMode: z.enum(['tabs', 'grid', 'accordion']).default('grid'),
+  gridVariant: z.enum(['cards', 'reasons', 'sectors', 'directory']).optional().default('cards'),
   featuredFirst: z.boolean().optional().default(false),
   items: z.array(solutionsGroupItemSchema).max(16).default([]),
 });
@@ -153,7 +156,9 @@ export const featureGalleryBlockSchema = z.object({
   lead: optStr(800),
   bodyHtml: optHtml(50_000),
   bullets: z.array(featureGalleryBulletSchema).max(16).optional().default([]),
+  metrics: z.array(serviceLandingHeroProofItemSchema).max(4).optional().default([]),
   layout: z.enum(['split_right', 'split_left', 'columns']).optional().default('split_right'),
+  imageFit: z.enum(['cover', 'contain']).optional().default('cover'),
   images: z.array(featureGalleryImageSchema).max(12).optional().default([]),
 });
 
@@ -175,12 +180,13 @@ export const metricsTableBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('metrics_table'),
   description: optStr(800),
-  displayMode: z.enum(['table', 'stats', 'tags']).default('table'),
+  displayMode: z.enum(['table', 'stats', 'tags', 'checklist']).default('table'),
   tableCaption: optStr(200),
   tableHeaders: z.array(shortStr(120)).max(6).optional().default([]),
   tableRows: z.array(z.array(shortStr(400)).max(6)).max(30).optional().default([]),
   stats: z.array(serviceLandingHeroProofItemSchema).max(6).optional().default([]),
   tags: z.array(shortStr(100)).max(40).optional().default([]),
+  checklist: z.array(featureGalleryBulletSchema).max(12).optional().default([]),
   footnote: optStr(500),
   image: optStr(1000),
   imageCaption: optStr(300),
@@ -212,6 +218,7 @@ export const projectsShowcaseBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('projects_showcase'),
   description: optStr(800),
+  imageFit: z.enum(['cover', 'contain']).optional().default('contain'),
   groups: z.array(projectsShowcaseGroupSchema).max(8).default([]),
   footerNote: optStr(500),
 });
@@ -334,6 +341,7 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         eyebrow: 'TỔNG QUAN DỊCH VỤ',
         title: 'Tiêu đề tổng quan',
         introHtml: '<p>Nhập mô tả ngắn gọn về dịch vụ và bài toán doanh nghiệp.</p>',
+        panelStyle: 'dark',
         highlightsTitle: 'GIÁ TRỊ TRIỂN KHAI',
         highlights: ['Tiết kiệm thời gian và chi phí đầu tư.', 'Đội ngũ chuyên gia giàu kinh nghiệm.'],
         statValue: '',
@@ -352,6 +360,7 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         title: 'Các nhóm giải pháp trọng tâm',
         description: '',
         displayMode: 'grid',
+        gridVariant: 'cards',
         featuredFirst: false,
         items: [
           {
@@ -362,6 +371,7 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
             bullets: [],
             image: '',
             imageCaption: '',
+            href: '',
           },
         ],
       };
@@ -377,7 +387,9 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         lead: '',
         bodyHtml: '<p>Chi tiết triển khai hoặc câu chuyện thực tế.</p>',
         bullets: [],
+        metrics: [],
         layout: 'split_right',
+        imageFit: 'cover',
         images: [],
       };
     case 'timeline_steps':
@@ -421,6 +433,7 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         tableRows: [['Hạng I', 'Tư vấn chuyên ngành', 'TCVN / Quốc tế']],
         stats: [],
         tags: [],
+        checklist: [],
         footnote: '',
         image: '',
         imageCaption: '',
@@ -435,6 +448,7 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         eyebrow: 'NĂNG LỰC KINH NGHIỆM',
         title: 'Các dự án tiêu biểu đã triển khai',
         description: '',
+        imageFit: 'contain',
         groups: [
           {
             id: createBlockId('grp'),

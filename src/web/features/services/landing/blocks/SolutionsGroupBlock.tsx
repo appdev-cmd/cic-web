@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Layers, Plus } from 'lucide-react';
+import { ArrowDownRight, Plus } from 'lucide-react';
 import type {
   ServiceThemeAccent,
   SolutionsGroupBlock,
@@ -16,22 +16,37 @@ interface SolutionsGroupBlockProps {
   onOpenLightbox?: (img: { url: string; caption?: string }) => void;
 }
 
-function getSolutionsGridLayout(count: number, featuredFirst?: boolean) {
+function getSolutionsGridLayout(count: number, featuredFirst?: boolean, isReasons = false) {
+  if (isReasons) {
+    if (count === 4) {
+      return { gridClass: 'grid-cols-1 md:grid-cols-2 gap-x-14 gap-y-10', getSpanClass: () => '' };
+    }
+    if (count === 5) {
+      return {
+        gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-x-12 gap-y-10',
+        getSpanClass: (idx: number) => (idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3'),
+      };
+    }
+    return {
+      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-10',
+      getSpanClass: () => '',
+    };
+  }
   if (count === 2) {
-    return { gridClass: 'grid-cols-1 md:grid-cols-2', getSpanClass: () => '' };
+    return { gridClass: 'grid-cols-1 md:grid-cols-2 gap-6', getSpanClass: () => '' };
   }
   if (count === 4 && !featuredFirst) {
-    return { gridClass: 'grid-cols-1 md:grid-cols-2', getSpanClass: () => '' };
+    return { gridClass: 'grid-cols-1 md:grid-cols-2 gap-6', getSpanClass: () => '' };
   }
   if (count === 5 && !featuredFirst) {
     return {
-      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6',
+      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6',
       getSpanClass: (idx: number) => (idx < 3 ? 'lg:col-span-2' : 'lg:col-span-3'),
     };
   }
   if (featuredFirst && count === 7) {
     return {
-      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6',
+      gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6',
       getSpanClass: (idx: number) => {
         if (idx === 0) return 'md:col-span-2 lg:col-span-4';
         if (idx < 5) return 'lg:col-span-2';
@@ -40,7 +55,7 @@ function getSolutionsGridLayout(count: number, featuredFirst?: boolean) {
     };
   }
   return {
-    gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3',
+    gridClass: 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6',
     getSpanClass: (idx: number) => (featuredFirst && idx === 0 ? 'lg:col-span-2' : ''),
   };
 }
@@ -57,11 +72,12 @@ export function SolutionsGroupBlock({
 
   const items = block.items ?? [];
   const activeItem = items[activeTabIdx] ?? items[0];
+  const gridVariant = block.gridVariant ?? 'cards';
 
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-9 max-w-[850px]">
+        <div className="mb-10 max-w-[850px]">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -81,7 +97,7 @@ export function SolutionsGroupBlock({
 
         {/* Mode: Tabs */}
         {block.displayMode === 'tabs' && items.length > 0 && activeItem && (
-          <div className="bg-white border border-slate-200 rounded-[10px] overflow-hidden shadow-sm">
+          <div className="bg-white border border-slate-200 rounded-[8px] overflow-hidden shadow-xs">
             <div
               role="tablist"
               aria-label={block.title || 'Danh sách giải pháp'}
@@ -145,7 +161,7 @@ export function SolutionsGroupBlock({
                       caption: activeItem.imageCaption || activeItem.title,
                     })
                   }
-                  className="group relative block w-full overflow-hidden rounded-[10px] border border-slate-200 bg-slate-50 cursor-pointer"
+                  className="group relative block w-full overflow-hidden rounded-[8px] border border-slate-200 bg-slate-50 cursor-pointer"
                 >
                   <img
                     src={activeItem.image}
@@ -164,39 +180,157 @@ export function SolutionsGroupBlock({
           </div>
         )}
 
-        {/* Mode: Grid */}
+        {/* Mode: Grid — 4 editorial variants (no repetitive Layers icon!) */}
         {block.displayMode === 'grid' && items.length > 0 && (() => {
-          const layout = getSolutionsGridLayout(items.length, block.featuredFirst);
+          const layout = getSolutionsGridLayout(items.length, block.featuredFirst, gridVariant === 'reasons');
+
+          // Variant 1: Editorial Reasons (`.reasons-grid` — pure left accent line, no card box!)
+          if (gridVariant === 'reasons') {
+            return (
+              <div className={`grid ${layout.gridClass}`}>
+                {items.map((item, idx) => (
+                  <article
+                    key={item.id}
+                    className={`border-l-2 pl-6 ${layout.getSpanClass(idx)} ${
+                      isDark ? 'border-emerald-300/80' : p.accentBorderLeft
+                    }`}
+                  >
+                    {item.subtitle && (
+                      <span className={`block text-[11px] font-bold uppercase tracking-[0.12em] mb-1.5 ${isDark ? p.darkAccentText : p.eyebrow}`}>
+                        {item.subtitle}
+                      </span>
+                    )}
+                    <h3 className={`${typeH4} mb-2.5 ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                      {item.title}
+                    </h3>
+                    {item.bodyHtml && (
+                      <div className={`text-[15px] leading-[1.7] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                        <RichTextContent html={item.bodyHtml} />
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </div>
+            );
+          }
+
+          // Variant 2: Sectors (`.sector-card` — flat muted surface + top accent bar)
+          if (gridVariant === 'sectors') {
+            return (
+              <div className={`grid ${layout.gridClass}`}>
+                {items.map((item, idx) => (
+                  <article
+                    key={item.id}
+                    className={`border-t-2 p-6 sm:p-7 ${layout.getSpanClass(idx)} ${p.accentBorderTop} ${
+                      block.surface === 'soft' ? 'bg-white' : 'bg-slate-50/90'
+                    }`}
+                  >
+                    <span className={`inline-block text-xs font-black tracking-[0.12em] tabular-nums mb-4 ${p.eyebrow}`}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <h3 className={`${typeH4} mb-2.5 text-slate-900`}>{item.title}</h3>
+                    {item.bodyHtml && (
+                      <div className="text-sm leading-relaxed text-slate-600">
+                        <RichTextContent html={item.bodyHtml} />
+                      </div>
+                    )}
+                    {item.bullets && item.bullets.length > 0 && (
+                      <ul className="space-y-1.5 mt-3">
+                        {item.bullets.map((b, i) => (
+                          <li key={i} className="relative pl-4 text-sm text-slate-600">
+                            <span aria-hidden="true" className={`absolute left-0 top-2 w-1.5 h-1.5 rounded-full ${p.bulletDot}`} />
+                            {b}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                ))}
+              </div>
+            );
+          }
+
+          // Variant 3: Directory (`.s-service-nav` — clean clickable jump tiles to `#giai-phap-1..6`)
+          if (gridVariant === 'directory') {
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {items.map((item, idx) => {
+                  const content = (
+                    <>
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <span className={`text-xs font-black tracking-[0.1em] tabular-nums ${p.eyebrow}`}>
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        {item.href && (
+                          <ArrowDownRight
+                            size={16}
+                            className={`text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:translate-y-0.5 ${p.accentTextHover}`}
+                          />
+                        )}
+                      </div>
+                      <h3 className="text-[17px] font-bold leading-snug text-slate-900 mb-1.5">
+                        {item.title}
+                      </h3>
+                      {item.subtitle && (
+                        <span className="block text-[13px] font-medium text-slate-500">
+                          {item.subtitle}
+                        </span>
+                      )}
+                    </>
+                  );
+
+                  const cardCls =
+                    `group block rounded-[8px] border border-slate-200 bg-white p-5 sm:p-6 transition-all hover:-translate-y-0.5 hover:shadow-sm ${p.accentBorder.replace('border-', 'hover:border-')}`;
+
+                  return item.href ? (
+                    <a key={item.id} href={item.href} className={cardCls}>
+                      {content}
+                    </a>
+                  ) : (
+                    <article key={item.id} className={cardCls}>
+                      {content}
+                    </article>
+                  );
+                })}
+              </div>
+            );
+          }
+
+          // Variant 4: Crisp Editorial Cards (`.cost-services` / `.tech-card`)
           return (
-            <div className={`grid ${layout.gridClass} gap-6`}>
+            <div className={`grid ${layout.gridClass}`}>
               {items.map((item, idx) => {
                 const isFeaturedCard = Boolean(block.featuredFirst && idx === 0);
                 const spanClass = layout.getSpanClass(idx);
                 return (
                   <article
                     key={item.id}
-                    className={`rounded-[10px] p-6 sm:p-7 border transition-shadow ${spanClass} ${
+                    className={`rounded-[6px] p-6 sm:p-7 border transition-shadow ${spanClass} ${
                       isFeaturedCard
-                        ? `text-white border-transparent shadow-md ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'}`
-                        : 'bg-white border-slate-200 shadow-sm hover:shadow-md'
+                        ? `text-white border-transparent shadow-sm ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'}`
+                        : 'bg-white border-slate-200 hover:shadow-sm'
                     }`}
                   >
-                  <div className={`w-10 h-10 rounded-[8px] flex items-center justify-center mb-4 ${isFeaturedCard ? 'bg-white/10 text-orange-300' : `${p.accentSoftBg} ${p.accentText}`}`}>
-                    <Layers size={20} />
-                  </div>
-                  {item.subtitle && (
-                    <span className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isFeaturedCard ? p.heroAccentText : p.eyebrow}`}>
-                      {item.subtitle}
+                    <span
+                      className={`inline-block text-xs font-black tracking-[0.12em] tabular-nums mb-4 ${
+                        isFeaturedCard ? p.heroAccentText : p.eyebrow
+                      }`}
+                    >
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
-                  )}
-                  <h3 className={`${typeH4} mb-2.5 ${isFeaturedCard ? 'text-white' : 'text-slate-900'}`}>
-                    {item.title}
-                  </h3>
-                  {item.bodyHtml && (
-                    <div className={`text-sm leading-relaxed ${isFeaturedCard ? 'text-slate-200' : 'text-slate-600'}`}>
-                      <RichTextContent html={item.bodyHtml} />
-                    </div>
-                  )}
+                    {item.subtitle && (
+                      <span className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isFeaturedCard ? p.heroAccentText : p.eyebrow}`}>
+                        {item.subtitle}
+                      </span>
+                    )}
+                    <h3 className={`${typeH4} mb-2.5 ${isFeaturedCard ? 'text-white' : 'text-slate-900'}`}>
+                      {item.title}
+                    </h3>
+                    {item.bodyHtml && (
+                      <div className={`text-sm leading-relaxed ${isFeaturedCard ? 'text-slate-200' : 'text-slate-600'}`}>
+                        <RichTextContent html={item.bodyHtml} />
+                      </div>
+                    )}
                   </article>
                 );
               })}

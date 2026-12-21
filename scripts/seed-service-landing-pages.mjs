@@ -178,22 +178,15 @@ const SEEDS = [
           visible: true,
           surface: 'soft',
           eyebrow: 'KẾT NỐI CHUYÊN MÔN',
-          title: 'Hợp tác trong nước & quốc tế.',
-          lead: 'CIC phối hợp chặt chẽ cùng Bộ Xây dựng, các Sở Xây dựng địa phương và đối tác quốc tế như BIMAGE Consulting (Singapore), Autodesk để thúc đẩy chuẩn hóa BIM.',
-          bodyHtml: '',
-          bullets: [
-            {
-              title: 'Cơ quan quản lý Nhà nước',
-              text: 'Hội nghị chuyên đề cùng Cục Quản lý hoạt động xây dựng và đào tạo BIM cho Sở Xây dựng Hà Nội, TP.HCM, Quảng Ninh, Quảng Trị, Lào Cai.',
-            },
-            {
-              title: 'Đối tác quốc tế',
-              text: 'Ký kết thỏa thuận hợp tác chiến lược với BIMAGE Consulting (Singapore) và hợp tác công nghệ cùng Autodesk nhằm chuyển giao tiêu chuẩn quốc tế.',
-            },
-          ],
-          layout: 'split_right',
+          title: 'Hợp tác để nâng cao năng lực triển khai.',
+          lead: '',
+          bodyHtml:
+            '<p>Nhận thức được vai trò quan trọng của BIM trong việc nâng cao chất lượng thẩm định và quản lý dự án, <strong>Công ty CIC đã tích cực hợp tác với các cơ quan quản lý Nhà nước</strong> nhằm thúc đẩy ứng dụng BIM trong các dự án xây dựng công cộng.</p><p>Ngày 10/9/2024, CIC cùng Cục Quản lý hoạt động xây dựng (Bộ Xây dựng) tổ chức Hội nghị thảo luận áp dụng BIM trong thẩm định dự án đầu tư xây dựng, thiết kế xây dựng, cấp phép và kiểm tra nghiệm thu công trình. Cùng với đó, CIC phối hợp Sở Xây dựng Hà Nội, TP.HCM, Quảng Ninh, Quảng Trị, Lào Cai... tổ chức các lớp bồi dưỡng BIM cho địa phương.</p><p><strong>Hợp tác quốc tế:</strong> CIC ký kết thỏa thuận hợp tác chiến lược với <strong>BIMAGE Consulting</strong> (Singapore) và hợp tác công nghệ cùng <strong>Autodesk</strong>, chuyển giao tiêu chuẩn quốc tế, đào tạo nhân lực và triển khai các dự án BIM quy mô lớn tại Việt Nam.</p>',
+          bullets: [],
+          layout: 'columns',
+          imageFit: 'cover',
           images: [
-            { url: `${IMG}/kix-misn4vc1hbyo.jpg`, caption: 'Trung tâm BIM & Digital Twins làm việc với Bộ Xây dựng' },
+            { url: `${IMG}/kix-misn4vc1hbyo.jpg`, caption: 'Trung tâm BIM & Digital Twins làm việc với Cục QLHĐXD (Bộ Xây dựng)' },
             { url: `${IMG}/kix-uhobd099mn9q.jpg`, caption: 'Hội thảo BIM cùng Sở Xây dựng Hà Nội' },
             { url: `${IMG}/kix-dr234g5xry89.jpg`, caption: 'Tập huấn BIM tại Sở Xây dựng Quảng Trị' },
             { url: `${IMG}/kix-cv263hgfxg8l.jpg`, caption: 'Lễ ký kết MoU giữa CIC và BIMAGE Consulting' },
@@ -212,6 +205,7 @@ const SEEDS = [
           description:
             'Với sứ mệnh tiên phong trong lĩnh vực công nghệ xây dựng, CIC cam kết mang đến những giải pháp BIM toàn diện, giúp doanh nghiệp Việt Nam nâng cao năng lực cạnh tranh và bắt kịp xu hướng công nghệ thế giới.',
           displayMode: 'grid',
+          gridVariant: 'reasons',
           featuredFirst: false,
           items: [
             {
@@ -390,6 +384,7 @@ const SEEDS = [
           description:
             'Beyond advisory, CIC equips engineering teams with practical training and workflows to run BIM independently.',
           displayMode: 'grid',
+          gridVariant: 'reasons',
           featuredFirst: false,
           items: [
             { id: 'bim-en-1', title: 'Cost & Schedule Savings', subtitle: '', bodyHtml: '<p>Minimize rework and keep projects on schedule with optimized budgets.</p>', bullets: [], image: '', imageCaption: '' },
@@ -819,6 +814,7 @@ const SEEDS = [
           title: 'Đa dạng công trình. Đồng bộ chuyên môn.',
           description: '',
           displayMode: 'grid',
+          gridVariant: 'sectors',
           featuredFirst: false,
           items: [
             { id: 'sec-1', title: 'Công trình dân dụng', subtitle: '', bodyHtml: '<p>Nhà cao tầng, văn phòng, thương mại, bệnh viện, trường học.</p>', bullets: [], image: '', imageCaption: '' },
@@ -897,6 +893,7 @@ const SEEDS = [
           title: 'Chuyên môn, công nghệ và hiệu quả đầu tư.',
           description: '',
           displayMode: 'grid',
+          gridVariant: 'reasons',
           featuredFirst: false,
           items: [
             {
@@ -1052,6 +1049,7 @@ const SEEDS = [
           title: 'Expertise, technology, and investment efficiency.',
           description: '',
           displayMode: 'grid',
+          gridVariant: 'reasons',
           featuredFirst: false,
           items: [
             { id: 'why-en-1', title: 'Established Engineering Foundation', subtitle: '', bodyHtml: '<p>Founded in 1990 with deep roots in construction consultancy and applied engineering technology.</p>', bullets: [], image: '', imageCaption: '' },
@@ -1131,6 +1129,7 @@ const SEEDS = [
           title: 'Từ dữ liệu đến hành động chuyển đổi xanh.',
           introHtml:
             '<p><strong>CIC cung cấp hệ sinh thái dịch vụ và giải pháp phát triển bền vững toàn diện</strong> từ kiểm kê khí nhà kính, CBAM và ESG, chứng nhận sản phẩm xanh, công trình xanh, tín chỉ carbon và I-REC, công nghệ giảm phát thải, đến công nghệ thu hồi, sử dụng và lưu trữ CO2 (CCUS).</p><p>Trung tâm Bền vững trực thuộc CIC kết hợp năng lực tư vấn với nền tảng công nghệ số để đồng hành cùng doanh nghiệp từ chuẩn hóa dữ liệu, lập hồ sơ đến xây dựng lộ trình giảm phát thải khả thi.</p>',
+          panelStyle: 'editorial',
           highlightsTitle: '6 NHÓM GIẢI PHÁP',
           highlights: [
             'Kiểm kê khí nhà kính (GHG), CBAM & Chiến lược ESG.',
@@ -1151,16 +1150,17 @@ const SEEDS = [
           surface: 'soft',
           eyebrow: 'HỆ SINH THÁI DỊCH VỤ',
           title: '6 nhóm giải pháp cốt lõi.',
-          description: '',
+          description: 'Chọn từng nhóm giải pháp để xem nhanh phạm vi tư vấn, hình ảnh triển khai và tài liệu tham chiếu.',
           displayMode: 'grid',
+          gridVariant: 'directory',
           featuredFirst: false,
           items: [
-            { id: 'gr-1', title: '1. Kiểm kê khí nhà kính (GHG), CBAM & ESG', subtitle: 'Quản trị dữ liệu phát thải', bodyHtml: '<p>Kiểm kê Scope 1, 2, 3 theo ISO 14064-1, phần mềm kiểm kê enjiGHG, báo cáo CBAM và chiến lược ESG.</p>', bullets: [], image: `${IMG}/sustainability/kix-yp89zfyi63u7.webp`, imageCaption: '' },
-            { id: 'gr-2', title: '2. Chứng nhận sản phẩm xanh (LCA, EPD, PCF)', subtitle: 'Hồ sơ xanh cho xuất khẩu', bodyHtml: '<p>Đánh giá vòng đời (LCA), công bố EPD, dấu chân carbon sản phẩm (PCF) và nhãn xanh quốc tế.</p>', bullets: [], image: `${IMG}/sustainability/kix-x0d86k4ecj2b.webp`, imageCaption: '' },
-            { id: 'gr-3', title: '3. Tư vấn chứng nhận Công trình xanh', subtitle: 'Tối ưu năng lượng & tài sản', bodyHtml: '<p>Tư vấn đạt chứng nhận LEED, EDGE, BREEAM, Green Mark và LOTUS cho công trình dân dụng, công nghiệp.</p>', bullets: [], image: `${IMG}/sustainability/kix-ugdisc2lbz0z.webp`, imageCaption: '' },
-            { id: 'gr-4', title: '4. Tín chỉ Carbon & Chứng chỉ I-REC', subtitle: 'Thị trường carbon & năng lượng sạch', bodyHtml: '<p>Phát triển dự án tín chỉ carbon (Verra, Gold Standard, JCM) và tư vấn, giao dịch I-REC.</p>', bullets: [], image: `${IMG}/sustainability/kix-vluysdc4zq5a.webp`, imageCaption: '' },
-            { id: 'gr-5', title: '5. Công nghệ giảm phát thải (Decarbonization Tech)', subtitle: 'Tối ưu vận hành nhà máy', bodyHtml: '<p>Giải pháp tối ưu năng lượng, tự động hóa công nghiệp và theo dõi tiêu thụ theo thời gian thực.</p>', bullets: [], image: `${IMG}/sustainability/kix-rxbbc3f9fojg.webp`, imageCaption: '' },
-            { id: 'gr-6', title: '6. Công nghệ thu hồi & lưu trữ Carbon (CCUS)', subtitle: 'Thu hồi và tận dụng CO2', bodyHtml: '<p>Hợp tác cùng đối tác công nghệ quốc tế đánh giá tính khả thi và triển khai CCUS.</p>', bullets: [], image: `${IMG}/sustainability/kix-yq3bpz6lspyw.webp`, imageCaption: '' },
+            { id: 'gr-1', title: 'Kiểm kê khí nhà kính (GHG), CBAM & ESG', subtitle: 'Quản trị dữ liệu phát thải', bodyHtml: '', bullets: [], image: '', imageCaption: '', href: '#giai-phap-1' },
+            { id: 'gr-2', title: 'Chứng nhận sản phẩm xanh (LCA, EPD, PCF)', subtitle: 'Hồ sơ xanh cho xuất khẩu', bodyHtml: '', bullets: [], image: '', imageCaption: '', href: '#giai-phap-2' },
+            { id: 'gr-3', title: 'Tư vấn chứng nhận Công trình xanh', subtitle: 'LEED, BREEAM, EDGE & LOTUS', bodyHtml: '', bullets: [], image: '', imageCaption: '', href: '#giai-phap-3' },
+            { id: 'gr-4', title: 'Tín chỉ Carbon & Chứng chỉ I-REC', subtitle: 'Thị trường carbon & năng lượng sạch', bodyHtml: '', bullets: [], image: '', imageCaption: '', href: '#giai-phap-4' },
+            { id: 'gr-5', title: 'Công nghệ giảm phát thải (Decarbonization)', subtitle: 'AI, EMOS & IoT nhà máy', bodyHtml: '', bullets: [], image: '', imageCaption: '', href: '#giai-phap-5' },
+            { id: 'gr-6', title: 'Thu hồi & lưu trữ Carbon (CCUS)', subtitle: 'Giải pháp cho công nghiệp nặng', bodyHtml: '', bullets: [], image: '', imageCaption: '', href: '#giai-phap-6' },
           ],
         },
         {
@@ -1180,6 +1180,7 @@ const SEEDS = [
             { title: 'Tư vấn chiến lược ESG', text: 'Xây dựng, triển khai và lập báo cáo Môi trường – Xã hội – Quản trị (ESG) toàn diện, đáp ứng kỳ vọng của nhà đầu tư và đối tác quốc tế.' },
           ],
           layout: 'split_right',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/sustainability/kix-yp89zfyi63u7.webp`, caption: 'Trao đổi về kiểm kê khí nhà kính tại doanh nghiệp xi măng.', sourceLabel: 'Nguồn: CIC', sourceUrl: 'https://www.cic.com.vn/cic-trien-khai-tu-van-dich-vu-kiem-ke-khi-nha-kinh-cho-nhieu-khach-hang-nganh-xi-mang-n1178.html' },
             { url: `${IMG}/sustainability/kix-lajkeftw8wrb.webp`, caption: 'Khảo sát nhà máy Thép Kyoei Việt Nam.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/du-an/tu-van-ke-hoach-giam-phat-thai-khi-nha-kinh-cho-thep-kyoei-viet-nam/' },
@@ -1204,6 +1205,7 @@ const SEEDS = [
             { title: 'Nhãn xanh sản phẩm quốc tế', text: 'Đồng hành đạt chứng nhận từ SEC (Singapore Green Label), SGBC (Singapore Green Building Product) và LOTUS Product (VGBC – Việt Nam).' },
           ],
           layout: 'split_right',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/sustainability/kix-p3ipqtrhv2h6.webp`, caption: 'LCA và hồ sơ tuyên bố môi trường sản phẩm EPD.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/tu-van-epd/' },
             { url: `${IMG}/sustainability/kix-ugdisc2lbz0z.webp`, caption: 'Nhãn xanh Singapore Green Label.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/nhan-xanh-singapore-singapore-green-label/' },
@@ -1245,6 +1247,7 @@ const SEEDS = [
             { title: 'Cung ứng & Giao dịch', text: 'Kết nối, mua bán tín chỉ carbon và chứng chỉ I-REC theo nhu cầu bù đắp phát thải của doanh nghiệp và dự án.' },
           ],
           layout: 'split_right',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/sustainability/kix-587ece8e617x.webp`, caption: 'Tín chỉ carbon và giải pháp bù trừ.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/tin-chi-carbon-carbon-credit/' },
             { url: `${IMG}/sustainability/kix-rxbbc3f9fojg.webp`, caption: 'Nguồn điện tái tạo cho chứng chỉ I-REC.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/dich-vu-tu-van-dang-ky-va-phat-hanh-i-rec-cho-du-an-dien-tai-tao/' },
@@ -1266,6 +1269,7 @@ const SEEDS = [
             { title: 'Hệ thống cảnh báo sớm Ekoxense (IoT)', text: 'Theo dõi tiêu thụ điện năng, phân tích dữ liệu nhằm cảnh báo sớm và bảo trì thiết bị kịp thời.' },
           ],
           layout: 'split_right',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/sustainability/kix-yq3bpz6lspyw.webp`, caption: 'METRON hỗ trợ quản lý và tối ưu năng lượng.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/he-thong-quan-ly-nang-luong-toi-uu-su-dung-dien-2/' },
           ],
@@ -1284,6 +1288,7 @@ const SEEDS = [
             { title: 'Tư vấn & Kết nối giải pháp CCUS', text: 'Phối hợp cùng các đối tác công nghệ quốc tế (như CO2Tech), hỗ trợ doanh nghiệp nghiên cứu, đánh giá tính khả thi và tiếp cận các công nghệ thu hồi, lưu trữ và tái sử dụng CO₂ tiên tiến.' },
           ],
           layout: 'split_left',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/sustainability/kix-snvtjt36maak.webp`, caption: 'Thu hồi, sử dụng và lưu trữ CO₂ (CCUS).', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/cong-nghe-ccus/' },
           ],
@@ -1300,6 +1305,7 @@ const SEEDS = [
           bodyHtml: '<p>Danh mục có chương trình đào tạo về tín chỉ carbon và thị trường carbon với công cụ mô phỏng <strong>Carbon Sim</strong>, cùng hoạt động hướng dẫn sử dụng các công cụ theo phạm vi thống nhất. Doanh nghiệp có thể lựa chọn từng dịch vụ hoặc lộ trình gồm nhiều nhóm công việc từ đánh giá hiện trạng đến theo dõi cải thiện liên tục.</p>',
           bullets: [],
           layout: 'split_right',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/sustainability/kix-o92dce6nktjc.webp`, caption: 'Mô hình thị trường carbon trong tài liệu giới thiệu Carbon Sim.', sourceLabel: 'Nguồn: CIC', sourceUrl: 'https://www.cic.com.vn/carbon-sim-%E2%80%93-cong-cu-mo-phong-giao-dich-tren-thi-truong-carbon-cho-doanh-nghiep-n1083.html' },
           ],
@@ -1314,6 +1320,7 @@ const SEEDS = [
           title: 'Tại sao chọn CIC làm đối tác chuyển đổi xanh?',
           description: '',
           displayMode: 'grid',
+          gridVariant: 'reasons',
           featuredFirst: false,
           items: [
             {
@@ -1360,6 +1367,7 @@ const SEEDS = [
           navLabel: 'Năng lực kinh nghiệm',
           visible: true,
           surface: 'soft',
+          imageFit: 'contain',
           eyebrow: 'KINH NGHIỆM TRIỂN KHAI THỰC TẾ',
           title: 'NĂNG LỰC KINH NGHIỆM CIC.',
           description:
@@ -1516,6 +1524,7 @@ const SEEDS = [
           title: 'From emissions data to measurable decarbonization.',
           introHtml:
             '<p>CIC delivers a complete ecosystem of sustainability consulting and digital platforms helping factories, exporters, and building owners meet global climate regulations.</p>',
+          panelStyle: 'editorial',
           highlightsTitle: 'CORE PILLARS',
           highlights: ['GHG Inventory, CBAM & ESG Strategy', 'LCA, EPD & Product Carbon Footprint', 'Green Building Certification (LEED, EDGE, BREEAM)', 'Carbon Credits, I-REC & CCUS'],
           statValue: '',
@@ -1533,6 +1542,7 @@ const SEEDS = [
           title: '6 core sustainability pillars.',
           description: '',
           displayMode: 'grid',
+          gridVariant: 'directory',
           featuredFirst: false,
           items: [
             { id: 'gr-en-1', title: '1. GHG Inventory, CBAM & ESG', subtitle: 'Emissions governance', bodyHtml: '<p>Scope 1–3 GHG inventory (ISO 14064), Cage Carbon / CBAM tools, EU CBAM compliance, and ESG reporting.</p>', bullets: [], image: '', imageCaption: '' },
@@ -1608,7 +1618,8 @@ const SEEDS = [
           title: 'Đánh giá nguồn gió cho bài toán đầu tư.',
           introHtml:
             '<p>Báo cáo đánh giá sản lượng năng lượng (Energy Yield Assessment – EYA) đạt chuẩn bankable là cơ sở then chốt để chủ đầu tư và các tổ chức tài chính thẩm định tính khả thi của dự án điện gió.</p><p><strong>CIC là đại diện ủy quyền tại Việt Nam của Deutsche WindGuard (CHLB Đức)</strong> – đơn vị tư vấn năng lượng gió hàng đầu thế giới.</p>',
-          highlightsTitle: 'GIÁ TRỊ ĐẠT CHUẨN BANKABLE',
+          panelStyle: 'soft',
+          highlightsTitle: 'PRE-CONSTRUCTION · BANKABLE EYA',
           highlights: [
             'Dữ liệu tin cậy được chấp nhận bởi các ngân hàng và quỹ đầu tư quốc tế.',
             'Giảm thiểu rủi ro sai số sản lượng P50 / P75 / P90.',
@@ -1643,19 +1654,21 @@ const SEEDS = [
           navLabel: 'Tiêu chuẩn',
           visible: true,
           surface: 'dark',
-          eyebrow: 'TIÊU CHUẨN CHẤT LƯỢNG',
+          eyebrow: 'TIÊU CHUẨN KỸ THUẬT',
           title: 'Cơ sở cho chất lượng đánh giá.',
-          description: 'Quy trình đánh giá tuân thủ nghiêm ngặt các tiêu chuẩn quốc tế về đo đạc và đánh giá nguồn gió.',
-          displayMode: 'stats',
+          description: 'Điểm khác biệt giúp báo cáo của Deutsche WindGuard có giá trị Bankable cao trên toàn cầu chính là sự tuân thủ tuyệt đối các tiêu chuẩn quốc tế khắt khe nhất:',
+          displayMode: 'checklist',
           tableCaption: '',
           tableHeaders: [],
           tableRows: [],
-          stats: [
-            { value: '12+ tháng', label: 'Thời gian đo gió tiêu chuẩn khuyến nghị' },
-            { value: 'IEC 61400', label: 'Hệ tiêu chuẩn quốc tế áp dụng' },
-            { value: 'P50 / P90', label: 'Mức tin cậy báo cáo chuẩn bankable' },
-          ],
+          stats: [],
           tags: [],
+          checklist: [
+            { title: 'Bộ tiêu chuẩn IEC (International Electrotechnical Commission)', text: 'Tuân thủ nghiêm ngặt quy định về đo đạc đường cong công suất và cấu trúc lắp đặt thiết bị đo như IEC 61400-12-1, IEC 61400-50-1 và IEC 61400-50-2.' },
+            { title: 'Hướng dẫn MEASNET (Version 3, 2022)', text: 'Quy trình đánh giá điều kiện gió đặc thù tại địa điểm dự án được công nhận rộng rãi nhất trên quy mô quốc tế.' },
+            { title: 'Hướng dẫn Kỹ thuật Đức FGW TR6 (Revision 12, 2023)', text: 'Tiêu chuẩn vàng áp dụng cho các dự án điện gió lớn tại Châu Âu và quốc tế.' },
+            { title: 'Hệ thống Traceability (ISO/IEC 17025)', text: 'Lịch sử hiệu chuẩn và dữ liệu đo đạc được truy xuất nguồn gốc rõ ràng theo chuẩn quốc tế ISO/IEC 17025.' },
+          ],
           footnote: '',
           image: '',
           imageCaption: '',
@@ -1670,6 +1683,11 @@ const SEEDS = [
           title: 'Chất lượng dữ liệu bắt đầu từ đo đạc.',
           lead: 'Để báo cáo đạt chuẩn và được các ngân hàng chấp thuận, chiến dịch đo gió của dự án cần tuân thủ các điều kiện kỹ thuật sau:',
           bodyHtml: '',
+          metrics: [
+            { value: '12 tháng', label: 'Thời gian đo liên tục tối thiểu' },
+            { value: 'LiDAR / SoDAR', label: 'Thiết bị cảm biến từ xa' },
+            { value: '3D Flow', label: 'Mô hình dòng chảy cho địa hình phức tạp' },
+          ],
           bullets: [
             { title: 'Thời gian đo đạc tối thiểu', text: 'Tối thiểu 12 tháng liên tục nhằm phản ánh đầy đủ biến động gió theo mùa.' },
             { title: 'Cột đo & Thiết bị cảm biến từ xa (LiDAR / SoDAR)', text: 'Chiều cao cột đo đạt tối thiểu 2/3 chiều cao tâm tuabin dự kiến. LiDAR cho phép quét gió nhiều tầng độ cao (100m đến hơn 200m) không bị giới hạn chiều cao cột thép.' },
@@ -1677,6 +1695,7 @@ const SEEDS = [
             { title: 'Phạm vi đại diện & Mô hình dòng chảy 3D', text: 'Bán kính đại diện tối đa 10 km (địa hình bằng phẳng) và 2 km (địa hình phức tạp). Deutsche WindGuard áp dụng mô hình dòng chảy 3D để hiệu chỉnh sai số đồi núi.' },
           ],
           layout: 'split_right',
+          imageFit: 'contain',
           images: [
             { url: `${IMG}/kix-6arvgk9qpaie.jpg`, caption: 'Sơ đồ kỹ thuật đo gió và đối chứng dữ liệu chuẩn Deutsche WindGuard' },
           ],
@@ -1691,6 +1710,7 @@ const SEEDS = [
           title: 'Dữ liệu tin cậy cho quyết định dài hạn.',
           introHtml:
             '<p>Mọi dự án điện gió đều đối mặt với rủi ro sai số dữ liệu. Tùy thuộc vào chất lượng đo đạc, độ bất định (Uncertainties) về sản lượng có thể dao động từ <strong>3% đến 12%</strong>.</p><p>Nếu bạn đang chuẩn bị chiến dịch đo gió hoặc cần thẩm định lại sản lượng để tái cấu trúc nguồn vốn (Refinancing), đội ngũ CIC &amp; Deutsche WindGuard sẵn sàng đồng hành.</p>',
+          panelStyle: 'soft',
           highlightsTitle: 'GIÁ TRỊ CHO NHÀ ĐẦU TƯ & NGÂN HÀNG',
           highlights: [
             'Thu hẹp tối đa sai số xuống gần mức 3% nhờ chuẩn hóa thiết bị đo, hiệu chuẩn anemometer và mô hình dòng chảy 3D.',
@@ -1776,6 +1796,7 @@ const SEEDS = [
           title: 'Bankable data for long-term decisions.',
           introHtml:
             '<p>Depending on measurement quality, wind energy yield uncertainty can range from <strong>3% to 12%</strong>. Deutsche WindGuard and CIC help narrow uncertainty and protect project cash flows.</p>',
+          panelStyle: 'soft',
           highlightsTitle: 'BANKABILITY OUTCOMES',
           highlights: [
             'Reduce uncertainty toward the 3% benchmark using calibrated instruments and 3D flow modeling.',

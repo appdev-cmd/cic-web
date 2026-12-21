@@ -24,9 +24,11 @@ export function FeatureGalleryBlock({
   const isDark = block.surface === 'dark';
   const images = block.images ?? [];
   const hasImages = images.length > 0;
-  const isStackedGallery = images.length >= 3;
+  const isStackedGallery = images.length >= 3 || block.layout === 'columns';
   const isLeft = block.layout === 'split_left';
+  const isContain = block.imageFit === 'contain';
   const bullets = block.bullets ?? [];
+  const metrics = block.metrics ?? [];
 
   const renderFigure = (
     img: FeatureGalleryBlock['images'][number],
@@ -38,13 +40,17 @@ export function FeatureGalleryBlock({
       <button
         type="button"
         onClick={() => onOpenLightbox?.({ url: img.url, caption: img.caption })}
-        className="group relative block w-full overflow-hidden rounded-[10px] border border-slate-200/80 bg-white cursor-pointer"
+        className={`group relative block w-full overflow-hidden rounded-[8px] border cursor-pointer ${
+          isDark ? 'border-white/15 bg-white' : 'border-slate-200/90 bg-white'
+        }`}
       >
         <img
           src={img.url}
           alt={img.caption || block.title}
           referrerPolicy="no-referrer"
-          className={`w-full ${aspectClass} object-cover transition-transform duration-300 group-hover:scale-[1.03]`}
+          className={`w-full ${aspectClass} transition-transform duration-300 group-hover:scale-[1.02] ${
+            isContain ? 'object-contain bg-white p-2' : 'object-cover'
+          }`}
         />
         <span className="absolute right-2.5 bottom-2.5 px-2.5 py-1 rounded-[6px] bg-slate-900/80 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
           Phóng to
@@ -68,6 +74,7 @@ export function FeatureGalleryBlock({
     </figure>
   );
 
+  // Clean editorial bullets — zero boxy white cards inside soft sections!
   const textCol = (
     <div className="min-w-0">
       {block.lead && (
@@ -76,7 +83,11 @@ export function FeatureGalleryBlock({
         </p>
       )}
       {block.bodyHtml && (
-        <div className={`text-base leading-[1.7] ${isStackedGallery ? 'max-w-[78ch]' : 'max-w-[68ch]'} ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+        <div
+          className={`text-base leading-[1.75] ${
+            isStackedGallery ? 'md:columns-2 md:gap-12 [&_p]:mb-4 [&_p]:break-inside-avoid' : 'max-w-[68ch]'
+          } ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
+        >
           <RichTextContent html={block.bodyHtml} />
         </div>
       )}
@@ -84,7 +95,7 @@ export function FeatureGalleryBlock({
         <ul
           className={
             isStackedGallery && bullets.length >= 2
-              ? 'mt-6 grid grid-cols-1 md:grid-cols-2 gap-5'
+              ? 'mt-7 grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6'
               : 'mt-6 space-y-4'
           }
         >
@@ -93,20 +104,18 @@ export function FeatureGalleryBlock({
               key={idx}
               className={
                 isStackedGallery && bullets.length >= 2
-                  ? `relative pl-7 pr-5 py-4 rounded-[10px] border ${
-                      isDark
-                        ? 'border-white/15 bg-white/5'
-                        : 'border-slate-200/80 bg-white'
+                  ? `border-l-2 pl-5 py-0.5 ${
+                      isDark ? 'border-emerald-300/80' : p.accentBorderLeft
                     }`
                   : `relative pl-6 pb-4 border-b last:border-b-0 ${isDark ? 'border-white/15' : 'border-slate-200'}`
               }
             >
-              <span
-                aria-hidden="true"
-                className={`absolute ${
-                  isStackedGallery && bullets.length >= 2 ? 'left-3.5 top-6' : 'left-0 top-2.5'
-                } w-2 h-2 rounded-full ${isDark ? 'bg-emerald-300' : p.bulletDot}`}
-              />
+              {!(isStackedGallery && bullets.length >= 2) && (
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 top-2.5 w-2 h-2 rounded-full ${isDark ? 'bg-emerald-300' : p.bulletDot}`}
+                />
+              )}
               {item.title && (
                 <strong className={`block text-[15px] font-bold mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {item.title}
@@ -122,7 +131,6 @@ export function FeatureGalleryBlock({
     </div>
   );
 
-  // Balanced full-width gallery grid for 3+ images (zero empty column, zero orphan!)
   const stackedGridClass =
     images.length === 4
       ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'
@@ -143,7 +151,11 @@ export function FeatureGalleryBlock({
         renderFigure(
           img,
           idx,
-          images.length === 2 ? 'aspect-[4/3]' : 'aspect-[16/10] sm:h-[300px]',
+          images.length === 2
+            ? 'aspect-[4/3]'
+            : isContain
+            ? 'aspect-[4/3] max-h-[420px]'
+            : 'aspect-[16/10] sm:h-[300px]',
         ),
       )}
     </div>
@@ -165,14 +177,39 @@ export function FeatureGalleryBlock({
           )}
         </div>
 
+        {/* Optional Horizontal Metric Strip (Wind `.requirements`: 12 tháng | LiDAR / SoDAR | 3D) */}
+        {metrics.length > 0 && (
+          <div
+            className={`grid grid-cols-1 sm:grid-cols-3 gap-6 pb-8 mb-9 border-b ${
+              isDark ? 'border-white/15' : 'border-slate-200'
+            }`}
+          >
+            {metrics.map((m, idx) => (
+              <div
+                key={idx}
+                className={`border-l-2 pl-5 ${isDark ? 'border-cyan-300/80' : p.accentBorderLeft}`}
+              >
+                <strong className={`block text-3xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight ${isDark ? p.heroAccentText : p.accentText}`}>
+                  {m.value}
+                </strong>
+                <span className={`block mt-1.5 text-[13px] leading-snug ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+                  {m.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
         {isStackedGallery ? (
           <div className="space-y-9">
             {textCol}
-            <div className={stackedGridClass}>
-              {images.map((img, idx) =>
-                renderFigure(img, idx, 'aspect-[16/10]', getStackedFigureSpan(idx)),
-              )}
-            </div>
+            {hasImages && (
+              <div className={stackedGridClass}>
+                {images.map((img, idx) =>
+                  renderFigure(img, idx, isContain ? 'aspect-[4/3]' : 'aspect-[16/10]', getStackedFigureSpan(idx)),
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <div

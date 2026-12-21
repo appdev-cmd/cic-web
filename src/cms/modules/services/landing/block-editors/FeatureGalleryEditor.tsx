@@ -32,7 +32,20 @@ export function FeatureGalleryEditor({ block, onChange, onPickImage }: Props) {
           >
             <option value="split_right">Chữ trái – Gallery ảnh phải</option>
             <option value="split_left">Ảnh trái – Chữ phải</option>
-            <option value="columns">Trình bày dạng cột</option>
+            <option value="columns">Biên tập 2 cột + Gallery dưới</option>
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Hiển thị ảnh</label>
+          <select
+            value={block.imageFit ?? 'cover'}
+            onChange={(e) =>
+              onChange({ ...block, imageFit: e.target.value as 'cover' | 'contain' })
+            }
+            className={inputCls}
+          >
+            <option value="cover">Phủ kín khung (ảnh chụp / sự kiện)</option>
+            <option value="contain">Hiện nguyên ảnh (sơ đồ / chứng nhận)</option>
           </select>
         </div>
       </div>
