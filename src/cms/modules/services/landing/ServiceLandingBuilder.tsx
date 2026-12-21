@@ -51,6 +51,8 @@ export function ServiceLandingBuilder({
   serviceImage,
   onChangeConfig,
 }: ServiceLandingBuilderProps) {
+  const hasSavedConfig = useMemo(() => Boolean(parseServiceLandingConfig(rawConfig)), [rawConfig]);
+
   const config = useMemo<ServiceLandingConfig>(() => {
     const parsed = parseServiceLandingConfig(rawConfig);
     if (parsed) return parsed;
@@ -108,6 +110,12 @@ export function ServiceLandingBuilder({
 
   return (
     <div className="space-y-4">
+      {locale === 'en' && !hasSavedConfig && (
+        <div className="p-3 rounded-[10px] border border-amber-200 bg-amber-50 text-amber-800 text-xs font-medium">
+          Phiên bản Tiếng Anh (EN) hiện chưa có cấu hình Block riêng — trang công khai đang tạm hiển thị bản Tiếng Việt. Bạn có thể bấm <strong>“Sao chép khung từ bản VI”</strong> bên dưới rồi dịch nội dung.
+        </div>
+      )}
+
       {/* Toolbar: Presets & Copy VI */}
       <div className="p-3.5 rounded-[10px] border border-orange-200/80 bg-orange-50/50 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">

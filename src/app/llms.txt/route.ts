@@ -108,7 +108,7 @@ export async function GET() {
     '## Liên hệ',
     '',
     '- **Công ty Cổ phần Công nghệ và Tư vấn CIC**',
-    '- **Trụ sở chính:** 37 Lê Đại Hành, Hai Bà Trưng, Hà Nội',
+    '- **Trụ sở chính:** Tầng 4, Tòa nhà VG Building, Số 235 Nguyễn Trãi, Phường Khương Đình, Hà Nội',
     `- **Website:** ${siteUrl}`,
     '- **Email:** info@cic.com.vn',
     '',

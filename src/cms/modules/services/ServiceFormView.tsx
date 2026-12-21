@@ -79,6 +79,15 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
   const [isMediaPickerOpen, setIsMediaPickerOpen] = useState(false);
   const [manualSlug, setManualSlug] = useState(Boolean(service.slug));
   const [pendingProcessHtml, setPendingProcessHtml] = useState<string | null>(null);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+
+  const handleBackClick = () => {
+    if (isDirty) {
+      setShowLeaveConfirm(true);
+      return;
+    }
+    onBack();
+  };
 
   useEffect(() => {
     setFormData({ ...service });
@@ -197,7 +206,7 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
         <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
-            onClick={onBack}
+            onClick={handleBackClick}
             className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
             title="Quay lại danh sách"
           >
@@ -334,6 +343,21 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
             setPendingProcessHtml(null);
             showToast('Đã tạo khung quy trình dịch vụ chuẩn!');
           }
+        }}
+      />
+
+      <CmsConfirmModal
+        isOpen={showLeaveConfirm}
+        title="Rời khỏi trình chỉnh sửa?"
+        description="Bạn có thay đổi chưa được lưu. Nếu quay lại danh sách bây giờ, các chỉnh sửa chưa lưu sẽ bị mất."
+        confirmLabel="Rời khỏi trang"
+        cancelLabel="Ở lại chỉnh sửa"
+        variant="warning"
+        zIndex="z-[80]"
+        onClose={() => setShowLeaveConfirm(false)}
+        onConfirm={() => {
+          setShowLeaveConfirm(false);
+          onBack();
         }}
       />
     </div>
