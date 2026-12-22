@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { SYSTEM_CTA_IDS } from '@/shared/customerInteractionContract';
 import type { AppLocale } from '@/shared/i18n/config';
 
-export const DEFAULT_SERVICE_DOMAIN_KEYS = ['construction_bim', 'digital', 'sustainability'] as const;
+export const DEFAULT_SERVICE_DOMAIN_KEYS = [
+  'construction_bim',
+  'sustainability',
+  'digital',
+  'training',
+] as const;
 
 export const SERVICE_DOMAIN_KEYS = DEFAULT_SERVICE_DOMAIN_KEYS;
 
@@ -17,9 +22,26 @@ export interface ServiceDomainOption {
 }
 
 export const SERVICE_DOMAINS: readonly ServiceDomainOption[] = [
-  { key: 'construction_bim', labelVi: 'Xây dựng & BIM', labelEn: 'Construction & BIM' },
-  { key: 'digital', labelVi: 'Công nghệ số', labelEn: 'Digital Technology' },
-  { key: 'sustainability', labelVi: 'Phát triển bền vững', labelEn: 'Sustainability' },
+  {
+    key: 'construction_bim',
+    labelVi: 'Xây dựng & Công nghệ số',
+    labelEn: 'Construction & Digital Technology',
+  },
+  {
+    key: 'sustainability',
+    labelVi: 'Phát triển bền vững & Năng lượng',
+    labelEn: 'Sustainability & Energy',
+  },
+  {
+    key: 'digital',
+    labelVi: 'Chuyển đổi số & AI',
+    labelEn: 'Digital Transformation & AI',
+  },
+  {
+    key: 'training',
+    labelVi: 'Đào tạo & Chuyển giao',
+    labelEn: 'Training & Transfer',
+  },
 ] as const;
 
 export const DEFAULT_SERVICE_DOMAINS = SERVICE_DOMAINS;
@@ -107,6 +129,15 @@ export function slugifyServiceDomainKey(
   return `${base}_${suffix}`;
 }
 
+const TRAINING_KEYWORDS = [
+  'dao-tao',
+  'dao tao',
+  'chuyen-giao',
+  'chuyen giao',
+  'training',
+  'transfer',
+];
+
 const SUSTAINABILITY_KEYWORDS = [
   'khi-nha-kinh',
   'khi nha kinh',
@@ -190,6 +221,9 @@ export function resolveServiceDomainKey(
   }
 
   const primaryText = ` ${normalizeServiceSearchText(`${input.slug ?? ''} ${input.title ?? ''}`)} `;
+  if (TRAINING_KEYWORDS.some((kw) => primaryText.includes(kw))) {
+    return pickFallbackDomainKey('training', domains);
+  }
   if (SUSTAINABILITY_KEYWORDS.some((kw) => primaryText.includes(kw))) {
     return pickFallbackDomainKey('sustainability', domains);
   }
@@ -201,6 +235,9 @@ export function resolveServiceDomainKey(
   }
 
   const tagsText = ` ${normalizeServiceSearchText((input.tags ?? []).join(' '))} `;
+  if (TRAINING_KEYWORDS.some((kw) => tagsText.includes(kw))) {
+    return pickFallbackDomainKey('training', domains);
+  }
   if (SUSTAINABILITY_KEYWORDS.some((kw) => tagsText.includes(kw))) {
     return pickFallbackDomainKey('sustainability', domains);
   }
