@@ -218,6 +218,7 @@ export const projectGalleryBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('gallery'),
   columns: z.union([z.literal(2), z.literal(3)]).optional().default(2),
+  fit: z.enum(['cover', 'contain']).optional().default('cover'),
   items: z.array(projectGalleryItemSchema).max(24).optional().default([]),
 });
 
@@ -408,6 +409,7 @@ export function createEmptyProjectBlock(
         surface: 'white',
         heading: isEn ? 'Project Photos' : 'Hình ảnh thực tế',
         columns: 2,
+        fit: 'cover',
         items: [
           {
             image: '',
@@ -538,6 +540,7 @@ export function createPresetProjectConfig(
           surface: 'white',
           heading: isEn ? '4. Appraisal Session Photos' : '4. Hình ảnh thực tế tại phiên thẩm định',
           columns: 2,
+          fit: 'cover',
           items: [
             {
               image: '',

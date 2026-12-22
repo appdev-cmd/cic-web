@@ -214,6 +214,7 @@ export function ProjectBlockRenderer({
     case 'gallery': {
       const colsClass =
         block.columns === 3 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-1 sm:grid-cols-2';
+      const isContain = block.fit === 'contain';
       return wrapSection(
         <>
           <SectionHeading>{block.heading}</SectionHeading>
@@ -232,20 +233,30 @@ export function ProjectBlockRenderer({
                         caption: item.caption || item.alt,
                       })
                     }
-                    className="group relative block w-full h-48 overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                    className={`group relative block w-full overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                      isContain ? 'aspect-[3/4] bg-white p-2.5' : 'h-48'
+                    }`}
                   >
                     <img
                       src={item.image.trim()}
                       alt={item.alt || item.caption}
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className={`w-full h-full transition-transform duration-500 ${
+                        isContain
+                          ? 'object-contain group-hover:scale-[1.03]'
+                          : 'object-cover group-hover:scale-105'
+                      }`}
                     />
-                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-800 opacity-0 transition-opacity group-hover:opacity-100">
+                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-800 shadow-xs opacity-0 transition-opacity group-hover:opacity-100">
                       <Maximize2 size={11} />
                     </span>
                   </button>
                 ) : (
-                  <div className="flex h-48 items-center justify-center bg-slate-100 text-xs text-slate-400">
+                  <div
+                    className={`flex items-center justify-center bg-slate-100 text-xs text-slate-400 ${
+                      isContain ? 'aspect-[3/4]' : 'h-48'
+                    }`}
+                  >
                     {isEn ? 'No photo selected' : 'Chưa chọn ảnh'}
                   </div>
                 )}

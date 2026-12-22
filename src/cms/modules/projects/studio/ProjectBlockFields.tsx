@@ -428,18 +428,33 @@ export function ProjectBlockFields({
 
       {block.type === 'gallery' && (
         <>
-          <div>
-            <label className={labelCls}>Số cột hiển thị</label>
-            <select
-              value={block.columns}
-              onChange={(e) =>
-                onChange({ ...block, columns: Number(e.target.value) === 3 ? 3 : 2 })
-              }
-              className={inputCls}
-            >
-              <option value={2}>2 cột</option>
-              <option value={3}>3 cột</option>
-            </select>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className={labelCls}>Số cột hiển thị</label>
+              <select
+                value={block.columns}
+                onChange={(e) =>
+                  onChange({ ...block, columns: Number(e.target.value) === 3 ? 3 : 2 })
+                }
+                className={inputCls}
+              >
+                <option value={2}>2 cột</option>
+                <option value={3}>3 cột</option>
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>Kiểu hiển thị ảnh</label>
+              <select
+                value={block.fit ?? 'cover'}
+                onChange={(e) =>
+                  onChange({ ...block, fit: e.target.value === 'contain' ? 'contain' : 'cover' })
+                }
+                className={inputCls}
+              >
+                <option value="cover">Cắt đầy khung (ảnh ngang)</option>
+                <option value="contain">Hiện trọn vẹn (chứng nhận / dọc)</option>
+              </select>
+            </div>
           </div>
           <div className="space-y-2.5">
             {block.items.map((item, idx) => (
