@@ -4,6 +4,10 @@ import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES } from '@/server/audit/registry';
 import { writeAuditEvent } from '@/server/audit/writer';
 import type { CmsPrincipal } from '@/server/auth/guards';
 import { isSafeUrl } from '@/shared/lib/sanitize';
+import {
+  extractEmbedFormKeyFromInput,
+  isValidEmbedFormKey,
+} from '@/shared/embedFormContract';
 import { AppError } from '@/server/errors';
 import type { CreateCtaInput, UpdateCtaInput, CtaStatus, CtaEntity } from '../types';
 import { getCtaById } from './queries';
@@ -17,6 +21,7 @@ function parseId(val: unknown): number | null {
 const VALID_CTA_STATUSES = new Set<string>(['draft', 'active', 'inactive', 'archived']);
 const VALID_CTA_ACTION_TYPES = new Set<string>([
   'open_form',
+  'embed_form_page',
   'redirect_internal',
   'redirect_external',
   'scroll_to_section',
@@ -45,8 +50,37 @@ function assertValidCtaInputs(params: {
   }
 }
 
-function assertSafeCtaActionConfig(actionType: string, config: Record<string, unknown> | undefined): void {
+function assertSafeCtaActionConfig(
+  actionType: string,
+  config: Record<string, unknown> | undefined,
+  status?: string,
+): void {
   if (!config) return;
+
+  if (actionType === 'embed_form_page') {
+    const rawKey = typeof config.embedFormKey === 'string' ? config.embedFormKey : '';
+    const extracted = extractEmbedFormKeyFromInput(rawKey);
+    if (status === 'active' && !extracted) {
+      throw new AppError(
+        'Vui lòng nhập mã Form nhúng (data-cic-form-embed) trước khi xuất bản CTA.',
+        'VALIDATION_ERROR'
+      );
+    }
+    if (extracted && !isValidEmbedFormKey(extracted)) {
+      throw new AppError(
+        'Mã Form nhúng không hợp lệ (chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang -, dài 3–60 ký tự).',
+        'VALIDATION_ERROR'
+      );
+    }
+    config.embedFormKey = extracted || undefined;
+    if (typeof config.embedFormTitle === 'string') {
+      const trimmedTitle = config.embedFormTitle.trim().slice(0, 160);
+      config.embedFormTitle = trimmedTitle || undefined;
+    }
+    config.openInNewTab = config.openInNewTab === true;
+    return;
+  }
+
   const rawUrl = typeof config.url === 'string' ? config.url.trim() : '';
   if (!rawUrl) return;
 
@@ -111,9 +145,13 @@ export async function createCta(input: CreateCtaInput, actor: CmsPrincipal): Pro
     const mediaAssetId = parseId(input.mediaAssetId || input.actionConfig?.fileId);
     const emailTemplateId = parseId(input.emailTemplateId || input.actionConfig?.emailTemplateId);
 
-    // Validate URL schemes & clean foreign keys before storing
+    // Validate URL schemes / embed form key & clean foreign keys before storing
     const cleanedConfig = { ...input.actionConfig };
-    assertSafeCtaActionConfig(input.actionType, cleanedConfig as Record<string, unknown>);
+    assertSafeCtaActionConfig(
+      input.actionType,
+      cleanedConfig as Record<string, unknown>,
+      input.status || 'draft',
+    );
     delete (cleanedConfig as any).formId;
     delete (cleanedConfig as any).fileId;
     delete (cleanedConfig as any).emailTemplateId;
@@ -210,13 +248,17 @@ export async function updateCta(id: string | number, input: UpdateCtaInput, acto
   const mediaAssetId = parseId(input.mediaAssetId || input.actionConfig?.fileId);
   const emailTemplateId = parseId(input.emailTemplateId || input.actionConfig?.emailTemplateId);
 
+  const nextStatus = existing.isSystem ? 'active' : input.status;
+
   const cleanedConfig = { ...input.actionConfig };
-  assertSafeCtaActionConfig(input.actionType, cleanedConfig as Record<string, unknown>);
+  assertSafeCtaActionConfig(
+    input.actionType,
+    cleanedConfig as Record<string, unknown>,
+    nextStatus ?? existing.status,
+  );
   delete (cleanedConfig as any).formId;
   delete (cleanedConfig as any).fileId;
   delete (cleanedConfig as any).emailTemplateId;
-
-  const nextStatus = existing.isSystem ? 'active' : input.status;
 
   await withTransaction(async (sql) => {
     await sql`

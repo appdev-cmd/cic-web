@@ -87,6 +87,7 @@ export const CtaList: React.FC<CtaListProps> = ({
   const getActionTypeLabel = (type: string): string => {
     const map: Record<string, string> = {
       open_form: 'Mở biểu mẫu',
+      embed_form_page: 'Trang Form nhúng',
       redirect_internal: 'Điều hướng nội bộ',
       redirect_external: 'Liên kết ngoài',
       scroll_to_section: 'Cuộn tới mục',

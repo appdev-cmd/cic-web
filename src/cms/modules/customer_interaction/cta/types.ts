@@ -8,6 +8,8 @@ import type { CustomerInteractionGovernance } from '../../../../shared/customerI
 export interface CtaActionConfig {
   type: ActionType;
   formId?: string;
+  embedFormKey?: string;
+  embedFormTitle?: string;
   url?: string;
   openInNewTab?: boolean;
   sectionId?: string;

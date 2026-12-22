@@ -1,9 +1,15 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import * as Icons from 'lucide-react';
 import { sanitizeHref } from '@/shared/lib/sanitize';
 import { resolveSectionAnchorId } from '@/shared/sectionAnchors';
+import {
+  buildEmbedFormPageHref,
+  parseEmbedFormEntityFromPathname,
+  type EmbedFormEntityRef,
+} from '@/shared/embedFormContract';
 
 export interface RuntimeCtaData {
   id?: string;
@@ -23,6 +29,7 @@ interface RuntimeCtaButtonProps {
   workspace?: 'vi' | 'en';
   fallbackLabel?: string;
   className?: string;
+  embedContext?: EmbedFormEntityRef | null;
   onOpenForm?: (formId: string, title: string, ctaId?: string) => void;
 }
 
@@ -50,8 +57,10 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
   workspace = 'vi',
   fallbackLabel,
   className = '',
+  embedContext,
   onOpenForm,
 }) => {
+  const router = useRouter();
   const requestKey = !initialCta && code ? `${workspace}:${code}` : null;
   const [fetched, setFetched] = useState<{ key: string; cta: RuntimeCtaData | null } | null>(null);
 
@@ -102,6 +111,28 @@ export const RuntimeCtaButton: React.FC<RuntimeCtaButtonProps> = ({
               detail: { formId: targetFormId, title: cta.displayText, ctaId: ctaIdStr },
             })
           );
+        }
+        break;
+      }
+
+      case 'embed_form_page': {
+        const resolvedCode = (cta.code ?? code ?? '').trim();
+        if (!resolvedCode) break;
+        const context =
+          embedContext ??
+          (typeof window !== 'undefined'
+            ? parseEmbedFormEntityFromPathname(window.location.pathname)
+            : null);
+        const href = buildEmbedFormPageHref({
+          locale: workspace,
+          ctaCode: resolvedCode,
+          entityType: context?.entityType,
+          slug: context?.slug,
+        });
+        if (config.openInNewTab === true) {
+          window.open(href, '_blank', 'noopener,noreferrer');
+        } else {
+          router.push(href);
         }
         break;
       }

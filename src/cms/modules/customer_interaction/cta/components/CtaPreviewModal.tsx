@@ -56,6 +56,8 @@ export const CtaPreviewModal: React.FC<CtaPreviewModalProps> = ({
     let msg = 'Đã kích hoạt hành động nút!';
     if (cta.actionConfig.type === 'open_form') {
       msg = `Mở Popup Biểu mẫu ID: ${cta.actionConfig.formId || 'Mặc định'}`;
+    } else if (cta.actionConfig.type === 'embed_form_page') {
+      msg = `Mở trang Form nhúng: /form/${cta.code}/news/<slug> (mã: ${cta.actionConfig.embedFormKey || 'chưa cấu hình'})`;
     } else if (cta.actionConfig.type === 'redirect_internal' || cta.actionConfig.type === 'redirect_external') {
       msg = `Chuyển hướng tới URL: ${cta.actionConfig.url || '/'}`;
     } else if (cta.actionConfig.type === 'call_phone') {

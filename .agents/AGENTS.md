@@ -6,9 +6,10 @@ Tài liệu này là **điểm vào chính (index)** cho toàn bộ quy chuẩn 
 
 ---
 
-## 0. NGUYÊN TẮC TỐI THƯỢNG: CẤM CHẮP VÁ (DÙ REFACTOR LỚN HAY NHỎ)
+## 0. NGUYÊN TẮC TỐI THƯỢNG: CẤM CHẮP VÁ, CODE CLEAN & CẤM MEGA COMPONENT (ÁP DỤNG CẢ CHO AI)
 
-- **TUYỆT ĐỐI KHÔNG chắp vá đối phó** ở bất kỳ quy mô thay đổi nào — kể cả khi sửa bug nhỏ, thêm tính năng mới hay **refactor lớn toàn hệ thống**.
+- **TUYỆT ĐỐI KHÔNG chắp vá đối phó** ở bất kỳ quy mô thay đổi nào — **áp dụng bắt buộc cho cả AI Agent và lập trình viên**, dù là sửa bug nhỏ, thêm tính năng mới hay **refactor lớn toàn hệ thống**.
+- **Code clean, đúng Best Practice & CẤM Mega Component:** mỗi file/component phải đơn nhiệm, gọn rõ (`<= 450` dòng, khuyến nghị `< 300` dòng). Nếu cần thêm chức năng vào file lớn trong `.agents/governance-baseline.json`, bắt buộc tách sub-component/helper riêng thay vì nhồi thêm vào file cũ.
 - Luôn xử lý tận gốc (root cause) ở đúng tầng kiến trúc (`domain` / `shared` / `server` / `cms` / `web`).
 - **Cấm:** để song song 2 luồng cũ/mới chồng chéo (shim/adapter tạm bợ), hardcode mock data thay luồng DB thật, ép `as any` / `@ts-ignore` / `eslint-disable`, bọc `try/catch` rỗng nuốt lỗi, hoặc dùng `setTimeout` đoán thời gian để né hydration/race condition.
 - Khi refactor lớn: bắt buộc đi trọn vẹn end-to-end theo [workflows/refactor-safely.md](./workflows/refactor-safely.md) và **dọn sạch dead code/file cũ ngay trong cùng đợt**.

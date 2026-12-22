@@ -124,6 +124,8 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
       actionConfig: {
         type,
         formId: type === 'open_form' ? defaultFormId : undefined,
+        embedFormKey: type === 'embed_form_page' ? '' : undefined,
+        embedFormTitle: type === 'embed_form_page' ? '' : undefined,
         url: type === 'redirect_internal' ? '/contact' : type === 'redirect_external' ? '' : undefined,
         openInNewTab: type === 'redirect_external',
         sectionId: type === 'scroll_to_section' ? '#contact-form' : undefined,
@@ -232,6 +234,7 @@ export const CtaFormView: React.FC<CtaFormViewProps> = ({
             setButtonSize={setButtonSize}
           />
           <CtaActionConfigCard
+            ctaId={ctaId}
             formData={formData}
             setFormData={setFormData}
             onActionTypeChange={handleActionTypeChange}

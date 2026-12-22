@@ -1,4 +1,8 @@
 import type { EmailTemplate } from '../../email_templates/types';
+import {
+  extractEmbedFormKeyFromInput,
+  isValidEmbedFormKey,
+} from '@/shared/embedFormContract';
 import type { CtaFormData } from './types';
 
 const SAFE_CODE_REGEX = /^[a-z0-9][a-z0-9_-]*$/i;
@@ -59,6 +63,16 @@ export function validateCtaForm(
     return config.type === 'redirect_external'
       ? 'Đường dẫn liên kết ngoài chưa hợp lệ (ví dụ: https://cic.com.vn).'
       : 'Đường dẫn nội bộ không hợp lệ (cần bắt đầu bằng / hoặc https://tên-miền, không dùng //).';
+  }
+
+  if (config.type === 'embed_form_page') {
+    const extracted = extractEmbedFormKeyFromInput(config.embedFormKey || '');
+    if (extracted && !isValidEmbedFormKey(extracted)) {
+      return 'Mã Form nhúng không hợp lệ (chỉ gồm chữ thường a-z, số 0-9 và dấu gạch ngang -, dài 3–60 ký tự).';
+    }
+    if (action === 'publish' && !extracted) {
+      return 'Hãy nhập mã Form nhúng (data-cic-form-embed) trước khi xuất bản CTA.';
+    }
   }
 
   if (action !== 'publish') {

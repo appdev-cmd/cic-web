@@ -23,8 +23,8 @@ src/web/** & src/cms/** ('use client')
 - **Cấm** copy-paste hàm helper sang 2–3 component rồi sửa lệch nhau.
 - Song ngữ VI/EN theo nguyên tắc **`1 row = 1 entity`** (`title` / `title_en`, `alias` / `alias_en`, `landing_config` / `landing_config_en`...); không tạo bảng `*_en` rời.
 
-## 3. NGUYÊN TẮC CẤM CHẮP VÁ (Áp Dụng Cả Khi Refactor Lớn)
-- **Xử lý tận gốc, không vá tạm đối phó:** Khi gặp bug hoặc yêu cầu đổi kiến trúc, bắt buộc tìm đúng root cause và sửa đúng tầng trách nhiệm.
+## 3. NGUYÊN TẮC CẤM CHẮP VÁ (Áp Dụng Cho Cả AI Agent & Khi Refactor Lớn)
+- **Xử lý tận gốc, không vá tạm đối phó (kể cả AI Agent):** Khi AI hoặc lập trình viên gặp bug hoặc yêu cầu đổi kiến trúc, bắt buộc tìm đúng root cause và sửa đúng tầng trách nhiệm. Tuyệt đối không viết code "chạy tạm cho qua" hay bỏ sót dọn dẹp.
 - **Cấm các kiểu vá chắp sau:**
   - Giữ song song 2 luồng cũ/mới chồng chéo (adapter/shim tạm không có lý do bắt buộc và không được gỡ bỏ trong cùng đợt).
   - Thêm `if (isSpecialCase)` / hardcode dữ liệu mock / regex vá chuỗi ở UI để che dữ liệu hoặc schema sai ở tầng DB/server.

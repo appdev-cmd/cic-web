@@ -1,7 +1,8 @@
 # Rule 03 – Quy Ước Code, Kích Thước File & Giao Diện CMS/Web
 
-## 1. Giới Hạn Kích Thước File & Cấm Mega Component (Ratchet Rule)
-- **Giới hạn cứng `<= 450` dòng** cho mọi file `.ts` / `.tsx` **mới** trong `src/**` (mục tiêu khuyến nghị `< 300` dòng).
+## 1. Code Clean, Best Practice, Giới Hạn File & Cấm Mega Component (Ratchet Rule)
+- **Code clean & đúng Best Practice (áp dụng bắt buộc cho cả AI Agent):** Đặt tên rõ nghĩa, tránh lặp logic, giữ hàm ngắn đơn nhiệm, validate bằng Zod, xử lý đầy đủ loading/empty/error state.
+- **Cấm Mega Component — giới hạn cứng `<= 450` dòng** cho mọi file `.ts` / `.tsx` **mới** trong `src/**` (mục tiêu khuyến nghị `< 300` dòng).
 - Các file legacy đã vượt `450` dòng trước ngày `2026-12-22` được ghi nhận trong `.agents/governance-baseline.json`: **tuyệt đối không được làm phình thêm số dòng** vượt baseline. Khi cần mở rộng tính năng ở file legacy lớn, hãy tách helper/sub-component/modal/section đơn nhiệm ra file riêng và giảm dần số dòng (xóa khỏi baseline khi `<= 450`).
 - **Cấm gộp dòng (Single-line Cramming)** bằng dấu `;` hoặc chuỗi JSX dài trên 1 dòng để lách luật đếm dòng.
 - **Đơn nhiệm rõ ràng:** Tách riêng `domain/` (logic thuần, Zod, helper), `server/` (queries/repository/actions), component hiển thị chính, modal/drawer phụ và sub-section.

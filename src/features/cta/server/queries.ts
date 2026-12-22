@@ -168,3 +168,53 @@ export async function getCtaByCode(workspace: CtaWorkspace, codeOrId: string): P
   if (!rows[0]) return null;
   return mapRowToCtaEntity(rows[0]);
 }
+
+export interface EmbedFormUsageMatch {
+  id: string;
+  code: string;
+  adminName: string;
+  workspace: CtaWorkspace;
+  status: string;
+}
+
+/**
+ * Finds all non-deleted CTAs (across both VI and EN workspaces) that already reference
+ * the given `embedFormKey` so CMS editors see a clear reuse notice.
+ */
+export async function findCtasUsingEmbedFormKey(
+  embedFormKey: string,
+  excludeCtaId?: string | number | null,
+): Promise<EmbedFormUsageMatch[]> {
+  const normalized = embedFormKey.trim().toLowerCase();
+  if (!normalized) return [];
+
+  const excludeId =
+    excludeCtaId != null && /^\d+$/.test(String(excludeCtaId).trim())
+      ? Number(excludeCtaId)
+      : null;
+
+  const sql = getPostgresClient();
+  const rows = await sql<
+    { id: number | string; code: string; admin_name: string; workspace: string; status: string }[]
+  >`
+    SELECT id, code, admin_name, workspace, status
+    FROM cic_ctas
+    WHERE deleted_at IS NULL
+      AND action_type = 'embed_form_page'
+      AND LOWER(TRIM(COALESCE(action_config->>'embedFormKey', ''))) = ${normalized}
+      ${excludeId ? sql`AND id <> ${excludeId}` : sql``}
+    ORDER BY
+      CASE WHEN status = 'active' THEN 0 ELSE 1 END ASC,
+      workspace ASC,
+      id DESC
+    LIMIT 20
+  `;
+
+  return rows.map((row) => ({
+    id: String(row.id),
+    code: row.code,
+    adminName: row.admin_name,
+    workspace: row.workspace === 'en' ? 'en' : 'vi',
+    status: row.status,
+  }));
+}

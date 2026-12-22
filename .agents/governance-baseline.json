@@ -10,7 +10,6 @@
     "src/cms/modules/cic_users/CicUserFormModal.tsx": 748,
     "src/cms/modules/cic_users/CicUsersManager.tsx": 764,
     "src/cms/modules/contacts/ContactDetailDrawer.tsx": 649,
-    "src/cms/modules/customer_interaction/cta/components/CtaActionConfigCard.tsx": 504,
     "src/cms/modules/customer_interaction/cta/CtaManager.tsx": 676,
     "src/cms/modules/customer_interaction/customer_requests/components/RequestDetailPage.tsx": 672,
     "src/cms/modules/customer_interaction/customer_requests/CustomerRequestManager.tsx": 1179,
