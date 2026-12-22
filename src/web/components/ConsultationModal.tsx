@@ -22,6 +22,12 @@ import {
   validatePhone,
 } from '@/shared/lib/form-validation';
 
+import {
+  CONSULTATION_NEEDS_EN,
+  CONSULTATION_NEEDS_VI,
+  getConsultationNeeds,
+} from '@/shared/consultationNeeds';
+
 interface ConsultationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -29,29 +35,11 @@ interface ConsultationModalProps {
   sourceContext?: ConsultationModalSourceContext;
 }
 
-const CONSULTATION_NEEDS_EN = [
-  'Product & Solution Pricing Consultation',
-  'Download Software & Request Trial',
-  'Purchase Software License / Equipment',
-  'Digital Transformation & BIM Consultation',
-  'Training & Technical Support',
-  'Other Inquiry',
-] as const;
-
-const CONSULTATION_NEEDS_VI = [
-  'Tư vấn báo giá sản phẩm & giải pháp',
-  'Tải phần mềm & dùng thử',
-  'Đăng ký mua bản quyền / thiết bị',
-  'Tư vấn chuyển đổi số & BIM',
-  'Đào tạo & Hỗ trợ kỹ thuật',
-  'Nhu cầu khác',
-] as const;
-
 export const ConsultationModal = ({ isOpen, onClose, hotline = '024 3976 1381', sourceContext }: ConsultationModalProps) => {
   const { t, locale } = useI18n();
 
   const consultationNeedsList = React.useMemo(
-    () => (locale === 'en' ? CONSULTATION_NEEDS_EN : CONSULTATION_NEEDS_VI),
+    () => getConsultationNeeds(locale === 'en' ? 'en' : 'vi'),
     [locale]
   );
 

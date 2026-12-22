@@ -10,6 +10,7 @@ import { decodeHtmlEntities } from '@/shared/lib/content';
 import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 import { isSafeUrl } from '@/shared/lib/sanitize';
+import { buildEventRegistrationHref } from '@/web/utils/publicLinks';
 import type { EventUrlFilters } from '@/web/utils/catalogFilterUrl';
 
 function formatDisplayDate(dateStr: string): string {
@@ -84,6 +85,9 @@ export function EventsRuntimeView({
       onNavigateHome={() => router.push(prefix || '/')}
       onNavigateToList={() => router.push(`${prefix}/events`)}
       onNavigateToEvent={(evt) => router.push(`${prefix}/events/${evt.slug || evt.id}`)}
+      onNavigateToRegistration={(evt) =>
+        router.push(buildEventRegistrationHref(locale, evt.slug || evt.id))
+      }
       onNavigateToProduct={(productId) => {
         const target = products.find(
           (product) =>

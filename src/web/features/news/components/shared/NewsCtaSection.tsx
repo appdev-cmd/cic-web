@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { useI18n } from '@/shared/i18n';
 import { Reveal } from '@shared/motion';
+import { buildConsultationHref } from '@/web/utils/publicLinks';
 
 interface NewsCtaSectionProps {
   onOpenConsultation?: () => void;
@@ -32,20 +34,24 @@ export function NewsCtaSection({ onOpenConsultation }: NewsCtaSectionProps) {
         </div>
 
         <div className="flex justify-center pt-1">
-          <button 
-            type="button"
-            onClick={() => {
-              if (onOpenConsultation) {
-                onOpenConsultation();
-              } else if (typeof window !== 'undefined') {
-                window.location.href = locale === 'en' ? '/en/contact' : '/contact';
-              }
-            }}
-            className="group bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-6 sm:px-8 py-2.5 sm:py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 rounded-[8px] cursor-pointer"
-          >
-            <span>{locale === 'en' ? 'GET CONSULTATION' : 'NHẬN TƯ VẤN'}</span>
-            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-          </button>
+          {onOpenConsultation ? (
+            <button
+              type="button"
+              onClick={onOpenConsultation}
+              className="group bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-6 sm:px-8 py-2.5 sm:py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 rounded-[8px] cursor-pointer"
+            >
+              <span>{locale === 'en' ? 'GET CONSULTATION' : 'NHẬN TƯ VẤN'}</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+            </button>
+          ) : (
+            <Link
+              href={buildConsultationHref(locale)}
+              className="group bg-orange-600 hover:bg-orange-500 active:scale-[0.98] text-white px-6 sm:px-8 py-2.5 sm:py-3 text-xs sm:text-sm font-bold uppercase tracking-wider transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 rounded-[8px]"
+            >
+              <span>{locale === 'en' ? 'GET CONSULTATION' : 'NHẬN TƯ VẤN'}</span>
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          )}
         </div>
       </div>
     </Reveal>

@@ -102,6 +102,7 @@ export const EventRegistrationView: React.FC<EventRegistrationViewProps> = ({
         note: formData.note,
         consent: formData.consent,
         locale: isEn ? 'en' : 'vi',
+        pageUrl: typeof window !== 'undefined' ? window.location.pathname : undefined,
       });
 
       setRegistrationResult(result);

@@ -20,8 +20,10 @@ const refresh = () => {
   revalidatePath('/cms/news');
   revalidatePath('/news');
   revalidatePath('/news/[slug]', 'page');
+  revalidatePath('/news/[slug]/consultation', 'page');
   revalidatePath('/en/news');
   revalidatePath('/en/news/[slug]', 'page');
+  revalidatePath('/en/news/[slug]/consultation', 'page');
   revalidatePath('/');
   revalidatePath('/en');
 };

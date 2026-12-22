@@ -19,6 +19,7 @@ export const BILINGUAL_ROUTE_PAIRS = {
   news: { vi: '/news', en: '/en/news' },
   events: { vi: '/events', en: '/en/events' },
   contact: { vi: '/contact', en: '/en/contact' },
+  consultation: { vi: '/consultation', en: '/en/consultation' },
   privacy: { vi: '/privacy', en: '/en/privacy' },
   terms: { vi: '/terms', en: '/en/terms' },
   search: { vi: '/search', en: '/en/search' },

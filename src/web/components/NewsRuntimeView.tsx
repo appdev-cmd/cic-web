@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
 import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { isShareholderCategory as isShareholderCat } from '@/web/features/news/newsCategoryMatch';
+import { buildConsultationHref, buildNewsConsultationHref } from '@/web/utils/publicLinks';
 import type { NewsUrlFilters } from '@/web/utils/catalogFilterUrl';
 
 export interface DatabaseNewsItem {
@@ -115,7 +116,7 @@ export function NewsRuntimeView({
   const projectsBase = locale === 'en' ? '/en/projects' : '/projects';
   const eventsBase = locale === 'en' ? '/en/events' : '/events';
   const homePath = locale === 'en' ? '/en' : '/';
-  const contactPath = locale === 'en' ? '/en/contact' : '/contact';
+  const consultationPath = buildConsultationHref(locale);
 
   const mappedItems = items.map((item) => mapItem(item, locale));
 
@@ -160,7 +161,9 @@ export function NewsRuntimeView({
           onNavigateToEvent={(eventId) => {
             router.push(`${eventsBase}/${eventId}`);
           }}
-          onOpenConsultation={() => router.push(contactPath)}
+          onOpenConsultation={() =>
+            router.push(buildNewsConsultationHref(locale, activeItem.slug || activeItem.id))
+          }
         />
       );
     }
@@ -177,7 +180,7 @@ export function NewsRuntimeView({
         const target = items.find((item) => item.id === id);
         if (target) router.push(`${newsBase}/${target.slug}`);
       }}
-      onOpenConsultation={() => router.push(contactPath)}
+      onOpenConsultation={() => router.push(consultationPath)}
     />
   );
 }

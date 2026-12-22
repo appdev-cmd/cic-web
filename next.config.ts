@@ -50,6 +50,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: '/tu-van',
+        destination: '/consultation',
+        permanent: true,
+      },
+      {
         source: '/en/gioi-thieu',
         destination: '/en/about',
         permanent: true,
@@ -67,6 +72,11 @@ const nextConfig: NextConfig = {
       {
         source: '/en/lien-he',
         destination: '/en/contact',
+        permanent: true,
+      },
+      {
+        source: '/en/tu-van',
+        destination: '/en/consultation',
         permanent: true,
       },
     ];

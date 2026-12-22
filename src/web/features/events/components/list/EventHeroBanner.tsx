@@ -5,11 +5,12 @@ import type { EventItem } from '@shared/types';
 import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
 import { MOTION_DURATION, Reveal } from '@shared/motion';
-import { buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { buildEventRegistrationHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventHeroBannerProps {
   heroEvent: EventItem;
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
+  useDirectRegistrationLink?: boolean;
   onSelectEvent: (event: EventItem) => void;
   onOpenRegistration: (event: EventItem) => void;
 }
@@ -17,6 +18,7 @@ interface EventHeroBannerProps {
 export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
   heroEvent,
   timeLeft,
+  useDirectRegistrationLink = true,
   onSelectEvent: _onSelectEvent,
   onOpenRegistration,
 }) => {
@@ -133,6 +135,13 @@ export const EventHeroBanner: React.FC<EventHeroBannerProps> = ({
                 >
                   {locale === 'en' ? 'REGISTER NOW' : 'ĐĂNG KÝ NGAY'} <ExternalLink size={16} />
                 </a>
+              ) : useDirectRegistrationLink ? (
+                <Link
+                  href={buildEventRegistrationHref(locale, heroEvent.slug || heroEvent.id)}
+                  className="w-full py-3.5 px-6 bg-orange-600 hover:bg-orange-500 text-white font-black text-sm uppercase tracking-wider rounded-full shadow-md shadow-orange-600/25 hover:shadow-lg hover:shadow-orange-600/35 transition-all text-center flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                >
+                  {locale === 'en' ? 'REGISTER NOW' : 'ĐĂNG KÝ NGAY'}
+                </Link>
               ) : (
                 <button
                   type="button"

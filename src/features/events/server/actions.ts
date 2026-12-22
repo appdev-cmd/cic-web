@@ -32,8 +32,10 @@ function revalidateEvents() {
   invalidateCmsEventsCache();
   revalidatePath('/events');
   revalidatePath('/events/[slug]', 'page');
+  revalidatePath('/events/[slug]/register', 'page');
   revalidatePath('/en/events');
   revalidatePath('/en/events/[slug]', 'page');
+  revalidatePath('/en/events/[slug]/register', 'page');
   revalidatePath('/cms/events');
   revalidatePath('/');
   revalidatePath('/en');
@@ -294,6 +296,7 @@ const eventRegistrationInputSchema = z.object({
   note: z.string().optional(),
   consent: z.boolean().default(true),
   locale: z.enum(['vi', 'en']).optional().default('vi'),
+  pageUrl: z.string().trim().max(500).optional(),
 });
 
 export type EventRegistrationPayload = z.infer<typeof eventRegistrationInputSchema>;
@@ -327,6 +330,7 @@ export async function registerEventAction(payload: unknown) {
       company: input.company,
       position: input.position,
       attendeesCount: input.attendeesCount,
+      pageUrl: input.pageUrl || undefined,
     });
     const [row] = await sql`
       INSERT INTO cic_contact (

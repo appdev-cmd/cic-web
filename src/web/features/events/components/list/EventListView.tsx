@@ -23,6 +23,7 @@ interface EventListViewProps {
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
   initialFilters?: EventUrlFilters;
   syncUrl?: boolean;
+  useDirectRegistrationLink?: boolean;
   onSelectEvent: (event: EventItem) => void;
   onOpenRegistration: (event: EventItem) => void;
   onOpenConsultation?: () => void;
@@ -35,6 +36,7 @@ export const EventListView: React.FC<EventListViewProps> = ({
   timeLeft,
   initialFilters,
   syncUrl = false,
+  useDirectRegistrationLink = true,
   onSelectEvent,
   onOpenRegistration,
   onOpenConsultation,
@@ -204,6 +206,7 @@ export const EventListView: React.FC<EventListViewProps> = ({
         <EventHeroBanner
           heroEvent={heroEvent}
           timeLeft={timeLeft}
+          useDirectRegistrationLink={useDirectRegistrationLink}
           onSelectEvent={onSelectEvent}
           onOpenRegistration={onOpenRegistration}
         />

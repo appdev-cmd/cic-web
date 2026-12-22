@@ -9,7 +9,7 @@ import { EventCountdownTimer } from '../shared/EventCountdownTimer';
 import { useI18n } from '@/shared/i18n';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
-import { buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { buildEventRegistrationHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
 
 interface EventDetailViewProps {
   event: EventItem;
@@ -17,6 +17,7 @@ interface EventDetailViewProps {
   productsData: Product[];
   relatedNews?: EventRelatedNewsItem[];
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
+  useDirectRegistrationLink?: boolean;
   onBack: () => void;
   onSelectEvent: (event: EventItem) => void;
   onOpenRegistration: (event: EventItem) => void;
@@ -29,6 +30,7 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
   productsData,
   relatedNews,
   timeLeft,
+  useDirectRegistrationLink = true,
   onBack,
   onSelectEvent,
   onOpenRegistration,
@@ -261,6 +263,13 @@ export const EventDetailView: React.FC<EventDetailViewProps> = ({
                   >
                     {locale === 'en' ? 'Register Now' : 'Đăng ký ngay'} <ExternalLink size={14} />
                   </a>
+                ) : useDirectRegistrationLink ? (
+                  <Link
+                    href={buildEventRegistrationHref(locale, event.slug || event.id)}
+                    className="w-full bg-orange-600 hover:bg-orange-700 text-white py-3.5 text-xs font-bold uppercase tracking-wider text-center transition-all flex items-center justify-center gap-2 shadow-sm rounded-[8px] cursor-pointer"
+                  >
+                    {locale === 'en' ? 'Register Now' : 'Đăng ký ngay tại đây'} <ArrowRight size={14} />
+                  </Link>
                 ) : (
                   <button
                     onClick={() => onOpenRegistration(event)}

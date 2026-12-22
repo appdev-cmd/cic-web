@@ -15,6 +15,7 @@ export interface EventsViewProps {
   onNavigateHome?: () => void;
   onNavigateToList?: () => void;
   onNavigateToEvent?: (event: EventItem) => void;
+  onNavigateToRegistration?: (event: EventItem) => void;
   onNavigateToService?: (serviceId: string) => void;
   onNavigateToProduct?: (productId: string) => void;
   onOpenConsultation?: () => void;
@@ -30,6 +31,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   initialFilters,
   onNavigateToList,
   onNavigateToEvent,
+  onNavigateToRegistration,
   onNavigateToProduct,
   onOpenConsultation,
   previewEvent,
@@ -128,6 +130,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
       window.open(evt.registrationUrl, '_blank', 'noopener,noreferrer');
       return;
     }
+    if (!previewEvent && onNavigateToRegistration) {
+      onNavigateToRegistration(evt);
+      return;
+    }
     setRegisterEvent(evt);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -152,6 +158,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               productsData={productsData}
               relatedNews={relatedNews}
               timeLeft={timeLeft}
+              useDirectRegistrationLink={!previewEvent}
               onBack={() => {
                 if (onNavigateToList) {
                   onNavigateToList();
@@ -179,6 +186,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               timeLeft={timeLeft}
               initialFilters={initialFilters}
               syncUrl={!previewEvent && !selectedEvent && !registerEvent}
+              useDirectRegistrationLink={!previewEvent}
               onSelectEvent={(evt) => {
                 if (onNavigateToEvent) {
                   onNavigateToEvent(evt);

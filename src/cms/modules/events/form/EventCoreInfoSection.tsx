@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Calendar, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Calendar, Copy, Sparkles } from 'lucide-react';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { AiMagicWand } from '@/features/ai-operator/components/AiMagicWand';
 import {
@@ -133,6 +133,44 @@ export const EventCoreInfoSection: React.FC<EventCoreInfoSectionProps> = ({
             </>
           )}
         </p>
+        {!form.linkDangky.trim() && form.alias.trim() && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-800/60">
+            <span className="truncate font-mono text-[11px] text-slate-700 dark:text-slate-200">
+              {`/events/${form.alias.trim()}/register`}
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={async () => {
+                  const fullPath = `/events/${form.alias.trim()}/register`;
+                  const url =
+                    typeof window !== 'undefined'
+                      ? `${window.location.origin}${fullPath}`
+                      : fullPath;
+                  try {
+                    await navigator.clipboard.writeText(url);
+                    onMessage?.('Đã sao chép đường dẫn form đăng ký!', 'success');
+                  } catch {
+                    onMessage?.(`Đường dẫn form: ${url}`, 'info');
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
+              >
+                <Copy className="h-3 w-3" />
+                <span>Sao chép link</span>
+              </button>
+              <a
+                href={`/events/${encodeURIComponent(form.alias.trim())}/register`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-0.5 rounded-md border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-700 hover:bg-orange-100 dark:border-orange-800 dark:bg-orange-950/50 dark:text-orange-300"
+              >
+                <span>Mở form</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="md:col-span-2">

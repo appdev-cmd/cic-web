@@ -11,6 +11,7 @@ import { BreadcrumbJsonLd, EventJsonLd } from '@/features/seo/components';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
+import { buildEventRegistrationHref } from '@/web/utils/publicLinks';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,7 +114,12 @@ export default async function EnEventDetailPage({
         place={event.place}
         image={event.image}
         url={isFallback ? `/events/${canonicalSlug}` : `/en/events/${canonicalSlug}`}
-        registrationUrl={event.linkDangky}
+        registrationUrl={
+          event.linkDangky ||
+          (event.isOpenRegistration
+            ? buildEventRegistrationHref(isFallback ? 'vi' : 'en', canonicalSlug)
+            : undefined)
+        }
       />
       <BreadcrumbJsonLd
         items={[

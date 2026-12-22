@@ -9,6 +9,7 @@ import { EventsRuntimeView } from '@/web/features/events/EventsRuntimeView';
 import { BreadcrumbJsonLd, EventJsonLd } from '@/features/seo/components';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
+import { buildEventRegistrationHref } from '@/web/utils/publicLinks';
 
 export const dynamic = 'force-dynamic';
 
@@ -94,7 +95,12 @@ export default async function EventDetailPage({
         place={event.place}
         image={event.image}
         url={`/events/${canonicalSlug}`}
-        registrationUrl={event.linkDangky}
+        registrationUrl={
+          event.linkDangky ||
+          (event.isOpenRegistration
+            ? buildEventRegistrationHref('vi', canonicalSlug)
+            : undefined)
+        }
       />
       <BreadcrumbJsonLd
         items={[

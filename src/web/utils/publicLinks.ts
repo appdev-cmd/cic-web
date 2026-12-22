@@ -19,6 +19,34 @@ export function buildPublicDetailHref(
   return `${prefix}/${section}/${encodeURIComponent(cleaned)}`;
 }
 
+export function buildEventRegistrationHref(
+  locale: string,
+  slugOrId: string | number | null | undefined,
+): string {
+  const prefix = getPublicLocalePrefix(locale);
+  const cleaned = String(slugOrId ?? '').trim();
+  if (!cleaned) {
+    return `${prefix}/events`;
+  }
+  return `${prefix}/events/${encodeURIComponent(cleaned)}/register`;
+}
+
+export function buildConsultationHref(locale: string): string {
+  return locale === 'en' ? '/en/consultation' : '/consultation';
+}
+
+export function buildNewsConsultationHref(
+  locale: string,
+  slugOrId?: string | number | null,
+): string {
+  const prefix = getPublicLocalePrefix(locale);
+  const cleaned = String(slugOrId ?? '').trim();
+  if (!cleaned) {
+    return buildConsultationHref(locale);
+  }
+  return `${prefix}/news/${encodeURIComponent(cleaned)}/consultation`;
+}
+
 export function buildAboutTabHref(
   locale: string,
   tab: 'overview' | 'structure' | 'experience',
@@ -52,6 +80,7 @@ export function resolveLanguageSwitchHref(
     if (current === '/gioi-thieu/co-cau-to-chuc') return '/en/about?tab=structure';
     if (current === '/gioi-thieu/nang-luc-kinh-nghiem') return '/en/about?tab=experience';
     if (current === '/lien-he') return '/en/contact';
+    if (current === '/tu-van') return '/en/consultation';
     if (current === '/en' || current.startsWith('/en/')) return current;
     return `/en${current}`;
   }
