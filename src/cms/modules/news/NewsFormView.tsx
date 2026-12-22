@@ -35,6 +35,7 @@ import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
 import type { CmsMediaPickerItem } from '../../data/MediaPickerDataSource';
 import { ProductFileInput } from '../products/ProductFileInput';
 import { isShareholderCategory } from '@/features/news/domain/newsSpotlight';
+import { buildNewsCategoryTree } from '@/features/news-categories/domain/newsCategoryTree';
 import type { NewsArticle, NewsCategory, RelatedProductItem } from './types';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { normalizeMediaUrl } from '@/shared/lib/content';
@@ -756,7 +757,10 @@ export const NewsFormView: React.FC<NewsFormViewProps> = ({
               <div id="field-category" className="md:col-span-2">
                 <label className={labelClass}>Danh mục tin tức *</label>
                 <SearchableSelect
-                  options={categories.map((item) => ({ id: item.id, label: item.name }))}
+                  options={buildNewsCategoryTree(categories).map((item) => ({
+                    id: item.id,
+                    label: item.pathLabel,
+                  }))}
                   selectedId={categoryId}
                   onChange={handleCategoryChange}
                 />

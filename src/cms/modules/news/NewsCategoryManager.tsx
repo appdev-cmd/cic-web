@@ -4,6 +4,7 @@ import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { NewsCategoryFormDrawer } from './NewsCategoryFormDrawer';
 import { CmsDeleteConfirmModal } from '@/shared/ui/cms/CmsDeleteConfirmModal';
+import { buildNewsCategoryTree } from '@/features/news-categories/domain/newsCategoryTree';
 import type { NewsCategory } from './types';
 
 interface Props {
@@ -16,7 +17,7 @@ export const NewsCategoryManager: React.FC<Props> = ({ categories, onChange, onM
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<NewsCategory | null | undefined>(undefined);
   const [deletingCategory, setDeletingCategory] = useState<NewsCategory | null>(null);
-  const ordered = useMemo(() => buildTree(categories).filter((item) => !query.trim() || `${item.name} ${item.alias}`.toLowerCase().includes(query.trim().toLowerCase())), [categories, query]);
+  const ordered = useMemo(() => buildNewsCategoryTree(categories).filter((item) => !query.trim() || `${item.name} ${item.alias}`.toLowerCase().includes(query.trim().toLowerCase())), [categories, query]);
 
   const save = (saved: NewsCategory) => {
     const exists = categories.some((item) => item.id === saved.id);
@@ -57,12 +58,3 @@ export const NewsCategoryManager: React.FC<Props> = ({ categories, onChange, onM
     />
   </div>;
 };
-
-type TreeItem = NewsCategory & { depth: number };
-function buildTree(categories: NewsCategory[]): TreeItem[] {
-  const result: TreeItem[] = [];
-  const append = (parentId: string | null, depth: number, visited: Set<string>) => categories.filter((item) => (item.parent_id ?? null) === parentId).sort((a, b) => (a.ordering ?? 0) - (b.ordering ?? 0)).forEach((item) => { if (visited.has(item.id)) return; const next = new Set(visited).add(item.id); result.push({ ...item, depth }); append(item.id, depth + 1, next); });
-  append(null, 0, new Set());
-  categories.filter((item) => !result.some((found) => found.id === item.id)).forEach((item) => result.push({ ...item, depth: 0 }));
-  return result;
-}

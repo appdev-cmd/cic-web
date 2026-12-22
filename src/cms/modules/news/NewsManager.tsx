@@ -22,6 +22,10 @@ import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { ArticlePreviewModal } from './components/ArticlePreviewModal';
 import { CategorySpotlightNotice } from './components/CategorySpotlightNotice';
 import { isShareholderCategory } from '@/features/news/domain/newsSpotlight';
+import {
+  buildNewsCategoryTree,
+  collectNewsCategoryDescendantIds,
+} from '@/features/news-categories/domain/newsCategoryTree';
 import { CmsBulkActionBar } from '../../components/ui/CmsBulkActionBar';
 import { CmsSelectionCheckbox } from '../../components/ui/CmsSelectionCheckbox';
 import { CmsPagination } from '../../components/ui/CmsPagination';
@@ -111,6 +115,16 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
     actions: true,
   };
 
+  const categoryTree = useMemo(() => buildNewsCategoryTree(categories), [categories]);
+
+  const selectedCategoryScopeIds = useMemo(
+    () =>
+      selectedCategory === 'ALL'
+        ? null
+        : collectNewsCategoryDescendantIds(selectedCategory, categories),
+    [selectedCategory, categories],
+  );
+
   // Scope Filtered Articles
   const scopeFilteredArticles = useMemo(() => {
     return articles.filter((item) => !item.in_trash);
@@ -182,7 +196,8 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
           item.alias.toLowerCase().includes(searchQuery.toLowerCase().trim()) ||
           item.tags?.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase().trim()));
 
-        const matchCat = selectedCategory === 'ALL' || item.category_id === selectedCategory;
+        const matchCat =
+          !selectedCategoryScopeIds || selectedCategoryScopeIds.has(item.category_id);
         const isScheduled = isNewsScheduled(item.published, item.start_time);
       const matchStatus =
         statusFilter === 'ALL' ||
@@ -207,7 +222,7 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
         const aTime = String(a.start_time || a.created_time || '');
         return bTime > aTime ? 1 : bTime < aTime ? -1 : 0;
       });
-  }, [scopeFilteredArticles, searchQuery, selectedCategory, statusFilter, featuredRankById]);
+  }, [scopeFilteredArticles, searchQuery, selectedCategoryScopeIds, statusFilter, featuredRankById]);
   const paginatedArticles = filteredArticles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const pageIds = paginatedArticles.map((a) => a.id);
   const allPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.includes(id));
@@ -652,12 +667,16 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
               <div className="md:col-span-3">
                 <select
                   value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCategory(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 focus:outline-none"
                 >
                   <option value="ALL">{dict.modules.news.allCategories}</option>
-                  {categories.map((c) => (
+                  {categoryTree.map((c) => (
                     <option key={c.id} value={c.id}>
+                      {'— '.repeat(c.depth)}
                       {c.name}
                     </option>
                   ))}
@@ -686,7 +705,11 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
                 shareholderCategoryIds.has(selectedCategory) ||
                 (catObj ? isShareholderCategory(catObj.alias, catObj.name) : false);
               const publishedInCat = scopeFilteredArticles.filter(
-                (a) => a.published && a.category_id === selectedCategory
+                (a) =>
+                  a.published &&
+                  (selectedCategoryScopeIds
+                    ? selectedCategoryScopeIds.has(a.category_id)
+                    : a.category_id === selectedCategory)
               );
               return (
                 <CategorySpotlightNotice

@@ -2,6 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Image as ImageIcon, Search, X } from 'lucide-react';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { PageMediaPickerModal, findPageBuilderImage } from '../static_pages/PageMediaPickerModal';
+import {
+  buildNewsCategoryTree,
+  collectNewsCategoryDescendantIds,
+} from '@/features/news-categories/domain/newsCategoryTree';
 import type { NewsCategory } from './types';
 
 interface Props {
@@ -36,7 +40,8 @@ export const NewsCategoryFormDrawer: React.FC<Props> = ({ category, categories, 
   };
 
   const selectedImage = form.image ? findPageBuilderImage(form.image) : undefined;
-  const blockedParentIds = category ? collectDescendantIds(category.id, categories) : new Set<string>();
+  const blockedParentIds = category ? collectNewsCategoryDescendantIds(category.id, categories) : new Set<string>();
+  const parentOptions = buildNewsCategoryTree(categories).filter((item) => item.id !== form.id && !blockedParentIds.has(item.id));
 
   return <div className="fixed inset-0 z-[70] bg-slate-950/55" role="dialog" aria-modal="true" aria-label={category ? 'Sửa danh mục tin tức' : 'Thêm danh mục tin tức'}>
     <button className="absolute inset-0 cursor-default" onClick={onClose} aria-label="Đóng" />
@@ -48,7 +53,7 @@ export const NewsCategoryFormDrawer: React.FC<Props> = ({ category, categories, 
           <Field label="Tên danh mục *"><input className={inputClass} value={form.name} onChange={(event) => { const name = event.target.value; setForm((current) => ({ ...current, name, alias: manualSlug ? current.alias : slugify(name) })); }} /></Field>
           <Field label="Tiêu đề hiển thị"><input className={inputClass} value={form.title ?? ''} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Nếu để trống sẽ dùng tên danh mục" /></Field>
           <Field label="Đường dẫn"><div className="flex overflow-hidden rounded-xl border border-slate-200 focus-within:border-orange-500 dark:border-slate-700"><span className="flex items-center bg-slate-50 px-3 text-xs text-slate-500 dark:bg-slate-800">/tin-tuc/</span><input className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm outline-none" value={form.alias} onChange={(event) => { setManualSlug(true); setForm({ ...form, alias: slugify(event.target.value) }); }} /></div></Field>
-          <div className="grid gap-4 sm:grid-cols-2"><Field label="Danh mục cha"><select className={inputClass} value={form.parent_id ?? ''} onChange={(event) => setForm({ ...form, parent_id: event.target.value || null })}><option value="">Không có danh mục cha</option>{categories.filter((item) => item.id !== form.id && !blockedParentIds.has(item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></Field><Field label="Thứ tự"><input type="number" min={1} className={inputClass} value={form.ordering ?? 1} onChange={(event) => setForm({ ...form, ordering: Number(event.target.value) || 1 })} /></Field></div>
+          <div className="grid gap-4 sm:grid-cols-2"><Field label="Danh mục cha"><select className={inputClass} value={form.parent_id ?? ''} onChange={(event) => setForm({ ...form, parent_id: event.target.value || null })}><option value="">Không có danh mục cha</option>{parentOptions.map((item) => <option key={item.id} value={item.id}>{'— '.repeat(item.depth)}{item.name}</option>)}</select></Field><Field label="Thứ tự"><input type="number" min={1} className={inputClass} value={form.ordering ?? 1} onChange={(event) => setForm({ ...form, ordering: Number(event.target.value) || 1 })} /></Field></div>
           <Field label="Tóm tắt"><textarea rows={4} className={inputClass} value={form.summary ?? ''} onChange={(event) => setForm({ ...form, summary: event.target.value })} /></Field>
           <Field label="Ảnh danh mục"><div className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">{selectedImage ? <div className="mb-3 flex items-center gap-3"><img src={selectedImage.thumbnail_url ?? selectedImage.url} alt="" className="h-16 w-24 rounded-lg object-cover" /><div className="min-w-0"><p className="truncate text-sm font-bold">{selectedImage.title}</p><p className="truncate text-xs text-slate-500">{selectedImage.filename}</p></div></div> : <p className="mb-3 text-xs text-slate-500">Chưa chọn ảnh.</p>}<CmsButton size="sm" variant="secondary" leadingIcon={<ImageIcon />} onClick={() => setShowMedia(true)}>Chọn hoặc tải ảnh</CmsButton></div></Field>
         </Section>
@@ -67,7 +72,6 @@ export const NewsCategoryFormDrawer: React.FC<Props> = ({ category, categories, 
 };
 
 function emptyCategory(): NewsCategory { return { id: `cat_news_${Date.now()}`, name: '', alias: '', parent_id: null, ordering: 1, published: true, show_in_homepage: true, count: 0, created_time: new Date().toISOString() }; }
-function collectDescendantIds(parentId: string, categories: NewsCategory[]): Set<string> { const result = new Set<string>(); const visit = (id: string) => categories.filter((item) => item.parent_id === id).forEach((item) => { if (result.has(item.id)) return; result.add(item.id); visit(item.id); }); visit(parentId); return result; }
 function Section({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) { return <section className="space-y-4 rounded-2xl border border-slate-200 p-4 dark:border-slate-800"><h3 className="flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white">{icon}{title}</h3>{children}</section>; }
 function Field({ label, count, children }: { label: string; count?: string; children: React.ReactNode }) { return <label className="block space-y-1.5"><span className="flex justify-between text-xs font-bold text-slate-700 dark:text-slate-300"><span>{label}</span>{count && <span className="font-normal text-slate-400">{count}</span>}</span>{children}</label>; }
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) { return <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 p-3 text-xs font-bold dark:border-slate-700"><span>{label}</span><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} /></label>; }
