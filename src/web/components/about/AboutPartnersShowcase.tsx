@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useCallback } from 'react';
-import { Reveal } from '@shared/motion';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
+import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { SectionHeader } from '@shared/components/Typography';
 import { createElementBinding } from '@shared/visual-editing/elementBindingTypes';
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
@@ -13,10 +14,12 @@ import {
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 import { CountryPartnerNetwork, type StoredPartnerMapLayout } from '../CountryPartnerNetwork';
 import { AboutClientLogoWall } from './AboutClientLogoWall';
-import { AboutScrollFocusRow } from './AboutScrollFocusRow';
 import { bindElement, textFrom } from './aboutUtils';
 
 export type AboutPartnersShowcasePanel = 'partners' | 'clients';
+
+const STICKY_TOP_OFFSET = 132;
+const SCROLL_SWITCH_THRESHOLD = 0.46;
 
 export interface AboutPartnersShowcaseProps {
   partnersConfig: Record<string, unknown>;
@@ -30,7 +33,7 @@ export interface AboutPartnersShowcaseProps {
   onConfigValueChange?: (sectionId: string, path: Array<string | number>, value: any) => void;
 }
 
-interface StatBlockProps {
+interface StatContentProps {
   label: string;
   value: string;
   description: string;
@@ -40,7 +43,7 @@ interface StatBlockProps {
   descPath: string;
 }
 
-const StatBlock: React.FC<StatBlockProps> = ({
+const StatContent: React.FC<StatContentProps> = ({
   label,
   value,
   description,
@@ -52,29 +55,26 @@ const StatBlock: React.FC<StatBlockProps> = ({
   const valueClass = tone === 'orange' ? 'text-orange-600' : 'text-[#131c2b]';
 
   return (
-    <div className="flex items-stretch p-1">
-      <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
-      <div className="py-1 pl-5 text-left">
-        <div
-          data-page-builder-config-path={labelPath}
-          className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600 sm:text-[13px]"
-        >
-          {label}
-        </div>
-        <div
-          data-page-builder-config-path={valuePath}
-          className={`mt-1.5 font-display text-5xl font-black leading-[1.02] tracking-tight sm:text-[60px] xl:text-[64px] ${valueClass}`}
-        >
-          {value}
-        </div>
-        <p
-          data-page-builder-config-path={descPath}
-          className="mt-3 max-w-[270px] text-sm font-normal leading-[1.6] text-slate-700 sm:text-[15px]"
-        >
-          {description}
-        </p>
+    <>
+      <div
+        data-page-builder-config-path={labelPath}
+        className="text-xs font-extrabold uppercase tracking-[0.12em] text-slate-600"
+      >
+        {label}
       </div>
-    </div>
+      <div
+        data-page-builder-config-path={valuePath}
+        className={`mt-1.5 whitespace-nowrap font-display text-5xl font-black leading-[0.95] tracking-tight tabular-nums sm:text-[60px] lg:text-[68px] xl:text-[76px] ${valueClass}`}
+      >
+        {value}
+      </div>
+      <p
+        data-page-builder-config-path={descPath}
+        className="mt-3 max-w-[280px] text-sm font-normal leading-[1.6] text-slate-700 sm:text-[15px]"
+      >
+        {description}
+      </p>
+    </>
   );
 };
 
@@ -89,6 +89,15 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
   editMode = false,
   onConfigValueChange,
 }) => {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const partnersTabRef = useRef<HTMLButtonElement>(null);
+  const clientsTabRef = useRef<HTMLButtonElement>(null);
+  const [activePanel, setActivePanel] = useState<AboutPartnersShowcasePanel>('partners');
+  const [indicatorStyle, setIndicatorStyle] = useState<{ top: number; height: number }>({
+    top: 4,
+    height: 148,
+  });
+
   const defaults = getDefaultAboutPartnersStats(isEn ? 'en' : 'vi');
   const globalStatLabel = textFrom(partnersConfig, 'globalStatLabel', defaults.globalStatLabel);
   const globalStatValue = textFrom(partnersConfig, 'globalStatValue', defaults.globalStatValue);
@@ -96,6 +105,89 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
   const clientStatLabel = textFrom(partnersConfig, 'clientStatLabel', defaults.clientStatLabel);
   const clientStatValue = textFrom(partnersConfig, 'clientStatValue', defaults.clientStatValue);
   const clientStatDesc = textFrom(partnersConfig, 'clientStatDesc', defaults.clientStatDesc);
+
+  const useStickyScroll = !editMode && renderPolicy.motionEnabled;
+
+  const syncIndicator = useCallback((panel: AboutPartnersShowcasePanel) => {
+    const el = panel === 'partners' ? partnersTabRef.current : clientsTabRef.current;
+    if (!el) return;
+    setIndicatorStyle({
+      top: el.offsetTop,
+      height: el.offsetHeight,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!useStickyScroll || typeof window === 'undefined') return;
+    syncIndicator(activePanel);
+
+    const handleResize = () => syncIndicator(activePanel);
+    window.addEventListener('resize', handleResize, { passive: true });
+    let cancelled = false;
+    if (document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!cancelled) syncIndicator(activePanel);
+      });
+    }
+    return () => {
+      cancelled = true;
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [activePanel, syncIndicator, useStickyScroll]);
+
+  useEffect(() => {
+    if (!useStickyScroll || typeof window === 'undefined') return;
+
+    const desktopMedia = window.matchMedia('(min-width: 1024px)');
+    const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let rafId = 0;
+
+    const updateFromScroll = () => {
+      rafId = 0;
+      if (!desktopMedia.matches || reducedMedia.matches) return;
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const rect = stage.getBoundingClientRect();
+      const totalScrollable = Math.max(1, rect.height - window.innerHeight + STICKY_TOP_OFFSET);
+      const progress = Math.max(0, Math.min(1, (-rect.top + STICKY_TOP_OFFSET) / totalScrollable));
+      const nextPanel: AboutPartnersShowcasePanel =
+        progress < SCROLL_SWITCH_THRESHOLD ? 'partners' : 'clients';
+      setActivePanel((prev) => (prev === nextPanel ? prev : nextPanel));
+    };
+
+    const scheduleUpdate = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateFromScroll);
+      }
+    };
+
+    updateFromScroll();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate, { passive: true });
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+    };
+  }, [useStickyScroll]);
+
+  const scrollToPanel = useCallback((panel: AboutPartnersShowcasePanel) => {
+    setActivePanel(panel);
+    const stage = stageRef.current;
+    if (!stage || typeof window === 'undefined') return;
+
+    const rect = stage.getBoundingClientRect();
+    const stageTop = window.scrollY + rect.top;
+    const totalScrollable = Math.max(1, rect.height - window.innerHeight + STICKY_TOP_OFFSET);
+    const targetY =
+      panel === 'partners'
+        ? stageTop - STICKY_TOP_OFFSET
+        : stageTop - STICKY_TOP_OFFSET + totalScrollable * 0.72;
+
+    window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+  }, []);
 
   const handleMapLayoutChange = useCallback(
     (nextLayout: StoredPartnerMapLayout) => {
@@ -106,7 +198,8 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
     [targetMapSection?.id, onConfigValueChange]
   );
 
-  const useScrollFocus = !editMode && renderPolicy.motionEnabled;
+  const isPartnersActive = activePanel === 'partners';
+  const isClientsActive = activePanel === 'clients';
 
   return (
     <section
@@ -117,6 +210,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
       <div className="mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
           <SectionHeader
+            className="!mb-3"
             title={textFrom(
               partnersConfig,
               'title',
@@ -163,7 +257,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
             }
           />
 
-          <div className="mt-5 text-center">
+          <div className="mt-2 text-center">
             <p
               {...bindElement(
                 bindingRegistry,
@@ -189,58 +283,217 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
           </div>
         </Reveal>
 
-        {/* Scroll-Focus Alternating Zigzag: Row 1 (100+ Left | Map Right), Row 2 (Logos Left | 4.000+ Right) */}
-        <div className="mt-12 space-y-16 lg:mt-16 lg:space-y-24">
-          <AboutScrollFocusRow
-            rowKey="partners"
-            motionEnabled={useScrollFocus}
-            className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(260px,3.5fr)_minmax(0,8.5fr)] lg:gap-12"
+        {/* DESKTOP: Option A — Same-Axis Sticky Scroll + Unified Responsive Surfaces */}
+        {useStickyScroll && (
+          <div ref={stageRef} className="relative mt-7 hidden lg:mt-8 lg:block lg:h-[170vh]">
+            <div className="sticky top-[132px] py-3">
+              <div className="grid items-center gap-7 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
+                {/* LEFT: Unified vertical axis with gliding orange indicator */}
+                <Reveal
+                  variant="left"
+                  distance="sm"
+                  duration={MOTION_DURATION.card}
+                  delay={0.08}
+                  disabled={!renderPolicy.motionEnabled}
+                >
+                  <div
+                    role="tablist"
+                    aria-label={
+                      isEn
+                        ? 'Partners and clients view selector'
+                        : 'Chuyển đổi giữa đối tác và khách hàng'
+                    }
+                    className="relative flex flex-col gap-8 pl-6"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-slate-200"
+                    />
+                    <span
+                      data-axis-indicator
+                      aria-hidden="true"
+                      style={{
+                        transform: `translateY(${indicatorStyle.top}px)`,
+                        height: `${indicatorStyle.height}px`,
+                      }}
+                      className="absolute -left-[0.5px] top-0 w-[4px] rounded-full bg-orange-600 transition-[transform,height] duration-300 ease-out"
+                    />
+
+                    <button
+                      ref={partnersTabRef}
+                      type="button"
+                      role="tab"
+                      id="about-partners-tab-map"
+                      aria-selected={isPartnersActive}
+                      aria-controls="about-partners-panel-map"
+                      onClick={() => scrollToPanel('partners')}
+                      className={`cursor-pointer rounded-lg py-1 text-left transition-opacity duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                        isPartnersActive ? 'opacity-100' : 'opacity-60 hover:opacity-85'
+                      }`}
+                    >
+                      <StatContent
+                        tone="orange"
+                        label={globalStatLabel}
+                        value={globalStatValue}
+                        description={globalStatDesc}
+                        labelPath={JSON.stringify(['globalStatLabel'])}
+                        valuePath={JSON.stringify(['globalStatValue'])}
+                        descPath={JSON.stringify(['globalStatDesc'])}
+                      />
+                    </button>
+
+                    <button
+                      ref={clientsTabRef}
+                      type="button"
+                      role="tab"
+                      id="about-partners-tab-clients"
+                      aria-selected={isClientsActive}
+                      aria-controls="about-partners-panel-clients"
+                      onClick={() => scrollToPanel('clients')}
+                      className={`cursor-pointer rounded-lg py-1 text-left transition-opacity duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                        isClientsActive ? 'opacity-100' : 'opacity-60 hover:opacity-85'
+                      }`}
+                    >
+                      <StatContent
+                        tone="navy"
+                        label={clientStatLabel}
+                        value={clientStatValue}
+                        description={clientStatDesc}
+                        labelPath={JSON.stringify(['clientStatLabel'])}
+                        valuePath={JSON.stringify(['clientStatValue'])}
+                        descPath={JSON.stringify(['clientStatDesc'])}
+                      />
+                    </button>
+                  </div>
+                </Reveal>
+
+                {/* RIGHT: CSS Grid overlap stage — zero hardcoded height, equal natural height */}
+                <Reveal
+                  variant="right"
+                  distance="sm"
+                  duration={MOTION_DURATION.card}
+                  delay={0.16}
+                  disabled={!renderPolicy.motionEnabled}
+                  className="min-w-0"
+                >
+                  <div data-overlap-stage className="grid min-w-0 grid-cols-1 grid-rows-1">
+                  <motion.div
+                    role="tabpanel"
+                    id="about-partners-panel-map"
+                    aria-labelledby="about-partners-tab-map"
+                    aria-hidden={!isPartnersActive}
+                    initial={false}
+                    animate={{
+                      opacity: isPartnersActive ? 1 : 0,
+                      y: isPartnersActive ? 0 : -14,
+                    }}
+                    transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
+                    className={`col-start-1 row-start-1 flex min-w-0 items-center ${
+                      isPartnersActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
+                    }`}
+                  >
+                    <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
+                      <CountryPartnerNetwork
+                        isEditable={false}
+                        layoutData={savedMapLayout}
+                        onLayoutChange={handleMapLayoutChange}
+                      />
+                    </div>
+                  </motion.div>
+
+                  <motion.div
+                    role="tabpanel"
+                    id="about-partners-panel-clients"
+                    aria-labelledby="about-partners-tab-clients"
+                    aria-hidden={!isClientsActive}
+                    initial={false}
+                    animate={{
+                      opacity: isClientsActive ? 1 : 0,
+                      y: isClientsActive ? 0 : 14,
+                    }}
+                    transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
+                    className={`col-start-1 row-start-1 flex min-w-0 items-center ${
+                      isClientsActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
+                    }`}
+                  >
+                    <div className="w-full min-w-0">
+                      <AboutClientLogoWall
+                        logos={displayedClientLogos}
+                        motionEnabled={renderPolicy.motionEnabled}
+                        editMode={false}
+                      />
+                    </div>
+                  </motion.div>
+                </div>
+                </Reveal>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MOBILE / EDIT MODE / REDUCED MOTION: Cleanly stacked matching surfaces */}
+        <div className={`mt-7 space-y-10 ${useStickyScroll ? 'lg:hidden' : ''}`}>
+          <Reveal
+            variant="up"
+            distance="sm"
+            duration={MOTION_DURATION.card}
+            delay={0.08}
+            disabled={!renderPolicy.motionEnabled}
+            className="space-y-5"
           >
-            <StatBlock
-              tone="orange"
-              label={globalStatLabel}
-              value={globalStatValue}
-              description={globalStatDesc}
-              labelPath={JSON.stringify(['globalStatLabel'])}
-              valuePath={JSON.stringify(['globalStatValue'])}
-              descPath={JSON.stringify(['globalStatDesc'])}
-            />
-            <div
-              data-partners-map-box
-              className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl"
-            >
+            <div className="flex items-stretch p-1">
+              <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
+              <div className="py-0.5 pl-4 text-left">
+                <StatContent
+                  tone="orange"
+                  label={globalStatLabel}
+                  value={globalStatValue}
+                  description={globalStatDesc}
+                  labelPath={JSON.stringify(['globalStatLabel'])}
+                  valuePath={JSON.stringify(['globalStatValue'])}
+                  descPath={JSON.stringify(['globalStatDesc'])}
+                />
+              </div>
+            </div>
+            <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
               <CountryPartnerNetwork
                 isEditable={editMode}
                 layoutData={savedMapLayout}
                 onLayoutChange={handleMapLayoutChange}
               />
             </div>
-          </AboutScrollFocusRow>
+          </Reveal>
 
-          <AboutScrollFocusRow
-            rowKey="clients"
-            motionEnabled={useScrollFocus}
-            className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,8.5fr)_minmax(260px,3.5fr)] lg:gap-12"
+          <Reveal
+            variant="up"
+            distance="sm"
+            duration={MOTION_DURATION.card}
+            delay={0.14}
+            disabled={!renderPolicy.motionEnabled}
+            className="space-y-5"
           >
-            <div data-clients-wall-box className="order-2 min-w-0 lg:order-1">
+            <div className="flex items-stretch p-1">
+              <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
+              <div className="py-0.5 pl-4 text-left">
+                <StatContent
+                  tone="navy"
+                  label={clientStatLabel}
+                  value={clientStatValue}
+                  description={clientStatDesc}
+                  labelPath={JSON.stringify(['clientStatLabel'])}
+                  valuePath={JSON.stringify(['clientStatValue'])}
+                  descPath={JSON.stringify(['clientStatDesc'])}
+                />
+              </div>
+            </div>
+            <div className="w-full min-w-0">
               <AboutClientLogoWall
                 logos={displayedClientLogos}
                 motionEnabled={renderPolicy.motionEnabled}
                 editMode={editMode}
               />
             </div>
-            <div data-clients-stat-box className="order-1 lg:order-2">
-              <StatBlock
-                tone="navy"
-                label={clientStatLabel}
-                value={clientStatValue}
-                description={clientStatDesc}
-                labelPath={JSON.stringify(['clientStatLabel'])}
-                valuePath={JSON.stringify(['clientStatValue'])}
-                descPath={JSON.stringify(['clientStatDesc'])}
-              />
-            </div>
-          </AboutScrollFocusRow>
+          </Reveal>
         </div>
       </div>
     </section>
