@@ -7,6 +7,7 @@ import { listPublishedProductTypes } from '@/features/product-types/server/queri
 import { listPublicProductContacts } from '@/features/sales-owners/server/queries';
 import { BreadcrumbJsonLd, ProductJsonLd } from '@/features/seo/components';
 import { isProductDownloadAuthorized } from '@/server/forms/thankYouGate';
+import { normalizeExternalProductUrl } from '@/shared/lib/productExternalLink';
 import { ProductsView } from '@/web/components/ProductsView';
 
 export const dynamic = 'force-dynamic';
@@ -87,6 +88,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   if (!product) notFound();
+  const externalUrl = normalizeExternalProductUrl(product.landingPage);
+  if (externalUrl) {
+    permanentRedirect(externalUrl);
+  }
   const downloadAuthorized = await isProductDownloadAuthorized(product.id);
   const canonicalSlug = product.slug || slug;
   return (

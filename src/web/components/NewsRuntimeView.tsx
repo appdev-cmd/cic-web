@@ -7,6 +7,7 @@ import { NewsListView } from '../features/news/components/list/NewsListView';
 import { NewsDetailView } from '../features/news/components/detail/NewsDetailView';
 import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
+import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { isShareholderCategory as isShareholderCat } from '@/web/features/news/newsCategoryMatch';
 
 export interface DatabaseNewsItem {
@@ -108,7 +109,6 @@ export function NewsRuntimeView({
   const { locale } = useI18n();
 
   const newsBase = locale === 'en' ? '/en/news' : '/news';
-  const productsBase = locale === 'en' ? '/en/products' : '/products';
   const projectsBase = locale === 'en' ? '/en/projects' : '/projects';
   const eventsBase = locale === 'en' ? '/en/events' : '/events';
   const homePath = locale === 'en' ? '/en' : '/';
@@ -138,8 +138,18 @@ export function NewsRuntimeView({
           }}
           onNavigateHome={() => router.push(homePath)}
           onNavigateToProduct={(id) => {
-            const target = products.find((product) => product.id === id);
-            router.push(`${productsBase}/${target?.slug ?? id}`);
+            const target = products.find(
+              (product) => String(product.id) === String(id) || product.slug === String(id),
+            );
+            const resolved = resolveProductPublicLink(
+              target ?? { id },
+              locale,
+            );
+            if (resolved.isExternal) {
+              window.open(resolved.href, '_blank', 'noopener,noreferrer');
+            } else {
+              router.push(resolved.href);
+            }
           }}
           onNavigateToProject={(projectId) => {
             router.push(`${projectsBase}/${projectId}`);

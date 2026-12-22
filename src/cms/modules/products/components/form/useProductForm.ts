@@ -67,6 +67,7 @@ export function useProductForm({
     const p = (product?.price || product?.price_old || '').trim();
     return p || 'Liên hệ';
   });
+  const [landingPage, setLandingPage] = useState(product?.landing_page || '');
   const [isHot, setIsHot] = useState(product?.is_hot ?? false);
   const [ordering, setOrdering] = useState(product?.ordering || 1);
   const [seoTitle, setSeoTitle] = useState(product?.seo_title || product?.meta_title || '');
@@ -128,6 +129,10 @@ export function useProductForm({
   } | null>(null);
 
   const isAnchorsReady = Boolean(name.trim() && manufactory && categoryIds.length > 0);
+
+  useEffect(() => {
+    setLandingPage(product?.landing_page || '');
+  }, [product?.id, product?.landing_page]);
 
   useEffect(() => {
     if (!manualAlias) setAlias(slugify(name));
@@ -537,7 +542,7 @@ export function useProductForm({
       is_hot: isHot,
       teamview: Boolean(product?.teamview),
       ordering: Number(ordering) || 1,
-      landing_page: product?.landing_page ?? '',
+      landing_page: landingPage.trim(),
       seo_title: seoTitle,
       seo_keyword: Array.isArray(seoKeyword)
         ? (seoKeyword as string[]).join(', ')
@@ -677,6 +682,8 @@ export function useProductForm({
     setTagsText,
     priceOld,
     setPriceOld,
+    landingPage,
+    setLandingPage,
     isHot,
     setIsHot,
     ordering,

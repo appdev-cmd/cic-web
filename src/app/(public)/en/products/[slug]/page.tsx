@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { getPublishedProductBySlugForReference, listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProductApplications } from '@/features/product-applications/server/queries';
 import { listPublishedProductCategories } from '@/features/product-categories/server/queries';
@@ -7,6 +7,7 @@ import { listPublishedProductTypes } from '@/features/product-types/server/queri
 import { listPublicProductContacts } from '@/features/sales-owners/server/queries';
 import { BreadcrumbJsonLd, ProductJsonLd } from '@/features/seo/components';
 import { isProductDownloadAuthorized } from '@/server/forms/thankYouGate';
+import { normalizeExternalProductUrl } from '@/shared/lib/productExternalLink';
 import { ProductsView } from '@/web/components/ProductsView';
 
 export const dynamic = 'force-dynamic';
@@ -69,6 +70,10 @@ export default async function EnProductDetailPage({ params }: { params: Promise<
   ]);
 
   if (!product) notFound();
+  const externalUrl = normalizeExternalProductUrl(product.landingPage);
+  if (externalUrl) {
+    permanentRedirect(externalUrl);
+  }
   const downloadAuthorized = await isProductDownloadAuthorized(product.id);
   const canonicalSlug = product.slug || slug;
 

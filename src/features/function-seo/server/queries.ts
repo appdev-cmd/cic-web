@@ -751,7 +751,10 @@ export async function getPublicSitemapUrls(baseUrl: string): Promise<SitemapUrlE
              edited_time,
              created_time
       FROM cic_products
-      WHERE published = true AND alias IS NOT NULL AND btrim(alias) != ''
+      WHERE published = true
+        AND alias IS NOT NULL
+        AND btrim(alias) != ''
+        AND COALESCE(btrim(landing_page), '') !~* '^https?://'
     `,
     sql<{ alias: string; alias_en: string | null; title_en: string | null; updated_time: Date | null; created_time: Date | null }[]>`
       SELECT n.alias, n.alias_en, n.title_en, n.updated_time, n.created_time

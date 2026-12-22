@@ -7,7 +7,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { normalizeHtmlMediaSrc } from '@/shared/lib/content';
-import { buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { motion, AnimatePresence } from 'motion/react';
 import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
@@ -704,7 +704,10 @@ export function ProductDetailView({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {relatedProducts.map((rel, idx) => {
               const relSlug = (rel as Product & { slug?: string }).slug || rel.id;
-              const relHref = buildPublicDetailHref(locale, 'products', relSlug);
+              const { href: relHref, isExternal: relIsExternal } = resolveProductPublicLink(
+                { ...rel, slug: String(relSlug) },
+                locale,
+              );
               return (
               <RevealItem
                 as="article"
@@ -736,9 +739,20 @@ export function ProductDetailView({
                       )}
                     </div>
                     <h3 className="text-base font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
-                      <Link href={relHref} className="focus:outline-none after:absolute after:inset-0 after:z-0">
-                        {rel.name}
-                      </Link>
+                      {relIsExternal ? (
+                        <a
+                          href={relHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="focus:outline-none after:absolute after:inset-0 after:z-0"
+                        >
+                          {rel.name}
+                        </a>
+                      ) : (
+                        <Link href={relHref} className="focus:outline-none after:absolute after:inset-0 after:z-0">
+                          {rel.name}
+                        </Link>
+                      )}
                     </h3>
                   </div>
 
@@ -811,7 +825,11 @@ export function ProductDetailView({
                 {/* Product Details Action at Bottom */}
                 <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-[13px] font-bold text-orange-600 group-hover:text-orange-700 transition-colors">
                   <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
-                  <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                  {relIsExternal ? (
+                    <ExternalLink size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                  ) : (
+                    <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+                  )}
                 </div>
               </RevealItem>
               );

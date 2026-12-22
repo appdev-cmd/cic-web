@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import {
   resolveLegacyPathRedirect,
   resolveLegacyQueryRedirect,
+  resolveProductExternalRedirect,
 } from '@/features/function-seo/server/legacyUrlResolver';
 import {
   buildSafeRedirectDestination,
@@ -48,6 +49,15 @@ export async function proxy(request: NextRequest) {
       const destination = buildSafeRedirectDestination(rule.targetPath, request.url);
       if (destination) {
         return NextResponse.redirect(destination, rule.statusCode);
+      }
+    }
+
+    // 2b. External product landing pages (/products/:slug, /en/products/:slug) -> real HTTP 301
+    const externalProductTarget = await resolveProductExternalRedirect(pathname);
+    if (externalProductTarget) {
+      const destination = buildSafeRedirectDestination(externalProductTarget, request.url);
+      if (destination) {
+        return NextResponse.redirect(destination, 301);
       }
     }
 

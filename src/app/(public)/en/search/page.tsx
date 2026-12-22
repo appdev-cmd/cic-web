@@ -56,11 +56,16 @@ export default async function EnSearchPage({ searchParams }: { searchParams: Pro
 
       <div className="mt-6 space-y-4">
         {results.map((item) => {
-          const enHref = item.href.startsWith('/en') ? item.href : `/en${item.href}`;
+          const enHref = item.isExternal
+            ? item.href
+            : item.href.startsWith('/en')
+              ? item.href
+              : `/en${item.href}`;
           return (
             <a
               key={`${item.type}-${item.id}`}
               href={enHref}
+              {...(item.isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className="block rounded-xl border border-slate-200 p-5 transition hover:border-orange-500 bg-white"
             >
               <span className="text-xs font-bold uppercase text-orange-600 tracking-wider">

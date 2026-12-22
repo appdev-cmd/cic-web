@@ -7,6 +7,7 @@ import type { EventItemViewModel } from '@/features/events/types';
 import { EventsView } from '@/web/components/EventsView';
 import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
+import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 import { isSafeUrl } from '@/shared/lib/sanitize';
 
@@ -79,7 +80,22 @@ export function EventsRuntimeView({
       onNavigateHome={() => router.push(prefix || '/')}
       onNavigateToList={() => router.push(`${prefix}/events`)}
       onNavigateToEvent={(evt) => router.push(`${prefix}/events/${evt.slug || evt.id}`)}
-      onNavigateToProduct={(productId) => router.push(`${prefix}/products/${productId}`)}
+      onNavigateToProduct={(productId) => {
+        const target = products.find(
+          (product) =>
+            String(product.id) === String(productId) ||
+            (product as Product & { slug?: string }).slug === String(productId),
+        );
+        const resolved = resolveProductPublicLink(
+          target ?? { id: productId },
+          locale,
+        );
+        if (resolved.isExternal) {
+          window.open(resolved.href, '_blank', 'noopener,noreferrer');
+        } else {
+          router.push(resolved.href);
+        }
+      }}
       onNavigateToService={(serviceId) => router.push(`${prefix}/services/${serviceId}`)}
       onOpenConsultation={() => router.push(`${prefix}/contact`)}
     />

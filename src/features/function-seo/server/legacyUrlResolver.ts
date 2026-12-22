@@ -1,5 +1,6 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
+import { normalizeExternalProductUrl } from '@/shared/lib/productExternalLink';
 
 interface CachedProductCategory {
   id: number;
@@ -249,9 +250,15 @@ async function resolveLinhVucTarget(
 async function resolveProductById(id: number, isEn: boolean): Promise<string> {
   const sql = getPostgresClient();
   const rows = await sql<
-    { alias: string | null; alias_en: string | null; name: string | null; name_en: string | null }[]
+    {
+      alias: string | null;
+      alias_en: string | null;
+      name: string | null;
+      name_en: string | null;
+      landing_page: string | null;
+    }[]
   >`
-    SELECT alias, alias_en, name, name_en
+    SELECT alias, alias_en, name, name_en, landing_page
     FROM cic_products
     WHERE id = ${id}
       AND published = true
@@ -260,6 +267,9 @@ async function resolveProductById(id: number, isEn: boolean): Promise<string> {
   `;
   const row = rows[0];
   if (!row) return isEn ? '/en/products' : '/products';
+
+  const externalUrl = normalizeExternalProductUrl(row.landing_page);
+  if (externalUrl) return externalUrl;
 
   const viSlug = (row.alias ?? '').trim();
   const enSlug = (row.alias_en ?? '').trim() || viSlug;
@@ -766,4 +776,44 @@ export async function resolveLegacyPathRedirect(
   }
 
   return null;
+}
+
+/**
+ * Resolve direct `/products/:slug` or `/en/products/:slug` requests whose
+ * published product configures an external `landing_page` URL so proxy.ts can
+ * return a true HTTP 301 (bypassing loading.tsx streaming meta-refresh).
+ */
+export async function resolveProductExternalRedirect(pathname: string): Promise<string | null> {
+  const match = pathname.match(/^\/(?:en\/)?products\/([^/]+)\/?$/i);
+  if (!match) return null;
+
+  const rawSlug = match[1]?.trim() ?? '';
+  if (!rawSlug) return null;
+
+  const decoded = safeDecode(rawSlug).trim();
+  if (!decoded) return null;
+
+  try {
+    const sql = getPostgresClient();
+    const rows = await sql<{ landing_page: string | null }[]>`
+      SELECT landing_page
+      FROM cic_products
+      WHERE published = true
+        AND COALESCE(name, '') NOT ILIKE '[Du lieu da bi xoa%'
+        AND COALESCE(btrim(landing_page), '') ~* '^https?://'
+        AND (
+          lower(btrim(alias)) = lower(btrim(${rawSlug}))
+          OR lower(btrim(alias)) = lower(btrim(${decoded}))
+          OR lower(btrim(alias_en)) = lower(btrim(${rawSlug}))
+          OR lower(btrim(alias_en)) = lower(btrim(${decoded}))
+          OR id::text = ${rawSlug}
+          OR id::text = ${decoded}
+        )
+      LIMIT 1
+    `;
+    return normalizeExternalProductUrl(rows[0]?.landing_page);
+  } catch (err) {
+    console.warn('[legacyUrlResolver] Failed to check external product redirect:', err);
+    return null;
+  }
 }

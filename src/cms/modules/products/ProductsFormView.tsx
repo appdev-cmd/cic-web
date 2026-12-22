@@ -108,6 +108,8 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
     setTagsText,
     priceOld,
     setPriceOld,
+    landingPage,
+    setLandingPage,
     isHot,
     setIsHot,
     ordering,
@@ -455,6 +457,8 @@ export const ProductsFormView: React.FC<ProductsFormViewProps> = ({
           <ProductSidebarSettings
             priceOld={priceOld}
             setPriceOld={setPriceOld}
+            landingPage={landingPage}
+            setLandingPage={setLandingPage}
             isHot={isHot}
             setIsHot={setIsHot}
             ordering={ordering}

@@ -4,6 +4,7 @@ import { listPublishedProjects } from '@/features/projects/server/queries';
 import { listPublishedServices } from '@/features/services/server/queries';
 import { listPublishedNews } from '@/features/news/server/queries';
 import { listPublishedEvents } from '@/features/events/server/queries';
+import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 
 export type SearchResult = {
   id: string;
@@ -11,6 +12,7 @@ export type SearchResult = {
   title: string;
   summary: string | null;
   href: string;
+  isExternal?: boolean;
 };
 
 export async function searchPublishedContent(
@@ -28,13 +30,20 @@ export async function searchPublishedContent(
     listPublishedEvents(locale),
   ]);
   const results: SearchResult[] = [
-    ...products.map((item) => ({
-      id: item.id,
-      type: 'product' as const,
-      title: item.title,
-      summary: item.summary,
-      href: `${prefix}/products/${item.slug}`,
-    })),
+    ...products.map((item) => {
+      const link = resolveProductPublicLink(
+        { id: item.id, slug: item.slug, landingPage: item.landingPage },
+        locale,
+      );
+      return {
+        id: item.id,
+        type: 'product' as const,
+        title: item.title,
+        summary: item.summary,
+        href: link.href,
+        isExternal: link.isExternal,
+      };
+    }),
     ...projects.map((item) => ({
       id: item.id,
       type: 'project' as const,

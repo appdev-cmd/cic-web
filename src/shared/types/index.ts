@@ -25,6 +25,7 @@ export interface Product {
   videoUrl?: string;
   documents?: { id?: string; name: string; size?: string; url?: string }[];
   relatedProductIds?: number[];
+  landingPage?: string;
   seoTitle?: string;
   seoDescription?: string;
 }

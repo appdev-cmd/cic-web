@@ -10,6 +10,7 @@ import { Reveal } from '@shared/motion';
 import { SlidersHorizontal } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
+import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ProductDetailView } from './ProductDetailView';
 import type { PublicProductContactMap } from '@/features/sales-owners/types';
@@ -436,8 +437,13 @@ export function ProductsView({
             }
           }}
           onSelectProduct={(p) => {
-            const slug = (p as any).slug || p.id;
-            router.push(locale === 'en' ? `/en/products/${slug}` : `/products/${slug}`);
+            const slug = (p as Product & { slug?: string }).slug || p.id;
+            const target = resolveProductPublicLink({ ...p, slug: String(slug) }, locale);
+            if (target.isExternal) {
+              window.open(target.href, '_blank', 'noopener,noreferrer');
+            } else {
+              router.push(target.href);
+            }
           }}
           onContact={triggerContact}
           onDownload={triggerDownload}
@@ -553,8 +559,13 @@ export function ProductsView({
             paginationItems={paginationItems}
             onPageChange={handlePageChange}
             onSelectProduct={(p) => {
-              const slug = (p as any).slug || p.id;
-              router.push(locale === 'en' ? `/en/products/${slug}` : `/products/${slug}`);
+              const slug = (p as Product & { slug?: string }).slug || p.id;
+              const target = resolveProductPublicLink({ ...p, slug: String(slug) }, locale);
+              if (target.isExternal) {
+                window.open(target.href, '_blank', 'noopener,noreferrer');
+              } else {
+                router.push(target.href);
+              }
             }}
             onContact={triggerContact}
             onDownload={triggerDownload}

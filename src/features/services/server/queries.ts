@@ -1,6 +1,7 @@
 import 'server-only';
 import { getPostgresClient } from '@/server/db/postgres';
 import { normalizeMediaUrl } from '@/shared/lib/content';
+import { normalizeExternalProductUrl } from '@/shared/lib/productExternalLink';
 import type { Product } from '@/shared/types';
 import type { ServiceLocale, ServiceViewModel } from '../types';
 import { resolveServiceDomainKey } from '../domain/serviceCatalogContract';
@@ -83,8 +84,8 @@ export async function getPublishedServiceProducts(locale: ServiceLocale, ids: nu
   const sql = getPostgresClient();
   const isEn = locale === 'en';
   const prodProj = isEn
-    ? `id,name_en AS name,COALESCE(NULLIF(btrim(summary_en),''),'') AS summary,COALESCE(NULLIF(btrim(description_en),''),'') AS description,tags,image,icon,price,manufactory`
-    : `id,name,summary,description,tags,image,icon,price,manufactory`;
+    ? `id,name_en AS name,COALESCE(NULLIF(btrim(alias_en),''),alias) AS alias,COALESCE(NULLIF(btrim(summary_en),''),'') AS summary,COALESCE(NULLIF(btrim(description_en),''),'') AS description,tags,image,icon,price,manufactory,landing_page`
+    : `id,name,alias,summary,description,tags,image,icon,price,manufactory,landing_page`;
   const localeFilter = isEn
     ? `AND NULLIF(btrim(name_en), '') IS NOT NULL`
     : `AND NULLIF(btrim(name), '') IS NOT NULL`;
@@ -107,5 +108,6 @@ export async function getPublishedServiceProducts(locale: ServiceLocale, ids: nu
       .filter(Boolean),
     img: normalizeMediaUrl(String(row.image ?? '')),
     icon: normalizeMediaUrl(String(row.icon ?? '')),
+    landingPage: normalizeExternalProductUrl(row.landing_page) ?? undefined,
   }));
 }

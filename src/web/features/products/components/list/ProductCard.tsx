@@ -3,10 +3,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { MOTION_DURATION, RevealItem } from '@shared/motion';
-import { PhoneCall, Download, ShoppingCart, ChevronRight, Layers } from 'lucide-react';
+import { PhoneCall, Download, ShoppingCart, ChevronRight, ExternalLink, Layers } from 'lucide-react';
 import { Product } from '@shared/types';
 import { useI18n } from '@/shared/i18n';
-import { buildPublicDetailHref } from '@/web/utils/publicLinks';
+import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { canShowProductDownloadAction } from '@/shared/lib/productDownloads';
 import { normalizeProductPrice } from '@/shared/lib/productPrice';
 
@@ -33,7 +33,10 @@ export function ProductCard({
   const showDownloadAction = canShowProductDownloadAction(product);
   const imageSrc = product.icon || product.img;
   const productSlug = (product as Product & { slug?: string }).slug || product.id;
-  const detailHref = buildPublicDetailHref(locale, 'products', productSlug);
+  const { href: detailHref, isExternal } = resolveProductPublicLink(
+    { ...product, slug: String(productSlug) },
+    locale,
+  );
 
   return (
     <RevealItem
@@ -67,12 +70,23 @@ export function ProductCard({
             )}
           </div>
           <h2 className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug group-hover:text-orange-600 transition-colors line-clamp-2 flex-1">
-            <Link
-              href={detailHref}
-              className="focus:outline-none after:absolute after:inset-0 after:z-0"
-            >
-              {product.name}
-            </Link>
+            {isExternal ? (
+              <a
+                href={detailHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="focus:outline-none after:absolute after:inset-0 after:z-0"
+              >
+                {product.name}
+              </a>
+            ) : (
+              <Link
+                href={detailHref}
+                className="focus:outline-none after:absolute after:inset-0 after:z-0"
+              >
+                {product.name}
+              </Link>
+            )}
           </h2>
         </div>
 
@@ -143,7 +157,11 @@ export function ProductCard({
       {/* Product Details Action at Bottom */}
       <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between text-xs sm:text-[13px] font-bold text-orange-600 group-hover:text-orange-700 transition-colors">
         <span className="font-bold tracking-tight">{isEn ? 'Product Details' : 'Chi tiết sản phẩm'}</span>
-        <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+        {isExternal ? (
+          <ExternalLink size={14} className="group-hover:translate-x-0.5 transition-transform" />
+        ) : (
+          <ChevronRight size={15} className="group-hover:translate-x-0.5 transition-transform" />
+        )}
       </div>
     </RevealItem>
   );

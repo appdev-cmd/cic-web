@@ -10,10 +10,11 @@ import {
   type ProductDownloadDocument,
 } from '@/shared/lib/productDownloads';
 import { normalizeProductPrice } from '@/shared/lib/productPrice';
+import { normalizeExternalProductUrl } from '@/shared/lib/productExternalLink';
 import { extractProductVideoUrl, normalizeProductHtml, normalizeProductMediaUrl } from '../mappers';
 type ProductReference = Product & { slug: string };
-type Row={id:unknown;name:unknown;alias:unknown;summary:unknown;description:unknown;image:unknown;published:unknown;ordering:unknown;category_name?:unknown};
-const map=(r:Row):ProductViewModel=>({id:String(r.id),title:String(r.name??''),slug:String(r.alias??r.id),summary:r.summary==null?(r.description==null?null:String(r.description)):String(r.summary),image:r.image==null?null:String(r.image),category:r.category_name==null?null:String(r.category_name),published:r.published===true,ordering:Number(r.ordering??0)});
+type Row={id:unknown;name:unknown;alias:unknown;summary:unknown;description:unknown;image:unknown;published:unknown;ordering:unknown;category_name?:unknown;landing_page?:unknown};
+const map=(r:Row):ProductViewModel=>({id:String(r.id),title:String(r.name??''),slug:String(r.alias??r.id),summary:r.summary==null?(r.description==null?null:String(r.description)):String(r.summary),image:r.image==null?null:String(r.image),category:r.category_name==null?null:String(r.category_name),published:r.published===true,ordering:Number(r.ordering??0),landingPage:normalizeExternalProductUrl(r.landing_page)});
 export async function listPublishedProducts(
   options: { categoryAlias?: string; search?: string; locale?: 'vi' | 'en' } | 'vi' | 'en' = {}
 ) {
@@ -30,7 +31,7 @@ export async function listPublishedProducts(
                  COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias,
                  NULLIF(btrim(p.summary_en), '') AS summary,
                  NULLIF(btrim(p.description_en), '') AS description,
-                 p.image, p.published, p.ordering,
+                 p.image, p.published, p.ordering, p.landing_page,
                  (SELECT string_agg(COALESCE(NULLIF(btrim(c.name_en), ''), c.name), ', ' ORDER BY c.ordering, c.id)
                   FROM cic_products_categories_rel r
                   JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
@@ -53,7 +54,7 @@ export async function listPublishedProducts(
                    coalesce(p.edited_time, p.created_time) DESC NULLS LAST, p.id DESC
         `
       : await sql`
-          SELECT p.id, p.name, p.alias, p.summary, p.description, p.image, p.published, p.ordering,
+          SELECT p.id, p.name, p.alias, p.summary, p.description, p.image, p.published, p.ordering, p.landing_page,
                  (SELECT string_agg(c.name, ', ' ORDER BY c.ordering, c.id)
                   FROM cic_products_categories_rel r
                   JOIN cic_products_categories c ON c.id = r.category_id AND c.published = true
@@ -74,12 +75,12 @@ export async function listPublishedProducts(
         `;
   return rows.map((r) => map(r as Row));
 }
-export async function getPublishedProductBySlug(slug:string){const sql=getPostgresClient();const[row]=await sql`SELECT p.id,p.name,p.alias,p.summary,p.description,p.image,p.published,p.ordering,(SELECT string_agg(c.name,', ' ORDER BY c.ordering,c.id) FROM cic_products_categories_rel r JOIN cic_products_categories c ON c.id=r.category_id AND c.published=true WHERE r.product_id=p.id) category_name FROM cic_products p WHERE p.published=true AND p.name NOT ILIKE '[Du lieu da bi xoa%' AND p.alias=${slug} LIMIT 1`;return row?map(row as Row):null;}
+export async function getPublishedProductBySlug(slug:string){const sql=getPostgresClient();const[row]=await sql`SELECT p.id,p.name,p.alias,p.summary,p.description,p.image,p.published,p.ordering,p.landing_page,(SELECT string_agg(c.name,', ' ORDER BY c.ordering,c.id) FROM cic_products_categories_rel r JOIN cic_products_categories c ON c.id=r.category_id AND c.published=true WHERE r.product_id=p.id) category_name FROM cic_products p WHERE p.published=true AND p.name NOT ILIKE '[Du lieu da bi xoa%' AND p.alias=${slug} LIMIT 1`;return row?map(row as Row):null;}
 
-export async function getPublishedProductById(id: number): Promise<{ id: number; alias: string; name: string } | null> {
+export async function getPublishedProductById(id: number): Promise<{ id: number; alias: string; name: string; landing_page: string | null } | null> {
   const sql = getPostgresClient();
-  const [row] = await sql<{ id: number; alias: string; name: string }[]>`
-    SELECT id, alias, name 
+  const [row] = await sql<{ id: number; alias: string; name: string; landing_page: string | null }[]>`
+    SELECT id, alias, name, landing_page 
     FROM cic_products 
     WHERE published = true AND id = ${id} 
     LIMIT 1
@@ -93,6 +94,7 @@ type ReferenceRow = {
   product_type_id?: unknown; product_type_name: unknown; video: unknown; link_video: unknown; feature_details: unknown;
   category_names: unknown;
   tags: unknown;
+  landing_page?: unknown;
   seo_title: unknown; seo_description: unknown;
   slides: unknown; related_ids: unknown;
   file_name1: unknown; file_download1: unknown; link_download1: unknown;
@@ -143,6 +145,7 @@ function mapReferenceRow(row: ReferenceRow, locale: 'vi' | 'en' = 'vi'): Product
     slides: Array.isArray(row.slides) ? row.slides.map(normalizeProductMediaUrl).filter(Boolean) : undefined,
     relatedProductIds: Array.isArray(row.related_ids) ? row.related_ids.map(Number).filter(Number.isFinite) : [],
     documents,
+    landingPage: normalizeExternalProductUrl(row.landing_page) ?? undefined,
     seoTitle: row.seo_title == null ? undefined : String(row.seo_title),
     seoDescription: row.seo_description == null ? undefined : String(row.seo_description),
   };
@@ -206,6 +209,7 @@ function mapCatalogReferenceRow(row: Partial<ReferenceRow>, locale: 'vi' | 'en' 
     slides: undefined,
     relatedProductIds: Array.isArray(row.related_ids) ? row.related_ids.map(Number).filter(Number.isFinite) : [],
     documents,
+    landingPage: normalizeExternalProductUrl(row.landing_page) ?? undefined,
     seoTitle: row.seo_title == null ? undefined : String(row.seo_title),
     seoDescription: row.seo_description == null ? undefined : String(row.seo_description),
   };
@@ -223,7 +227,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
           COALESCE(NULLIF(btrim(p.alias_en), ''), p.alias) AS alias,
           p.price,
           COALESCE(NULLIF(btrim(p.summary_en), ''), NULLIF(btrim(left(regexp_replace(coalesce(p.description_en, ''), '<[^>]+>', ' ', 'g'), 300)), '')) AS summary,
-          p.image, p.icon, p.tags,
+          p.image, p.icon, p.tags, p.landing_page,
           COALESCE(NULLIF(btrim(p.seo_title_en), ''), p.name_en) AS seo_title,
           NULLIF(btrim(p.seo_description_en), '') AS seo_description,
           COALESCE(NULLIF(btrim(b.name_en), ''), b.name, p.manufactory_name) AS manufactory_name,
@@ -261,7 +265,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
     : await sql<ReferenceRow[]>`
         SELECT p.id, p.name, p.alias, p.price,
           coalesce(p.summary, left(p.description, 300)) as summary,
-          p.image, p.icon, p.tags, p.seo_title, p.seo_description,
+          p.image, p.icon, p.tags, p.landing_page, p.seo_title, p.seo_description,
           coalesce(b.name, p.manufactory_name) manufactory_name,
           (SELECT array_agg(a.name ORDER BY r.ordering, a.ordering, a.id)
            FROM cic_products_applications_rel r
@@ -299,7 +303,7 @@ async function fetchPublishedProductsForReference(locale: 'vi' | 'en' = 'vi'): P
 
 const getCachedPublishedProductsForReference = unstable_cache(
   async (locale: 'vi' | 'en') => fetchPublishedProductsForReference(locale),
-  ['public-products-reference-v4'],
+  ['public-products-reference-v5'],
   { revalidate: 60, tags: [PUBLIC_PRODUCTS_CACHE_TAG] }
 );
 
@@ -379,7 +383,7 @@ export async function getPublishedProductBySlugForReference(slug: string, locale
           p.price,
           NULLIF(btrim(p.summary_en), '') AS summary,
           NULLIF(btrim(p.description_en), '') AS description,
-          p.image, p.icon, p.tags,
+          p.image, p.icon, p.tags, p.landing_page,
           COALESCE(NULLIF(btrim(p.seo_title_en), ''), p.name_en) AS seo_title,
           NULLIF(btrim(p.seo_description_en), '') AS seo_description,
           COALESCE(NULLIF(btrim(b.name_en), ''), b.name, p.manufactory_name) AS manufactory_name,
@@ -419,7 +423,7 @@ export async function getPublishedProductBySlugForReference(slug: string, locale
         LIMIT 1
       `
     : await sql<ReferenceRow[]>`
-        SELECT p.id, p.name, p.alias, p.price, p.summary, p.description, p.image, p.icon, p.tags, p.seo_title, p.seo_description,
+        SELECT p.id, p.name, p.alias, p.price, p.summary, p.description, p.image, p.icon, p.tags, p.landing_page, p.seo_title, p.seo_description,
           coalesce(b.name, p.manufactory_name) manufactory_name,
           (SELECT array_agg(a.name ORDER BY r.ordering, a.ordering, a.id)
            FROM cic_products_applications_rel r
