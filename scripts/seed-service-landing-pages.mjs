@@ -1182,11 +1182,11 @@ const SEEDS = [
           layout: 'split_right',
           imageFit: 'contain',
           images: [
-            { url: `${IMG}/sustainability/kix-yp89zfyi63u7.webp`, caption: 'Trao đổi về kiểm kê khí nhà kính tại doanh nghiệp xi măng.', sourceLabel: 'Nguồn: CIC', sourceUrl: 'https://www.cic.com.vn/cic-trien-khai-tu-van-dich-vu-kiem-ke-khi-nha-kinh-cho-nhieu-khach-hang-nganh-xi-mang-n1178.html' },
-            { url: `${IMG}/sustainability/kix-lajkeftw8wrb.webp`, caption: 'Khảo sát nhà máy Thép Kyoei Việt Nam.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/du-an/tu-van-ke-hoach-giam-phat-thai-khi-nha-kinh-cho-thep-kyoei-viet-nam/' },
-            { url: `${IMG}/sustainability/kix-kiuqbt5a5cmi.webp`, caption: 'CBAM và yêu cầu dữ liệu phát thải hàng hóa.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/cbam-la-gi/' },
-            { url: `${IMG}/sustainability/kix-17veno2odqjz.webp`, caption: 'Ba trụ cột ESG: Môi trường, Xã hội và Quản trị.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/tu-van-bao-cao-esg/' },
-            { url: `${IMG}/sustainability/kix-x0d86k4ecj2b.webp`, caption: 'Cage Carbon hỗ trợ quản lý dữ liệu carbon.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/du-an/tu-van-ke-hoach-giam-phat-thai-khi-nha-kinh-cho-thep-kyoei-viet-nam/' },
+            { url: `${IMG}/sustainability/kix-yp89zfyi63u7.webp`, caption: 'Trao đổi về kiểm kê khí nhà kính tại doanh nghiệp xi măng.' },
+            { url: `${IMG}/sustainability/kix-lajkeftw8wrb.webp`, caption: 'Khảo sát nhà máy Thép Kyoei Việt Nam.' },
+            { url: `${IMG}/sustainability/kix-kiuqbt5a5cmi.webp`, caption: 'CBAM và yêu cầu dữ liệu phát thải hàng hóa.' },
+            { url: `${IMG}/sustainability/kix-17veno2odqjz.webp`, caption: 'Ba trụ cột ESG: Môi trường, Xã hội và Quản trị.' },
+            { url: `${IMG}/sustainability/kix-x0d86k4ecj2b.webp`, caption: 'Cage Carbon hỗ trợ quản lý dữ liệu carbon.' },
           ],
         },
         {
@@ -1207,8 +1207,8 @@ const SEEDS = [
           layout: 'split_right',
           imageFit: 'contain',
           images: [
-            { url: `${IMG}/sustainability/kix-p3ipqtrhv2h6.webp`, caption: 'LCA và hồ sơ tuyên bố môi trường sản phẩm EPD.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/tu-van-epd/' },
-            { url: `${IMG}/sustainability/kix-ugdisc2lbz0z.webp`, caption: 'Nhãn xanh Singapore Green Label.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/nhan-xanh-singapore-singapore-green-label/' },
+            { url: `${IMG}/sustainability/kix-p3ipqtrhv2h6.webp`, caption: 'LCA và hồ sơ tuyên bố môi trường sản phẩm EPD.' },
+            { url: `${IMG}/sustainability/kix-ugdisc2lbz0z.webp`, caption: 'Nhãn xanh Singapore Green Label.' },
           ],
         },
         {
@@ -1228,7 +1228,7 @@ const SEEDS = [
           ],
           layout: 'split_left',
           images: [
-            { url: `${IMG}/sustainability/kix-vluysdc4zq5a.webp`, caption: 'Phối cảnh minh họa công trình xanh.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/tu-van-cong-trinh-xanh-leed-edge-breeam-lotus/' },
+            { url: `${IMG}/sustainability/kix-vluysdc4zq5a.webp`, caption: 'Phối cảnh minh họa công trình xanh.' },
           ],
         },
         {
@@ -1249,8 +1249,8 @@ const SEEDS = [
           layout: 'split_right',
           imageFit: 'contain',
           images: [
-            { url: `${IMG}/sustainability/kix-587ece8e617x.webp`, caption: 'Tín chỉ carbon và giải pháp bù trừ.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/tin-chi-carbon-carbon-credit/' },
-            { url: `${IMG}/sustainability/kix-rxbbc3f9fojg.webp`, caption: 'Nguồn điện tái tạo cho chứng chỉ I-REC.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/dich-vu-tu-van-dang-ky-va-phat-hanh-i-rec-cho-du-an-dien-tai-tao/' },
+            { url: `${IMG}/sustainability/kix-587ece8e617x.webp`, caption: 'Tín chỉ carbon và giải pháp bù trừ.' },
+            { url: `${IMG}/sustainability/kix-rxbbc3f9fojg.webp`, caption: 'Nguồn điện tái tạo cho chứng chỉ I-REC.' },
           ],
         },
         {
@@ -1271,7 +1271,7 @@ const SEEDS = [
           layout: 'split_right',
           imageFit: 'contain',
           images: [
-            { url: `${IMG}/sustainability/kix-yq3bpz6lspyw.webp`, caption: 'METRON hỗ trợ quản lý và tối ưu năng lượng.', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/he-thong-quan-ly-nang-luong-toi-uu-su-dung-dien-2/' },
+            { url: `${IMG}/sustainability/kix-yq3bpz6lspyw.webp`, caption: 'METRON hỗ trợ quản lý và tối ưu năng lượng.' },
           ],
         },
         {
@@ -1290,7 +1290,7 @@ const SEEDS = [
           layout: 'split_left',
           imageFit: 'contain',
           images: [
-            { url: `${IMG}/sustainability/kix-snvtjt36maak.webp`, caption: 'Thu hồi, sử dụng và lưu trữ CO₂ (CCUS).', sourceLabel: 'Nguồn: Net Zero 2050', sourceUrl: 'https://netzero2050.vn/giai-phap/cong-nghe-ccus/' },
+            { url: `${IMG}/sustainability/kix-snvtjt36maak.webp`, caption: 'Thu hồi, sử dụng và lưu trữ CO₂ (CCUS).' },
           ],
         },
         {
@@ -1307,7 +1307,7 @@ const SEEDS = [
           layout: 'split_right',
           imageFit: 'contain',
           images: [
-            { url: `${IMG}/sustainability/kix-o92dce6nktjc.webp`, caption: 'Mô hình thị trường carbon trong tài liệu giới thiệu Carbon Sim.', sourceLabel: 'Nguồn: CIC', sourceUrl: 'https://www.cic.com.vn/carbon-sim-%E2%80%93-cong-cu-mo-phong-giao-dich-tren-thi-truong-carbon-cho-doanh-nghiep-n1083.html' },
+            { url: `${IMG}/sustainability/kix-o92dce6nktjc.webp`, caption: 'Mô hình thị trường carbon trong tài liệu giới thiệu Carbon Sim.' },
           ],
         },
         {
