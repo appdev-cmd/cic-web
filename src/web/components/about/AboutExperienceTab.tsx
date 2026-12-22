@@ -1,48 +1,38 @@
 import { motion } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
 import { CIC_EASE, MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
-import { GlobalPartnerMap } from '../GlobalPartnerMap';
-import type { StoredPartnerMapLayout } from '../CountryPartnerNetwork';
 import { createElementBinding, createCollectionItemPath } from '@shared/visual-editing/elementBindingTypes';
 import { bindElement as bindElementRuntime } from '@shared/visual-editing/bindElement';
 import type { ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
 import type { AboutCapacityModel, PageRenderPolicy } from '@shared/page-content/models';
+import type { FlipbookDocumentModel } from '@/features/flipbook/domain/flipbookContract';
+import { EmbeddedProfileFlipbook } from '@/web/features/flipbook/EmbeddedProfileFlipbook';
 import { useI18n } from '@/shared/i18n';
 import { resolveAllowedVideoEmbedSrc } from '@/shared/lib/rich-text-embeds';
-import { resolveProfileHref } from '@/features/flipbook/domain/flipbookContract';
 import { textFrom } from './aboutUtils';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface AboutExperienceTabProps {
   capacityConfig: Record<string, unknown>;
-  experienceConfig: Record<string, unknown>;
-  ctaConfig: Record<string, unknown>;
   capacityContent: AboutCapacityModel;
   displayedMetrics: readonly { id?: string; value: string; label: string }[];
   displayedExperienceItems: Array<{ title: string; description: string; imageId: string }>;
-  savedMapLayout?: StoredPartnerMapLayout;
-  targetMapSection?: { id?: string };
+  profileDoc?: FlipbookDocumentModel | null;
   bindingRegistry: ElementBindingRegistry;
   renderPolicy: PageRenderPolicy;
   resolveMediaUrl: (id: string) => string;
   editMode?: boolean;
-  onConfigValueChange?: (sectionId: string, path: Array<string | number>, value: any) => void;
 }
 
 export function AboutExperienceTab({
   capacityConfig,
-  experienceConfig,
-  ctaConfig,
   capacityContent,
   displayedMetrics,
   displayedExperienceItems,
-  savedMapLayout,
-  targetMapSection,
+  profileDoc = null,
   bindingRegistry,
   renderPolicy,
   resolveMediaUrl,
   editMode = false,
-  onConfigValueChange,
 }: AboutExperienceTabProps) {
   const { locale } = useI18n();
   const isEn = locale === 'en';
@@ -331,80 +321,17 @@ export function AboutExperienceTab({
               })}
             </div>
 
-            {/* Global Technology Partner Network Map Component */}
-            <Reveal variant="fade" duration={MOTION_DURATION.base} disabled={!renderPolicy.motionEnabled} className="mx-auto mb-6 w-full md:mb-8">
-              <GlobalPartnerMap
-                title={textFrom(
-                  experienceConfig,
-                  'partnerMapTitle',
-                  textFrom(capacityConfig, 'partnerMapTitle', isEn ? 'Key Technology Partner Network' : 'Mạng lưới đối tác công nghệ tiêu biểu')
-                )}
-                subtitle={textFrom(
-                  experienceConfig,
-                  'partnerMapSubtitle',
-                  textFrom(
-                    capacityConfig,
-                    'partnerMapSubtitle',
-                    isEn
-                      ? 'From Vietnam, CIC connects with world-leading tech corporations in an extensive international cooperation network.'
-                      : 'Từ Việt Nam, CIC kết nối với các hãng công nghệ hàng đầu trong mạng lưới hợp tác quốc tế.'
-                  )
-                )}
+            <section
+              data-page-builder-section-key="about.contact_cta"
+              className="w-full pt-4 sm:pt-6"
+            >
+              <EmbeddedProfileFlipbook
+                document={profileDoc}
+                locale={locale}
+                sectionTitle={isEn ? 'Company Profile' : 'Hồ sơ năng lực CIC'}
                 editMode={editMode}
-                layoutData={savedMapLayout}
-                onLayoutChange={(nextLayout) => {
-                  if (targetMapSection?.id) {
-                    onConfigValueChange?.(targetMapSection.id, ['partnerMapLayout'], nextLayout);
-                  }
-                }}
-                titleProps={
-                  {
-                    'data-page-builder-config-path': JSON.stringify(['partnerMapTitle']),
-                    ...bindElementRuntime<HTMLHeadingElement>(
-                      createElementBinding({
-                        sectionKey: 'about.experience',
-                        elementPath: 'partnerMapTitle',
-                        semantic: 'text',
-                        ownership: 'section-config',
-                        editable: true,
-                      }),
-                      bindingRegistry
-                    ),
-                  } as any
-                }
-                subProps={
-                  {
-                    'data-page-builder-config-path': JSON.stringify(['partnerMapSubtitle']),
-                    ...bindElementRuntime<HTMLParagraphElement>(
-                      createElementBinding({
-                        sectionKey: 'about.experience',
-                        elementPath: 'partnerMapSubtitle',
-                        semantic: 'text',
-                        ownership: 'section-config',
-                        editable: true,
-                      }),
-                      bindingRegistry
-                    ),
-                  } as any
-                }
               />
-            </Reveal>
-
-            <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
-              <a
-                data-page-builder-section-key="about.contact_cta"
-                data-page-builder-cta-key={JSON.stringify(['ctaLabel'])}
-                href={resolveProfileHref(textFrom(ctaConfig, 'ctaUrl', ''), locale)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-8 py-4 bg-orange-600 text-white font-black uppercase tracking-widest text-sm hover:bg-orange-700 transition-colors inline-flex items-center gap-3 rounded-[8px] shadow-lg shadow-orange-600/30 cursor-pointer"
-              >
-                <ArrowUpRight size={20} />
-                <span data-page-builder-config-path={JSON.stringify(['ctaLabel'])}>
-                  {textFrom(ctaConfig, 'ctaLabel', textFrom(ctaConfig, 'title', isEn ? 'Company Profile' : 'Hồ sơ năng lực (Profile)'))}
-                </span>
-              </a>
-            </Reveal>
+            </section>
           </div>
         </div>
       </div>

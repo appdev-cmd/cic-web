@@ -17,6 +17,42 @@ export const FLIPBOOK_PRESET_FALLBACK_FILENAME: Record<string, string> = {
   'bim-profile': 'bim.pdf',
 };
 
+export const PROFILE_FLIPBOOK_SLUG_BY_LOCALE = {
+  vi: 'ho-so-nang-luc',
+  en: 'company-profile',
+} as const;
+
+export interface FlipbookChapterItem {
+  id: string;
+  number: string;
+  title: string;
+  page: number;
+}
+
+const DEFAULT_PROFILE_CHAPTERS_VI: readonly FlipbookChapterItem[] = [
+  { id: 'cover-toc', number: '01', title: 'Trang bìa & Mục lục', page: 1 },
+  { id: 'about', number: '02', title: 'Giới thiệu về CIC', page: 4 },
+  { id: 'achievements', number: '03', title: 'Những thành tựu đạt được', page: 14 },
+  { id: 'software-hardware', number: '04', title: 'Phần mềm & Thiết bị công nghệ', page: 16 },
+  { id: 'consulting-bim', number: '05', title: 'Tư vấn, BIM & Phát triển bền vững', page: 29 },
+  { id: 'partners-clients', number: '06', title: 'Đối tác chiến lược & Khách hàng', page: 34 },
+  { id: 'contact', number: '07', title: 'Thông tin liên hệ', page: 40 },
+];
+
+const DEFAULT_PROFILE_CHAPTERS_EN: readonly FlipbookChapterItem[] = [
+  { id: 'cover-toc', number: '01', title: 'Cover & Table of Contents', page: 1 },
+  { id: 'about', number: '02', title: 'About CIC', page: 4 },
+  { id: 'achievements', number: '03', title: 'Key Achievements', page: 14 },
+  { id: 'software-hardware', number: '04', title: 'Software & Tech Equipment', page: 16 },
+  { id: 'consulting-bim', number: '05', title: 'Consulting, BIM & Sustainability', page: 29 },
+  { id: 'partners-clients', number: '06', title: 'Strategic Partners & Clients', page: 34 },
+  { id: 'contact', number: '07', title: 'Contact Information', page: 40 },
+];
+
+export function getDefaultProfileChapters(locale: AppLocale): readonly FlipbookChapterItem[] {
+  return locale === 'en' ? DEFAULT_PROFILE_CHAPTERS_EN : DEFAULT_PROFILE_CHAPTERS_VI;
+}
+
 export interface FlipbookDocumentModel {
   assetId: string;
   title: string;

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { AboutView } from '@/web/components/AboutView';
 import { getLegacyAboutCapacityContent, getLegacyAboutPageContent } from '@/shared/page-content/legacyPageContent';
 import type { AboutCapacityModel, AboutPageModel } from '@/shared/page-content/models';
+import type { FlipbookDocumentModel } from '@/features/flipbook/domain/flipbookContract';
 import { useI18n } from '@/shared/i18n';
 import { buildAboutTabHref, buildLocalizedStaticHref } from '@/web/utils/publicLinks';
 
@@ -16,6 +17,7 @@ interface PublicAboutRouteProps {
   }[];
   aboutContent?: AboutPageModel;
   capacityContent?: AboutCapacityModel;
+  profileDoc?: FlipbookDocumentModel | null;
 }
 
 export function PublicAboutRoute({
@@ -23,6 +25,7 @@ export function PublicAboutRoute({
   pageSections,
   aboutContent,
   capacityContent,
+  profileDoc,
 }: PublicAboutRouteProps) {
   const router = useRouter();
   const { locale } = useI18n();
@@ -39,6 +42,7 @@ export function PublicAboutRoute({
       aboutContent={aboutContent ?? getLegacyAboutPageContent()}
       capacityContent={capacityContent ?? getLegacyAboutCapacityContent()}
       pageSections={pageSections}
+      profileDoc={profileDoc}
     />
   );
 }

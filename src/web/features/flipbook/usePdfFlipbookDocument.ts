@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist';
 
-export type PdfFlipbookStatus = 'loading' | 'ready' | 'error';
+export type PdfFlipbookStatus = 'idle' | 'loading' | 'ready' | 'error';
 export type RenderPriority = 'high' | 'low';
 
 interface CachedCanvasEntry {
@@ -62,7 +62,11 @@ function releaseCanvasMemory(canvas: HTMLCanvasElement): void {
   canvas.height = 0;
 }
 
-export function usePdfFlipbookDocument(pdfUrl: string, isEn: boolean): UsePdfFlipbookDocumentResult {
+export function usePdfFlipbookDocument(
+  pdfUrl: string,
+  isEn: boolean,
+  enabled = true
+): UsePdfFlipbookDocumentResult {
   const [status, setStatus] = useState<PdfFlipbookStatus>('loading');
   const [progressPercent, setProgressPercent] = useState(0);
   const [numPages, setNumPages] = useState(0);
@@ -405,6 +409,11 @@ export function usePdfFlipbookDocument(pdfUrl: string, isEn: boolean): UsePdfFli
 
     clearCacheAndQueue();
 
+    if (!enabled || !pdfUrl) {
+      pdfDocRef.current = null;
+      return;
+    }
+
     async function loadDocument() {
       try {
         const pdfjs = await import('pdfjs-dist');
@@ -481,10 +490,12 @@ export function usePdfFlipbookDocument(pdfUrl: string, isEn: boolean): UsePdfFli
         void loadedDoc.cleanup();
       }
     };
-  }, [clearCacheAndQueue, isEn, pdfUrl, putCacheEntry, reloadNonce, renderPageToOffscreenCanvas]);
+  }, [clearCacheAndQueue, enabled, isEn, pdfUrl, putCacheEntry, reloadNonce, renderPageToOffscreenCanvas]);
+
+  const effectiveStatus: PdfFlipbookStatus = !enabled || !pdfUrl ? 'idle' : status;
 
   return {
-    status,
+    status: effectiveStatus,
     progressPercent,
     numPages,
     aspectRatio,

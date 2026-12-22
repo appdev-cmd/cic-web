@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { getPublishedAboutPage } from '@/features/static-pages/server/aboutResolver';
+import { PROFILE_FLIPBOOK_SLUG_BY_LOCALE } from '@/features/flipbook/domain/flipbookContract';
+import { resolveFlipbookDocument } from '@/features/flipbook/server/queries';
 import { PublicAboutRoute } from '@/app/(public)/about/PublicAboutRoute';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
@@ -69,7 +71,12 @@ export default async function EnAboutPage({
 }) {
   const { tab } = await searchParams;
   const resolved = resolveEnAboutTab(tab);
-  const pageData = await getPublishedAboutPage('en', resolved.pageCode);
+  const [pageData, profileDoc] = await Promise.all([
+    getPublishedAboutPage('en', resolved.pageCode),
+    resolved.tab === 'experience'
+      ? resolveFlipbookDocument(PROFILE_FLIPBOOK_SLUG_BY_LOCALE.en, 'en')
+      : Promise.resolve(null),
+  ]);
 
   return (
     <PublicAboutRoute
@@ -77,6 +84,7 @@ export default async function EnAboutPage({
       pageSections={pageData.pageSections}
       aboutContent={pageData.aboutContent}
       capacityContent={pageData.capacityContent}
+      profileDoc={profileDoc}
     />
   );
 }

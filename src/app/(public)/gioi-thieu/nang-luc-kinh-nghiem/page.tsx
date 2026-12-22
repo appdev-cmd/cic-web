@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { getPublishedAboutPage } from '@/features/static-pages/server/aboutResolver';
+import { PROFILE_FLIPBOOK_SLUG_BY_LOCALE } from '@/features/flipbook/domain/flipbookContract';
+import { resolveFlipbookDocument } from '@/features/flipbook/server/queries';
 import { PublicAboutRoute } from '@/app/(public)/about/PublicAboutRoute';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
@@ -22,7 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function CapacityExperiencePage() {
-  const pageData = await getPublishedAboutPage('vi', 'capacity_experience');
+  const [pageData, profileDoc] = await Promise.all([
+    getPublishedAboutPage('vi', 'capacity_experience'),
+    resolveFlipbookDocument(PROFILE_FLIPBOOK_SLUG_BY_LOCALE.vi, 'vi'),
+  ]);
 
   return (
     <PublicAboutRoute
@@ -30,6 +35,7 @@ export default async function CapacityExperiencePage() {
       pageSections={pageData.pageSections}
       aboutContent={pageData.aboutContent}
       capacityContent={pageData.capacityContent}
+      profileDoc={profileDoc}
     />
   );
 }

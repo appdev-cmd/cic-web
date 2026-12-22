@@ -10,6 +10,7 @@ interface FlipbookPageSurfaceProps {
   renderWidth: number;
   isEn: boolean;
   side?: 'left' | 'right' | 'single';
+  theme?: 'dark' | 'light';
   getCachedCanvas: (pageNumber: number, targetWidth: number) => HTMLCanvasElement | null;
   requestPageCanvas: (
     pageNumber: number,
@@ -43,6 +44,7 @@ export const FlipbookPageSurface: React.FC<FlipbookPageSurfaceProps> = ({
   renderWidth,
   isEn,
   side = 'single',
+  theme = 'dark',
   getCachedCanvas,
   requestPageCanvas,
 }) => {
@@ -87,7 +89,11 @@ export const FlipbookPageSurface: React.FC<FlipbookPageSurfaceProps> = ({
     return (
       <div
         style={{ width, height }}
-        className="relative bg-slate-900/20 border border-white/5 overflow-hidden select-none"
+        className={
+          theme === 'light'
+            ? 'relative bg-slate-200/45 border border-slate-200/80 overflow-hidden select-none'
+            : 'relative bg-slate-900/20 border border-white/5 overflow-hidden select-none'
+        }
         aria-hidden="true"
       />
     );
@@ -104,7 +110,7 @@ export const FlipbookPageSurface: React.FC<FlipbookPageSurfaceProps> = ({
         className="absolute inset-0 flex flex-col items-center justify-center bg-[#f8f7f4] text-slate-400 pointer-events-none"
         aria-hidden="true"
       >
-        <span className="text-[11px] font-mono tracking-wider uppercase opacity-70">
+        <span className="text-[11px] font-sans tabular-nums tracking-wider uppercase opacity-70">
           {isEn ? `Page ${pageNumber}` : `Trang ${pageNumber}`}
         </span>
       </div>

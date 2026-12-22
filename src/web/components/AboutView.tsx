@@ -13,6 +13,7 @@ import {
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import type { AboutCapacityModel, AboutPageModel, PageRenderPolicy } from '@shared/page-content/models';
+import type { FlipbookDocumentModel } from '@/features/flipbook/domain/flipbookContract';
 import { productionRenderPolicy } from '@shared/page-content/models';
 import { getLegacyAboutCapacityContent, getLegacyAboutPageContent } from '@shared/page-content/legacyPageContent';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
@@ -37,6 +38,7 @@ export interface AboutViewProps {
   onNavigateToContact?: () => void;
   capacityContent?: AboutCapacityModel;
   aboutContent?: AboutPageModel;
+  profileDoc?: FlipbookDocumentModel | null;
   renderPolicy?: PageRenderPolicy;
   bindingRegistry?: ElementBindingRegistry;
   pageSections?: readonly {
@@ -55,6 +57,7 @@ export const AboutView = ({
   setActiveTab,
   capacityContent = getLegacyAboutCapacityContent(),
   aboutContent = getLegacyAboutPageContent(),
+  profileDoc = null,
   renderPolicy = productionRenderPolicy,
   bindingRegistry = elementBindingRegistry,
   pageSections,
@@ -81,7 +84,6 @@ export const AboutView = ({
   const orgConfig = configFor('about.organization');
   const capacityConfig = configFor('about.capacity');
   const experienceConfig = configFor('about.experience');
-  const ctaConfig = configFor('about.contact_cta');
 
   const targetMapSection =
     pageSections?.find((section) => section.sectionKey === 'about.experience') ??
@@ -349,18 +351,14 @@ export const AboutView = ({
             {localTab === 'experience' && (
               <AboutExperienceTab
                 capacityConfig={capacityConfig}
-                experienceConfig={experienceConfig}
-                ctaConfig={ctaConfig}
                 capacityContent={capacityContent}
                 displayedMetrics={displayedMetrics}
                 displayedExperienceItems={displayedExperienceItems}
-                savedMapLayout={savedPartnersMapLayout}
-                targetMapSection={targetMapSection}
+                profileDoc={profileDoc}
                 bindingRegistry={bindingRegistry}
                 renderPolicy={renderPolicy}
                 resolveMediaUrl={resolveMediaUrl}
                 editMode={editMode}
-                onConfigValueChange={onConfigValueChange}
               />
             )}
           </AnimatePresence>

@@ -52,6 +52,8 @@ interface FlipbookBookStageProps {
   isEn: boolean;
   canPrev: boolean;
   canNext: boolean;
+  theme?: 'dark' | 'light';
+  embedded?: boolean;
   flipAnim: FlipAnimationState | null;
   getCachedCanvas: (pageNumber: number, targetWidth: number) => HTMLCanvasElement | null;
   requestPageCanvas: (
@@ -73,6 +75,8 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
   isEn,
   canPrev,
   canNext,
+  theme = 'dark',
+  embedded = false,
   flipAnim,
   getCachedCanvas,
   requestPageCanvas,
@@ -97,10 +101,16 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
   };
 
   const bookWidth = displayMode === 'double' ? pageWidth * 2 : pageWidth;
+  const isLight = theme === 'light';
+  const arrowBaseClass = isLight
+    ? 'w-9 h-9 rounded-full bg-white/95 hover:bg-orange-600 text-slate-700 hover:text-white border border-slate-200 shadow-sm items-center justify-center transition-colors disabled:opacity-30 disabled:hover:bg-white/95 disabled:hover:text-slate-700 disabled:cursor-not-allowed cursor-pointer'
+    : 'w-11 h-11 rounded-full bg-slate-950/75 hover:bg-orange-600 text-white border border-white/15 shadow-xl items-center justify-center backdrop-blur-md transition-colors disabled:opacity-25 disabled:hover:bg-slate-950/75 disabled:cursor-not-allowed cursor-pointer';
 
   return (
     <div
-      className="relative flex-1 w-full h-full flex items-center justify-center overflow-auto px-3 sm:px-14 pt-3 pb-20"
+      className={`relative flex-1 w-full h-full flex items-center justify-center overflow-auto ${
+        embedded ? 'px-2 sm:px-12 py-4' : 'px-3 sm:px-14 pt-3 pb-20'
+      }`}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
@@ -110,9 +120,11 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
         disabled={!canPrev}
         onClick={() => onStep(-1)}
         aria-label={isEn ? 'Previous page' : 'Trang trước'}
-        className="hidden sm:flex fixed left-3 md:left-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-slate-950/75 hover:bg-orange-600 text-white border border-white/15 shadow-xl items-center justify-center backdrop-blur-md transition-colors disabled:opacity-25 disabled:hover:bg-slate-950/75 disabled:cursor-not-allowed cursor-pointer"
+        className={`hidden sm:flex ${
+          embedded ? 'absolute left-2.5 sm:left-3.5' : 'fixed left-3 md:left-5'
+        } top-1/2 -translate-y-1/2 z-30 ${arrowBaseClass}`}
       >
-        <ChevronLeft className="w-5 h-5" />
+        <ChevronLeft className={isLight ? 'w-4 h-4' : 'w-5 h-5'} />
       </button>
 
       {/* Side floating Next Arrow */}
@@ -121,9 +133,11 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
         disabled={!canNext}
         onClick={() => onStep(1)}
         aria-label={isEn ? 'Next page' : 'Trang tiếp'}
-        className="hidden sm:flex fixed right-3 md:right-5 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-slate-950/75 hover:bg-orange-600 text-white border border-white/15 shadow-xl items-center justify-center backdrop-blur-md transition-colors disabled:opacity-25 disabled:hover:bg-slate-950/75 disabled:cursor-not-allowed cursor-pointer"
+        className={`hidden sm:flex ${
+          embedded ? 'absolute right-2.5 sm:right-3.5' : 'fixed right-3 md:right-5'
+        } top-1/2 -translate-y-1/2 z-30 ${arrowBaseClass}`}
       >
-        <ChevronRight className="w-5 h-5" />
+        <ChevronRight className={isLight ? 'w-4 h-4' : 'w-5 h-5'} />
       </button>
 
       {/* Scaled Book Container */}
@@ -135,7 +149,11 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
         }}
       >
         <div
-          className="relative origin-center shadow-[0_24px_60px_rgba(0,0,0,0.55)] rounded-sm overflow-hidden"
+          className={`relative origin-center rounded-sm overflow-hidden ${
+            isLight
+              ? 'shadow-[0_10px_28px_rgba(15,23,42,0.12)] ring-1 ring-slate-900/10'
+              : 'shadow-[0_24px_60px_rgba(0,0,0,0.55)]'
+          }`}
           style={{
             width: bookWidth,
             height: pageHeight,
@@ -151,6 +169,7 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                 renderWidth={renderWidth}
                 isEn={isEn}
                 side="single"
+                theme={theme}
                 getCachedCanvas={getCachedCanvas}
                 requestPageCanvas={requestPageCanvas}
               />
@@ -197,6 +216,7 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                   renderWidth={renderWidth}
                   isEn={isEn}
                   side="left"
+                  theme={theme}
                   getCachedCanvas={getCachedCanvas}
                   requestPageCanvas={requestPageCanvas}
                 />
@@ -207,6 +227,7 @@ export const FlipbookBookStage: React.FC<FlipbookBookStageProps> = ({
                   renderWidth={renderWidth}
                   isEn={isEn}
                   side="right"
+                  theme={theme}
                   getCachedCanvas={getCachedCanvas}
                   requestPageCanvas={requestPageCanvas}
                 />
