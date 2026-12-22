@@ -87,13 +87,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const homeStats = content.stats.items;
   const homeAwards = (content.awards?.items && content.awards.items.length > 0) ? Array.from(content.awards.items) : defaultHomeAwards;
   const projects = Array.from(content.projects.items);
-  const upcomingHomeEvents = (content.events?.upcomingEvents && content.events.upcomingEvents.length > 0)
-    ? Array.from(content.events.upcomingEvents)
+  const upcomingHomeEvents = content.events
+    ? Array.from(content.events.upcomingEvents ?? [])
     : defaultUpcomingHomeEvents;
-  const pastHomeEvents = (content.events?.pastEvents && content.events.pastEvents.length > 0)
-    ? Array.from(content.events.pastEvents)
+  const pastHomeEvents = content.events
+    ? Array.from(content.events.pastEvents ?? [])
     : defaultPastHomeEvents;
-  const newsItems = (content.news?.items && content.news.items.length > 0) ? Array.from(content.news.items) : defaultNewsItems;
+  const newsItems = content.news
+    ? Array.from(content.news.items ?? [])
+    : defaultNewsItems;
   const partners = (content.partners?.items && content.partners.items.length > 0) ? Array.from(content.partners.items) : defaultPartners;
   const introData = content.intro;
   const developedSoftware =

@@ -9,6 +9,7 @@ import {
   resolveNewsEntity,
   resolvePartnerEntity,
   getLiveFeaturedEntityIds,
+  hasRegisteredEntityOptions,
 } from './resolveReferenceEntity';
 import { parseLocaleNumber } from '../visual-editing/inlineTextEditing';
 
@@ -323,6 +324,7 @@ function resolveHomeContent(
         if (item) refUpcoming.push(item);
       });
     }
+    const hasLiveEntities = hasRegisteredEntityOptions();
     events = {
       ...legacyFallback.events,
       ...(typeof cfg.title === 'string' ? { title: cfg.title } : {}),
@@ -330,8 +332,14 @@ function resolveHomeContent(
       ...(typeof cfg.badge === 'string' ? { badge: cfg.badge } : {}),
       ...(typeof cfg.ctaLabel === 'string' ? { ctaLabel: cfg.ctaLabel } : {}),
       ...(typeof cfg.ctaUrl === 'string' ? { ctaUrl: cfg.ctaUrl } : {}),
-      upcomingEvents: refUpcoming.length > 0 ? refUpcoming : (legacyFallback.events?.upcomingEvents ?? []),
-      pastEvents: legacyFallback.events?.pastEvents ?? [],
+      upcomingEvents:
+        refUpcoming.length > 0 || hasLiveEntities
+          ? refUpcoming
+          : (legacyFallback.events?.upcomingEvents ?? []),
+      pastEvents:
+        refUpcoming.length > 0 || hasLiveEntities
+          ? []
+          : (legacyFallback.events?.pastEvents ?? []),
     };
   }
 
@@ -348,6 +356,7 @@ function resolveHomeContent(
         if (item) refNews.push(item);
       });
     }
+    const hasLiveEntities = hasRegisteredEntityOptions();
     news = {
       ...legacyFallback.news,
       ...(typeof cfg.title === 'string' ? { title: cfg.title } : {}),
@@ -355,7 +364,10 @@ function resolveHomeContent(
       ...(typeof cfg.badge === 'string' ? { badge: cfg.badge } : {}),
       ...(typeof cfg.ctaLabel === 'string' ? { ctaLabel: cfg.ctaLabel } : {}),
       ...(typeof cfg.ctaUrl === 'string' ? { ctaUrl: cfg.ctaUrl } : {}),
-      items: refNews.length > 0 ? refNews : (legacyFallback.news?.items ?? []),
+      items:
+        refNews.length > 0 || hasLiveEntities
+          ? refNews
+          : (legacyFallback.news?.items ?? []),
     };
   }
 

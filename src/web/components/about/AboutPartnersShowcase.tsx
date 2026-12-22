@@ -18,8 +18,9 @@ import { bindElement, textFrom } from './aboutUtils';
 
 export type AboutPartnersShowcasePanel = 'partners' | 'clients';
 
-const STICKY_TOP_OFFSET = 132;
-const SCROLL_SWITCH_THRESHOLD = 0.42;
+const STICKY_TOP_OFFSET = 116;
+const STICKY_RUNWAY_PX = 160;
+const SCROLL_SWITCH_THRESHOLD = 0.35;
 
 export interface AboutPartnersShowcaseProps {
   partnersConfig: Record<string, unknown>;
@@ -90,9 +91,11 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
   onConfigValueChange,
 }) => {
   const stageRef = useRef<HTMLDivElement>(null);
+  const stickyRef = useRef<HTMLDivElement>(null);
   const partnersTabRef = useRef<HTMLButtonElement>(null);
   const clientsTabRef = useRef<HTMLButtonElement>(null);
   const [activePanel, setActivePanel] = useState<AboutPartnersShowcasePanel>('partners');
+  const [stickyHeight, setStickyHeight] = useState<number>(470);
   const [indicatorStyle, setIndicatorStyle] = useState<{ top: number; height: number }>({
     top: 4,
     height: 148,
@@ -137,6 +140,29 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
 
   useEffect(() => {
     if (!useStickyScroll || typeof window === 'undefined') return;
+    const stickyEl = stickyRef.current;
+    if (!stickyEl) return;
+
+    const syncStickyHeight = () => {
+      const next = Math.round(stickyEl.offsetHeight);
+      if (next > 0) {
+        setStickyHeight((prev) => (prev === next ? prev : next));
+      }
+    };
+
+    syncStickyHeight();
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncStickyHeight) : null;
+    observer?.observe(stickyEl);
+    window.addEventListener('resize', syncStickyHeight, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', syncStickyHeight);
+    };
+  }, [useStickyScroll]);
+
+  useEffect(() => {
+    if (!useStickyScroll || typeof window === 'undefined') return;
 
     const desktopMedia = window.matchMedia('(min-width: 1024px)');
     const reducedMedia = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -149,8 +175,9 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
       if (!stage) return;
 
       const rect = stage.getBoundingClientRect();
-      const totalScrollable = Math.max(1, rect.height - window.innerHeight + STICKY_TOP_OFFSET);
-      const progress = Math.max(0, Math.min(1, (-rect.top + STICKY_TOP_OFFSET) / totalScrollable));
+      const measuredStickyH = stickyRef.current?.offsetHeight || stickyHeight;
+      const stickyTravel = Math.max(1, rect.height - measuredStickyH);
+      const progress = Math.max(0, Math.min(1, (STICKY_TOP_OFFSET - rect.top) / stickyTravel));
       const nextPanel: AboutPartnersShowcasePanel =
         progress < SCROLL_SWITCH_THRESHOLD ? 'partners' : 'clients';
       setActivePanel((prev) => (prev === nextPanel ? prev : nextPanel));
@@ -171,7 +198,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
     };
-  }, [useStickyScroll]);
+  }, [useStickyScroll, stickyHeight]);
 
   const scrollToPanel = useCallback((panel: AboutPartnersShowcasePanel) => {
     setActivePanel(panel);
@@ -180,14 +207,15 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
 
     const rect = stage.getBoundingClientRect();
     const stageTop = window.scrollY + rect.top;
-    const totalScrollable = Math.max(1, rect.height - window.innerHeight + STICKY_TOP_OFFSET);
+    const measuredStickyH = stickyRef.current?.offsetHeight || stickyHeight;
+    const stickyTravel = Math.max(1, rect.height - measuredStickyH);
     const targetY =
       panel === 'partners'
         ? stageTop - STICKY_TOP_OFFSET
-        : stageTop - STICKY_TOP_OFFSET + totalScrollable * 0.85;
+        : stageTop - STICKY_TOP_OFFSET + stickyTravel * 0.78;
 
     window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
-  }, []);
+  }, [stickyHeight]);
 
   const handleMapLayoutChange = useCallback(
     (nextLayout: StoredPartnerMapLayout) => {
@@ -205,7 +233,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
     <section
       id={SECTION_ANCHOR_IDS.aboutPartners}
       data-page-builder-section-key="about.partners"
-      className="relative z-10 border-b border-slate-100 bg-transparent pt-12 pb-4 md:pt-14 md:pb-6"
+      className="relative z-10 bg-transparent pt-12 pb-0 md:pt-14 md:pb-0"
     >
       <div className="mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
@@ -285,8 +313,12 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
 
         {/* DESKTOP: Option A — Same-Axis Sticky Scroll + Unified Responsive Surfaces */}
         {useStickyScroll && (
-          <div ref={stageRef} className="relative mt-7 hidden lg:mt-8 lg:block lg:h-[122vh] lg:min-h-[720px] lg:max-h-[960px]">
-            <div className="sticky top-[132px] py-3">
+          <div
+            ref={stageRef}
+            style={{ height: `${stickyHeight + STICKY_RUNWAY_PX}px` }}
+            className="relative mt-7 hidden lg:mt-8 lg:block"
+          >
+            <div ref={stickyRef} className="sticky top-[116px] py-2">
               <div className="grid items-center gap-7 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
                 {/* LEFT: Unified vertical axis with gliding orange indicator */}
                 <Reveal

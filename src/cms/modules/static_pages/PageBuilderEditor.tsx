@@ -221,7 +221,7 @@ export const PageBuilderEditor: React.FC<PageBuilderEditorProps> = ({
   const issues = useMemo(() => validate(workingPage, entityOptions), [entityOptions, workingPage]);
   const issueCount = Object.values(issues).reduce((total, values) => total + values.length, 0);
 
-  useEffect(() => {
+  useMemo(() => {
     if (entityOptions && entityOptions.length > 0) {
       registerEntityOptions(entityOptions);
     }

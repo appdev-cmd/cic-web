@@ -46,9 +46,11 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
     .filter(Boolean)
     .join(' ');
 
-  const overlayClasses = isSustainability
-    ? 'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07261f]/75 via-[#07261f]/22 via-45% to-transparent transition-opacity duration-300'
-    : 'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070f1b]/75 via-[#070f1b]/25 via-45% to-transparent transition-opacity duration-300';
+  const overlayStyle: React.CSSProperties = {
+    background: isSustainability
+      ? 'linear-gradient(to top, rgba(7, 24, 22, 0.90) 0%, rgba(7, 24, 22, 0.76) 36%, rgba(7, 24, 22, 0.36) 58%, rgba(7, 24, 22, 0.06) 76%, rgba(7, 24, 22, 0) 90%)'
+      : 'linear-gradient(to top, rgba(7, 15, 27, 0.90) 0%, rgba(7, 15, 27, 0.76) 36%, rgba(7, 15, 27, 0.36) 58%, rgba(7, 15, 27, 0.06) 76%, rgba(7, 15, 27, 0) 90%)',
+  };
 
   const headingClasses = isFeature
     ? 'mt-2 font-display text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-white sm:text-2xl lg:text-[26px] xl:text-[28px]'
@@ -72,12 +74,16 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
         />
       )}
 
-      <span aria-hidden="true" className={overlayClasses} />
+      <span
+        aria-hidden="true"
+        style={overlayStyle}
+        className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+      />
 
-      <div className={`relative z-10 flex max-w-[95%] flex-col [text-shadow:_0_1px_8px_rgba(0,0,0,0.45)] ${layout.paddingClass}`}>
+      <div className={`relative z-10 flex max-w-[95%] flex-col [text-shadow:_0_2px_10px_rgba(0,0,0,0.6)] ${layout.paddingClass}`}>
         <span
           data-page-builder-config-path={JSON.stringify(['items', index, 'badge'])}
-          className="text-[10px] font-bold uppercase tracking-[0.13em] text-slate-200/90 sm:text-[11px]"
+          className="text-[10px] font-bold uppercase tracking-[0.13em] text-white/95 sm:text-[11px]"
         >
           {item.badge}
         </span>
@@ -96,7 +102,7 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
         {shouldRenderDescription ? (
           <p
             data-page-builder-config-path={JSON.stringify(['items', index, 'description'])}
-            className="mt-2.5 line-clamp-2 max-w-[420px] text-xs leading-relaxed text-slate-200/90 sm:text-[13.5px]"
+            className="mt-2.5 line-clamp-2 max-w-[420px] text-xs leading-relaxed text-slate-100/95 sm:text-[13.5px]"
           >
             {hasSafeInlineHtml(item.description) ? (
               <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.description) }} />

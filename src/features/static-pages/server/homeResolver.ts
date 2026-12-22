@@ -8,6 +8,7 @@ import {
   normalizeDevelopedSoftwareConfig,
 } from '@/shared/page-content/developedSoftwareDefaults';
 import { parseLocaleNumber } from '@/shared/visual-editing/inlineTextEditing';
+import { normalizeMediaUrl } from '@/shared/lib/content';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 import type {
   HomePageModel,
@@ -35,10 +36,8 @@ import type {
 function normalizeImageUrl(url: unknown): string {
   if (!url || typeof url !== 'string') return '';
   const trimmed = url.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://') || trimmed.startsWith('/')) {
-    return trimmed;
-  }
-  return `https://www.cic.com.vn/${trimmed}`;
+  if (!trimmed) return '';
+  return normalizeMediaUrl(trimmed);
 }
 
 function formatDate(date: Date | string | null | undefined): string {
@@ -61,7 +60,7 @@ export function invalidateHomePageCache() {
 
 const getCachedPublishedHomePage = unstable_cache(
   async (workspace: 'vi' | 'en'): Promise<HomePageModel> => resolvePublishedHomePageUncached(workspace),
-  ['public-home-page-v3'],
+  ['public-home-page-v4'],
   { revalidate: 60, tags: ['public-home-page'] }
 );
 
@@ -85,15 +84,11 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
   const publishedRev = await getPublicPublishedPage(workspace, 'home');
   const legacy = getLegacyHomePageContent(workspace);
 
-  if (!publishedRev || !publishedRev.sections || publishedRev.sections.length === 0) {
-    return legacy;
-  }
-
   const sql = getPostgresClient();
   const isEn = workspace === 'en';
 
-  const sectionMap = new Map<string, (typeof publishedRev.sections)[0]>();
-  for (const s of publishedRev.sections) {
+  const sectionMap = new Map<string, NonNullable<typeof publishedRev>['sections'][0]>();
+  for (const s of publishedRev?.sections ?? []) {
     sectionMap.set(s.sectionKey, s);
   }
 
@@ -190,7 +185,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
   };
 
   const getSectionSource = (
-    section: (typeof publishedRev.sections)[0] | undefined,
+    section: NonNullable<typeof publishedRev>['sections'][0] | undefined,
     entityType: 'project' | 'event' | 'news',
     defaultLimit: number
   ): { mode: 'manual' | 'featured' | 'latest'; limit: number } => {
@@ -228,6 +223,15 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
           const ordered = entityIds.map((id) => map.get(id)).filter(Boolean).slice(0, limit);
           if (ordered.length > 0) return ordered;
         }
+      }
+
+      if (mode === 'latest') {
+        return await sql`
+          SELECT ${selectCols} FROM cic_projects
+          WHERE published = true ${projLocaleWhere}
+          ORDER BY coalesce(updated_time, created_time) DESC NULLS LAST, id DESC
+          LIMIT ${limit}
+        `;
       }
 
       return await sql`
@@ -268,6 +272,17 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
           const ordered = entityIds.map((id) => map.get(id)).filter(Boolean).slice(0, limit);
           if (ordered.length > 0) return ordered;
         }
+      }
+
+      if (mode === 'latest') {
+        return await sql`
+          SELECT ${selectCols}
+          FROM cic_event
+          WHERE published = true
+            ${eventLocaleWhere}
+          ORDER BY coalesce(time_event, created_time) DESC NULLS LAST, id DESC
+          LIMIT ${limit}
+        `;
       }
 
       return await sql`
@@ -312,6 +327,23 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
           const ordered = entityIds.map((id) => map.get(id)).filter(Boolean).slice(0, limit);
           if (ordered.length > 0) return ordered;
         }
+      }
+
+      if (mode === 'latest') {
+        return await sql`
+          SELECT ${selectCols}
+          FROM cic_news n
+          LEFT JOIN cic_news_categories c ON c.id = n.category_id
+          WHERE n.published = true
+            AND (n.start_time IS NULL OR n.start_time <= NOW())
+            AND coalesce(n.category_id, 0) <> 11
+            AND coalesce(n.category_name, '') NOT ILIKE '%cổ đông%'
+            AND coalesce(n.category_name, '') NOT ILIKE '%báo cáo%'
+            AND coalesce(n.category_name, '') NOT ILIKE '%điều lệ%'
+            ${newsLocaleWhere}
+          ORDER BY coalesce(n.start_time, n.created_time) DESC NULLS LAST, n.id DESC
+          LIMIT ${limit}
+        `;
       }
 
       return await sql`
@@ -493,8 +525,8 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
         )
       : devFallback;
 
-  // 6. home.projects (real entity query)
-  let projects: HomeProjectsModel = legacy.projects;
+  // 6. home.projects (real entity query — never inject mock items)
+  let projects: HomeProjectsModel = { ...legacy.projects, items: [] };
   const projSec = sectionMap.get('home.projects');
   if (projectRows.length > 0) {
     const mappedProjects: HomeProjectModel[] = projectRows.map((p, idx) => ({
@@ -535,8 +567,8 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     items: projects.items,
   };
 
-  // 7. home.events (real entity query)
-  let events: HomeEventsModel = legacy.events ?? { upcomingEvents: [], pastEvents: [] };
+  // 7. home.events (real entity query — never inject mock items)
+  let events: HomeEventsModel = { ...(legacy.events ?? {}), upcomingEvents: [], pastEvents: [] };
   const eventSec = sectionMap.get('home.events');
   if (eventRows.length > 0) {
     const mappedEvents: HomeEventItemModel[] = eventRows.map((e) => {
@@ -591,8 +623,8 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     pastEvents: events.pastEvents,
   };
 
-  // 8. home.news (real entity query)
-  let news: HomeNewsModel = legacy.news ?? { items: [] };
+  // 8. home.news (real entity query — never inject mock items)
+  let news: HomeNewsModel = { ...(legacy.news ?? {}), items: [] };
   const newsSec = sectionMap.get('home.news');
   if (rawNews.length > 0) {
     const mappedNews: HomeNewsItemModel[] = rawNews.map((n) => ({
@@ -667,7 +699,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     };
   }
 
-  const orderedSections = [...publishedRev.sections].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+  const orderedSections = [...(publishedRev?.sections ?? [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   const sectionOrder = orderedSections.map((s) => s.sectionKey);
   const hiddenSectionKeys = orderedSections
     .filter((s) => (s.config as Record<string, unknown> | undefined)?._visible === false)

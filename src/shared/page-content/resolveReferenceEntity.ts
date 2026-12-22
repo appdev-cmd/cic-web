@@ -40,6 +40,10 @@ export function registerEntityOptions(options: readonly PageBuilderEntityOption[
   }
 }
 
+export function hasRegisteredEntityOptions(): boolean {
+  return registeredOptionsList.length > 0;
+}
+
 export function getLiveFeaturedEntityIds(
   entityType: PageBuilderEntityOption['entityType'],
   limit: number
