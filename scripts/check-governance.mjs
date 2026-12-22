@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, extname, join, relative } from 'node:path';
+import ts from 'typescript';
 
 const repoRoot = process.cwd();
 const srcRoot = join(repoRoot, 'src');
@@ -19,10 +20,15 @@ const REQUIRED_GOVERNANCE_FILES = [
   '.agents/workflows/refactor-safely.md',
 ];
 
-const CMS_API_GUARD_PATTERN =
-  /\b(getCurrentCmsPrincipal|requirePermission|requireCmsPrincipal|requireCmsAuth|requireAdministrator)\b/;
+const CMS_API_GUARDS = new Set([
+  'getCurrentCmsPrincipal',
+  'requirePermission',
+  'requireCmsPrincipal',
+  'requireCmsAuth',
+  'requireAdministrator',
+]);
 
-const CLIENT_BOUNDARY_ROOTS = ['cms', 'web'];
+const FORBIDDEN_DIALOGS = new Set(['alert', 'confirm', 'prompt']);
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx']);
 const violations = [];
 const notices = [];
@@ -47,17 +53,46 @@ function countLines(content) {
   return content.split(/\r?\n/).length;
 }
 
-function stripSingleLineComments(code) {
-  return code
-    .split(/\r?\n/)
-    .map((line) => {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('//') || trimmed.startsWith('*') || trimmed.startsWith('/*')) {
-        return '';
-      }
-      return line;
-    })
-    .join('\n');
+function getLineNumber(sourceFile, node) {
+  return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+}
+
+function hasUseClientDirective(sourceFile) {
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isExpressionStatement(stmt) || !ts.isStringLiteral(stmt.expression)) break;
+    if (stmt.expression.text === 'use client') return true;
+  }
+  return false;
+}
+
+function isServerActionBoundary(specifier) {
+  return (
+    /\/server\/actions(?:\.[cm]?[jt]sx?)?$/.test(specifier) ||
+    /^@\/server\/[^/]+\/actions(?:\.[cm]?[jt]sx?)?$/.test(specifier)
+  );
+}
+
+function isServerRuntimeSpecifier(specifier) {
+  return (
+    /^@\/server\//.test(specifier) ||
+    /\/server\/(queries|repository|db)(?:\/|$|\.)/.test(specifier)
+  );
+}
+
+function isTypeOnlyImportClause(importClause) {
+  if (!importClause) return false;
+  if (importClause.isTypeOnly) return true;
+  if (importClause.name) return false;
+  const bindings = importClause.namedBindings;
+  if (!bindings || !ts.isNamedImports(bindings)) return false;
+  return bindings.elements.length > 0 && bindings.elements.every((el) => el.isTypeOnly);
+}
+
+function isTypeOnlyExport(node) {
+  if (node.isTypeOnly) return true;
+  const clause = node.exportClause;
+  if (!clause || !ts.isNamedExports(clause)) return false;
+  return clause.elements.length > 0 && clause.elements.every((el) => el.isTypeOnly);
 }
 
 // 1. Required governance documentation & baseline
@@ -87,9 +122,11 @@ if (existsSync(baselinePath)) {
   }
 }
 
-// 2. Scan all src/**/*.ts(x)
+// 2. Scan all src/**/*.ts(x) with TypeScript AST (no regex/comment/string false positives)
 const allSourceFiles = walkFiles(srcRoot, (file) => SOURCE_EXTENSIONS.has(extname(file)));
 const existingRepoPaths = new Set();
+let clientBoundaryFilesCount = 0;
+let cmsApiRoutesCount = 0;
 
 for (const file of allSourceFiles) {
   const relPath = toRepoPath(file);
@@ -115,75 +152,123 @@ for (const file of allSourceFiles) {
     );
   }
 
-  // 2b. Forbid browser blocking dialogs (window.confirm/alert/prompt or bare confirm/alert/prompt)
-  const uncommented = stripSingleLineComments(code);
-  const dialogLines = uncommented.split('\n');
-  for (let i = 0; i < dialogLines.length; i += 1) {
-    const line = dialogLines[i];
-    if (/\bwindow\.(alert|confirm|prompt)\s*\(/.test(line)) {
-      violations.push(`${relPath}:${i + 1}: forbidden browser dialog (use CMS modal instead)`);
-    } else if (/(?<![.\w$])(alert|confirm|prompt)\s*\(/.test(line)) {
-      violations.push(`${relPath}:${i + 1}: forbidden bare browser dialog (use CMS modal instead)`);
+  const isTsx = file.endsWith('.tsx');
+  const sourceFile = ts.createSourceFile(
+    file,
+    code,
+    ts.ScriptTarget.Latest,
+    true,
+    isTsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  );
+
+  const checkClientBoundary = relPath.startsWith('src/cms/') || relPath.startsWith('src/web/');
+  if (checkClientBoundary) clientBoundaryFilesCount += 1;
+  const isClientModule = checkClientBoundary && hasUseClientDirective(sourceFile);
+  const checkToast = relPath.startsWith('src/cms/');
+  const isCmsApiRoute = relPath.startsWith('src/app/api/cms/') && basename(file) === 'route.ts';
+  if (isCmsApiRoute) cmsApiRoutesCount += 1;
+
+  let hasCmsGuardCall = false;
+  let reportedToast = false;
+
+  function visit(node) {
+    // 2b. Forbidden browser blocking dialogs
+    if (ts.isCallExpression(node)) {
+      const expr = node.expression;
+      if (ts.isIdentifier(expr)) {
+        if (FORBIDDEN_DIALOGS.has(expr.text)) {
+          violations.push(
+            `${relPath}:${getLineNumber(sourceFile, node)}: forbidden bare browser dialog (use CMS modal instead)`
+          );
+        }
+        if (isCmsApiRoute && CMS_API_GUARDS.has(expr.text)) {
+          hasCmsGuardCall = true;
+        }
+      } else if (
+        ts.isPropertyAccessExpression(expr) &&
+        ts.isIdentifier(expr.expression) &&
+        (expr.expression.text === 'window' || expr.expression.text === 'globalThis') &&
+        FORBIDDEN_DIALOGS.has(expr.name.text)
+      ) {
+        violations.push(
+          `${relPath}:${getLineNumber(sourceFile, node)}: forbidden browser dialog (use CMS modal instead)`
+        );
+      }
+
+      // 3. Dynamic import() in client modules
+      if (
+        isClientModule &&
+        expr.kind === ts.SyntaxKind.ImportKeyword &&
+        node.arguments.length > 0 &&
+        ts.isStringLiteral(node.arguments[0])
+      ) {
+        const specifier = node.arguments[0].text;
+        if (!isServerActionBoundary(specifier) && isServerRuntimeSpecifier(specifier)) {
+          violations.push(
+            `${relPath}:${getLineNumber(sourceFile, node)}: client module must not import server runtime (${specifier})`
+          );
+        }
+      }
     }
+
+    // 2c. Forbidden local toastMessage identifier in src/cms/**
+    if (checkToast && !reportedToast && ts.isIdentifier(node) && node.text === 'toastMessage') {
+      reportedToast = true;
+      violations.push(
+        `${relPath}:${getLineNumber(sourceFile, node)}: forbidden local toastMessage (use useCmsToast() from CmsToastContext)`
+      );
+    }
+
+    // 3. Static import / export-from boundaries for 'use client' modules in src/cms & src/web
+    if (isClientModule) {
+      if (
+        ts.isImportDeclaration(node) &&
+        ts.isStringLiteral(node.moduleSpecifier) &&
+        !isTypeOnlyImportClause(node.importClause)
+      ) {
+        const specifier = node.moduleSpecifier.text;
+        if (!isServerActionBoundary(specifier) && isServerRuntimeSpecifier(specifier)) {
+          violations.push(
+            `${relPath}:${getLineNumber(sourceFile, node)}: client module must not import server runtime (${specifier})`
+          );
+        }
+      } else if (
+        ts.isExportDeclaration(node) &&
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier) &&
+        !isTypeOnlyExport(node)
+      ) {
+        const specifier = node.moduleSpecifier.text;
+        if (!isServerActionBoundary(specifier) && isServerRuntimeSpecifier(specifier)) {
+          violations.push(
+            `${relPath}:${getLineNumber(sourceFile, node)}: client module must not import server runtime (${specifier})`
+          );
+        }
+      }
+    }
+
+    ts.forEachChild(node, visit);
   }
 
-  // 2c. Forbid local toastMessage state in src/cms/**
-  if (relPath.startsWith('src/cms/') && /\btoastMessage\b/.test(uncommented)) {
-    violations.push(`${relPath}: forbidden local toastMessage (use useCmsToast() from CmsToastContext)`);
+  visit(sourceFile);
+
+  // 4. Zero-Trust guard call check on every src/app/api/cms/**/route.ts
+  if (isCmsApiRoute && !hasCmsGuardCall) {
+    violations.push(
+      `${relPath}: missing CMS auth guard call (${[...CMS_API_GUARDS].join('|')})`
+    );
   }
 }
 
 // Note removed/renamed baseline entries so baseline stays clean
 for (const trackedPath of Object.keys(legacyLargeFiles)) {
   if (!existingRepoPaths.has(trackedPath)) {
-    notices.push(`${trackedPath}: no longer exists — remove stale entry from .agents/governance-baseline.json`);
+    notices.push(
+      `${trackedPath}: no longer exists — remove stale entry from .agents/governance-baseline.json`
+    );
   }
 }
 
-// 3. Client/server runtime boundary for src/cms/** and src/web/**
-// (src/app, src/server, src/shared, src/features are already covered by check-foundation-boundaries.mjs)
-const clientBoundaryFiles = CLIENT_BOUNDARY_ROOTS.flatMap((segment) =>
-  walkFiles(join(srcRoot, segment), (file) => SOURCE_EXTENSIONS.has(extname(file)))
-);
-
-for (const file of clientBoundaryFiles) {
-  const relPath = toRepoPath(file);
-  const code = readFileSync(file, 'utf8');
-  const isClient = /^\s*['"]use client['"];?/m.test(code);
-  if (!isClient) continue;
-
-  const imports = [...code.matchAll(/import\s+(type\s+)?(?:[^'";]+?\s+from\s+)?['"]([^'"]+)['"]/g)];
-  for (const match of imports) {
-    const isTypeOnly = Boolean(match[1]);
-    const specifier = match[2];
-    const isServerActionBoundary =
-      /\/server\/actions(?:\.[cm]?[jt]sx?)?$/.test(specifier) ||
-      /^@\/server\/[^/]+\/actions(?:\.[cm]?[jt]sx?)?$/.test(specifier);
-    if (
-      !isTypeOnly &&
-      !isServerActionBoundary &&
-      (/^@\/server\//.test(specifier) || /\/server\/(queries|repository|db)(?:\/|$|\.)/.test(specifier))
-    ) {
-      violations.push(`${relPath}: client module must not import server runtime (${specifier})`);
-    }
-  }
-}
-
-// 4. Zero-Trust guard check on every src/app/api/cms/**/route.ts
-const cmsApiRoutes = walkFiles(
-  join(srcRoot, 'app', 'api', 'cms'),
-  (file) => basename(file) === 'route.ts'
-);
-
-for (const file of cmsApiRoutes) {
-  const relPath = toRepoPath(file);
-  const code = readFileSync(file, 'utf8');
-  if (!CMS_API_GUARD_PATTERN.test(code)) {
-    violations.push(`${relPath}: missing CMS auth guard (${CMS_API_GUARD_PATTERN.source})`);
-  }
-}
-
-// Report results
 if (notices.length > 0) {
   console.log('Governance cleanup notices:');
   for (const notice of notices) console.log(`  - ${notice}`);
@@ -195,6 +280,6 @@ if (violations.length > 0) {
   process.exitCode = 1;
 } else {
   console.log(
-    `Governance OK (${allSourceFiles.length} src files, ${Object.keys(legacyLargeFiles).length} baseline legacy files, ${clientBoundaryFiles.length} cms/web boundary files, ${cmsApiRoutes.length} CMS API routes checked).`
+    `Governance OK (${allSourceFiles.length} src files, ${Object.keys(legacyLargeFiles).length} baseline legacy files, ${clientBoundaryFilesCount} cms/web boundary files, ${cmsApiRoutesCount} CMS API routes checked).`
   );
 }
