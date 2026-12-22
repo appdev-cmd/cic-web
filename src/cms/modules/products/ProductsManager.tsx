@@ -28,6 +28,8 @@ import { toggleQuickPinInLists } from '../../components/ui/cmsFeaturedReorderHel
 import { CmsTrashConfirmDialog } from '@/shared/ui/cms/CmsTrashConfirmDialog';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import { ProductsToolbar } from './ProductsToolbar';
 import { ProductsDataTable } from './ProductsDataTable';
 import { ProductPreviewModal } from './ProductPreviewModal';
@@ -351,6 +353,27 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
     if (targets.length > 0) setTrashTargets(targets);
   };
 
+  const productDependency = useCmsDeleteWithDependencies({
+    entityType: 'product',
+    locale: workspaceLocale,
+    onProceedDelete: async (target) => {
+      const found = products.find((p) => p.id === target.id);
+      if (found) setTrashTargets([found]);
+    },
+    onDependenciesMutated: () => {
+      router.refresh();
+    },
+  });
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch) {
+      setSearchQuery(initialSearch);
+      setCurrentPage(1);
+    }
+  }, [setSearchQuery]);
+
   const handleConfirmDelete = async () => {
     if (!trashTargets || trashTargets.length === 0) return;
     if (!capabilities.delete) return showToast('Bạn không có quyền xóa sản phẩm.');
@@ -653,7 +676,12 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
             onLoadProductDetail={(p, target) => {
               void loadProductDetail(p, target);
             }}
-            onRequestTrash={(p) => setTrashTargets([p])}
+            onRequestTrash={(p) => {
+              void productDependency.checkAndRequestDelete({
+                id: p.id,
+                label: p.name || p.title || `Sản phẩm #${p.id}`,
+              });
+            }}
           />
 
           <ProductDuplicateModal
@@ -684,6 +712,8 @@ export const ProductsManager: React.FC<ProductsManagerProps> = ({
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      <CmsDependencyModal {...productDependency.modalProps} />
 
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}

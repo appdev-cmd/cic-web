@@ -63,6 +63,42 @@ export async function moveEmailTemplateToTrash(
     throw new Error(`Mẫu email hệ thống "${tmpl.name}" được bảo vệ để phục vụ vận hành cốt lõi, không thể chuyển vào thùng rác.`);
   }
 
+  // Check active form/CTA references before deleting to avoid opaque FK errors
+  const blockerParts: string[] = [];
+  const formLinks = await sql<Array<{ label: string }>>`
+    SELECT COALESCE(NULLIF(btrim(admin_name), ''), title, id::text) AS label
+    FROM cic_forms
+    WHERE deleted_at IS NULL
+      AND (admin_email_template_id = ${Number(id)} OR confirmation_email_template_id = ${Number(id)})
+    ORDER BY id DESC LIMIT 3
+  `;
+  if (formLinks.length > 0) {
+    const [{ cnt }] = await sql<Array<{ cnt: number }>>`
+      SELECT count(*)::int AS cnt FROM cic_forms
+      WHERE deleted_at IS NULL
+        AND (admin_email_template_id = ${Number(id)} OR confirmation_email_template_id = ${Number(id)})
+    `;
+    const names = formLinks.map((r) => `“${r.label}”`).join(', ');
+    blockerParts.push(`${cnt} biểu mẫu (${names}${Number(cnt) > 3 ? '…' : ''})`);
+  }
+  const ctaLinks = await sql<Array<{ label: string }>>`
+    SELECT COALESCE(NULLIF(btrim(admin_name), ''), code, id::text) AS label
+    FROM cic_ctas
+    WHERE deleted_at IS NULL AND email_template_id = ${Number(id)}
+    ORDER BY id DESC LIMIT 3
+  `;
+  if (ctaLinks.length > 0) {
+    const [{ cnt }] = await sql<Array<{ cnt: number }>>`
+      SELECT count(*)::int AS cnt FROM cic_ctas
+      WHERE deleted_at IS NULL AND email_template_id = ${Number(id)}
+    `;
+    const names = ctaLinks.map((r) => `“${r.label}”`).join(', ');
+    blockerParts.push(`${cnt} nút CTA (${names}${Number(cnt) > 3 ? '…' : ''})`);
+  }
+  if (blockerParts.length > 0) {
+    throw new Error(`Không thể xóa mẫu email “${tmpl.name}” vì đang được sử dụng bởi: ${blockerParts.join('; ')}. Hãy gỡ liên kết trước khi xóa.`);
+  }
+
   // 2. Fetch versions
   const versions = await sql`
     SELECT 

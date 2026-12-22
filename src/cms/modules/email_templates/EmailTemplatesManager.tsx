@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import { Check, Copy, Edit, Eye, Globe, Link2, MailCheck, Plus, Search, Trash2 } from 'lucide-react';
 import { CmsButton, CmsIconButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
@@ -130,6 +132,17 @@ export const EmailTemplatesManager: React.FC<Props> = ({
   const [pageSize, setPageSize] = useState(10);
   const [actionLoading, setActionLoading] = useState(false);
   const [deleteTargets, setDeleteTargets] = useState<EmailTemplate[]>([]);
+  const emailTemplateDependency = useCmsDeleteWithDependencies({
+    entityType: 'email_template',
+    locale: workspaceLocale,
+    onProceedDelete: async (target) => {
+      const found = (templatesByLocale[workspaceLocale] || []).find((t) => t.id === target.id);
+      if (found) setDeleteTargets([found]);
+    },
+    onDependenciesMutated: () => {
+      onRefresh?.();
+    },
+  });
   const [isDeleting, setIsDeleting] = useState(false);
 
   const notify = (message: string, tone: 'success' | 'error' = 'success') => {
@@ -565,7 +578,12 @@ export const EmailTemplatesManager: React.FC<Props> = ({
                               <button
                                 type="button"
                                 className="font-semibold text-orange-600 hover:underline cursor-pointer"
-                                onClick={() => setUsageTemplate(item)}
+                                onClick={() => {
+                                  void emailTemplateDependency.openDependencyInspector({
+                                    id: item.id,
+                                    label: item.name || `Mẫu email #${item.id}`,
+                                  });
+                                }}
                               >
                                 Xem nơi dùng
                               </button>
@@ -624,7 +642,12 @@ export const EmailTemplatesManager: React.FC<Props> = ({
                                 aria-label="Xem nơi sử dụng"
                                 title="Xem nơi sử dụng"
                                 icon={<Link2 />}
-                                onClick={() => setUsageTemplate(item)}
+                                onClick={() => {
+                                  void emailTemplateDependency.openDependencyInspector({
+                                    id: item.id,
+                                    label: item.name || `Mẫu email #${item.id}`,
+                                  });
+                                }}
                               />
                               {canCreate && (
                                 <CmsIconButton
@@ -675,7 +698,12 @@ export const EmailTemplatesManager: React.FC<Props> = ({
                                     aria-label="Xóa"
                                     title="Xóa mẫu email"
                                     icon={<Trash2 />}
-                                    onClick={() => setDeleteTargets([item])}
+                                    onClick={() => {
+                                      void emailTemplateDependency.checkAndRequestDelete({
+                                        id: item.id,
+                                        label: item.name || `Mẫu email #${item.id}`,
+                                      });
+                                    }}
                                   />
                                 )
                               )}
@@ -728,6 +756,8 @@ export const EmailTemplatesManager: React.FC<Props> = ({
             onClose={() => setDeleteTargets([])}
             onConfirm={() => void handleConfirmTrash()}
           />
+
+          <CmsDependencyModal {...emailTemplateDependency.modalProps} />
         </>
       )}
     </div>

@@ -13,12 +13,40 @@ export async function moveProductToTrash(sql: Sql, locale: ProductLocale, id: nu
   const t = tables(locale);
   const [record] = await sql.unsafe(`SELECT to_jsonb(p) record FROM ${t.p} p WHERE id=$1 FOR UPDATE`, [id]);
   if (!record) throw new Error('Không tìm thấy sản phẩm.');
-  const dependencies = [
-    ['cic_products_related_rel', 'related_product_id'],
-    ['cic_projects_products_rel', 'product_id'],
-    ['cic_services_products_rel', 'product_id'],
-  ] as const;
-  for (const [table, column] of dependencies) if ((await sql.unsafe(`SELECT 1 FROM ${table} WHERE ${column}=$1 LIMIT 1`, [id])).length) throw new Error(`Không thể đưa sản phẩm vào Thùng rác vì còn dữ liệu liên quan trong ${table}.`);
+  const blockerParts: string[] = [];
+  const projectRows = await sql<Array<{ title: string | null }>>`
+    SELECT pr.title FROM cic_projects_products_rel r
+    JOIN cic_projects pr ON pr.id = r.project_id
+    WHERE r.product_id = ${id} ORDER BY pr.id DESC LIMIT 3
+  `;
+  if (projectRows.length > 0) {
+    const [{ cnt }] = await sql<Array<{ cnt: number }>>`SELECT count(*)::int AS cnt FROM cic_projects_products_rel WHERE product_id = ${id}`;
+    const names = projectRows.map((r) => `“${r.title || 'Dự án'}”`).join(', ');
+    blockerParts.push(`${cnt} dự án (${names}${Number(cnt) > 3 ? '…' : ''})`);
+  }
+  const serviceRows = await sql<Array<{ title: string | null }>>`
+    SELECT s.title FROM cic_services_products_rel r
+    JOIN cic_services s ON s.id = r.service_id
+    WHERE r.product_id = ${id} ORDER BY s.id DESC LIMIT 3
+  `;
+  if (serviceRows.length > 0) {
+    const [{ cnt }] = await sql<Array<{ cnt: number }>>`SELECT count(*)::int AS cnt FROM cic_services_products_rel WHERE product_id = ${id}`;
+    const names = serviceRows.map((r) => `“${r.title || 'Dịch vụ'}”`).join(', ');
+    blockerParts.push(`${cnt} dịch vụ (${names}${Number(cnt) > 3 ? '…' : ''})`);
+  }
+  const relatedRows = await sql<Array<{ name: string | null }>>`
+    SELECT p.name FROM cic_products_related_rel r
+    JOIN cic_products p ON p.id = r.product_id
+    WHERE r.related_product_id = ${id} ORDER BY p.id DESC LIMIT 3
+  `;
+  if (relatedRows.length > 0) {
+    const [{ cnt }] = await sql<Array<{ cnt: number }>>`SELECT count(*)::int AS cnt FROM cic_products_related_rel WHERE related_product_id = ${id}`;
+    const names = relatedRows.map((r) => `“${r.name || 'Sản phẩm'}”`).join(', ');
+    blockerParts.push(`${cnt} sản phẩm khác trỏ liên quan (${names}${Number(cnt) > 3 ? '…' : ''})`);
+  }
+  if (blockerParts.length > 0) {
+    throw new Error(`Không thể xóa sản phẩm vì đang được liên kết bởi: ${blockerParts.join('; ')}. Hãy gỡ liên kết trước khi xóa.`);
+  }
   const [categories, applications, related, images] = await Promise.all([
     sql.unsafe(`SELECT category_id FROM ${t.cr} WHERE product_id=$1 ORDER BY category_id`, [id]),
     sql.unsafe(`SELECT application_id,ordering FROM ${t.ar} WHERE product_id=$1 ORDER BY ordering`, [id]),

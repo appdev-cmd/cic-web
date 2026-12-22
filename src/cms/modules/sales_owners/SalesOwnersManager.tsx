@@ -1,6 +1,8 @@
 "use client";
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
   Archive,
@@ -80,6 +82,19 @@ export function SalesOwnersManager({
   const [editing, setEditing] = useState<SalesOwnerItem | null | undefined>();
   const [deleting, setDeleting] = useState<SalesOwnerItem | null>(null);
   const { showToast } = useCmsToast();
+  const ownerDependency = useCmsDeleteWithDependencies({
+    entityType: 'sales_owner',
+    locale,
+    onProceedDelete: async (target) => {
+      const found = items.find((i) => i.id === target.id);
+      if (found) setDeleting(found);
+    },
+    onDependenciesMutated: async () => {
+      const fresh = await refreshSalesOwnersAction(locale);
+      setLocaleData(fresh);
+      router.refresh();
+    },
+  });
   const filtered = useMemo(() => {
     const q = query
       .trim()
@@ -345,7 +360,9 @@ export function SalesOwnersManager({
                           variant="danger"
                           size="sm"
                           aria-label={`Xóa ${i.name}`}
-                          onClick={() => setDeleting(i)}
+                          onClick={() => {
+                            void ownerDependency.checkAndRequestDelete({ id: i.id, label: i.name });
+                          }}
                         >
                           <Trash2 />
                         </CmsIconButton>
@@ -400,6 +417,7 @@ export function SalesOwnersManager({
           }
         />
       )}
+      <CmsDependencyModal {...ownerDependency.modalProps} />
     </div>
   );
 }

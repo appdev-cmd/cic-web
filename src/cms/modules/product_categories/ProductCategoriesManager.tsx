@@ -19,6 +19,8 @@ import { CmsButton } from '../../components/ui/CmsButton';
 import { CmsPageHeader } from '../../components/ui/CmsPageHeader';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import { CategoryDeleteDialog } from './CategoryDeleteDialog';
 import { CategoryFormDrawer, type CategoryFormValues } from './CategoryFormDrawer';
 import { CategoryTable } from './CategoryTable';
@@ -86,6 +88,18 @@ export function ProductCategoriesManager({
     `Đã chuyển “${category.name}” vào Thùng rác.`,
   );
 
+  const categoryDependency = useCmsDeleteWithDependencies({
+    entityType: 'product_category',
+    locale,
+    onProceedDelete: async (target) => {
+      const found = categories.find((c) => c.id === target.id);
+      if (found) setDeletingCategory(found);
+    },
+    onDependenciesMutated: () => {
+      router.refresh();
+    },
+  });
+
   return (
     <div className="space-y-6 pb-20 animate-in fade-in duration-200">
       <CmsPageHeader
@@ -127,7 +141,9 @@ export function ProductCategoriesManager({
         onToggleVisible={list.toggleVisibleSelection}
         onToggleCategory={list.toggleCategorySelection}
         onEdit={setEditingCategory}
-        onDelete={setDeletingCategory}
+        onDelete={(cat) => {
+          void categoryDependency.checkAndRequestDelete({ id: cat.id, label: cat.name });
+        }}
         onPageChange={list.setPage}
         onPageSizeChange={list.changePageSize}
       />
@@ -150,6 +166,7 @@ export function ProductCategoriesManager({
           onTrash={() => handleTrash(deletingCategory)}
         />
       )}
+      <CmsDependencyModal {...categoryDependency.modalProps} />
     </div>
   );
 }

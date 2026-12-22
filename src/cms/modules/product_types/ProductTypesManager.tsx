@@ -1,6 +1,8 @@
 "use client";
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
@@ -66,6 +68,17 @@ export function ProductTypesManager({
   const [editing, setEditing] = useState<ProductTypeItem | null | undefined>();
   const [deleting, setDeleting] = useState<ProductTypeItem | null>(null);
   const { showToast } = useCmsToast();
+  const typeDependency = useCmsDeleteWithDependencies({
+    entityType: 'product_type',
+    locale,
+    onProceedDelete: async (target) => {
+      const found = items.find((i) => i.id === target.id);
+      if (found) setDeleting(found);
+    },
+    onDependenciesMutated: () => {
+      router.refresh();
+    },
+  });
   const filtered = useMemo(() => {
     const q = query
       .trim()
@@ -281,7 +294,9 @@ export function ProductTypesManager({
                           variant="danger"
                           size="sm"
                           aria-label={`Xóa ${item.name}`}
-                          onClick={() => setDeleting(item)}
+                          onClick={() => {
+                            void typeDependency.checkAndRequestDelete({ id: item.id, label: item.name });
+                          }}
                         >
                           <Trash2 />
                         </CmsIconButton>
@@ -353,6 +368,7 @@ export function ProductTypesManager({
           }
         />
       )}
+      <CmsDependencyModal {...typeDependency.modalProps} />
     </div>
   );
 }

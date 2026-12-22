@@ -83,6 +83,11 @@ export const ProjectsManager: React.FC<Props> = ({
   const [editing, setEditing] = useState<CmsProject | null | undefined>(undefined);
   const [previewProject, setPreviewProject] = useState<CmsProject | null>(null);
   const [query, setQuery] = useState('');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch) setQuery(initialSearch);
+  }, []);
   const [status, setStatus] = useState<StatusFilter>('all');
   const [sector, setSector] = useState('all');
   const [featured, setFeatured] = useState('all');

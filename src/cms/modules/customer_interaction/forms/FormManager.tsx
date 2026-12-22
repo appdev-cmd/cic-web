@@ -1,6 +1,8 @@
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import {
   Plus,
   Search,
@@ -241,9 +243,32 @@ export const FormManager: React.FC<FormManagerProps> = ({
         showToast('Không thể xóa biểu mẫu hệ thống (System Form).', 'warning');
         return;
       }
-      setTrashTargets([target]);
+      void formDependency.checkAndRequestDelete({
+        id: target.id,
+        label: target.adminName || target.title || `Biểu mẫu #${target.id}`,
+      });
     }
   };
+
+  const formDependency = useCmsDeleteWithDependencies({
+    entityType: 'form',
+    locale: workspaceLocale,
+    onProceedDelete: async (target) => {
+      const found = forms.find((f) => f.id === target.id);
+      if (found) setTrashTargets([found]);
+    },
+    onDependenciesMutated: () => {
+      onRefresh?.();
+    },
+  });
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch) {
+      setFilter((prev) => ({ ...prev, searchQuery: initialSearch }));
+    }
+  }, []);
 
   const handleBulkDelete = () => {
     const targets = forms.filter((f) => selectedFormIds.includes(f.id));
@@ -639,6 +664,8 @@ export const FormManager: React.FC<FormManagerProps> = ({
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      <CmsDependencyModal {...formDependency.modalProps} />
     </div>
   );
 };

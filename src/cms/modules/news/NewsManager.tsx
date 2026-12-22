@@ -87,6 +87,11 @@ export const NewsManager: React.FC<NewsManagerProps> = ({ data, workspaceLocale,
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch) setSearchQuery(initialSearch);
+  }, []);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [currentPage, setCurrentPage] = useState(1);

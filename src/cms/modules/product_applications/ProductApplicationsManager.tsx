@@ -1,6 +1,8 @@
 'use client';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import {
@@ -78,6 +80,17 @@ export function ProductApplicationsManager({
   const [editingItem, setEditingItem] = useState<ProductApplicationItem | null | undefined>();
   const [deletingItem, setDeletingItem] = useState<ProductApplicationItem | null>(null);
   const { showToast } = useCmsToast();
+  const appDependency = useCmsDeleteWithDependencies({
+    entityType: 'product_application',
+    locale,
+    onProceedDelete: async (target) => {
+      const found = items.find((i) => i.id === target.id);
+      if (found) setDeletingItem(found);
+    },
+    onDependenciesMutated: () => {
+      router.refresh();
+    },
+  });
 
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase(locale === 'en' ? 'en-US' : 'vi-VN');
@@ -301,7 +314,9 @@ export function ProductApplicationsManager({
                           size="sm"
                           variant="danger"
                           icon={<Trash2 />}
-                          onClick={() => setDeletingItem(item)}
+                          onClick={() => {
+                            void appDependency.checkAndRequestDelete({ id: item.id, label: item.name });
+                          }}
                           aria-label={`Xóa hoặc ngừng sử dụng ${item.name}`}
                           title="Xóa / Ngừng sử dụng"
                         />
@@ -368,6 +383,7 @@ export function ProductApplicationsManager({
           }
         />
       )}
+      <CmsDependencyModal {...appDependency.modalProps} />
     </div>
   );
 }

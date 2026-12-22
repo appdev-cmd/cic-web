@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import {
   Layers,
   Plus,
@@ -110,6 +112,11 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
 
   // Search & Filter state
   const [searchTerm, setSearchTerm] = useState('');
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch) setSearchTerm(initialSearch);
+  }, []);
   const [filterEditorialStatus, setFilterEditorialStatus] = useState<string>('all');
   const [filterDomain, setFilterDomain] = useState<'all' | ServiceDomainKey>('all');
   const [pageConfig, setPageConfig] = useState<ServicesPageConfigBilingual>(
@@ -136,6 +143,18 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   const [trashTargets, setTrashTargets] = useState<ServiceItem[] | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const { showToast } = useCmsToast();
+
+  const serviceDependency = useCmsDeleteWithDependencies({
+    entityType: 'service',
+    locale: workspaceLocale,
+    onProceedDelete: async (target) => {
+      const found = services.find((s) => s.id === target.id);
+      if (found) setTrashTargets([found]);
+    },
+    onDependenciesMutated: () => {
+      router.refresh();
+    },
+  });
 
   const persist = async (operation: Promise<unknown>, fallbackMsg = 'Thao tác không thành công.'): Promise<boolean> => {
     try {
@@ -867,7 +886,10 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
                                 showToast('Bạn không có quyền xóa dịch vụ.');
                                 return;
                               }
-                              setTrashTargets([item]);
+                              void serviceDependency.checkAndRequestDelete({
+                                id: item.id,
+                                label: item.title || `Dịch vụ #${item.id}`,
+                              });
                             }}
                             disabled={!capabilities.delete}
                             icon={<Trash2 />}
@@ -913,6 +935,8 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      <CmsDependencyModal {...serviceDependency.modalProps} />
 
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}

@@ -88,9 +88,29 @@ export function sanitizeCmsErrorMessage(
     lower.includes('violates foreign key') ||
     lower.includes('_rel') ||
     lower.includes('còn dữ liệu liên quan') ||
-    lower.includes('đang được sử dụng')
+    lower.includes('đang được sử dụng') ||
+    lower.includes('đang được')
   ) {
-    return 'Không thể thực hiện do mục này đang được liên kết với dữ liệu khác trong hệ thống.';
+    if (
+      VIETNAMESE_CHAR_REGEX.test(trimmed) &&
+      trimmed.length < 360 &&
+      !lower.includes('foreign key') &&
+      !lower.includes('violates') &&
+      !lower.includes('constraint') &&
+      !lower.includes('cic_') &&
+      !lower.includes('_rel')
+    ) {
+      return trimmed;
+    }
+    if (
+      lower.includes('foreign key') ||
+      lower.includes('violates foreign key') ||
+      lower.includes('_rel') ||
+      lower.includes('còn dữ liệu liên quan') ||
+      lower.includes('đang được sử dụng')
+    ) {
+      return 'Không thể thực hiện do mục này đang được liên kết với dữ liệu khác trong hệ thống.';
+    }
   }
 
   // 3. Thiếu thông tin bắt buộc / Lỗi kiểm tra dữ liệu đầu vào
@@ -154,8 +174,7 @@ export function sanitizeCmsErrorMessage(
   // 7. Chặn thông báo lỗi tiếng Anh thuần túy hoặc chứa mã kỹ thuật/stack trace
   if (
     !VIETNAMESE_CHAR_REGEX.test(trimmed) ||
-    trimmed.length >= 160 ||
-    trimmed.includes(';') ||
+    trimmed.length >= 360 ||
     trimmed.includes('{') ||
     trimmed.includes('at ') ||
     trimmed.includes('Error:') ||

@@ -1,6 +1,8 @@
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import React, { useState } from 'react';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
+import { CmsDependencyModal } from '@/cms/components/dependencies/CmsDependencyModal';
+import { useCmsDeleteWithDependencies } from '@/cms/components/dependencies/useCmsDeleteWithDependencies';
 import {
   Plus,
   Search,
@@ -249,9 +251,32 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
         showToast('Không thể xóa CTA hệ thống (System CTA).', 'warning');
         return;
       }
-      setTrashTargets([target]);
+      void ctaDependency.checkAndRequestDelete({
+        id: target.id,
+        label: target.adminName || target.code || `CTA #${target.id}`,
+      });
     }
   };
+
+  const ctaDependency = useCmsDeleteWithDependencies({
+    entityType: 'cta',
+    locale: workspaceLocale,
+    onProceedDelete: async (target) => {
+      const found = ctas.find((c) => c.id === target.id);
+      if (found) setTrashTargets([found]);
+    },
+    onDependenciesMutated: () => {
+      onRefresh?.();
+    },
+  });
+
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialSearch = new URLSearchParams(window.location.search).get('search');
+    if (initialSearch) {
+      setFilter((prev) => ({ ...prev, searchQuery: initialSearch }));
+    }
+  }, []);
 
   const handleBulkDelete = () => {
     const targets = ctas.filter((c) => selectedCtaIds.includes(c.id));
@@ -643,6 +668,8 @@ export const CtaManager: React.FC<CtaManagerProps> = ({
         onClose={() => setTrashTargets(null)}
         onConfirm={handleConfirmDelete}
       />
+
+      <CmsDependencyModal {...ctaDependency.modalProps} />
     </div>
   );
 };
