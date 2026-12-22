@@ -1,81 +1,82 @@
-# Quy tắc tự động khởi động Server Local
+# Hiến Pháp & Bộ Quy Tắc Dự Án `cic-web`
 
-## Quy trình kiểm tra và khởi chạy
-Mỗi khi khởi động một phiên làm việc mới với người dùng (ở lượt phản hồi đầu tiên hoặc sau khi hệ thống ghi nhận server bị restart):
+Tài liệu này là **điểm vào chính (index)** cho toàn bộ quy chuẩn kỹ thuật, kiến trúc, bảo mật và quy trình làm việc của `cic-web`. Mọi AI Agent và lập trình viên **bắt buộc tuân thủ tuyệt đối**.
 
-1. **Kiểm tra tác vụ đang chạy:** 
-   Sử dụng tool `manage_task` với hành động `list` để kiểm tra danh sách các tác vụ chạy ngầm hiện tại.
+> **Lưu ý về file root `AGENTS.md`:** File [AGENTS.md](../AGENTS.md) chứa khối `<!-- BEGIN:nextjs-agent-rules -->` do `next dev` tự động ghi/duy trì. Không xóa khối đó để tránh làm bẩn git diff; luôn đọc hướng dẫn Next.js 16 tại `node_modules/next/dist/docs/` khi cần.
 
-2. **Khởi chạy Server:**
-   - Nếu **CHƯA CÓ** tác vụ nào đang chạy lệnh `npm run dev` (hoặc `vite`), hãy tự động khởi chạy lệnh `npm run dev` tại thư mục gốc của dự án bằng tool `run_command`.
-   - Thiết lập `WaitMsBeforeAsync` ở mức hợp lý (ví dụ: `500` ms) để lệnh được đẩy vào chạy ngầm (background task).
+---
 
-3. **Tránh khởi chạy trùng lặp:**
-   - Nếu **ĐÃ CÓ** tác vụ chạy server đang hoạt động, tuyệt đối **KHÔNG** chạy thêm lệnh khởi động để tránh xung đột tài nguyên và cổng kết nối (port).
-   - Thông báo ngắn gọn cho người dùng biết trạng thái của server kèm theo link truy cập (ví dụ: http://localhost:3000).
+## 0. NGUYÊN TẮC TỐI THƯỢNG: CẤM CHẮP VÁ (DÙ REFACTOR LỚN HAY NHỎ)
 
-# Quy tắc tự động kích hoạt Caveman theo Model AI
+- **TUYỆT ĐỐI KHÔNG chắp vá đối phó** ở bất kỳ quy mô thay đổi nào — kể cả khi sửa bug nhỏ, thêm tính năng mới hay **refactor lớn toàn hệ thống**.
+- Luôn xử lý tận gốc (root cause) ở đúng tầng kiến trúc (`domain` / `shared` / `server` / `cms` / `web`).
+- **Cấm:** để song song 2 luồng cũ/mới chồng chéo (shim/adapter tạm bợ), hardcode mock data thay luồng DB thật, ép `as any` / `@ts-ignore` / `eslint-disable`, bọc `try/catch` rỗng nuốt lỗi, hoặc dùng `setTimeout` đoán thời gian để né hydration/race condition.
+- Khi refactor lớn: bắt buộc đi trọn vẹn end-to-end theo [workflows/refactor-safely.md](./workflows/refactor-safely.md) và **dọn sạch dead code/file cũ ngay trong cùng đợt**.
 
-## Kiểm tra và chuyển đổi chế độ hội thoại
-Khi bạn (AI Agent) nhận được yêu cầu từ người dùng, hãy tự động thực hiện các quy tắc sau:
+---
 
-1. **Khi model hoạt động là Claude:**
-   - Nếu model hiện tại thuộc dòng **Claude** (ví dụ: Claude 3.5 Sonnet, Claude 3 Opus, v.v.), hãy **tự động kích hoạt** kỹ năng `caveman` ở chế độ `full` để phản hồi người dùng nhằm tối ưu hóa và tiết kiệm token đầu ra.
+## 1. Mục Lục Rules (Bắt Buộc Đọc Trước Khi Code)
 
-2. **Khi model hoạt động là Gemini:**
-   - Nếu model hiện tại thuộc dòng **Gemini** (ví dụ: Gemini 3.5 Flash, Gemini 1.5 Pro, v.v.), hãy **giao tiếp ở chế độ bình thường (normal mode)**, không sử dụng phong cách caveman trừ khi người dùng yêu cầu bật rõ ràng.
+| Rule | Nội dung |
+| :--- | :--- |
+| [01-project.md](./rules/01-project.md) | Định danh CIC, stack Next.js 16 / React 19 / Tailwind v4 / PG + Supabase, song ngữ VI/EN, nhận diện thương hiệu |
+| [02-architecture.md](./rules/02-architecture.md) | Kiến trúc phân tầng, ranh giới import bất biến, Single Source of Truth, `1 row = 1 entity`, **nguyên tắc cấm chắp vá** |
+| [03-code-style.md](./rules/03-code-style.md) | Giới hạn file ratchet `<= 450` dòng (`.agents/governance-baseline.json`), CMS Light Mode cấm màu đen, single `useCmsToast()`, i18n/URL/SEO/B2B style |
+| [04-do-and-dont.md](./rules/04-do-and-dont.md) | Bảng **Tuyệt đối không bao giờ** & **Luôn luôn thực hiện** |
+| [05-security-and-cms.md](./rules/05-security-and-cms.md) | Zero-Trust API/Server Action guards, `actorId` từ session, Zod validation, atomic updates, `CmsDependencyModal`, XSS & secret hygiene |
 
-# Quy trình làm việc với Git (Pull/Push)
+## 2. Mục Lục Workflows (Quy Trình Chuẩn)
 
-Khi thực hiện viết code hay chỉnh sửa source code, bạn (AI Agent) hoặc người dùng BẮT BUỘC phải tuân thủ quy trình sau:
+| Workflow | Khi nào áp dụng |
+| :--- | :--- |
+| [before-commit.md](./workflows/before-commit.md) | Trước mọi commit/push: `npm run ci:gate`, test live trình duyệt VI/EN, Git workflow |
+| [add-field.md](./workflows/add-field.md) | Khi thêm/sửa trường dữ liệu: đồng bộ SQL → domain/Zod → server → CMS → Public Web → cache |
+| [refactor-safely.md](./workflows/refactor-safely.md) | Khi tách Mega Component, đổi kiến trúc hoặc refactor lớn (không chắp vá, không để nợ cũ/mới) |
 
-**Bước 1: Pull trước khi code**
-`git pull origin main`
-(Luôn pull trước khi bắt đầu code để đảm bảo có phiên bản mới nhất)
+---
 
-**Bước 2: Code xong → Commit**
-`git add .`
-`git commit -m "feat: mô tả thay đổi"`
+## 3. Quy Tắc Vận Hành Riêng Của `cic-web`
 
-**Bước 3: Pull lại trước khi push**
-`git pull origin main`
-(Phòng trường hợp người khác đã push trong lúc đang code)
+### A. Tự Động Khởi Động Server Local
+Mỗi khi mở phiên làm việc mới (hoặc sau khi server bị restart):
+1. Gọi `manage_task` với `Action: "list"` để kiểm tra tác vụ chạy ngầm hiện tại.
+2. Nếu **chưa có** tác vụ `npm run dev` (hoặc `vite`) đang chạy: tự động chạy `npm run dev` ở thư mục gốc dự án với `WaitMsBeforeAsync: 500` và `IsDaemon: true`.
+3. Nếu **đã có** server đang chạy: **tuyệt đối không** khởi chạy trùng cổng `3000`; thông báo ngắn gọn kèm link http://localhost:3000.
 
-**Bước 4: Push (nếu không có conflict)**
-`git push origin main`
+### B. Tự Động Kích Hoạt `caveman` Theo Model AI
+1. **Model thuộc dòng Claude** (ví dụ: Claude Sonnet, Claude Opus...): tự động kích hoạt kỹ năng `caveman` ở chế độ `full` để tối ưu token đầu ra.
+2. **Model thuộc dòng Gemini** (ví dụ: Gemini Flash, Gemini Pro...): giao tiếp ở **chế độ bình thường (normal mode)**, không dùng caveman trừ khi người dùng yêu cầu rõ ràng.
 
-**Tóm tắt nhanh:**
-`pull → code → commit → pull → push`
+### C. Quy Trình Làm Việc Với Git (Bắt Buộc)
+Luôn tuân thủ thứ tự **`pull → code → commit → pull → push`**:
+```powershell
+git pull origin main
+# ... viết code, test & vượt npm run ci:gate ...
+git add <files>
+git commit -m "type(scope): concise English description"
+git pull origin main
+git push origin HEAD:main
+git push appdev HEAD:main
+```
+*(Nếu không có conflict sau lần pull thứ 2 mới push; nếu remote `appdev` tồn tại thì đồng bộ cả hai.)*
 
-# Quy tắc Giao diện CMS — Cấm màu đen & Đồng bộ Thông báo (Toast)
+### D. Giao Diện CMS — Cấm Màu Đen Light Mode & Một Toast Duy Nhất
+- **Cấm nền đen/xám đậm ở Light Mode** (`bg-black`, `bg-slate-950`, `bg-slate-900`, `bg-slate-800`, `bg-gray-900`, `bg-zinc-900`, `bg-neutral-900`) cho nút bấm, badge, filter pill đang chọn, tooltip và thông báo. Dùng cam CIC (`bg-orange-600`), trắng viền xám (`border-slate-200 bg-white`), đỏ (`bg-red-600`) hoặc màu ngữ nghĩa. `dark:*` chỉ dùng cho Dark Mode.
+- **Bắt buộc dùng `useCmsToast()`** từ `src/cms/context/CmsToastContext.tsx`. **Cấm** state `toastMessage` cục bộ và thẻ toast `fixed bottom-6 right-6` tự chế; khi Form gọi callback `onSave` từ Manager chỉ **1 nơi** bắn toast.
 
-1. **Cấm màu đen / xám đen cho nút bấm, badge, filter pill và thông báo (ở chế độ sáng Light Mode):**
-   - **TUYỆT ĐỐI KHÔNG** dùng các lớp nền đen/xám đậm như `bg-black`, `bg-slate-950`, `bg-slate-900`, `bg-slate-800`, `bg-gray-900`, `bg-zinc-900`, `bg-neutral-900` làm màu nền của **nút bấm (`<button>` / CTA)**, **thông báo (toast / alert)**, **thẻ lọc đang chọn (active filter pill)**, **badge trạng thái**, hay **tooltip** trong giao diện sáng.
-   - Quy chuẩn thay thế:
-     - **Nút chính (Primary):** Cam thương hiệu CIC (`bg-orange-600 hover:bg-orange-700 text-white` hoặc `CmsButton variant="primary"`).
-     - **Nút phụ (Secondary / Lưu nháp / Đóng):** Nền trắng viền xám nhạt (`border border-slate-200 bg-white text-slate-700 hover:bg-slate-50` hoặc `CmsButton variant="secondary"`).
-     - **Nút nguy hiểm (Danger / Xóa):** Đỏ (`bg-red-600 text-white` hoặc `CmsButton variant="danger"`).
-     - **Badge / Filter pill đang chọn:** Cam (`bg-orange-600 text-white` hoặc `bg-orange-50 text-orange-700 border-orange-200`) hoặc màu ngữ nghĩa (`emerald` / `amber` / `rose` / `blue`).
-   - Lưu ý: Tiền tố `dark:bg-slate-800` / `dark:bg-slate-900` chỉ được dùng cho **chế độ tối (Dark Mode)**, không được đặt làm màu mặc định ở Light Mode.
+---
 
-2. **Đồng bộ 1 hệ thống Thông báo (Toast) duy nhất toàn CMS:**
-   - **BẮT BUỘC** dùng `useCmsToast()` từ `src/cms/context/CmsToastContext.tsx` (đã mount toàn cục tại `src/app/cms/layout.tsx`) cho mọi thông báo kết quả thao tác trong CMS.
-   - **CẤM** tự tạo state `toastMessage` và thẻ `<div className="fixed bottom-6 right-6 ...">` cục bộ trong từng Manager hoặc Form (tránh lệch giao diện giữa các trang và tránh hiện tượng 2 thông báo đè lên nhau khi lưu/xuất bản).
-   - Khi Form gọi callback `onSave` từ Manager: **chỉ 1 nơi (Manager hoặc Form) được bắn toast**, không bắn trùng ở cả 2 lớp.
+## 4. Automated Gate (`Governance as Code`)
 
-# Quy tắc Chất lượng Code & Kiến trúc (Bắt buộc)
+Trước khi báo hoàn thành hay push code, bắt buộc vượt qua toàn bộ lệnh:
+```powershell
+npm run ci:gate
+```
+Lệnh này chạy tuần tự:
+1. `npm run check:repository-security`
+2. `npm run check:boundaries`
+3. `npm run check:governance` (kiểm tra file rules/workflows, ratchet `<= 450` dòng qua [governance-baseline.json](./governance-baseline.json), Zero-Trust guard 100% route `src/app/api/cms/**`, client/server runtime boundary trên `src/cms/**` & `src/web/**`, cấm `alert`/`confirm`/`prompt`, cấm `toastMessage` cục bộ)
+4. `npm run typecheck`
+5. `npm run lint` (`--max-warnings=0`)
 
-1. **Cấm Mega Component:**
-   - **TUYỆT ĐỐI KHÔNG** gom nhiều màn hình, nhiều form phức tạp hoặc nhiều trách nhiệm vào một file component khổng lồ.
-   - Chia component rõ ràng, đơn nhiệm: tách riêng helper thuần logic, modal/drawer/form phụ, và các khối giao diện chính để dễ đọc, dễ bảo trì và tránh sửa chéo.
-
-2. **Code sạch, chuẩn Best Practice — Không chắp vá:**
-   - Mọi logic dùng chung giữa Public Web, CMS và Server (như enum phân loại, Zod schema, default config, helper chuẩn hóa) phải đặt ở **1 nguồn duy nhất (Single Source of Truth)** trong `domain/` hoặc `shared/`, không copy-paste ở nhiều file.
-   - Tuân thủ nghiêm ranh giới kiến trúc (`check-foundation-boundaries.mjs`): Client component chỉ gọi `server/actions`, không import trực tiếp module `server/queries` hay DB runtime; dữ liệu nhập/lưu phải validate rõ bằng Zod ở tầng server.
-   - Không vá lỗi kiểu đối phó tạm thời hay hardcode dữ liệu thay cho luồng dữ liệu thật.
-
-3. **Kiểm tra & Nghiệm thu bắt buộc trước khi bàn giao:**
-   - Mọi thay đổi đều phải chạy vượt qua `npm run typecheck:legacy`, `npm run lint -- --max-warnings=0`, và `node scripts/check-foundation-boundaries.mjs`.
-   - Với tính năng liên quan giao diện hoặc luồng lưu dữ liệu: phải test live trực tiếp trên trình duyệt (cả VI & EN, Desktop & Mobile khi cần), kiểm tra không lỗi console, không lỗi HTTP >= 500 trước khi báo hoàn thành.
-
-
+Với thay đổi UI hoặc luồng lưu dữ liệu: bắt buộc kiểm tra live trên trình duyệt (VI & EN, Desktop & Mobile khi cần), đảm bảo 0 lỗi console, 0 lỗi hydration, 0 lỗi HTTP `>= 500`.
