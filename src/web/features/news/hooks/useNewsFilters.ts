@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicNewsCategoryItem, PublicNewsItem } from '../types';
 import {
   compareNewsByRecency,
@@ -9,20 +9,33 @@ import {
   matchesNewsCategory,
   resolveNewsHeroSelection,
 } from '@/features/news/domain/newsSpotlight';
+import {
+  DEFAULT_SHAREHOLDER_DOC_TYPE,
+  parseNewsUrlFilters,
+  serializeNewsUrlFilters,
+  type NewsUrlFilters,
+} from '@/web/utils/catalogFilterUrl';
+import { useDebouncedValue, useUrlFilterSync } from '@/web/utils/useUrlFilterSync';
 
 interface UseNewsFiltersOptions {
   items: PublicNewsItem[];
   categories?: PublicNewsCategoryItem[];
   initialCategory?: string;
+  initialFilters?: NewsUrlFilters;
+  syncUrl?: boolean;
 }
 
 export function useNewsFilters({
   items,
   categories = [],
   initialCategory = 'all',
+  initialFilters,
+  syncUrl = false,
 }: UseNewsFiltersOptions) {
-  const [activeCategory, setActiveCategory] = useState<string>(initialCategory);
-  const [searchQuery, setSearchQuery] = useState('');
+  const effectiveInitialCategory = initialFilters?.category || initialCategory || 'all';
+  const [activeCategory, setActiveCategory] = useState<string>(effectiveInitialCategory);
+  const [searchQuery, setSearchQuery] = useState<string>(() => initialFilters?.q ?? '');
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
 
   // Category-specific sub-filters
   const [companySubType, setCompanySubType] = useState<string>('Tất cả');
@@ -32,18 +45,44 @@ export function useNewsFilters({
   const [recruitmentLoc, setRecruitmentLoc] = useState<'Tất cả' | 'Hà Nội' | 'TP. Hồ Chí Minh' | 'Đà Nẵng'>('Tất cả');
   const [recruitmentStatus, setRecruitmentStatus] = useState<'Tất cả' | 'Đang tuyển' | 'Đã hết hạn'>('Tất cả');
   const [promotionStatus, setPromotionStatus] = useState<'Tất cả' | 'Đang diễn ra' | 'Đã kết thúc'>('Tất cả');
-  const [shareholderYear, setShareholderYear] = useState<number>(0);
-  const [shareholderDocType, setShareholderDocType] = useState<string>('Tất cả tài liệu');
+  const [shareholderYear, setShareholderYear] = useState<number>(() => initialFilters?.year ?? 0);
+  const [shareholderDocType, setShareholderDocType] = useState<string>(
+    () => initialFilters?.docType || DEFAULT_SHAREHOLDER_DOC_TYPE,
+  );
 
   // Pagination state
-  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [currentPage, setCurrentPage] = useState<number>(() => initialFilters?.page ?? 1);
 
-  // Sync active tab when navigating between /news?category=... links
+  const lastInitialKeyRef = useRef<string>(
+    initialFilters
+      ? serializeNewsUrlFilters(initialFilters, {
+          includeShareholderParams: isShareholderCategory(initialFilters.category),
+        })
+      : `category=${effectiveInitialCategory}`,
+  );
+
+  // Sync active tab/filters when navigating via Next.js links (e.g. Header dropdown -> /news?category=...)
   useEffect(() => {
-    setActiveCategory(initialCategory || 'all');
-    setShareholderDocType('Tất cả tài liệu');
-    setCurrentPage(1);
-  }, [initialCategory]);
+    const nextKey = initialFilters
+      ? serializeNewsUrlFilters(initialFilters, {
+          includeShareholderParams: isShareholderCategory(initialFilters.category),
+        })
+      : `category=${initialCategory || 'all'}`;
+    if (nextKey === lastInitialKeyRef.current) return;
+    lastInitialKeyRef.current = nextKey;
+
+    if (initialFilters) {
+      setActiveCategory(initialFilters.category || 'all');
+      setSearchQuery(initialFilters.q);
+      setShareholderYear(initialFilters.year);
+      setShareholderDocType(initialFilters.docType || DEFAULT_SHAREHOLDER_DOC_TYPE);
+      setCurrentPage(initialFilters.page);
+    } else {
+      setActiveCategory(initialCategory || 'all');
+      setShareholderDocType(DEFAULT_SHAREHOLDER_DOC_TYPE);
+      setCurrentPage(1);
+    }
+  }, [initialCategory, initialFilters]);
 
   // Check if any filter is active
   const hasActiveFilters = useMemo(() => {
@@ -218,6 +257,30 @@ export function useNewsFilters({
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const startIndex = (safeCurrentPage - 1) * itemsPerPage;
   const paginatedNews = filteredNews.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePopState = useCallback((params: URLSearchParams) => {
+    const parsed = parseNewsUrlFilters(params);
+    setActiveCategory(parsed.category || 'all');
+    setSearchQuery(parsed.q);
+    setShareholderYear(parsed.year);
+    setShareholderDocType(parsed.docType || DEFAULT_SHAREHOLDER_DOC_TYPE);
+    setCurrentPage(parsed.page);
+  }, []);
+
+  useUrlFilterSync({
+    enabled: syncUrl,
+    queryString: serializeNewsUrlFilters(
+      {
+        category: activeCategory,
+        q: debouncedSearch,
+        year: shareholderYear,
+        docType: shareholderDocType,
+        page: safeCurrentPage,
+      },
+      { includeShareholderParams: isShareholderActive },
+    ),
+    onPopState: handlePopState,
+  });
 
   return {
     activeCategory,

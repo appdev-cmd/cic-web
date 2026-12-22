@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { Search, Filter, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -7,12 +7,22 @@ import { EventCard } from './EventCard';
 import { EventHeroBanner } from './EventHeroBanner';
 import { EventConsultationCta } from '../shared/EventConsultationCta';
 import { useI18n } from '@/shared/i18n';
+import {
+  parseEventUrlFilters,
+  serializeEventUrlFilters,
+  type EventSortFilterValue,
+  type EventStatusFilterValue,
+  type EventUrlFilters,
+} from '@/web/utils/catalogFilterUrl';
+import { useDebouncedValue, useUrlFilterSync } from '@/web/utils/useUrlFilterSync';
 
 interface EventListViewProps {
   eventsData: EventItem[];
   heroEvent: EventItem | null;
   featuredEvents?: EventItem[];
   timeLeft: { days: number; hours: number; minutes: number; seconds: number };
+  initialFilters?: EventUrlFilters;
+  syncUrl?: boolean;
   onSelectEvent: (event: EventItem) => void;
   onOpenRegistration: (event: EventItem) => void;
   onOpenConsultation?: () => void;
@@ -23,20 +33,37 @@ export const EventListView: React.FC<EventListViewProps> = ({
   heroEvent,
   featuredEvents = [],
   timeLeft,
+  initialFilters,
+  syncUrl = false,
   onSelectEvent,
   onOpenRegistration,
   onOpenConsultation,
 }) => {
   const { locale } = useI18n();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'upcoming' | 'ongoing' | 'past'>('all');
-  const [sortBy, setSortBy] = useState<'newest' | 'oldest'>('newest');
-  const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState(() => initialFilters?.q ?? '');
+  const [statusFilter, setStatusFilter] = useState<EventStatusFilterValue>(
+    () => initialFilters?.status ?? 'all',
+  );
+  const [sortBy, setSortBy] = useState<EventSortFilterValue>(
+    () => initialFilters?.sort ?? 'newest',
+  );
+  const [currentPage, setCurrentPage] = useState(() => initialFilters?.page ?? 1);
   const ITEMS_PER_PAGE = 8;
+  const debouncedSearch = useDebouncedValue(searchTerm, 250);
+  const lastInitialFiltersKeyRef = useRef(
+    initialFilters ? serializeEventUrlFilters(initialFilters) : '',
+  );
 
   useEffect(() => {
-    setCurrentPage(1);
-  }, [statusFilter, searchTerm, sortBy]);
+    if (!initialFilters) return;
+    const nextKey = serializeEventUrlFilters(initialFilters);
+    if (nextKey === lastInitialFiltersKeyRef.current) return;
+    lastInitialFiltersKeyRef.current = nextKey;
+    setSearchTerm(initialFilters.q);
+    setStatusFilter(initialFilters.status);
+    setSortBy(initialFilters.sort);
+    setCurrentPage(initialFilters.page);
+  }, [initialFilters]);
 
   const showHeroBlock = Boolean(heroEvent && statusFilter === 'all' && !searchTerm.trim());
 
@@ -96,11 +123,31 @@ export const EventListView: React.FC<EventListViewProps> = ({
       });
   }, [eventsData, searchTerm, statusFilter, sortBy, showHeroBlock, featuredEvents, heroEvent]);
 
-  const totalPages = Math.ceil(filteredEvents.length / ITEMS_PER_PAGE);
+  const totalPages = Math.max(1, Math.ceil(filteredEvents.length / ITEMS_PER_PAGE));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
   const currentEvents = filteredEvents.slice(
-    (currentPage - 1) * ITEMS_PER_PAGE,
-    currentPage * ITEMS_PER_PAGE
+    (safeCurrentPage - 1) * ITEMS_PER_PAGE,
+    safeCurrentPage * ITEMS_PER_PAGE
   );
+
+  const handlePopState = useCallback((params: URLSearchParams) => {
+    const parsed = parseEventUrlFilters(params);
+    setSearchTerm(parsed.q);
+    setStatusFilter(parsed.status);
+    setSortBy(parsed.sort);
+    setCurrentPage(parsed.page);
+  }, []);
+
+  useUrlFilterSync({
+    enabled: syncUrl,
+    queryString: serializeEventUrlFilters({
+      status: statusFilter,
+      q: debouncedSearch,
+      sort: sortBy,
+      page: safeCurrentPage,
+    }),
+    onPopState: handlePopState,
+  });
 
   return (
     <motion.div
@@ -173,13 +220,19 @@ export const EventListView: React.FC<EventListViewProps> = ({
             type="text"
             placeholder={locale === 'en' ? 'Search events, locations, topics...' : 'Tìm kiếm sự kiện, địa điểm, chủ đề...'}
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full bg-white border border-slate-200 focus:border-[#FC5115] focus:ring-1 focus:ring-[#FC5115] pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-colors rounded-[10px]"
           />
           {searchTerm && (
             <button
               type="button"
-              onClick={() => setSearchTerm('')}
+              onClick={() => {
+                setSearchTerm('');
+                setCurrentPage(1);
+              }}
               aria-label={locale === 'en' ? 'Clear search' : 'Xóa từ khóa'}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
             >
@@ -193,7 +246,10 @@ export const EventListView: React.FC<EventListViewProps> = ({
           {/* Status Dropdown */}
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as EventStatusFilterValue);
+              setCurrentPage(1);
+            }}
             className="bg-white border border-slate-200 focus:border-[#FC5115] px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer min-w-[150px] w-full sm:w-auto"
           >
             <option value="all">{locale === 'en' ? 'Status: All' : 'Trạng thái: Tất cả'}</option>
@@ -205,7 +261,10 @@ export const EventListView: React.FC<EventListViewProps> = ({
           {/* Sort Dropdown */}
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as any)}
+            onChange={(e) => {
+              setSortBy(e.target.value as EventSortFilterValue);
+              setCurrentPage(1);
+            }}
             className="bg-white border border-slate-200 focus:border-[#FC5115] px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer min-w-[150px] w-full sm:w-auto"
           >
             <option value="newest">{locale === 'en' ? 'Sort: Newest' : 'Sắp xếp: Mới nhất'}</option>
@@ -220,6 +279,7 @@ export const EventListView: React.FC<EventListViewProps> = ({
                 setSearchTerm('');
                 setStatusFilter('all');
                 setSortBy('newest');
+                setCurrentPage(1);
               }}
               className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-orange-600 hover:text-orange-700 hover:bg-orange-50 transition-colors whitespace-nowrap rounded-[8px] cursor-pointer shrink-0"
             >
@@ -244,9 +304,9 @@ export const EventListView: React.FC<EventListViewProps> = ({
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 mt-8">
               <button
-                disabled={currentPage === 1}
+                disabled={safeCurrentPage === 1}
                 onClick={() => {
-                  setCurrentPage((p) => Math.max(1, p - 1));
+                  setCurrentPage((p) => Math.max(1, Math.min(p, totalPages) - 1));
                   window.scrollTo({ top: 400, behavior: 'smooth' });
                 }}
                 className="w-10 h-10 border border-slate-200 flex items-center justify-center transition-colors hover:border-orange-600 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed bg-white text-slate-700 rounded-[8px] cursor-pointer"
@@ -262,7 +322,7 @@ export const EventListView: React.FC<EventListViewProps> = ({
                     window.scrollTo({ top: 400, behavior: 'smooth' });
                   }}
                   className={`w-10 h-10 border flex items-center justify-center text-xs font-bold transition-all rounded-[8px] cursor-pointer ${
-                    currentPage === p
+                    safeCurrentPage === p
                       ? 'bg-orange-600 border-orange-600 text-white shadow-sm'
                       : 'bg-white border-slate-200 text-slate-700 hover:border-orange-600 hover:text-orange-600'
                   }`}
@@ -272,7 +332,7 @@ export const EventListView: React.FC<EventListViewProps> = ({
               ))}
 
               <button
-                disabled={currentPage === totalPages}
+                disabled={safeCurrentPage === totalPages}
                 onClick={() => {
                   setCurrentPage((p) => Math.min(totalPages, p + 1));
                   window.scrollTo({ top: 400, behavior: 'smooth' });
@@ -299,6 +359,8 @@ export const EventListView: React.FC<EventListViewProps> = ({
             onClick={() => {
               setSearchTerm('');
               setStatusFilter('all');
+              setSortBy('newest');
+              setCurrentPage(1);
             }}
             className="mt-4 border border-slate-200 hover:border-orange-600 text-xs font-black uppercase px-6 py-2 transition-all text-slate-700 hover:text-orange-600 cursor-pointer"
           >

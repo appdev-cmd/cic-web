@@ -5,6 +5,8 @@ import { NewsRuntimeView } from '@/web/components/NewsRuntimeView';
 import type { Metadata } from 'next';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
+import { parseNewsUrlFilters } from '@/web/utils/catalogFilterUrl';
+import type { RawSearchParamsRecord } from '@/web/utils/urlFilterSync';
 
 export const revalidate = 60;
 
@@ -21,12 +23,17 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function NewsPage({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const category = (await searchParams).category ?? null;
-  const [rawItems, categories] = await Promise.all([
+export default async function NewsPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParamsRecord>;
+}) {
+  const [rawParams, rawItems, categories] = await Promise.all([
+    searchParams,
     listAllPublishedNews('vi', 240),
     listPublishedNewsCategories('vi'),
   ]);
+  const initialFilters = parseNewsUrlFilters(rawParams);
   const items = rawItems.map((item) => ({
     ...item,
     content: '',
@@ -36,5 +43,13 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
     productsRelated: [],
     newsRelated: [],
   }));
-  return <NewsRuntimeView items={items} categories={categories} products={[]} initialCategory={category} />;
+  return (
+    <NewsRuntimeView
+      items={items}
+      categories={categories}
+      products={[]}
+      initialCategory={initialFilters.category === 'all' ? null : initialFilters.category}
+      initialFilters={initialFilters}
+    />
+  );
 }

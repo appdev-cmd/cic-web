@@ -3,6 +3,8 @@ import { listPublishedEvents } from '@/features/events/server/queries';
 import { EventsRuntimeView } from '@/web/features/events/EventsRuntimeView';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
+import { parseEventUrlFilters } from '@/web/utils/catalogFilterUrl';
+import type { RawSearchParamsRecord } from '@/web/utils/urlFilterSync';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,8 +21,13 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function EventsPage() {
-  const events = await listPublishedEvents('vi');
+export default async function EventsPage({
+  searchParams,
+}: {
+  searchParams: Promise<RawSearchParamsRecord>;
+}) {
+  const [events, rawParams] = await Promise.all([listPublishedEvents('vi'), searchParams]);
+  const initialFilters = parseEventUrlFilters(rawParams);
   // Strip full rich HTML content on list view (detail route /events/[slug] fetches full content)
   const listEvents = events.map((e) => ({
     ...e,
@@ -28,5 +35,11 @@ export default async function EventsPage() {
     content_en: '',
   }));
 
-  return <EventsRuntimeView events={listEvents} products={[]} />;
+  return (
+    <EventsRuntimeView
+      events={listEvents}
+      products={[]}
+      initialFilters={initialFilters}
+    />
+  );
 }

@@ -5,11 +5,13 @@ import type { EventItem, EventRelatedNewsItem, Product } from '@shared/types';
 import { EventListView } from '../features/events/components/list/EventListView';
 import { EventDetailView } from '../features/events/components/detail/EventDetailView';
 import { EventRegistrationView } from '../features/events/components/registration/EventRegistrationView';
+import type { EventUrlFilters } from '../utils/catalogFilterUrl';
 
 export interface EventsViewProps {
   key?: string | number;
   initialEventId?: string | null;
   initialIsRegistering?: boolean;
+  initialFilters?: EventUrlFilters;
   onNavigateHome?: () => void;
   onNavigateToList?: () => void;
   onNavigateToEvent?: (event: EventItem) => void;
@@ -25,6 +27,7 @@ export interface EventsViewProps {
 export const EventsView: React.FC<EventsViewProps> = ({
   initialEventId,
   initialIsRegistering,
+  initialFilters,
   onNavigateToList,
   onNavigateToEvent,
   onNavigateToProduct,
@@ -174,6 +177,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
               heroEvent={heroEvent}
               featuredEvents={featuredEvents}
               timeLeft={timeLeft}
+              initialFilters={initialFilters}
+              syncUrl={!previewEvent && !selectedEvent && !registerEvent}
               onSelectEvent={(evt) => {
                 if (onNavigateToEvent) {
                   onNavigateToEvent(evt);

@@ -9,6 +9,7 @@ import { useI18n } from '@/shared/i18n';
 import { decodeHtmlEntities } from '@/shared/lib/content';
 import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { isShareholderCategory as isShareholderCat } from '@/web/features/news/newsCategoryMatch';
+import type { NewsUrlFilters } from '@/web/utils/catalogFilterUrl';
 
 export interface DatabaseNewsItem {
   id: string;
@@ -94,6 +95,7 @@ export interface NewsRuntimeViewProps {
   relatedEvents?: EventItem[];
   initialSlug?: string;
   initialCategory?: string | null;
+  initialFilters?: NewsUrlFilters;
 }
 
 export function NewsRuntimeView({
@@ -104,6 +106,7 @@ export function NewsRuntimeView({
   relatedEvents = [],
   initialSlug,
   initialCategory,
+  initialFilters,
 }: NewsRuntimeViewProps) {
   const router = useRouter();
   const { locale } = useI18n();
@@ -168,6 +171,8 @@ export function NewsRuntimeView({
       items={mappedItems}
       categories={categories}
       initialCategory={initialCategory || 'all'}
+      initialFilters={initialFilters}
+      syncUrl={!initialSlug}
       onSelectNews={(id: string) => {
         const target = items.find((item) => item.id === id);
         if (target) router.push(`${newsBase}/${target.slug}`);

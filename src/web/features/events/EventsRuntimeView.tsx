@@ -10,6 +10,7 @@ import { decodeHtmlEntities } from '@/shared/lib/content';
 import { resolveProductPublicLink } from '@/shared/lib/productExternalLink';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
 import { isSafeUrl } from '@/shared/lib/sanitize';
+import type { EventUrlFilters } from '@/web/utils/catalogFilterUrl';
 
 function formatDisplayDate(dateStr: string): string {
   return formatVietnamDateTimeParts(dateStr)?.date ?? dateStr ?? '';
@@ -53,6 +54,7 @@ interface EventsRuntimeViewProps {
   products: Product[];
   relatedNews?: EventRelatedNewsItem[];
   initialEventId?: string | null;
+  initialFilters?: EventUrlFilters;
 }
 
 export function EventsRuntimeView({
@@ -60,6 +62,7 @@ export function EventsRuntimeView({
   products,
   relatedNews,
   initialEventId,
+  initialFilters,
 }: EventsRuntimeViewProps) {
   const router = useRouter();
   const { locale } = useI18n();
@@ -74,6 +77,7 @@ export function EventsRuntimeView({
     <EventsView
       key={`events-runtime-${initialEventId ?? 'list'}-${mappedEvents.length}`}
       initialEventId={initialEventId ?? null}
+      initialFilters={initialFilters}
       events={mappedEvents}
       relatedProducts={products}
       relatedNews={relatedNews}

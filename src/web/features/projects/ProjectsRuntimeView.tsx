@@ -6,28 +6,36 @@ import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { Search, ChevronLeft, ChevronRight, ArrowRight, RotateCcw, X } from 'lucide-react';
 import type { ProjectListItemViewModel } from '@/features/projects/types';
 import { useI18n } from '@/shared/i18n';
-import { Building2 } from 'lucide-react';
+import {
+  parseProjectUrlFilters,
+  serializeProjectUrlFilters,
+  type ProjectUrlFilters,
+} from '@/web/utils/catalogFilterUrl';
+import { useDebouncedValue, useUrlFilterSync } from '@/web/utils/useUrlFilterSync';
 
 interface ProjectsRuntimeViewProps {
   projects: ProjectListItemViewModel[];
+  initialFilters?: ProjectUrlFilters;
+  syncUrl?: boolean;
   onSelectProject?: (id: string) => void;
 }
 
-export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRuntimeViewProps) {
+function matchFilterOption(raw: string | undefined, options: string[]): string {
+  const cleaned = (raw ?? '').trim();
+  if (!cleaned || cleaned.toUpperCase() === 'ALL') return 'ALL';
+  const matched = options.find((opt) => opt.toLowerCase().trim() === cleaned.toLowerCase());
+  return matched ?? 'ALL';
+}
+
+export function ProjectsRuntimeView({
+  projects,
+  initialFilters,
+  syncUrl,
+  onSelectProject,
+}: ProjectsRuntimeViewProps) {
   const { t, locale } = useI18n();
   const isEn = locale === 'en';
-  const allLabel = t.projects.filterAll;
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSector, setSelectedSector] = useState('ALL');
-  const [selectedSolution, setSelectedSolution] = useState('ALL');
-  const [selectedCustomer, setSelectedCustomer] = useState('ALL');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 6;
-
-  // Reset page number on filter changes
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedSector, selectedSolution, selectedCustomer]);
+  const isUrlSyncEnabled = syncUrl ?? !onSelectProject;
 
   // Extract unique filter items
   const sectors = useMemo(
@@ -37,6 +45,44 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
     ],
     [projects]
   );
+  const solutions = useMemo(
+    () => ['ALL', ...(Array.from(new Set(projects.map((p) => p.solution).filter(Boolean))) as string[])],
+    [projects]
+  );
+  const customers = useMemo(
+    () => ['ALL', ...(Array.from(new Set(projects.map((p) => p.customerName).filter(Boolean))) as string[])],
+    [projects]
+  );
+
+  const [searchQuery, setSearchQuery] = useState(() => initialFilters?.q ?? '');
+  const [selectedSector, setSelectedSector] = useState(() =>
+    matchFilterOption(initialFilters?.sector, sectors),
+  );
+  const [selectedSolution, setSelectedSolution] = useState(() =>
+    matchFilterOption(initialFilters?.solution, solutions),
+  );
+  const [selectedCustomer, setSelectedCustomer] = useState(() =>
+    matchFilterOption(initialFilters?.client, customers),
+  );
+  const [currentPage, setCurrentPage] = useState(() => initialFilters?.page ?? 1);
+  const itemsPerPage = 6;
+  const debouncedSearch = useDebouncedValue(searchQuery, 250);
+  const lastInitialFiltersKeyRef = useRef(
+    initialFilters ? serializeProjectUrlFilters(initialFilters) : '',
+  );
+
+  useEffect(() => {
+    if (!initialFilters) return;
+    const nextKey = serializeProjectUrlFilters(initialFilters);
+    if (nextKey === lastInitialFiltersKeyRef.current) return;
+    lastInitialFiltersKeyRef.current = nextKey;
+    setSearchQuery(initialFilters.q);
+    setSelectedSector(matchFilterOption(initialFilters.sector, sectors));
+    setSelectedSolution(matchFilterOption(initialFilters.solution, solutions));
+    setSelectedCustomer(matchFilterOption(initialFilters.client, customers));
+    setCurrentPage(initialFilters.page);
+  }, [initialFilters, sectors, solutions, customers]);
+
   const sectorRailRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -74,15 +120,6 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
     });
   }, []);
 
-  const solutions = useMemo(
-    () => ['ALL', ...(Array.from(new Set(projects.map((p) => p.solution).filter(Boolean))) as string[])],
-    [projects]
-  );
-  const customers = useMemo(
-    () => ['ALL', ...(Array.from(new Set(projects.map((p) => p.customerName).filter(Boolean))) as string[])],
-    [projects]
-  );
-
   // Filter projects logic
   const filteredProjects = useMemo(() => {
     return projects.filter((project) => {
@@ -104,14 +141,40 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
   // Pagination calculation
   const totalItems = filteredProjects.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * itemsPerPage;
   const paginatedProjects = filteredProjects.slice(startIndex, startIndex + itemsPerPage);
+
+  const handlePopState = useCallback(
+    (params: URLSearchParams) => {
+      const parsed = parseProjectUrlFilters(params);
+      setSearchQuery(parsed.q);
+      setSelectedSector(matchFilterOption(parsed.sector, sectors));
+      setSelectedSolution(matchFilterOption(parsed.solution, solutions));
+      setSelectedCustomer(matchFilterOption(parsed.client, customers));
+      setCurrentPage(parsed.page);
+    },
+    [sectors, solutions, customers],
+  );
+
+  useUrlFilterSync({
+    enabled: isUrlSyncEnabled,
+    queryString: serializeProjectUrlFilters({
+      sector: selectedSector,
+      solution: selectedSolution,
+      client: selectedCustomer,
+      q: debouncedSearch,
+      page: safeCurrentPage,
+    }),
+    onPopState: handlePopState,
+  });
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedSector('ALL');
     setSelectedSolution('ALL');
     setSelectedCustomer('ALL');
+    setCurrentPage(1);
   };
 
   return (
@@ -163,6 +226,7 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
                       type="button"
                       onClick={(event) => {
                         setSelectedSector(sec);
+                        setCurrentPage(1);
                         event.currentTarget.scrollIntoView({
                           behavior: 'smooth',
                           inline: 'nearest',
@@ -209,14 +273,20 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
                 <input
                   type="text"
                   value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   placeholder={t.projects.searchPlaceholder || (isEn ? 'Search projects by name, client, location...' : 'Tìm tên dự án, chủ đầu tư, địa điểm...')}
                   className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 pl-10 pr-9 py-2.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 focus:outline-none transition-colors rounded-[10px]"
                 />
                 {searchQuery && (
                   <button
                     type="button"
-                    onClick={() => setSearchQuery('')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setCurrentPage(1);
+                    }}
                     aria-label={isEn ? 'Clear search' : 'Xóa từ khóa'}
                     className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
@@ -229,7 +299,10 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
               <div className="w-full md:w-56">
                 <select
                   value={selectedSolution}
-                  onChange={(e) => setSelectedSolution(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedSolution(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer"
                 >
                   <option value="ALL" className="font-normal">
@@ -249,7 +322,10 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
               <div className="w-full md:w-56">
                 <select
                   value={selectedCustomer}
-                  onChange={(e) => setSelectedCustomer(e.target.value)}
+                  onChange={(e) => {
+                    setSelectedCustomer(e.target.value);
+                    setCurrentPage(1);
+                  }}
                   className="w-full bg-white border border-slate-200 focus:border-orange-500 focus:ring-1 focus:ring-orange-500 px-3.5 py-2.5 text-xs font-medium text-slate-700 focus:outline-none transition-colors rounded-[10px] cursor-pointer"
                 >
                   <option value="ALL" className="font-normal">
@@ -432,14 +508,14 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
             <div className="flex justify-center items-center gap-2 mt-8">
               <button
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
+                disabled={safeCurrentPage === 1}
                 className="w-10 h-10 border border-slate-200 flex items-center justify-center transition-colors hover:border-orange-600 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed bg-white text-slate-700 rounded-[8px] cursor-pointer"
               >
                 <ChevronLeft size={16} />
               </button>
 
               {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
-                const isCurrent = page === currentPage;
+                const isCurrent = page === safeCurrentPage;
                 return (
                   <button
                     key={page}
@@ -457,7 +533,7 @@ export function ProjectsRuntimeView({ projects, onSelectProject }: ProjectsRunti
 
               <button
                 onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-                disabled={currentPage === totalPages}
+                disabled={safeCurrentPage === totalPages}
                 className="w-10 h-10 border border-slate-200 flex items-center justify-center transition-colors hover:border-orange-600 disabled:opacity-40 disabled:hover:border-slate-200 disabled:cursor-not-allowed bg-white text-slate-700 rounded-[8px] cursor-pointer"
               >
                 <ChevronRight size={16} />

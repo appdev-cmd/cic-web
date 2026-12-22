@@ -17,11 +17,14 @@ import { NewsPagination } from './NewsPagination';
 import { NewsCtaSection } from '../shared/NewsCtaSection';
 import { useI18n } from '@/shared/i18n';
 import { Reveal } from '@shared/motion';
+import type { NewsUrlFilters } from '@/web/utils/catalogFilterUrl';
 
 export interface NewsListViewProps {
   items: PublicNewsItem[];
   categories?: PublicNewsCategoryItem[];
   initialCategory?: NewsCategoryTabId | null;
+  initialFilters?: NewsUrlFilters;
+  syncUrl?: boolean;
   onSelectNews: (id: string) => void;
   onOpenConsultation?: () => void;
 }
@@ -30,6 +33,8 @@ export function NewsListView({
   items,
   categories = [],
   initialCategory = 'all',
+  initialFilters,
+  syncUrl = false,
   onSelectNews,
   onOpenConsultation,
 }: NewsListViewProps) {
@@ -43,6 +48,8 @@ export function NewsListView({
     items,
     categories,
     initialCategory: initialCategory || 'all',
+    initialFilters,
+    syncUrl,
   });
 
   // Hot news ticker list (global non-shareholder hot stories)
