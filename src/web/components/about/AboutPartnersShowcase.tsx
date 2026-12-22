@@ -18,9 +18,11 @@ import { bindElement, textFrom } from './aboutUtils';
 
 export type AboutPartnersShowcasePanel = 'partners' | 'clients';
 
-const STICKY_TOP_OFFSET = 116;
-const STICKY_RUNWAY_PX = 160;
-const SCROLL_SWITCH_THRESHOLD = 0.35;
+const HEADER_CLEARANCE = 132;
+const STICKY_RUNWAY_PX = 280;
+const SCROLL_SWITCH_THRESHOLD = 0.28;
+const DEFAULT_STICKY_HEIGHT = 612;
+const DEFAULT_STICKY_TOP = 160;
 
 export interface AboutPartnersShowcaseProps {
   partnersConfig: Record<string, unknown>;
@@ -95,7 +97,8 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
   const partnersTabRef = useRef<HTMLButtonElement>(null);
   const clientsTabRef = useRef<HTMLButtonElement>(null);
   const [activePanel, setActivePanel] = useState<AboutPartnersShowcasePanel>('partners');
-  const [stickyHeight, setStickyHeight] = useState<number>(470);
+  const [stickyHeight, setStickyHeight] = useState<number>(DEFAULT_STICKY_HEIGHT);
+  const [stickyTop, setStickyTop] = useState<number>(DEFAULT_STICKY_TOP);
   const [indicatorStyle, setIndicatorStyle] = useState<{ top: number; height: number }>({
     top: 4,
     height: 148,
@@ -143,21 +146,30 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
     const stickyEl = stickyRef.current;
     if (!stickyEl) return;
 
-    const syncStickyHeight = () => {
-      const next = Math.round(stickyEl.offsetHeight);
-      if (next > 0) {
-        setStickyHeight((prev) => (prev === next ? prev : next));
+    const computeStickyTop = (measuredStickyH: number) => {
+      const usableH = window.innerHeight - HEADER_CLEARANCE;
+      const centered = Math.round(HEADER_CLEARANCE + (usableH - measuredStickyH) / 2);
+      return Math.min(300, Math.max(HEADER_CLEARANCE, centered));
+    };
+
+    const syncStickyMetrics = () => {
+      if (!window.matchMedia('(min-width: 1024px)').matches) return;
+      const nextH = Math.round(stickyEl.offsetHeight);
+      if (nextH > 0) {
+        setStickyHeight((prev) => (prev === nextH ? prev : nextH));
+        const nextTop = computeStickyTop(nextH);
+        setStickyTop((prev) => (prev === nextTop ? prev : nextTop));
       }
     };
 
-    syncStickyHeight();
+    syncStickyMetrics();
     const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncStickyHeight) : null;
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncStickyMetrics) : null;
     observer?.observe(stickyEl);
-    window.addEventListener('resize', syncStickyHeight, { passive: true });
+    window.addEventListener('resize', syncStickyMetrics, { passive: true });
     return () => {
       observer?.disconnect();
-      window.removeEventListener('resize', syncStickyHeight);
+      window.removeEventListener('resize', syncStickyMetrics);
     };
   }, [useStickyScroll]);
 
@@ -177,7 +189,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
       const rect = stage.getBoundingClientRect();
       const measuredStickyH = stickyRef.current?.offsetHeight || stickyHeight;
       const stickyTravel = Math.max(1, rect.height - measuredStickyH);
-      const progress = Math.max(0, Math.min(1, (STICKY_TOP_OFFSET - rect.top) / stickyTravel));
+      const progress = Math.max(0, Math.min(1, (stickyTop - rect.top) / stickyTravel));
       const nextPanel: AboutPartnersShowcasePanel =
         progress < SCROLL_SWITCH_THRESHOLD ? 'partners' : 'clients';
       setActivePanel((prev) => (prev === nextPanel ? prev : nextPanel));
@@ -198,24 +210,27 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
     };
-  }, [useStickyScroll, stickyHeight]);
+  }, [useStickyScroll, stickyHeight, stickyTop]);
 
-  const scrollToPanel = useCallback((panel: AboutPartnersShowcasePanel) => {
-    setActivePanel(panel);
-    const stage = stageRef.current;
-    if (!stage || typeof window === 'undefined') return;
+  const scrollToPanel = useCallback(
+    (panel: AboutPartnersShowcasePanel) => {
+      setActivePanel(panel);
+      const stage = stageRef.current;
+      if (!stage || typeof window === 'undefined') return;
 
-    const rect = stage.getBoundingClientRect();
-    const stageTop = window.scrollY + rect.top;
-    const measuredStickyH = stickyRef.current?.offsetHeight || stickyHeight;
-    const stickyTravel = Math.max(1, rect.height - measuredStickyH);
-    const targetY =
-      panel === 'partners'
-        ? stageTop - STICKY_TOP_OFFSET
-        : stageTop - STICKY_TOP_OFFSET + stickyTravel * 0.78;
+      const rect = stage.getBoundingClientRect();
+      const stageTop = window.scrollY + rect.top;
+      const measuredStickyH = stickyRef.current?.offsetHeight || stickyHeight;
+      const stickyTravel = Math.max(1, rect.height - measuredStickyH);
+      const targetY =
+        panel === 'partners'
+          ? stageTop - stickyTop
+          : stageTop - stickyTop + stickyTravel * 0.65;
 
-    window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
-  }, [stickyHeight]);
+      window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
+    },
+    [stickyHeight, stickyTop]
+  );
 
   const handleMapLayoutChange = useCallback(
     (nextLayout: StoredPartnerMapLayout) => {
@@ -233,93 +248,111 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
     <section
       id={SECTION_ANCHOR_IDS.aboutPartners}
       data-page-builder-section-key="about.partners"
-      className="relative z-10 bg-transparent pt-12 pb-0 md:pt-14 md:pb-0"
+      className="relative z-10 bg-transparent pt-10 pb-0 md:pt-12 md:pb-0"
     >
       <div className="mx-auto max-w-7xl px-6">
-        <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
-          <SectionHeader
-            className="!mb-3"
-            title={textFrom(
-              partnersConfig,
-              'title',
-              isEn
-                ? 'Strategic Partners & Key Clients'
-                : 'Đối tác chiến lược & Khách hàng tiêu biểu'
-            )}
-            sub={textFrom(
-              partnersConfig,
-              'subtitle',
-              isEn
-                ? 'Cooperating with leading global tech corporations'
-                : 'Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới'
-            )}
-            titleProps={
-              {
-                ...bindElement<HTMLHeadingElement>(
-                  bindingRegistry,
-                  createElementBinding({
-                    sectionKey: 'about.partners',
-                    elementPath: 'title',
-                    semantic: 'text',
-                    ownership: 'section-config',
-                    editable: true,
-                  })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['title']),
-              } as any
-            }
-            subProps={
-              {
-                ...bindElement<HTMLParagraphElement>(
-                  bindingRegistry,
-                  createElementBinding({
-                    sectionKey: 'about.partners',
-                    elementPath: 'subtitle',
-                    semantic: 'text',
-                    ownership: 'section-config',
-                    editable: true,
-                  })
-                ),
-                'data-page-builder-config-path': JSON.stringify(['subtitle']),
-              } as any
-            }
-          />
-
-          <div className="mt-2 text-center">
-            <p
-              {...bindElement(
-                bindingRegistry,
-                createElementBinding({
-                  sectionKey: 'about.partners',
-                  elementPath: 'description',
-                  semantic: 'text',
-                  ownership: 'section-config',
-                  editable: true,
-                })
-              )}
-              data-page-builder-config-path={JSON.stringify(['description'])}
-              className="mx-auto max-w-4xl text-center text-sm font-normal leading-relaxed text-slate-600 md:text-base"
-            >
-              {textFrom(
-                partnersConfig,
-                'description',
-                isEn
-                  ? 'With a nationwide network, CIC is currently a trusted partner of more than 4,000 customers in Vietnam and an official partner of over 100 world-leading technology companies.'
-                  : 'Với mạng lưới khách hàng rộng khắp trên cả nước, CIC hiện là đối tác tin cậy của hơn 4.000 khách hàng tại Việt Nam và là đối tác chính thức của hơn 100 hãng công nghệ hàng đầu thế giới.'
-              )}
-            </p>
-          </div>
-        </Reveal>
-
-        {/* DESKTOP: Option A — Same-Axis Sticky Scroll + Unified Responsive Surfaces */}
-        {useStickyScroll && (
+        <div
+          ref={stageRef}
+          style={
+            useStickyScroll
+              ? ({
+                  '--about-partners-stage-h': `${stickyHeight + STICKY_RUNWAY_PX}px`,
+                } as React.CSSProperties)
+              : undefined
+          }
+          className={useStickyScroll ? 'relative lg:h-[var(--about-partners-stage-h)]' : 'relative'}
+        >
           <div
-            ref={stageRef}
-            style={{ height: `${stickyHeight + STICKY_RUNWAY_PX}px` }}
-            className="relative mt-7 hidden lg:mt-8 lg:block"
+            ref={stickyRef}
+            style={
+              useStickyScroll
+                ? ({
+                    '--about-partners-sticky-top': `${stickyTop}px`,
+                  } as React.CSSProperties)
+                : undefined
+            }
+            className={
+              useStickyScroll ? 'lg:sticky lg:top-[var(--about-partners-sticky-top)] lg:py-1' : ''
+            }
           >
-            <div ref={stickyRef} className="sticky top-[116px] py-2">
-              <div className="grid items-center gap-7 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
+            <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
+              <SectionHeader
+                className="!mb-2"
+                title={textFrom(
+                  partnersConfig,
+                  'title',
+                  isEn
+                    ? 'Strategic Partners & Key Clients'
+                    : 'Đối tác chiến lược & Khách hàng tiêu biểu'
+                )}
+                sub={textFrom(
+                  partnersConfig,
+                  'subtitle',
+                  isEn
+                    ? 'Cooperating with leading global tech corporations'
+                    : 'Hợp tác cùng các tập đoàn công nghệ hàng đầu thế giới'
+                )}
+                titleProps={
+                  {
+                    ...bindElement<HTMLHeadingElement>(
+                      bindingRegistry,
+                      createElementBinding({
+                        sectionKey: 'about.partners',
+                        elementPath: 'title',
+                        semantic: 'text',
+                        ownership: 'section-config',
+                        editable: true,
+                      })
+                    ),
+                    'data-page-builder-config-path': JSON.stringify(['title']),
+                  } as any
+                }
+                subProps={
+                  {
+                    ...bindElement<HTMLParagraphElement>(
+                      bindingRegistry,
+                      createElementBinding({
+                        sectionKey: 'about.partners',
+                        elementPath: 'subtitle',
+                        semantic: 'text',
+                        ownership: 'section-config',
+                        editable: true,
+                      })
+                    ),
+                    'data-page-builder-config-path': JSON.stringify(['subtitle']),
+                  } as any
+                }
+              />
+
+              <div className="mt-1.5 text-center">
+                <p
+                  {...bindElement(
+                    bindingRegistry,
+                    createElementBinding({
+                      sectionKey: 'about.partners',
+                      elementPath: 'description',
+                      semantic: 'text',
+                      ownership: 'section-config',
+                      editable: true,
+                    })
+                  )}
+                  data-page-builder-config-path={JSON.stringify(['description'])}
+                  className="mx-auto max-w-4xl text-center text-sm font-normal leading-relaxed text-slate-600 md:text-base"
+                >
+                  {textFrom(
+                    partnersConfig,
+                    'description',
+                    isEn
+                      ? 'With a nationwide network, CIC is currently a trusted partner of more than 4,000 customers in Vietnam and an official partner of over 100 world-leading technology companies.'
+                      : 'Với mạng lưới khách hàng rộng khắp trên cả nước, CIC hiện là đối tác tin cậy của hơn 4.000 khách hàng tại Việt Nam và là đối tác chính thức của hơn 100 hãng công nghệ hàng đầu thế giới.'
+                  )}
+                </p>
+              </div>
+            </Reveal>
+
+            {/* DESKTOP: Option A — Unified Header + Same-Axis Sticky Scroll */}
+            {useStickyScroll && (
+              <div className="mt-5 hidden items-center gap-7 lg:grid lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
                 {/* LEFT: Unified vertical axis with gliding orange indicator */}
                 <Reveal
                   variant="left"
@@ -409,123 +442,123 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
                   className="min-w-0"
                 >
                   <div data-overlap-stage className="grid min-w-0 grid-cols-1 grid-rows-1">
-                  <motion.div
-                    role="tabpanel"
-                    id="about-partners-panel-map"
-                    aria-labelledby="about-partners-tab-map"
-                    aria-hidden={!isPartnersActive}
-                    initial={false}
-                    animate={{
-                      opacity: isPartnersActive ? 1 : 0,
-                      y: isPartnersActive ? 0 : -14,
-                    }}
-                    transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
-                    className={`col-start-1 row-start-1 flex min-w-0 items-center ${
-                      isPartnersActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
-                    }`}
-                  >
-                    <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
-                      <CountryPartnerNetwork
-                        isEditable={false}
-                        layoutData={savedMapLayout}
-                        onLayoutChange={handleMapLayoutChange}
-                      />
-                    </div>
-                  </motion.div>
+                    <motion.div
+                      role="tabpanel"
+                      id="about-partners-panel-map"
+                      aria-labelledby="about-partners-tab-map"
+                      aria-hidden={!isPartnersActive}
+                      initial={false}
+                      animate={{
+                        opacity: isPartnersActive ? 1 : 0,
+                        y: isPartnersActive ? 0 : -14,
+                      }}
+                      transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
+                      className={`col-start-1 row-start-1 flex min-w-0 items-center ${
+                        isPartnersActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
+                      }`}
+                    >
+                      <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
+                        <CountryPartnerNetwork
+                          isEditable={false}
+                          layoutData={savedMapLayout}
+                          onLayoutChange={handleMapLayoutChange}
+                        />
+                      </div>
+                    </motion.div>
 
-                  <motion.div
-                    role="tabpanel"
-                    id="about-partners-panel-clients"
-                    aria-labelledby="about-partners-tab-clients"
-                    aria-hidden={!isClientsActive}
-                    initial={false}
-                    animate={{
-                      opacity: isClientsActive ? 1 : 0,
-                      y: isClientsActive ? 0 : 14,
-                    }}
-                    transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
-                    className={`col-start-1 row-start-1 flex min-w-0 items-center ${
-                      isClientsActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
-                    }`}
-                  >
-                    <div className="w-full min-w-0">
-                      <AboutClientLogoWall
-                        logos={displayedClientLogos}
-                        motionEnabled={renderPolicy.motionEnabled}
-                        editMode={false}
-                      />
-                    </div>
-                  </motion.div>
-                </div>
+                    <motion.div
+                      role="tabpanel"
+                      id="about-partners-panel-clients"
+                      aria-labelledby="about-partners-tab-clients"
+                      aria-hidden={!isClientsActive}
+                      initial={false}
+                      animate={{
+                        opacity: isClientsActive ? 1 : 0,
+                        y: isClientsActive ? 0 : 14,
+                      }}
+                      transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
+                      className={`col-start-1 row-start-1 flex min-w-0 items-center ${
+                        isClientsActive ? 'pointer-events-auto z-10' : 'pointer-events-none z-0'
+                      }`}
+                    >
+                      <div className="w-full min-w-0">
+                        <AboutClientLogoWall
+                          logos={displayedClientLogos}
+                          motionEnabled={renderPolicy.motionEnabled}
+                          editMode={false}
+                        />
+                      </div>
+                    </motion.div>
+                  </div>
                 </Reveal>
               </div>
+            )}
+
+            {/* MOBILE / EDIT MODE / REDUCED MOTION: Cleanly stacked matching surfaces */}
+            <div className={`mt-7 space-y-10 ${useStickyScroll ? 'lg:hidden' : ''}`}>
+              <Reveal
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
+                delay={0.08}
+                disabled={!renderPolicy.motionEnabled}
+                className="space-y-5"
+              >
+                <div className="flex items-stretch p-1">
+                  <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
+                  <div className="py-0.5 pl-4 text-left">
+                    <StatContent
+                      tone="orange"
+                      label={globalStatLabel}
+                      value={globalStatValue}
+                      description={globalStatDesc}
+                      labelPath={JSON.stringify(['globalStatLabel'])}
+                      valuePath={JSON.stringify(['globalStatValue'])}
+                      descPath={JSON.stringify(['globalStatDesc'])}
+                    />
+                  </div>
+                </div>
+                <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
+                  <CountryPartnerNetwork
+                    isEditable={editMode}
+                    layoutData={savedMapLayout}
+                    onLayoutChange={handleMapLayoutChange}
+                  />
+                </div>
+              </Reveal>
+
+              <Reveal
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
+                delay={0.14}
+                disabled={!renderPolicy.motionEnabled}
+                className="space-y-5"
+              >
+                <div className="flex items-stretch p-1">
+                  <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
+                  <div className="py-0.5 pl-4 text-left">
+                    <StatContent
+                      tone="navy"
+                      label={clientStatLabel}
+                      value={clientStatValue}
+                      description={clientStatDesc}
+                      labelPath={JSON.stringify(['clientStatLabel'])}
+                      valuePath={JSON.stringify(['clientStatValue'])}
+                      descPath={JSON.stringify(['clientStatDesc'])}
+                    />
+                  </div>
+                </div>
+                <div className="w-full min-w-0">
+                  <AboutClientLogoWall
+                    logos={displayedClientLogos}
+                    motionEnabled={renderPolicy.motionEnabled}
+                    editMode={editMode}
+                  />
+                </div>
+              </Reveal>
             </div>
           </div>
-        )}
-
-        {/* MOBILE / EDIT MODE / REDUCED MOTION: Cleanly stacked matching surfaces */}
-        <div className={`mt-7 space-y-10 ${useStickyScroll ? 'lg:hidden' : ''}`}>
-          <Reveal
-            variant="up"
-            distance="sm"
-            duration={MOTION_DURATION.card}
-            delay={0.08}
-            disabled={!renderPolicy.motionEnabled}
-            className="space-y-5"
-          >
-            <div className="flex items-stretch p-1">
-              <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
-              <div className="py-0.5 pl-4 text-left">
-                <StatContent
-                  tone="orange"
-                  label={globalStatLabel}
-                  value={globalStatValue}
-                  description={globalStatDesc}
-                  labelPath={JSON.stringify(['globalStatLabel'])}
-                  valuePath={JSON.stringify(['globalStatValue'])}
-                  descPath={JSON.stringify(['globalStatDesc'])}
-                />
-              </div>
-            </div>
-            <div className="w-full min-w-0 overflow-hidden rounded-xl md:rounded-2xl">
-              <CountryPartnerNetwork
-                isEditable={editMode}
-                layoutData={savedMapLayout}
-                onLayoutChange={handleMapLayoutChange}
-              />
-            </div>
-          </Reveal>
-
-          <Reveal
-            variant="up"
-            distance="sm"
-            duration={MOTION_DURATION.card}
-            delay={0.14}
-            disabled={!renderPolicy.motionEnabled}
-            className="space-y-5"
-          >
-            <div className="flex items-stretch p-1">
-              <span aria-hidden="true" className="w-[4px] shrink-0 rounded-full bg-orange-600" />
-              <div className="py-0.5 pl-4 text-left">
-                <StatContent
-                  tone="navy"
-                  label={clientStatLabel}
-                  value={clientStatValue}
-                  description={clientStatDesc}
-                  labelPath={JSON.stringify(['clientStatLabel'])}
-                  valuePath={JSON.stringify(['clientStatValue'])}
-                  descPath={JSON.stringify(['clientStatDesc'])}
-                />
-              </div>
-            </div>
-            <div className="w-full min-w-0">
-              <AboutClientLogoWall
-                logos={displayedClientLogos}
-                motionEnabled={renderPolicy.motionEnabled}
-                editMode={editMode}
-              />
-            </div>
-          </Reveal>
         </div>
       </div>
     </section>
