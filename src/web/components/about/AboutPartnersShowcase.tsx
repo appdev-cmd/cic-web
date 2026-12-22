@@ -19,7 +19,7 @@ import { bindElement, textFrom } from './aboutUtils';
 export type AboutPartnersShowcasePanel = 'partners' | 'clients';
 
 const STICKY_TOP_OFFSET = 132;
-const SCROLL_SWITCH_THRESHOLD = 0.46;
+const SCROLL_SWITCH_THRESHOLD = 0.42;
 
 export interface AboutPartnersShowcaseProps {
   partnersConfig: Record<string, unknown>;
@@ -184,7 +184,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
     const targetY =
       panel === 'partners'
         ? stageTop - STICKY_TOP_OFFSET
-        : stageTop - STICKY_TOP_OFFSET + totalScrollable * 0.72;
+        : stageTop - STICKY_TOP_OFFSET + totalScrollable * 0.85;
 
     window.scrollTo({ top: Math.max(0, targetY), behavior: 'smooth' });
   }, []);
@@ -205,7 +205,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
     <section
       id={SECTION_ANCHOR_IDS.aboutPartners}
       data-page-builder-section-key="about.partners"
-      className="relative z-10 border-b border-slate-100 bg-transparent py-12 md:py-16"
+      className="relative z-10 border-b border-slate-100 bg-transparent pt-12 pb-4 md:pt-14 md:pb-6"
     >
       <div className="mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
@@ -285,7 +285,7 @@ export const AboutPartnersShowcase: React.FC<AboutPartnersShowcaseProps> = ({
 
         {/* DESKTOP: Option A — Same-Axis Sticky Scroll + Unified Responsive Surfaces */}
         {useStickyScroll && (
-          <div ref={stageRef} className="relative mt-7 hidden lg:mt-8 lg:block lg:h-[170vh]">
+          <div ref={stageRef} className="relative mt-7 hidden lg:mt-8 lg:block lg:h-[122vh] lg:min-h-[720px] lg:max-h-[960px]">
             <div className="sticky top-[132px] py-3">
               <div className="grid items-center gap-7 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
                 {/* LEFT: Unified vertical axis with gliding orange indicator */}

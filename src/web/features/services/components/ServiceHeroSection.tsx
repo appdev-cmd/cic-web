@@ -56,7 +56,7 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
 
         <h1 className={`${typeHero} text-white max-w-[980px]`}>
           {pageConfig.heroTitleLine1}
-          <span className="block text-orange-400 mt-1">{pageConfig.heroTitleLine2}</span>
+          <span className="block text-orange-600 mt-1">{pageConfig.heroTitleLine2}</span>
         </h1>
 
         <div className="mt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">

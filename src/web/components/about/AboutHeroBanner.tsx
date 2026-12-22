@@ -112,7 +112,7 @@ export function AboutHeroBanner({
               })
             )}
             data-page-builder-config-path={JSON.stringify(['title'])}
-            className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-3 lg:mb-4 tracking-tighter max-w-4xl mx-auto [text-shadow:_0_4px_12px_rgb(0_0_0_/_80%)]"
+            className="text-2xl sm:text-3xl md:text-4xl lg:text-[34px] xl:text-[42px] 2xl:text-5xl font-black text-white leading-tight mb-3 lg:mb-4 tracking-tighter max-w-6xl mx-auto text-balance lg:whitespace-nowrap [text-shadow:_0_4px_12px_rgb(0_0_0_/_80%)]"
           >
             {(() => {
               const rawTitle = textFrom(heroConfig, 'title', isEn ? 'OVER 35 YEARS OF ADVANCING WITH TECHNOLOGY' : 'HƠN 35 NĂM NHỊP BƯỚC CÙNG CÔNG NGHỆ');

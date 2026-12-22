@@ -47,8 +47,8 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
     .join(' ');
 
   const overlayClasses = isSustainability
-    ? 'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#082a22]/95 via-[#082a22]/55 to-[#082a22]/25 transition-opacity duration-300'
-    : 'pointer-events-none absolute inset-0 bg-gradient-to-b from-[#061421]/10 via-[#081424]/45 via-30% to-[#070f1b]/95 transition-opacity duration-300';
+    ? 'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07261f]/75 via-[#07261f]/22 via-45% to-transparent transition-opacity duration-300'
+    : 'pointer-events-none absolute inset-0 bg-gradient-to-t from-[#070f1b]/75 via-[#070f1b]/25 via-45% to-transparent transition-opacity duration-300';
 
   const headingClasses = isFeature
     ? 'mt-2 font-display text-[22px] font-extrabold leading-[1.2] tracking-[-0.02em] text-white sm:text-2xl lg:text-[26px] xl:text-[28px]'
@@ -63,7 +63,7 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
           loading="lazy"
           data-page-builder-media-path={JSON.stringify(['items', index, 'imageId'])}
           data-page-builder-media-id={imageSrc}
-          className="absolute inset-0 size-full object-cover opacity-90 transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.055]"
+          className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out motion-safe:group-hover:scale-[1.055]"
         />
       ) : (
         <span
@@ -74,7 +74,7 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
 
       <span aria-hidden="true" className={overlayClasses} />
 
-      <div className={`relative z-10 flex max-w-[95%] flex-col ${layout.paddingClass}`}>
+      <div className={`relative z-10 flex max-w-[95%] flex-col [text-shadow:_0_1px_8px_rgba(0,0,0,0.45)] ${layout.paddingClass}`}>
         <span
           data-page-builder-config-path={JSON.stringify(['items', index, 'badge'])}
           className="text-[10px] font-bold uppercase tracking-[0.13em] text-slate-200/90 sm:text-[11px]"

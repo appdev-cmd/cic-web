@@ -27,13 +27,13 @@ function formatDevelopedSoftwareTitle(rawTitle?: string): string {
 
   for (const [main, highlight] of knownSplits) {
     if (trimmed.toLowerCase().includes(highlight.toLowerCase()) && trimmed.toLowerCase().startsWith(main.toLowerCase())) {
-      return `${main} <br /><span class="text-orange-600">${highlight}</span>`;
+      return `${main} <br />${highlight}`;
     }
   }
 
   if (trimmed.includes('\n')) {
     const [line1, ...rest] = trimmed.split('\n');
-    return `${line1.trim()} <br /><span class="text-orange-600">${rest.join(' ').trim()}</span>`;
+    return `${line1.trim()} <br />${rest.join(' ').trim()}`;
   }
 
   return trimmed;
