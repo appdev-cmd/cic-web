@@ -45,7 +45,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
               {block.introHtml && (
                 <div
                   className={`border-l-[3px] pl-6 text-base sm:text-[17px] leading-[1.8] space-y-3 ${
-                    isDark ? 'border-emerald-300 text-slate-200' : `${p.accentBorderLeft} text-slate-700`
+                    isDark ? `${p.darkBorderLeft} text-slate-200` : `${p.accentBorderLeft} text-slate-700`
                   }`}
                 >
                   <RichTextContent html={block.introHtml} />
@@ -67,7 +67,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                       >
                         <span
                           aria-hidden="true"
-                          className={`absolute left-0 top-2.5 w-1.5 h-1.5 rounded-full ${isDark ? 'bg-emerald-300' : p.bulletDot}`}
+                          className={`absolute left-0 top-2.5 w-1.5 h-1.5 rounded-full ${isDark ? p.darkBulletDot : p.bulletDot}`}
                         />
                         {item}
                       </li>
@@ -146,7 +146,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
             </div>
           ) : hasHighlights ? (
             /* Dark Impact Box (BIM `.impact-box`) */
-            <div className={`p-7 sm:p-8 rounded-[6px] border-t-4 shadow-md text-white ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'} ${p.accentBorderTop}`}>
+            <div className={`p-7 sm:p-8 rounded-[6px] border-t-4 shadow-md text-white bg-[#0b1b36] ${p.accentBorderTop}`}>
               {block.highlightsTitle && (
                 <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 mb-4">
                   {block.highlightsTitle}

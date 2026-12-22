@@ -192,7 +192,7 @@ export function SolutionsGroupBlock({
                   <article
                     key={item.id}
                     className={`border-l-2 pl-6 ${layout.getSpanClass(idx)} ${
-                      isDark ? 'border-emerald-300/80' : p.accentBorderLeft
+                      isDark ? p.darkBorderLeft : p.accentBorderLeft
                     }`}
                   >
                     {item.subtitle && (
@@ -307,7 +307,7 @@ export function SolutionsGroupBlock({
                     key={item.id}
                     className={`rounded-[6px] p-6 sm:p-7 border transition-shadow ${spanClass} ${
                       isFeaturedCard
-                        ? `text-white border-transparent shadow-sm ${accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'}`
+                        ? 'text-white border-transparent shadow-sm bg-[#0b1b36]'
                         : 'bg-white border-slate-200 hover:shadow-sm'
                     }`}
                   >

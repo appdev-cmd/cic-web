@@ -105,7 +105,7 @@ export function FeatureGalleryBlock({
               className={
                 isStackedGallery && bullets.length >= 2
                   ? `border-l-2 pl-5 py-0.5 ${
-                      isDark ? 'border-emerald-300/80' : p.accentBorderLeft
+                      isDark ? p.darkBorderLeft : p.accentBorderLeft
                     }`
                   : `relative pl-6 pb-4 border-b last:border-b-0 ${isDark ? 'border-white/15' : 'border-slate-200'}`
               }
@@ -113,7 +113,7 @@ export function FeatureGalleryBlock({
               {!(isStackedGallery && bullets.length >= 2) && (
                 <span
                   aria-hidden="true"
-                  className={`absolute left-0 top-2.5 w-2 h-2 rounded-full ${isDark ? 'bg-emerald-300' : p.bulletDot}`}
+                  className={`absolute left-0 top-2.5 w-2 h-2 rounded-full ${isDark ? p.darkBulletDot : p.bulletDot}`}
                 />
               )}
               {item.title && (
@@ -187,7 +187,7 @@ export function FeatureGalleryBlock({
             {metrics.map((m, idx) => (
               <div
                 key={idx}
-                className={`border-l-2 pl-5 ${isDark ? 'border-cyan-300/80' : p.accentBorderLeft}`}
+                className={`border-l-2 pl-5 ${isDark ? p.darkBorderLeft : p.accentBorderLeft}`}
               >
                 <strong className={`block text-3xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight ${isDark ? p.heroAccentText : p.accentText}`}>
                   {m.value}

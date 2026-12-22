@@ -48,8 +48,8 @@ export function ServiceBlockFields({ block, onChange, onPickImage }: ServiceBloc
               className={inputCls}
             >
               <option value="white">Trắng</option>
-              <option value="soft">Xám/Xanh nhạt</option>
-              <option value="dark">Nền tối (Navy/Green)</option>
+              <option value="soft">Xám nhạt</option>
+              <option value="dark">Nền tối (Navy CIC)</option>
             </select>
           </div>
         </div>

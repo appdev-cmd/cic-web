@@ -49,7 +49,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
               )}
               {(block.tableHeaders?.length ?? 0) > 0 && (
                 <thead>
-                  <tr className={isDark ? 'bg-[#193442] text-slate-200' : 'bg-slate-100 text-slate-800'}>
+                  <tr className={isDark ? 'bg-[#13294b] text-slate-200' : 'bg-slate-100 text-slate-800'}>
                     {block.tableHeaders!.map((header, idx) => (
                       <th key={idx} className={`text-left px-5 py-4 font-semibold border-b ${isDark ? 'border-slate-700' : 'border-slate-200'}`}>
                         {header}
@@ -69,7 +69,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                         key={cIdx}
                         className={`px-5 py-4 align-top ${
                           cIdx === 0
-                            ? `whitespace-nowrap font-bold ${isDark ? p.heroAccentText : p.accentText}`
+                            ? `whitespace-nowrap font-bold ${isDark ? p.darkAccentText : p.accentText}`
                             : isDark
                             ? 'text-slate-200'
                             : 'text-slate-600'
@@ -98,7 +98,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                 <span
                   aria-hidden="true"
                   className={`absolute left-0 top-2 w-2.5 h-2.5 border-2 rounded-[2px] ${
-                    isDark ? 'border-cyan-300' : p.bulletSquareBorder
+                    isDark ? p.darkBulletSquareBorder : p.bulletSquareBorder
                   }`}
                 />
                 {item.title && (
@@ -120,7 +120,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
             {block.stats!.map((stat, idx) => (
               <div
                 key={idx}
-                className={`border-l-2 pl-6 ${isDark ? 'border-cyan-300/80' : p.accentBorderLeft}`}
+                className={`border-l-2 pl-6 ${isDark ? p.darkBorderLeft : p.accentBorderLeft}`}
               >
                 <strong className={`block text-3xl sm:text-4xl font-black tracking-[-0.03em] tabular-nums leading-none ${isDark ? p.heroAccentText : p.accentText}`}>
                   {stat.value}

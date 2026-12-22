@@ -3,9 +3,7 @@
 import React from 'react';
 import { Globe, Image as ImageIcon, Layers, Sparkles } from 'lucide-react';
 import {
-  SERVICE_THEME_ACCENT_OPTIONS,
   SERVICE_VISUAL_PRESET_OPTIONS,
-  type ServiceThemeAccent,
   type ServiceVisualPreset,
 } from '@/features/services/domain/serviceLandingContract';
 import type { ServiceDomainKey, ServiceDomainOption } from '@/features/services/domain/serviceCatalogContract';
@@ -121,25 +119,17 @@ export function ServiceGeneralTab({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
             <div>
               <label className={labelCls}>Màu nhấn thương hiệu</label>
-              <div className="space-y-1.5">
-                {SERVICE_THEME_ACCENT_OPTIONS.map((opt) => {
-                  const selected = (formData.theme_accent ?? 'orange') === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => onChange('theme_accent', opt.value as ServiceThemeAccent)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-[8px] border text-xs font-semibold cursor-pointer transition-colors ${
-                        selected
-                          ? 'border-orange-400 bg-orange-50 text-orange-800'
-                          : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <span className={`w-3.5 h-3.5 rounded-full shrink-0 ${opt.swatchClass}`} />
-                      <span>{opt.labelVi}</span>
-                    </button>
-                  );
-                })}
+              <div className="rounded-[8px] border border-orange-200 bg-orange-50/70 p-3 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="w-3.5 h-3.5 rounded-full bg-orange-600 shrink-0" />
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#0b1b36] shrink-0" />
+                  <span className="text-xs font-bold text-slate-900">
+                    Màu thương hiệu CIC (Cam &amp; Navy)
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Tất cả thẻ dịch vụ và trang chi tiết tự động đồng bộ theo nhận diện thương hiệu CIC.
+                </p>
               </div>
             </div>
 

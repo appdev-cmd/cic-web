@@ -136,7 +136,7 @@ export function ServiceLandingContactBlock({
   return (
     <section
       id={block.id || 'lien-he'}
-      className={`py-16 md:py-20 scroll-mt-28 ${accent === 'green' ? 'bg-[#eff5f1]' : 'bg-slate-100'}`}
+      className="py-16 md:py-20 scroll-mt-28 bg-slate-100"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">

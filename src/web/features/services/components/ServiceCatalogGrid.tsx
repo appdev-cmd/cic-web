@@ -203,9 +203,7 @@ export function ServiceCatalogGrid({
                   }`}
                 >
                   <div
-                    className={`relative overflow-hidden flex items-center justify-center ${
-                      accent === 'green' ? 'bg-[#092e2a]' : 'bg-[#0b1b36]'
-                    } ${
+                    className={`relative overflow-hidden flex items-center justify-center bg-[#0b1b36] ${
                       preset === 'image'
                         ? isFeatured
                           ? 'min-h-[280px] lg:min-h-[340px]'
