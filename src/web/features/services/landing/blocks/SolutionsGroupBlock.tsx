@@ -153,28 +153,30 @@ export function SolutionsGroupBlock({
               </div>
 
               {activeItem.image && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onOpenLightbox?.({
-                      url: activeItem.image!,
-                      caption: activeItem.imageCaption || activeItem.title,
-                    })
-                  }
-                  className="group relative block w-full overflow-hidden rounded-[8px] border border-slate-200 bg-slate-50 cursor-pointer"
-                >
-                  <img
-                    src={activeItem.image}
-                    alt={activeItem.imageCaption || activeItem.title}
-                    referrerPolicy="no-referrer"
-                    className="w-full aspect-[4/3] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
+                <figure className="flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onOpenLightbox?.({
+                        url: activeItem.image!,
+                        caption: activeItem.imageCaption || activeItem.title,
+                      })
+                    }
+                    className="group relative block w-full overflow-hidden rounded-[8px] border border-slate-200 bg-slate-50 cursor-pointer"
+                  >
+                    <img
+                      src={activeItem.image}
+                      alt={activeItem.imageCaption || activeItem.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full aspect-[4/3] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    />
+                  </button>
                   {activeItem.imageCaption && (
-                    <span className="block px-3 py-2 text-xs text-slate-600 text-left bg-white border-t border-slate-100">
+                    <figcaption className="mt-2 px-2 text-center text-[13px] italic leading-snug text-slate-500">
                       {activeItem.imageCaption}
-                    </span>
+                    </figcaption>
                   )}
-                </button>
+                </figure>
               )}
             </div>
           </div>

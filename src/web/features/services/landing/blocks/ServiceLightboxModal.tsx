@@ -48,7 +48,7 @@ export function ServiceLightboxModal({ image, onClose }: ServiceLightboxModalPro
           className="block max-h-[72vh] w-auto max-w-full mx-auto object-contain rounded-[8px]"
         />
         {image.caption && (
-          <p className="mt-4 text-sm text-slate-600 text-center max-w-3xl mx-auto leading-relaxed">
+          <p className="mt-3 text-[13px] italic text-slate-500 text-center max-w-3xl mx-auto leading-snug">
             {image.caption}
           </p>
         )}

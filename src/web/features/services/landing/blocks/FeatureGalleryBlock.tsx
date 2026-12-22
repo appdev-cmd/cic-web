@@ -57,17 +57,24 @@ export function FeatureGalleryBlock({
         </span>
       </button>
       {(img.caption || (img.sourceLabel && img.sourceUrl)) && (
-        <figcaption className={`mt-2.5 text-xs leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-          {img.caption && <span>{img.caption} </span>}
+        <figcaption
+          className={`mt-2 px-2 text-center text-[13px] italic leading-snug ${
+            isDark ? 'text-slate-300' : 'text-slate-500'
+          }`}
+        >
+          {img.caption && <span>{img.caption}</span>}
           {img.sourceLabel && img.sourceUrl && (
-            <a
-              href={img.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`underline underline-offset-2 font-semibold ${isDark ? p.darkAccentText : p.accentText}`}
-            >
-              {img.sourceLabel}
-            </a>
+            <>
+              {img.caption ? ' ' : null}
+              <a
+                href={img.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`not-italic underline underline-offset-2 font-semibold ${isDark ? p.darkAccentText : p.accentText}`}
+              >
+                {img.sourceLabel}
+              </a>
+            </>
           )}
         </figcaption>
       )}
