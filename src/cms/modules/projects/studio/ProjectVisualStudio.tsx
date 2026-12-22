@@ -1,16 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Columns2, LayoutTemplate, Plus } from 'lucide-react';
 import {
-  Columns2,
-  LayoutTemplate,
-  Maximize2,
-  Minimize2,
-  Monitor,
-  Plus,
-  Smartphone,
-  Sparkles,
-} from 'lucide-react';
+  VisualStudioLocaleSwitch,
+  VisualStudioSaveCluster,
+  VisualStudioViewportSwitch,
+} from '@/cms/components/studio/VisualStudioActionBar';
 import {
   createEmptyProjectBlock,
   createPresetProjectConfig,
@@ -36,9 +32,18 @@ interface ProjectVisualStudioProps {
   technologies: string[];
   locale: 'vi' | 'en';
   rawConfig: string;
+  hasEnConfig?: boolean;
   allProjects?: CmsProject[];
   productOptions?: ProjectRelationOption[];
   serviceOptions?: ProjectRelationOption[];
+  isFullscreen?: boolean;
+  isSubmitting?: boolean;
+  onToggleFullscreen?: () => void;
+  onChangeLocale?: (next: 'vi' | 'en') => void;
+  onCopyFromVi?: () => void;
+  onPreview?: () => void;
+  onSave?: () => void;
+  onBackToMeta?: () => void;
   onChangeConfig: (serialized: string) => void;
   onChangeLayoutMode?: (mode: ProjectLayoutMode) => void;
 }
@@ -48,9 +53,18 @@ export function ProjectVisualStudio({
   technologies,
   locale,
   rawConfig,
+  hasEnConfig = true,
   allProjects = [],
   productOptions = [],
   serviceOptions = [],
+  isFullscreen: controlledFullscreen,
+  isSubmitting = false,
+  onToggleFullscreen,
+  onChangeLocale,
+  onCopyFromVi,
+  onPreview,
+  onSave,
+  onBackToMeta,
   onChangeConfig,
   onChangeLayoutMode,
 }: ProjectVisualStudioProps) {
@@ -80,7 +94,9 @@ export function ProjectVisualStudio({
   const [selectedId, setSelectedId] = useState<ProjectStudioTarget | null>(null);
   const [dockSide, setDockSide] = useState<'right' | 'left'>('right');
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [localFullscreen, setLocalFullscreen] = useState(true);
+  const isFullscreen = controlledFullscreen ?? localFullscreen;
+  const toggleFullscreen = onToggleFullscreen ?? (() => setLocalFullscreen((v) => !v));
   const [insertIndex, setInsertIndex] = useState<number | null>(null);
   const [pickerState, setPickerState] = useState<{
     currentUrl: string;
@@ -211,37 +227,45 @@ export function ProjectVisualStudio({
     : 'rounded-2xl border border-slate-200 bg-slate-100 overflow-hidden shadow-xs flex flex-col';
 
   return (
-    <div className={shellClass}>
-      {/* Light-mode Visual Studio Toolbar */}
-      <div className="bg-white border-b border-slate-200 px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800 mr-1">
-            <Sparkles size={14} className="text-orange-600" />
-            Studio
-          </span>
+    <div className={shellClass} data-studio-root="true">
+      {/* Compact Single-Row Light-mode Visual Studio Toolbar */}
+      <div className="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (onBackToMeta) onBackToMeta();
+              else toggleFullscreen();
+            }}
+            title="Quay lại Thông tin & Metadata"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+          >
+            <ArrowLeft size={13} />
+            <span>Thông tin</span>
+          </button>
 
           <button
             type="button"
             onClick={() => applyPreset('bim')}
-            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+            className={`px-2 py-1.5 rounded-[8px] border text-[11px] font-bold cursor-pointer transition-colors shrink-0 ${
               config.sidebarMode === 'overview'
                 ? 'border-orange-300 bg-orange-50 text-orange-700'
                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
-            Mẫu BIM
+            BIM
           </button>
 
           <button
             type="button"
             onClick={() => applyPreset('css')}
-            className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold cursor-pointer transition-colors ${
+            className={`px-2 py-1.5 rounded-[8px] border text-[11px] font-bold cursor-pointer transition-colors shrink-0 ${
               config.sidebarMode === 'sticky-column'
                 ? 'border-orange-300 bg-orange-50 text-orange-700'
                 : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
-            Mẫu CSS
+            CSS
           </button>
 
           <button
@@ -253,13 +277,15 @@ export function ProjectVisualStudio({
               })
             }
             title="Chuyển kiểu bố cục khung trang"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer"
+            className="hidden xl:inline-flex items-center gap-1 px-2 py-1.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer shrink-0"
           >
             <Columns2 size={13} className="text-orange-600" />
-            {config.sidebarMode === 'overview' ? 'Đa section' : '2 cột dính'}
+            <span className="hidden 2xl:inline">
+              {config.sidebarMode === 'overview' ? 'Đa section' : '2 cột dính'}
+            </span>
           </button>
 
-          <span className="hidden sm:inline-block h-4 w-px bg-slate-200 mx-1" />
+          <span className="hidden sm:inline-block h-4 w-px bg-slate-200 mx-0.5 shrink-0" />
 
           {(['hero', 'facts', 'sidebar', 'cta'] as const).map((id) => {
             const labels = { hero: 'Hero', facts: 'Chỉ số', sidebar: 'Sidebar', cta: 'CTA' };
@@ -269,7 +295,7 @@ export function ProjectVisualStudio({
                 key={id}
                 type="button"
                 onClick={() => handleSelect(id)}
-                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
+                className={`px-2 py-1.5 rounded-[8px] text-[11px] font-bold border cursor-pointer transition-colors shrink-0 ${
                   active
                     ? 'border-orange-600 bg-orange-600 text-white'
                     : 'border-slate-200 bg-white text-slate-600 hover:border-orange-300 hover:text-orange-600'
@@ -281,75 +307,74 @@ export function ProjectVisualStudio({
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 gap-0.5">
+        <div className="flex items-center gap-1.5 shrink-0">
+          {onChangeLocale && (
+            <VisualStudioLocaleSwitch locale={locale} onChange={onChangeLocale} />
+          )}
+
+          {locale === 'en' && onCopyFromVi && (
             <button
               type="button"
-              onClick={() => setViewport('desktop')}
-              title="Xem Desktop"
-              aria-label="Xem Desktop"
-              className={`p-1.5 rounded-md cursor-pointer ${
-                viewport === 'desktop'
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-white text-slate-600 hover:text-orange-600'
-              }`}
+              onClick={onCopyFromVi}
+              className="px-2 py-1 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-semibold cursor-pointer shrink-0"
             >
-              <Monitor size={14} />
+              Copy VI
             </button>
-            <button
-              type="button"
-              onClick={() => setViewport('mobile')}
-              title="Xem Mobile"
-              aria-label="Xem Mobile"
-              className={`p-1.5 rounded-md cursor-pointer ${
-                viewport === 'mobile'
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-white text-slate-600 hover:text-orange-600'
-              }`}
-            >
-              <Smartphone size={14} />
-            </button>
-          </div>
+          )}
+
+          <VisualStudioViewportSwitch viewport={viewport} onChange={setViewport} />
 
           <button
             type="button"
             onClick={() => setInsertIndex(config.blocks.length)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-[11px] font-bold cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
           >
             <Plus size={13} />
-            Thêm Block
+            <span>Thêm Block</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((v) => !v)}
-            title={isFullscreen ? 'Thu nhỏ' : 'Mở toàn màn hình'}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer"
-          >
-            {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-            <span className="hidden md:inline">{isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}</span>
-          </button>
+          <VisualStudioSaveCluster
+            isSubmitting={isSubmitting}
+            canEdit={Boolean(onSave)}
+            canPublish={false}
+            saveLabel="Lưu dự án"
+            onPreview={onPreview}
+            onSave={onSave}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
+          />
         </div>
       </div>
 
-      {/* Hint bar */}
-      <div className="bg-orange-50/70 border-b border-orange-100 px-4 py-1.5 flex items-center justify-between text-[11px] text-orange-800 shrink-0">
-        <span className="inline-flex items-center gap-1.5 font-medium">
-          <LayoutTemplate size={12} />
-          Nhấp trực tiếp vào Hero, Thanh chỉ số, Sidebar hoặc từng Block để mở bảng chỉnh sửa nổi.
-        </span>
-        <span className="hidden sm:inline font-semibold">{config.blocks.length} block</span>
-      </div>
+      {/* Show hint bar only when collapsed inline to maximize fullscreen canvas height */}
+      {!isFullscreen && (
+        <div className="bg-orange-50/70 border-b border-orange-100 px-4 py-1.5 flex items-center justify-between text-[11px] text-orange-800 shrink-0">
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <LayoutTemplate size={12} />
+            Nhấp trực tiếp vào Hero, Thanh chỉ số, Sidebar hoặc từng Block để mở bảng chỉnh sửa nổi.
+          </span>
+          <span className="hidden sm:inline font-semibold">{config.blocks.length} block</span>
+        </div>
+      )}
 
-      {/* 100% Full-Width Canvas (zero shrink when drawer opens) */}
+      {locale === 'en' && !hasEnConfig && (
+        <div className="px-4 py-1.5 bg-amber-50 border-b border-amber-200 text-amber-800 text-[11px] font-medium shrink-0">
+          Bản Tiếng Anh (EN) chưa có cấu hình riêng — bấm <strong>&ldquo;Copy VI&rdquo;</strong> để giữ nguyên bố cục rồi dịch nội dung.
+        </div>
+      )}
+
+      {/* 100% Edge-to-Edge Live Canvas (zero redundant padding on Desktop!) */}
       <div
         ref={canvasScrollRef}
-        className={`flex-1 overflow-y-auto p-3 sm:p-5 ${isFullscreen ? '' : 'max-h-[78vh]'}`}
+        data-studio-canvas="true"
+        className={`flex-1 overflow-y-auto ${isFullscreen ? '' : 'max-h-[78vh]'}`}
       >
         <div
-          className={`mx-auto bg-white shadow-md rounded-xl overflow-hidden border border-slate-200 transition-all duration-200 ${
-            viewport === 'mobile' ? 'max-w-[390px]' : 'w-full'
-          }`}
+          className={
+            viewport === 'desktop'
+              ? 'w-full bg-white'
+              : 'w-[390px] max-w-full mx-auto my-6 rounded-[24px] border-4 border-slate-300 shadow-xl overflow-hidden bg-white'
+          }
         >
           <ProjectPageBuilderView
             project={previewViewModel}

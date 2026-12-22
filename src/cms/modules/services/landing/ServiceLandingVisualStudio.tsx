@@ -1,14 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Plus, Sparkles } from 'lucide-react';
 import {
-  Maximize2,
-  Minimize2,
-  Monitor,
-  Plus,
-  Smartphone,
-  Sparkles,
-} from 'lucide-react';
+  VisualStudioLocaleSwitch,
+  VisualStudioSaveCluster,
+  VisualStudioViewportSwitch,
+} from '@/cms/components/studio/VisualStudioActionBar';
 import {
   createBlockId,
   createDefaultLandingConfig,
@@ -32,6 +30,16 @@ interface ServiceLandingVisualStudioProps {
   rawConfig: string;
   fallbackViConfig?: string;
   productOptions?: Array<{ id: string; label: string; image?: string; published?: boolean }>;
+  isFullscreen?: boolean;
+  isDirty?: boolean;
+  isSubmitting?: boolean;
+  canEdit?: boolean;
+  canPublish?: boolean;
+  onToggleFullscreen?: () => void;
+  onBackToGeneral?: () => void;
+  onPreview?: () => void;
+  onSave?: () => void;
+  onPublish?: () => void;
   onChangeLocale?: (next: 'vi' | 'en') => void;
   onChangeConfig: (serialized: string) => void;
 }
@@ -42,6 +50,16 @@ export function ServiceLandingVisualStudio({
   rawConfig,
   fallbackViConfig,
   productOptions = [],
+  isFullscreen: controlledFullscreen,
+  isDirty = false,
+  isSubmitting = false,
+  canEdit = true,
+  canPublish = false,
+  onToggleFullscreen,
+  onBackToGeneral,
+  onPreview,
+  onSave,
+  onPublish,
   onChangeLocale,
   onChangeConfig,
 }: ServiceLandingVisualStudioProps) {
@@ -64,7 +82,9 @@ export function ServiceLandingVisualStudio({
   const [selectedId, setSelectedId] = useState<'hero' | string | null>(null);
   const [dockSide, setDockSide] = useState<'right' | 'left'>('right');
   const [viewport, setViewport] = useState<'desktop' | 'mobile'>('desktop');
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [localFullscreen, setLocalFullscreen] = useState(true);
+  const isFullscreen = controlledFullscreen ?? localFullscreen;
+  const toggleFullscreen = onToggleFullscreen ?? (() => setLocalFullscreen((v) => !v));
   const [insertIndex, setInsertIndex] = useState<number | null>(null);
   const [pickerState, setPickerState] = useState<{
     currentUrl: string;
@@ -194,64 +214,40 @@ export function ServiceLandingVisualStudio({
 
   return (
     <div className={shellClass} data-studio-root="true">
-      {/* Studio Toolbar (Strictly Light Mode — no dark/black buttons) */}
-      <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Compact Single-Row Studio Toolbar (Strictly Light Mode — no dark/black buttons) */}
+      <div className="px-3 py-2 bg-white border-b border-slate-200 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              if (onBackToGeneral) onBackToGeneral();
+              else toggleFullscreen();
+            }}
+            title="Quay lại Thông tin & Thẻ Hub"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
+          >
+            <ArrowLeft size={13} />
+            <span>Thông tin</span>
+          </button>
+
           {isFullscreen && (
-            <span className="px-2.5 py-1 rounded-[6px] bg-orange-50 border border-orange-200 text-orange-700 text-xs font-bold max-w-[200px] truncate">
-              {serviceTitle || 'Landing Dịch vụ'}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-orange-50 border border-orange-200 text-orange-700 text-[11px] font-bold max-w-[180px] truncate shrink-0">
+              <span className="truncate">{serviceTitle || 'Landing Dịch vụ'}</span>
+              {isDirty && (
+                <span
+                  className="size-1.5 rounded-full bg-amber-500 shrink-0"
+                  title="Có thay đổi chưa lưu"
+                />
+              )}
             </span>
           )}
 
-          {/* Viewport Switch */}
-          <div className="inline-flex rounded-[8px] p-0.5 bg-slate-100 border border-slate-200 gap-0.5">
-            <button
-              type="button"
-              onClick={() => setViewport('desktop')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-xs font-semibold cursor-pointer transition-colors ${
-                viewport === 'desktop'
-                  ? 'bg-orange-600 text-white shadow-xs'
-                  : 'bg-white text-slate-600 hover:text-orange-600'
-              }`}
-            >
-              <Monitor size={13} />
-              <span>Desktop 100%</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewport('mobile')}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] text-xs font-semibold cursor-pointer transition-colors ${
-                viewport === 'mobile'
-                  ? 'bg-orange-600 text-white shadow-xs'
-                  : 'bg-white text-slate-600 hover:text-orange-600'
-              }`}
-            >
-              <Smartphone size={13} />
-              <span>Mobile</span>
-            </button>
-          </div>
-
-          {isFullscreen && onChangeLocale && (
-            <div className="inline-flex rounded-[8px] p-0.5 bg-slate-100 border border-slate-200 gap-0.5">
-              {(['vi', 'en'] as const).map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  onClick={() => onChangeLocale(lang)}
-                  className={`px-2.5 py-1 rounded-[6px] text-xs font-bold cursor-pointer ${
-                    locale === lang
-                      ? 'bg-orange-600 text-white'
-                      : 'bg-white text-slate-600 hover:text-orange-600'
-                  }`}
-                >
-                  {lang.toUpperCase()}
-                </button>
-              ))}
-            </div>
+          {onChangeLocale && (
+            <VisualStudioLocaleSwitch locale={locale} onChange={onChangeLocale} />
           )}
 
           {/* Presets */}
-          <div className="inline-flex items-center gap-1">
+          <div className="inline-flex items-center gap-1 shrink-0">
             <Sparkles size={13} className="text-orange-600 shrink-0" />
             <select
               aria-label="Áp dụng khung mẫu nhanh"
@@ -263,9 +259,9 @@ export function ServiceLandingVisualStudio({
                   e.target.value = '';
                 }
               }}
-              className="px-2 py-1 rounded-[8px] border border-orange-200 bg-orange-50/70 text-orange-800 text-xs font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500/20"
+              className="px-2 py-1 rounded-[8px] border border-orange-200 bg-orange-50/70 text-orange-800 text-[11px] font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-orange-500/20"
             >
-              <option value="">Khung mẫu nhanh...</option>
+              <option value="">Mẫu nhanh...</option>
               <option value="technical">Tư vấn / BIM</option>
               <option value="sustainability">Phát triển bền vững</option>
               <option value="process">Quy trình / Đánh giá</option>
@@ -279,62 +275,48 @@ export function ServiceLandingVisualStudio({
                 setSelectedId(null);
                 onChangeConfig(fallbackViConfig);
               }}
-              className="px-2.5 py-1 rounded-[8px] border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold cursor-pointer"
+              className="px-2 py-1 rounded-[8px] border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-[11px] font-semibold cursor-pointer shrink-0"
             >
-              Sao chép khung từ bản VI
+              Copy VI
             </button>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.showStickyNav !== false}
-              onChange={(e) => commit({ ...config, showStickyNav: e.target.checked })}
-              className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
-            />
-            Mục lục dính
-          </label>
-          <label className="hidden xl:inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={config.showRelatedServices !== false}
-              onChange={(e) => commit({ ...config, showRelatedServices: e.target.checked })}
-              className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
-            />
-            Dịch vụ khác
-          </label>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <VisualStudioViewportSwitch viewport={viewport} onChange={setViewport} />
 
           <button
             type="button"
             onClick={() => setInsertIndex(config.blocks.length)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-orange-200 bg-orange-50 hover:bg-orange-100 text-orange-700 text-[11px] font-bold cursor-pointer transition-colors shrink-0"
           >
             <Plus size={13} />
             <span>Thêm Block</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => setIsFullscreen((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
-          >
-            {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-            <span>{isFullscreen ? 'Thu gọn' : 'Toàn màn hình'}</span>
-          </button>
+          <VisualStudioSaveCluster
+            isSubmitting={isSubmitting}
+            canEdit={canEdit}
+            canPublish={canPublish}
+            saveLabel="Lưu"
+            onPreview={onPreview}
+            onSave={onSave}
+            onPublish={onPublish}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={toggleFullscreen}
+          />
         </div>
       </div>
 
-      {/* Helpful tip strip */}
-      <div className="px-3.5 py-1.5 bg-orange-50/70 border-b border-orange-200/70 text-[11px] text-orange-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span>
-          Bấm trực tiếp vào <strong>Hero</strong> hoặc bất kỳ <strong>Block</strong> nào bên dưới để mở bảng chỉnh sửa nổi (không làm co trang).
-        </span>
-        <span className="font-semibold text-orange-700">
-          {config.blocks.length} block
-        </span>
-      </div>
+      {/* Show hint strip only in compact inline mode to maximize fullscreen canvas height */}
+      {!isFullscreen && (
+        <div className="px-3.5 py-1.5 bg-orange-50/70 border-b border-orange-200/70 text-[11px] text-orange-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span>
+            Bấm trực tiếp vào <strong>Hero</strong> hoặc bất kỳ <strong>Block</strong> nào bên dưới để mở bảng chỉnh sửa nổi.
+          </span>
+          <span className="font-semibold text-orange-700">{config.blocks.length} block</span>
+        </div>
+      )}
 
       {locale === 'en' && !hasSavedConfig && (
         <div className="px-4 py-2 bg-amber-50 border-b border-amber-200 text-amber-800 text-xs font-medium shrink-0">

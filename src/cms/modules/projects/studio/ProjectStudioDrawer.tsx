@@ -104,7 +104,7 @@ export function ProjectStudioDrawer({
       aria-label={`Bảng chỉnh sửa ${badgeLabel}`}
       data-studio-drawer="true"
       data-dock-side={dockSide}
-      className={`fixed top-0 bottom-0 z-[75] w-[440px] max-w-[92vw] bg-white shadow-2xl flex flex-col border-slate-200 transition-all duration-200 ${
+      className={`fixed top-0 bottom-0 z-[75] w-[400px] max-w-[92vw] bg-white shadow-2xl flex flex-col border-slate-200 transition-all duration-200 ${
         dockSide === 'right' ? 'right-0 border-l' : 'left-0 border-r'
       }`}
     >

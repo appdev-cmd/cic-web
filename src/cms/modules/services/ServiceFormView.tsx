@@ -300,8 +300,16 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
           formData={formData}
           locale={locale === 'en' ? 'en' : 'vi'}
           productOptions={productOptions}
+          isDirty={isDirty}
+          isSubmitting={isSubmitting}
+          canEdit={canEdit}
+          canPublish={canPublish}
           onChange={handleChange}
           onGenerateOutline={handleAiOutline}
+          onPreview={() => onOpenPreview(formData)}
+          onSave={() => void persist()}
+          onPublish={() => void persist('published')}
+          onBackToGeneral={() => setActiveTab('general')}
         />
       )}
 

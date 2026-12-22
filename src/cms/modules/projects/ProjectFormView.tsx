@@ -615,6 +615,10 @@ export const ProjectFormView: React.FC<Props> = ({
           allProjects={allProjects}
           productOptions={productOptions}
           serviceOptions={serviceOptions}
+          isSubmitting={isSubmitting}
+          onPreview={() => onPreview({ ...form, technologies: splitLines(technologyInput) })}
+          onSave={() => void submit()}
+          onBackToMeta={() => setEditorTab('meta')}
           onChangeMode={(mode: ProjectLayoutMode) => set('layout_mode', mode)}
           onChangeConfig={(loc, serialized) =>
             set(loc === 'en' ? 'layout_config_en' : 'layout_config', serialized)

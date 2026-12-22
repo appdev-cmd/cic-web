@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { FileText, Globe, LayoutTemplate, List, Sparkles } from 'lucide-react';
+import { FileText, Globe, LayoutTemplate, List, Maximize2, Sparkles } from 'lucide-react';
 import {
   parseServiceLandingConfig,
   SERVICE_LAYOUT_MODE_OPTIONS,
@@ -16,20 +16,37 @@ interface ServiceContentTabProps {
   formData: ServiceItem;
   locale: 'vi' | 'en';
   productOptions?: Array<{ id: string; label: string; image?: string; published?: boolean }>;
+  isDirty?: boolean;
+  isSubmitting?: boolean;
+  canEdit?: boolean;
+  canPublish?: boolean;
   onChange: (field: keyof ServiceItem, value: unknown) => void;
   onGenerateOutline?: () => void;
+  onPreview?: () => void;
+  onSave?: () => void;
+  onPublish?: () => void;
+  onBackToGeneral?: () => void;
 }
 
 export function ServiceContentTab({
   formData,
   locale,
   productOptions = [],
+  isDirty = false,
+  isSubmitting = false,
+  canEdit = true,
+  canPublish = false,
   onChange,
   onGenerateOutline,
+  onPreview,
+  onSave,
+  onPublish,
+  onBackToGeneral,
 }: ServiceContentTabProps) {
   const layoutMode: ServiceLayoutMode = formData.layout_mode ?? 'article';
   const [contentLocale, setContentLocale] = useState<'vi' | 'en'>(locale);
   const [builderView, setBuilderView] = useState<'visual' | 'list'>('visual');
+  const [isStudioFullscreen, setIsStudioFullscreen] = useState(true);
 
   useEffect(() => {
     setContentLocale(locale);
@@ -117,31 +134,47 @@ export function ServiceContentTab({
               </span>
             </div>
 
-            <div className="inline-flex rounded-[8px] p-0.5 bg-slate-100 border border-slate-200 gap-0.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setBuilderView('visual')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors cursor-pointer ${
-                  builderView === 'visual'
-                    ? 'bg-orange-600 text-white shadow-xs'
-                    : 'bg-white text-slate-600 hover:text-orange-600'
-                }`}
-              >
-                <LayoutTemplate size={13} />
-                <span>Trực quan (PageBuilder)</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setBuilderView('list')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors cursor-pointer ${
-                  builderView === 'list'
-                    ? 'bg-orange-600 text-white shadow-xs'
-                    : 'bg-white text-slate-600 hover:text-orange-600'
-                }`}
-              >
-                <List size={13} />
-                <span>Danh sách gọn</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {builderView === 'visual' && !isStudioFullscreen && (
+                <button
+                  type="button"
+                  onClick={() => setIsStudioFullscreen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                >
+                  <Maximize2 size={13} />
+                  <span>Mở Studio Toàn màn hình</span>
+                </button>
+              )}
+
+              <div className="inline-flex rounded-[8px] p-0.5 bg-slate-100 border border-slate-200 gap-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBuilderView('visual');
+                    setIsStudioFullscreen(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors cursor-pointer ${
+                    builderView === 'visual'
+                      ? 'bg-orange-600 text-white shadow-xs'
+                      : 'bg-white text-slate-600 hover:text-orange-600'
+                  }`}
+                >
+                  <LayoutTemplate size={13} />
+                  <span>Trực quan (PageBuilder)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBuilderView('list')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-xs font-bold transition-colors cursor-pointer ${
+                    builderView === 'list'
+                      ? 'bg-orange-600 text-white shadow-xs'
+                      : 'bg-white text-slate-600 hover:text-orange-600'
+                  }`}
+                >
+                  <List size={13} />
+                  <span>Danh sách gọn</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -153,6 +186,16 @@ export function ServiceContentTab({
               rawConfig={activeRawConfig}
               fallbackViConfig={contentLocale === 'en' ? formData.landing_config || '' : undefined}
               productOptions={productOptions}
+              isFullscreen={isStudioFullscreen}
+              isDirty={isDirty}
+              isSubmitting={isSubmitting}
+              canEdit={canEdit}
+              canPublish={canPublish}
+              onToggleFullscreen={() => setIsStudioFullscreen((v) => !v)}
+              onBackToGeneral={onBackToGeneral}
+              onPreview={onPreview}
+              onSave={onSave}
+              onPublish={onPublish}
               onChangeLocale={setContentLocale}
               onChangeConfig={(serialized) =>
                 onChange(

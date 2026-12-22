@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Copy, FileText, Globe, Layers, Leaf } from 'lucide-react';
+import { Copy, FileText, Globe, Layers, Leaf, Maximize2 } from 'lucide-react';
 import {
   parseProjectPageConfig,
   PROJECT_LAYOUT_MODE_OPTIONS,
@@ -17,6 +17,10 @@ interface ProjectPageBuilderTabProps {
   allProjects?: CmsProject[];
   productOptions?: ProjectRelationOption[];
   serviceOptions?: ProjectRelationOption[];
+  isSubmitting?: boolean;
+  onPreview?: () => void;
+  onSave?: () => void;
+  onBackToMeta?: () => void;
   onChangeMode: (mode: ProjectLayoutMode) => void;
   onChangeConfig: (locale: 'vi' | 'en', serialized: string) => void;
 }
@@ -27,12 +31,17 @@ export function ProjectPageBuilderTab({
   allProjects = [],
   productOptions = [],
   serviceOptions = [],
+  isSubmitting = false,
+  onPreview,
+  onSave,
+  onBackToMeta,
   onChangeMode,
   onChangeConfig,
 }: ProjectPageBuilderTabProps) {
   const { showToast } = useCmsToast();
   const [contentLocale, setContentLocale] = useState<'vi' | 'en'>('vi');
   const layoutMode: ProjectLayoutMode = form.layout_mode ?? 'classic';
+  const [isStudioFullscreen, setIsStudioFullscreen] = useState(() => layoutMode !== 'classic');
   const hasEnConfig = Boolean(parseProjectPageConfig(form.layout_config_en || ''));
   const activeRawConfig =
     contentLocale === 'en' ? form.layout_config_en || '' : form.layout_config || '';
@@ -101,7 +110,10 @@ export function ProjectPageBuilderTab({
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             <button
               type="button"
-              onClick={() => onChangeMode('bim')}
+              onClick={() => {
+                onChangeMode('bim');
+                setIsStudioFullscreen(true);
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold cursor-pointer"
             >
               <Layers size={14} />
@@ -109,7 +121,10 @@ export function ProjectPageBuilderTab({
             </button>
             <button
               type="button"
-              onClick={() => onChangeMode('css')}
+              onClick={() => {
+                onChangeMode('css');
+                setIsStudioFullscreen(true);
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-700 text-xs font-bold cursor-pointer"
             >
               <Leaf size={14} />
@@ -161,16 +176,28 @@ export function ProjectPageBuilderTab({
               </span>
             </div>
 
-            {contentLocale === 'en' ? (
-              <button
-                type="button"
-                onClick={copyFromVi}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
-              >
-                <Copy size={13} />
-                Sao chép cấu trúc từ VI
-              </button>
-            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {!isStudioFullscreen && (
+                <button
+                  type="button"
+                  onClick={() => setIsStudioFullscreen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                >
+                  <Maximize2 size={13} />
+                  Mở Studio Toàn màn hình
+                </button>
+              )}
+              {contentLocale === 'en' ? (
+                <button
+                  type="button"
+                  onClick={copyFromVi}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  <Copy size={13} />
+                  Sao chép cấu trúc từ VI
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <ProjectVisualStudio
@@ -178,9 +205,18 @@ export function ProjectPageBuilderTab({
             technologies={technologies}
             locale={contentLocale}
             rawConfig={activeRawConfig}
+            hasEnConfig={hasEnConfig}
             allProjects={allProjects}
             productOptions={productOptions}
             serviceOptions={serviceOptions}
+            isFullscreen={isStudioFullscreen}
+            isSubmitting={isSubmitting}
+            onToggleFullscreen={() => setIsStudioFullscreen((v) => !v)}
+            onChangeLocale={setContentLocale}
+            onCopyFromVi={copyFromVi}
+            onPreview={onPreview}
+            onSave={onSave}
+            onBackToMeta={onBackToMeta}
             onChangeConfig={(serialized) => onChangeConfig(contentLocale, serialized)}
             onChangeLayoutMode={onChangeMode}
           />
