@@ -29,6 +29,7 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
   const [newLabelEn, setNewLabelEn] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
   const [pickingImageIndex, setPickingImageIndex] = useState<number | null>(null);
+  const [autoExpandKey, setAutoExpandKey] = useState<string | null>(null);
 
   const handleFieldChange = (
     index: number,
@@ -87,9 +88,10 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
         eyebrowEn: '',
         descriptionVi: '',
         descriptionEn: '',
-        image: '/images/about/offerings/construction-consulting.webp',
+        image: '/images/services/domain-construction.jpg',
       },
     ]);
+    setAutoExpandKey(key);
     setNewLabelVi('');
     setNewLabelEn('');
     setAddError(null);
@@ -99,14 +101,14 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
     'w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none';
 
   return (
-    <section className="space-y-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+    <section className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-            4. Nhóm dịch vụ (/services &amp; /services/[slug-nhom])
+            Quản lý Nhóm dịch vụ (/services &amp; /services/[slug-nhom])
           </h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Đồng bộ tự động giữa thẻ lĩnh vực trên /services, trang nhóm dịch vụ, CMS và form nhập dịch vụ. Bấm mũi tên mở rộng để sửa slug, mô tả &amp; ảnh bìa.
+            Đồng bộ tự động giữa thẻ lĩnh vực trên /services, trang nhóm dịch vụ, bộ lọc và form nhập dịch vụ. Ảnh bìa chỉ hiển thị trên thẻ /services (không làm banner ở trang nhóm).
           </p>
         </div>
         <span className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-[11px] font-bold text-orange-700 dark:text-orange-300">
@@ -123,6 +125,7 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
             total={domains.length}
             usedCount={domainUsageCounts[domain.key] ?? 0}
             disabled={disabled}
+            defaultExpanded={domain.key === autoExpandKey}
             onFieldChange={(field, value) => handleFieldChange(index, field, value)}
             onMove={(dir) => handleMove(index, dir)}
             onDelete={() => handleDelete(index)}

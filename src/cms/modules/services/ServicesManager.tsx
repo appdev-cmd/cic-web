@@ -33,6 +33,7 @@ import {
   Image as ImageIcon,
   Star,
   ListOrdered,
+  FolderKanban,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -43,11 +44,8 @@ import {
   type ServiceDomainOption,
   type ServicesPageConfigBilingual,
 } from '@/features/services/domain/serviceCatalogContract';
-import { ServicePageConfigModal } from './ServicePageConfigModal';
-import {
-  ServiceItem,
-  EditorialStatus,
-} from './types';
+import { ServicePageConfigModal, type ServiceConfigTab } from './ServicePageConfigModal';
+import { ServiceItem, EditorialStatus } from './types';
 import type { CmsLocale } from '../../data/CmsDataSource';
 import { getCmsDictionary } from '@/cms/i18n/cmsDictionary';
 import type { ServicesModuleData } from '../../data/EditorialContentDataSource';
@@ -122,7 +120,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
   const [pageConfig, setPageConfig] = useState<ServicesPageConfigBilingual>(
     () => data?.pageConfig ?? DEFAULT_SERVICES_PAGE_CONFIG,
   );
-  const [isPageConfigOpen, setIsPageConfigOpen] = useState(false);
+  const [pageConfigTab, setPageConfigTab] = useState<ServiceConfigTab | null>(null);
 
   useEffect(() => {
     if (data?.pageConfig) {
@@ -530,13 +528,13 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
         meta={<span className="rounded-md bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">{filteredServices.length} {dict.modules.services.itemUnit}</span>}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsPageConfigOpen(true)}
-              className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-            >
+            <button type="button" onClick={() => setPageConfigTab('domains')} className="h-9 px-3.5 rounded-xl border border-orange-200 dark:border-orange-800 bg-orange-50/70 dark:bg-orange-950/40 hover:bg-orange-100 dark:hover:bg-orange-900/60 text-xs font-bold text-orange-700 dark:text-orange-300 inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+              <FolderKanban className="h-4 w-4 text-orange-600" />
+              <span>Nhóm dịch vụ ({availableDomains.length})</span>
+            </button>
+            <button type="button" onClick={() => setPageConfigTab('overview')} className="h-9 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 cursor-pointer transition-colors">
               <SlidersHorizontal className="h-4 w-4 text-orange-600" />
-              <span>Cấu hình đầu trang</span>
+              <span>Cấu hình trang dịch vụ</span>
             </button>
             <button
               type="button"
@@ -941,7 +939,7 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}
         title="Quản lý & Sắp xếp thứ tự Dịch vụ"
-        description="Vị trí #1–#2 hiển thị thành 2 thẻ nổi bật lớn đầu trang /services; #3–#4 ưu tiên đầu hàng thẻ tiêu chuẩn."
+        description="Vị trí #1–#4 ưu tiên nổi bật trong hệ thống và sắp xếp thứ tự dịch vụ hiển thị trong từng nhóm."
         maxSlots={FEATURED_CONTENT_LIMITS.service}
         slotLabels={SERVICE_SPOTLIGHT_SLOT_LABELS}
         items={
@@ -970,12 +968,13 @@ export const ServicesManager: React.FC<ServicesManagerProps> = ({
       />
 
       <ServicePageConfigModal
-        isOpen={isPageConfigOpen}
+        isOpen={pageConfigTab !== null}
+        initialTab={pageConfigTab ?? 'overview'}
         initialConfig={pageConfig}
         ctaOptionsByLocale={data?.ctaOptionsByLocale}
         domainUsageCounts={domainUsageCounts}
         canEdit={capabilities.edit}
-        onClose={() => setIsPageConfigOpen(false)}
+        onClose={() => setPageConfigTab(null)}
         onSaved={(next) => {
           setPageConfig(next);
           if (filterDomain !== 'all' && !next.domains.some((d) => d.key === filterDomain)) {

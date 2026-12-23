@@ -10,6 +10,7 @@ interface ServiceDomainCardFieldsProps {
   total: number;
   usedCount: number;
   disabled: boolean;
+  defaultExpanded?: boolean;
   onFieldChange: (field: keyof ServiceDomainOption, value: string) => void;
   onMove: (direction: -1 | 1) => void;
   onDelete: () => void;
@@ -22,12 +23,13 @@ export const ServiceDomainCardFields: React.FC<ServiceDomainCardFieldsProps> = (
   total,
   usedCount,
   disabled,
+  defaultExpanded = false,
   onFieldChange,
   onMove,
   onDelete,
   onPickImage,
 }) => {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
 
   const deleteBlocked = disabled || total <= 1 || usedCount > 0;
   const deleteTooltip =
@@ -66,27 +68,42 @@ export const ServiceDomainCardFields: React.FC<ServiceDomainCardFieldsProps> = (
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-w-0">
-          <input
-            type="text"
-            value={domain.labelVi}
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <button
+            type="button"
             disabled={disabled}
-            maxLength={80}
-            onChange={(e) => onFieldChange('labelVi', e.target.value)}
-            placeholder="Tên Tiếng Việt"
-            aria-label={`Tên Tiếng Việt cho ${domain.key}`}
-            className={inputClass}
-          />
-          <input
-            type="text"
-            value={domain.labelEn}
-            disabled={disabled}
-            maxLength={80}
-            onChange={(e) => onFieldChange('labelEn', e.target.value)}
-            placeholder="English label"
-            aria-label={`Tên English cho ${domain.key}`}
-            className={inputClass}
-          />
+            onClick={onPickImage}
+            title="Đổi ảnh bìa thẻ /services"
+            className="w-12 h-8 shrink-0 rounded-md overflow-hidden border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-orange-400 cursor-pointer flex items-center justify-center"
+          >
+            {domain.image ? (
+              <img src={domain.image} alt="" className="w-full h-full object-cover" />
+            ) : (
+              <ImageIcon className="w-3.5 h-3.5 text-slate-400" />
+            )}
+          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-w-0">
+            <input
+              type="text"
+              value={domain.labelVi}
+              disabled={disabled}
+              maxLength={80}
+              onChange={(e) => onFieldChange('labelVi', e.target.value)}
+              placeholder="Tên Tiếng Việt"
+              aria-label={`Tên Tiếng Việt cho ${domain.key}`}
+              className={inputClass}
+            />
+            <input
+              type="text"
+              value={domain.labelEn}
+              disabled={disabled}
+              maxLength={80}
+              onChange={(e) => onFieldChange('labelEn', e.target.value)}
+              placeholder="English label"
+              aria-label={`Tên English cho ${domain.key}`}
+              className={inputClass}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-between sm:justify-end gap-1.5 shrink-0">
@@ -102,10 +119,11 @@ export const ServiceDomainCardFields: React.FC<ServiceDomainCardFieldsProps> = (
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            title={expanded ? 'Thu gọn chi tiết nhóm' : 'Chỉnh slug, mô tả & ảnh nhóm'}
+            title={expanded ? 'Thu gọn chi tiết nhóm' : 'Chỉnh slug, nhãn phụ, mô tả & ảnh nhóm'}
             aria-label={expanded ? `Thu gọn ${domain.labelVi}` : `Mở rộng ${domain.labelVi}`}
-            className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:text-orange-600 flex items-center justify-center cursor-pointer transition-colors"
+            className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:text-orange-600 inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer transition-colors whitespace-nowrap"
           >
+            <span>{expanded ? 'Thu gọn' : 'Chi tiết'}</span>
             {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
           </button>
           <button
@@ -142,7 +160,7 @@ export const ServiceDomainCardFields: React.FC<ServiceDomainCardFieldsProps> = (
               </span>
             )}
             <span className="block px-2 py-1 text-[10px] font-semibold text-orange-600 dark:text-orange-400 border-t border-slate-100 dark:border-slate-700 text-center">
-              Đổi ảnh nhóm
+              Đổi ảnh thẻ /services
             </span>
           </button>
 
@@ -220,7 +238,7 @@ export const ServiceDomainCardFields: React.FC<ServiceDomainCardFieldsProps> = (
                   disabled={disabled}
                   maxLength={400}
                   onChange={(e) => onFieldChange('descriptionVi', e.target.value)}
-                  placeholder="Mô tả ngắn hiển thị trên thẻ & banner nhóm dịch vụ..."
+                  placeholder="Mô tả ngắn hiển thị trên thẻ lĩnh vực (/services) và đầu trang nhóm dịch vụ..."
                   className={inputClass}
                 />
               </label>
