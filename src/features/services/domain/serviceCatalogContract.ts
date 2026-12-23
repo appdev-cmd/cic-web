@@ -263,7 +263,7 @@ export interface ServicesPageConfigView extends ServicesPageLocaleText {
 }
 
 export const DEFAULT_SERVICES_PAGE_CONFIG: ServicesPageConfigBilingual = {
-  heroPrimaryImage: '/images/services/hero-bim-engineer.webp',
+  heroPrimaryImage: '/images/services/domain-construction.jpg',
   heroSecondaryImage: '/images/services/hero-bim-team.webp',
   heroTertiaryImage: '/images/about/offerings/bim-digital-twins.webp',
   domains: SERVICE_DOMAINS.map((domain) => ({ ...domain })),

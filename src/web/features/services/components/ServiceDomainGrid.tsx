@@ -68,7 +68,7 @@ export function ServiceDomainGrid({
             const description = isEn
               ? domain.descriptionEn || fallback?.descriptionEn || ''
               : domain.descriptionVi || fallback?.descriptionVi || '';
-            const image = domain.image || fallback?.image || '/images/about/offerings/construction-consulting.webp';
+            const image = domain.image || fallback?.image || '/images/services/domain-construction.jpg';
             const count = domainCounts[domain.key] ?? 0;
             const href = buildServiceDomainHref(domain, isEn ? 'en' : 'vi');
 

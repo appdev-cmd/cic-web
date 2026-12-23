@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ServiceDomainOption } from '@/features/services/domain/serviceCatalogContract';
-import { typeH2 } from '@/shared/components/Typography';
 import type { Locale } from '@/shared/i18n';
 import { Reveal } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
@@ -34,12 +33,8 @@ export function ServiceGroupListSection({
       : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <section className="py-12 md:py-16 bg-slate-50 border-y border-slate-200/70">
+    <section className="py-10 md:py-12 bg-slate-50 border-y border-slate-200/70">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className={`${typeH2} !normal-case !font-bold !text-2xl sm:!text-[1.8rem] text-slate-950 mb-7`}>
-          {isEn ? 'Services in this Practice' : 'Dịch vụ trong lĩnh vực'}
-        </h2>
-
         {services.length === 0 ? (
           <div className="rounded-[12px] border border-slate-200 bg-white py-14 px-6 text-center space-y-4">
             <p className="text-sm font-medium text-slate-600">

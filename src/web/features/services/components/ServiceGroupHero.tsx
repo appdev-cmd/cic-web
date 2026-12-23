@@ -26,10 +26,9 @@ export function ServiceGroupHero({
   const description = isEn
     ? domain.descriptionEn || fallback?.descriptionEn || ''
     : domain.descriptionVi || fallback?.descriptionVi || '';
-  const image = domain.image || fallback?.image || '/images/about/offerings/construction-consulting.webp';
 
   return (
-    <section className="bg-white pt-7 pb-10 md:pt-8 md:pb-12">
+    <section className="bg-white pt-7 pb-8 md:pt-8 md:pb-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <nav
           aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
@@ -77,15 +76,6 @@ export function ServiceGroupHero({
             {description}
           </p>
         )}
-
-        <div className="mt-7 overflow-hidden rounded-[14px] sm:rounded-[18px] border border-slate-200/70 shadow-xs bg-slate-100">
-          <img
-            src={image}
-            alt={label}
-            referrerPolicy="no-referrer"
-            className="w-full h-[220px] sm:h-[290px] object-cover object-center block"
-          />
-        </div>
       </div>
     </section>
   );

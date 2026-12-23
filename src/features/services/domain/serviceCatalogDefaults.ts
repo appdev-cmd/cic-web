@@ -40,7 +40,7 @@ export const SERVICE_DOMAINS: readonly ServiceDomainOption[] = [
       'Kết nối chuyên môn xây dựng với công nghệ và dữ liệu xuyên suốt vòng đời công trình.',
     descriptionEn:
       'Connecting construction expertise with digital technology and data across the full asset lifecycle.',
-    image: '/images/about/offerings/construction-consulting.webp',
+    image: '/images/services/domain-construction.jpg',
   },
   {
     key: 'sustainability',
@@ -54,7 +54,7 @@ export const SERVICE_DOMAINS: readonly ServiceDomainOption[] = [
       'Giải pháp phát triển bền vững cho doanh nghiệp và tư vấn chuyên sâu cho các dự án năng lượng.',
     descriptionEn:
       'Sustainability solutions for enterprises and specialized advisory for renewable energy projects.',
-    image: '/images/about/offerings/sustainable-development.webp',
+    image: '/images/services/domain-sustainability.jpg',
   },
   {
     key: 'digital',
@@ -68,7 +68,7 @@ export const SERVICE_DOMAINS: readonly ServiceDomainOption[] = [
       'Xây dựng lộ trình số hóa và triển khai công nghệ phù hợp với mục tiêu vận hành của doanh nghiệp.',
     descriptionEn:
       'Building practical digitalization roadmaps and deploying IT & AI aligned with business operations.',
-    image: '/images/about/offerings/digital-transformation.webp',
+    image: '/images/services/domain-digital.jpg',
   },
 ] as const;
 

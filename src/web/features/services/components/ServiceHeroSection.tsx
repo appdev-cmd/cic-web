@@ -87,7 +87,7 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
             />
             <div className="relative z-10 overflow-hidden rounded-tl-[36px] sm:rounded-tl-[56px] rounded-tr-[8px] rounded-br-[36px] sm:rounded-br-[56px] rounded-bl-[8px] border border-slate-200/80 shadow-md bg-slate-100">
               <img
-                src={pageConfig.heroPrimaryImage || '/images/services/hero-bim-engineer.webp'}
+                src={pageConfig.heroPrimaryImage || '/images/services/domain-construction.jpg'}
                 alt={
                   isEn
                     ? 'CIC engineering specialists and digital consulting services'
