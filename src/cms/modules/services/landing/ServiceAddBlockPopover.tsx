@@ -2,10 +2,8 @@
 
 import React, { useEffect } from 'react';
 import { Plus, X } from 'lucide-react';
-import {
-  SERVICE_BLOCK_META,
-  type ServiceLandingBlockType,
-} from '@/features/services/domain/serviceLandingContract';
+import { type ServiceLandingBlockType } from '@/features/services/domain/serviceLandingContract';
+import { SERVICE_BLOCK_META } from '@/features/services/domain/serviceLandingDefaults';
 
 interface ServiceAddBlockPopoverProps {
   open: boolean;

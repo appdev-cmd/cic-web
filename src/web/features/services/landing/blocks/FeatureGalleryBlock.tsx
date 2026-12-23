@@ -5,6 +5,7 @@ import type {
   ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
+import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeBodyLead, typeH2, typeLabel } from '@/shared/components/Typography';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
@@ -37,12 +38,15 @@ export function FeatureGalleryBlock({
     wrapperClass = '',
   ) => (
     <figure key={idx} className={`flex flex-col ${wrapperClass}`}>
-      <button
-        type="button"
-        onClick={() => onOpenLightbox?.({ url: img.url, caption: img.caption })}
-        className={`group relative block w-full overflow-hidden rounded-[8px] border cursor-pointer ${
+      <LinkedImageFrame
+        alt={img.caption || block.title}
+        href={img.href}
+        onZoom={() => onOpenLightbox?.({ url: img.url, caption: img.caption })}
+        className={`rounded-[8px] border ${
           isDark ? 'border-white/15 bg-white' : 'border-slate-200/90 bg-white'
         }`}
+        badgePosition="bottom-right"
+        badgeVariant="dark"
       >
         <img
           src={img.url}
@@ -52,10 +56,7 @@ export function FeatureGalleryBlock({
             isContain ? 'object-contain bg-white p-2' : 'object-cover'
           }`}
         />
-        <span className="absolute right-2.5 bottom-2.5 px-2.5 py-1 rounded-[6px] bg-slate-900/80 text-white text-[11px] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-          Phóng to
-        </span>
-      </button>
+      </LinkedImageFrame>
       {(img.caption || (img.sourceLabel && img.sourceUrl)) && (
         <figcaption
           className={`mt-2 px-2 text-center text-[13px] italic leading-snug ${

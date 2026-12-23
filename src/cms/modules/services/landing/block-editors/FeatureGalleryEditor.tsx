@@ -3,6 +3,7 @@
 import React from 'react';
 import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import type { FeatureGalleryBlock } from '@/features/services/domain/serviceLandingContract';
+import { ImageLinkFieldInput } from '@/shared/components/media/ImageLinkFieldInput';
 
 interface Props {
   block: FeatureGalleryBlock;
@@ -199,6 +200,17 @@ export function FeatureGalleryEditor({ block, onChange, onPickImage }: Props) {
                 className={inputCls}
               />
             </div>
+            <ImageLinkFieldInput
+              value={img.href || ''}
+              onChange={(href) =>
+                onChange({
+                  ...block,
+                  images: images.map((it, i) => (i === idx ? { ...it, href } : it)),
+                })
+              }
+              inputClassName={`${inputCls} font-mono text-xs`}
+              labelClassName={labelCls}
+            />
           </div>
         ))}
         <button
@@ -207,7 +219,7 @@ export function FeatureGalleryEditor({ block, onChange, onPickImage }: Props) {
             onPickImage('', (url) =>
               onChange({
                 ...block,
-                images: [...images, { url, caption: '', sourceLabel: '', sourceUrl: '' }],
+                images: [...images, { url, caption: '', href: '', sourceLabel: '', sourceUrl: '' }],
               }),
             )
           }

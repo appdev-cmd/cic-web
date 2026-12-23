@@ -8,15 +8,17 @@ import {
   VisualStudioViewportSwitch,
 } from '@/cms/components/studio/VisualStudioActionBar';
 import {
-  createEmptyProjectBlock,
-  createPresetProjectConfig,
-  createProjectBlockId,
   parseProjectPageConfig,
   serializeProjectPageConfig,
   type ProjectBlockType,
   type ProjectLayoutMode,
   type ProjectPageConfig,
 } from '@/features/projects/domain/projectLayoutContract';
+import {
+  createEmptyProjectBlock,
+  createPresetProjectConfig,
+  createProjectBlockId,
+} from '@/features/projects/domain/projectLayoutPresets';
 import {
   ProjectPageBuilderView,
   type ProjectStudioTarget,

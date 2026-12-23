@@ -2,10 +2,8 @@
 
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
-import {
-  createBlockId,
-  type TimelineStepsBlock,
-} from '@/features/services/domain/serviceLandingContract';
+import { type TimelineStepsBlock } from '@/features/services/domain/serviceLandingContract';
+import { createBlockId } from '@/features/services/domain/serviceLandingDefaults';
 
 interface Props {
   block: TimelineStepsBlock;

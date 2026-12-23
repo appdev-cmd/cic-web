@@ -3,10 +3,10 @@
 import { Fragment, useMemo, useState, type CSSProperties } from 'react';
 import { ArrowUpRight, Layers } from 'lucide-react';
 import {
-  SERVICE_BLOCK_META,
   type ServiceLandingBlock,
   type ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
+import { SERVICE_BLOCK_META } from '@/features/services/domain/serviceLandingDefaults';
 import { typeH2, typeH4, typeLabel } from '@/shared/components/Typography';
 import type { Product } from '@shared/types';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';

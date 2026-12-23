@@ -8,14 +8,16 @@ import {
   VisualStudioViewportSwitch,
 } from '@/cms/components/studio/VisualStudioActionBar';
 import {
-  createBlockId,
-  createDefaultLandingConfig,
-  createEmptyBlock,
   parseServiceLandingConfig,
   type ServiceLandingBlock,
   type ServiceLandingBlockType,
   type ServiceLandingConfig,
 } from '@/features/services/domain/serviceLandingContract';
+import {
+  createBlockId,
+  createDefaultLandingConfig,
+  createEmptyBlock,
+} from '@/features/services/domain/serviceLandingDefaults';
 import { ServiceLandingView } from '@/web/features/services/landing/ServiceLandingView';
 import type { ServiceDetail } from '@/web/features/services/types';
 import { PageMediaPickerModal } from '../../static_pages/PageMediaPickerModal';

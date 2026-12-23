@@ -7,6 +7,7 @@ import type {
   SolutionsGroupBlock,
 } from '@/features/services/domain/serviceLandingContract';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
+import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeH2, typeH3, typeH4, typeLabel } from '@/shared/components/Typography';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
@@ -154,15 +155,18 @@ export function SolutionsGroupBlock({
 
               {activeItem.image && (
                 <figure className="flex flex-col">
-                  <button
-                    type="button"
-                    onClick={() =>
+                  <LinkedImageFrame
+                    alt={activeItem.imageCaption || activeItem.title}
+                    href={activeItem.href}
+                    onZoom={() =>
                       onOpenLightbox?.({
                         url: activeItem.image!,
                         caption: activeItem.imageCaption || activeItem.title,
                       })
                     }
-                    className="group relative block w-full overflow-hidden rounded-[8px] border border-slate-200 bg-slate-50 cursor-pointer"
+                    className="rounded-[8px] border border-slate-200 bg-slate-50"
+                    badgePosition="bottom-right"
+                    badgeVariant="dark"
                   >
                     <img
                       src={activeItem.image}
@@ -170,7 +174,7 @@ export function SolutionsGroupBlock({
                       referrerPolicy="no-referrer"
                       className="w-full aspect-[4/3] object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                     />
-                  </button>
+                  </LinkedImageFrame>
                   {activeItem.imageCaption && (
                     <figcaption className="mt-2 px-2 text-center text-[13px] italic leading-snug text-slate-500">
                       {activeItem.imageCaption}

@@ -13,15 +13,17 @@ import {
   Trash2,
 } from 'lucide-react';
 import {
-  createBlockId,
-  createDefaultLandingConfig,
-  createEmptyBlock,
   parseServiceLandingConfig,
-  SERVICE_BLOCK_META,
   type ServiceLandingBlock,
   type ServiceLandingBlockType,
   type ServiceLandingConfig,
 } from '@/features/services/domain/serviceLandingContract';
+import {
+  createBlockId,
+  createDefaultLandingConfig,
+  createEmptyBlock,
+  SERVICE_BLOCK_META,
+} from '@/features/services/domain/serviceLandingDefaults';
 import { PageMediaPickerModal } from '../../static_pages/PageMediaPickerModal';
 import { ServiceBlockEditorModal } from './ServiceBlockEditorModal';
 import { ServiceHeroEditorCard } from './ServiceHeroEditorCard';

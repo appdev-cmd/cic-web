@@ -1,8 +1,9 @@
 'use client';
 
 import React from 'react';
-import { Check, Maximize2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import type { ProjectPageBlock } from '@/features/projects/domain/projectLayoutContract';
+import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { ProjectBimModelViewer } from './ProjectBimModelViewer';
 import { ProjectTimelineSteps } from './ProjectTimelineSteps';
 
@@ -61,15 +62,20 @@ export function ProjectBlockRenderer({
           ))}
           {block.image?.trim() ? (
             <figure className="pt-2">
-              <button
-                type="button"
-                onClick={() =>
+              <LinkedImageFrame
+                alt={block.imageAlt || block.heading}
+                href={block.imageHref}
+                onZoom={() =>
                   onOpenLightbox?.({
                     url: block.image.trim(),
                     caption: block.imageCaption || block.imageAlt,
                   })
                 }
-                className="group relative block w-full overflow-hidden rounded-xl cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                zoomLabel={isEn ? 'Zoom' : 'Phóng to'}
+                openLinkLabel={isEn ? 'Open link' : 'Mở liên kết'}
+                className="rounded-xl"
+                badgePosition="top-right"
+                badgeVariant="light"
               >
                 <img
                   src={block.image.trim()}
@@ -77,11 +83,7 @@ export function ProjectBlockRenderer({
                   referrerPolicy="no-referrer"
                   className="rounded-xl w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
                 />
-                <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Maximize2 size={12} />
-                  {isEn ? 'Zoom' : 'Phóng to'}
-                </span>
-              </button>
+              </LinkedImageFrame>
               {block.imageCaption ? (
                 <figcaption className="text-xs text-slate-500 mt-2">
                   {block.imageCaption}
@@ -179,15 +181,20 @@ export function ProjectBlockRenderer({
             </div>
             {block.image?.trim() ? (
               <figure>
-                <button
-                  type="button"
-                  onClick={() =>
+                <LinkedImageFrame
+                  alt={block.imageAlt || block.heading}
+                  href={block.imageHref}
+                  onZoom={() =>
                     onOpenLightbox?.({
                       url: block.image.trim(),
                       caption: block.imageCaption || block.imageAlt,
                     })
                   }
-                  className="group relative block w-full overflow-hidden rounded-xl cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  zoomLabel={isEn ? 'Zoom' : 'Phóng to'}
+                  openLinkLabel={isEn ? 'Open link' : 'Mở liên kết'}
+                  className="rounded-xl"
+                  badgePosition="top-right"
+                  badgeVariant="light"
                 >
                   <img
                     src={block.image.trim()}
@@ -195,11 +202,7 @@ export function ProjectBlockRenderer({
                     referrerPolicy="no-referrer"
                     className="rounded-xl w-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
                   />
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 opacity-0 transition-opacity group-hover:opacity-100">
-                    <Maximize2 size={12} />
-                    {isEn ? 'Zoom' : 'Phóng to'}
-                  </span>
-                </button>
+                </LinkedImageFrame>
                 {block.imageCaption ? (
                   <figcaption className="text-xs text-slate-500 mt-2">
                     {block.imageCaption}
@@ -225,17 +228,20 @@ export function ProjectBlockRenderer({
                 className="rounded-xl overflow-hidden border border-slate-200/80 bg-slate-50 flex flex-col"
               >
                 {item.image?.trim() ? (
-                  <button
-                    type="button"
-                    onClick={() =>
+                  <LinkedImageFrame
+                    alt={item.alt || item.caption}
+                    href={item.href}
+                    onZoom={() =>
                       onOpenLightbox?.({
                         url: item.image.trim(),
                         caption: item.caption || item.alt,
                       })
                     }
-                    className={`group relative block w-full overflow-hidden cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
-                      isContain ? 'aspect-[3/4] bg-white p-2.5' : 'h-48'
-                    }`}
+                    zoomLabel={isEn ? 'Zoom' : 'Phóng to'}
+                    openLinkLabel={isEn ? 'Open link' : 'Mở liên kết'}
+                    className={isContain ? 'aspect-[3/4] bg-white p-2.5' : 'h-48'}
+                    badgePosition="top-right"
+                    badgeVariant="light"
                   >
                     <img
                       src={item.image.trim()}
@@ -247,10 +253,7 @@ export function ProjectBlockRenderer({
                           : 'object-cover group-hover:scale-105'
                       }`}
                     />
-                    <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-800 shadow-xs opacity-0 transition-opacity group-hover:opacity-100">
-                      <Maximize2 size={11} />
-                    </span>
-                  </button>
+                  </LinkedImageFrame>
                 ) : (
                   <div
                     className={`flex items-center justify-center bg-slate-100 text-xs text-slate-400 ${

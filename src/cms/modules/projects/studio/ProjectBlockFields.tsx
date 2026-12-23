@@ -7,6 +7,9 @@ import type {
   ProjectPageBlock,
   ProjectTimelineStep,
 } from '@/features/projects/domain/projectLayoutContract';
+import { ImageLinkFieldInput } from '@/shared/components/media/ImageLinkFieldInput';
+import { ProjectGalleryItemsEditor } from './ProjectGalleryItemsEditor';
+import { ProjectModelViewsEditor } from './ProjectModelViewsEditor';
 import { ProjectImagePickerField } from './ProjectMetaFields';
 
 const inputCls =
@@ -171,6 +174,12 @@ export function ProjectBlockFields({
               className={inputCls}
             />
           </div>
+          <ImageLinkFieldInput
+            value={block.imageHref || ''}
+            onChange={(imageHref) => onChange({ ...block, imageHref })}
+            inputClassName={`${inputCls} font-mono`}
+            labelClassName="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700"
+          />
         </>
       )}
 
@@ -205,90 +214,11 @@ export function ProjectBlockFields({
             </div>
           </div>
 
-          <div className="space-y-2.5 pt-2 border-t border-slate-200">
-            <span className={labelCls}>Các góc nhìn mô hình ({block.views.length})</span>
-            {block.views.map((view, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-orange-700">Góc nhìn #{idx + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange({ ...block, views: block.views.filter((_, i) => i !== idx) })
-                    }
-                    className="p-1 rounded-md border border-red-200 bg-white text-red-600 hover:bg-red-50 cursor-pointer"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={view.label}
-                  onChange={(e) =>
-                    onChange({
-                      ...block,
-                      views: block.views.map((v, i) =>
-                        i === idx ? { ...v, label: e.target.value } : v,
-                      ),
-                    })
-                  }
-                  placeholder="Tên nút (VD: Phối cảnh góc)"
-                  className={inputCls}
-                />
-                <ProjectImagePickerField
-                  label="Ảnh phối cảnh"
-                  value={view.image}
-                  onChange={(img) =>
-                    onChange({
-                      ...block,
-                      views: block.views.map((v, i) => (i === idx ? { ...v, image: img } : v)),
-                    })
-                  }
-                  onPick={() =>
-                    onPickImage(view.image, (url) =>
-                      onChange({
-                        ...block,
-                        views: block.views.map((v, i) => (i === idx ? { ...v, image: url } : v)),
-                      }),
-                    )
-                  }
-                />
-                <input
-                  type="text"
-                  value={view.caption}
-                  onChange={(e) =>
-                    onChange({
-                      ...block,
-                      views: block.views.map((v, i) =>
-                        i === idx ? { ...v, caption: e.target.value } : v,
-                      ),
-                    })
-                  }
-                  placeholder="Chú thích (tùy chọn)"
-                  className={inputCls}
-                />
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() =>
-                onChange({
-                  ...block,
-                  views: [
-                    ...block.views,
-                    { label: `Góc nhìn ${block.views.length + 1}`, image: '', alt: '', caption: '' },
-                  ],
-                })
-              }
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-orange-300 bg-orange-50/50 py-2 text-xs font-bold text-orange-700 hover:bg-orange-50 cursor-pointer"
-            >
-              <Plus size={14} />
-              Thêm góc nhìn
-            </button>
-          </div>
+          <ProjectModelViewsEditor
+            views={block.views}
+            onChange={(views) => onChange({ ...block, views })}
+            onPickImage={onPickImage}
+          />
 
           <div className="space-y-2 pt-2 border-t border-slate-200">
             <div>
@@ -423,6 +353,12 @@ export function ProjectBlockFields({
               className={inputCls}
             />
           </div>
+          <ImageLinkFieldInput
+            value={block.imageHref || ''}
+            onChange={(imageHref) => onChange({ ...block, imageHref })}
+            inputClassName={`${inputCls} font-mono`}
+            labelClassName="mb-1 flex items-center gap-1 text-[11px] font-bold text-slate-700"
+          />
         </>
       )}
 
@@ -456,72 +392,11 @@ export function ProjectBlockFields({
               </select>
             </div>
           </div>
-          <div className="space-y-2.5">
-            {block.items.map((item, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-orange-700">Ảnh #{idx + 1}</span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChange({ ...block, items: block.items.filter((_, i) => i !== idx) })
-                    }
-                    className="p-1 rounded-md border border-red-200 bg-white text-red-600 hover:bg-red-50 cursor-pointer"
-                  >
-                    <Trash2 size={12} />
-                  </button>
-                </div>
-                <ProjectImagePickerField
-                  label="Đường dẫn ảnh"
-                  value={item.image}
-                  onChange={(img) =>
-                    onChange({
-                      ...block,
-                      items: block.items.map((it, i) => (i === idx ? { ...it, image: img } : it)),
-                    })
-                  }
-                  onPick={() =>
-                    onPickImage(item.image, (url) =>
-                      onChange({
-                        ...block,
-                        items: block.items.map((it, i) => (i === idx ? { ...it, image: url } : it)),
-                      }),
-                    )
-                  }
-                />
-                <input
-                  type="text"
-                  value={item.caption}
-                  onChange={(e) =>
-                    onChange({
-                      ...block,
-                      items: block.items.map((it, i) =>
-                        i === idx ? { ...it, caption: e.target.value } : it,
-                      ),
-                    })
-                  }
-                  placeholder="Chú thích ảnh"
-                  className={inputCls}
-                />
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() =>
-                onChange({
-                  ...block,
-                  items: [...block.items, { image: '', alt: '', caption: '' }],
-                })
-              }
-              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-orange-300 bg-orange-50/50 py-2 text-xs font-bold text-orange-700 hover:bg-orange-50 cursor-pointer"
-            >
-              <Plus size={14} />
-              Thêm ảnh thực tế
-            </button>
-          </div>
+          <ProjectGalleryItemsEditor
+            items={block.items}
+            onChange={(items) => onChange({ ...block, items })}
+            onPickImage={onPickImage}
+          />
         </>
       )}
     </div>

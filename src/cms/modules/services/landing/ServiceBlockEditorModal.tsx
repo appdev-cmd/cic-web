@@ -2,10 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import {
-  SERVICE_BLOCK_META,
-  type ServiceLandingBlock,
-} from '@/features/services/domain/serviceLandingContract';
+import { type ServiceLandingBlock } from '@/features/services/domain/serviceLandingContract';
+import { SERVICE_BLOCK_META } from '@/features/services/domain/serviceLandingDefaults';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { ServiceBlockFields } from './ServiceBlockFields';
 

@@ -2,10 +2,9 @@
 
 import React from 'react';
 import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
-import {
-  createBlockId,
-  type ProjectsShowcaseBlock,
-} from '@/features/services/domain/serviceLandingContract';
+import { type ProjectsShowcaseBlock } from '@/features/services/domain/serviceLandingContract';
+import { createBlockId } from '@/features/services/domain/serviceLandingDefaults';
+import { ImageLinkFieldInput } from '@/shared/components/media/ImageLinkFieldInput';
 
 interface Props {
   block: ProjectsShowcaseBlock;
@@ -124,6 +123,18 @@ export function ProjectsShowcaseEditor({ block, onChange, onPickImage }: Props) 
                     })
                   }
                   className={inputCls}
+                />
+                <ImageLinkFieldInput
+                  value={proj.href || ''}
+                  onChange={(href) =>
+                    updateGroup(gIdx, {
+                      featured: grp.featured!.map((p, i) =>
+                        i === pIdx ? { ...p, href } : p,
+                      ),
+                    })
+                  }
+                  inputClassName={`${inputCls} font-mono text-xs`}
+                  labelClassName={labelCls}
                 />
               </div>
             ))}

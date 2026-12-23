@@ -10,10 +10,10 @@ import {
   X,
 } from 'lucide-react';
 import {
-  SERVICE_BLOCK_META,
   type ServiceLandingBlock,
   type ServiceLandingHero,
 } from '@/features/services/domain/serviceLandingContract';
+import { SERVICE_BLOCK_META } from '@/features/services/domain/serviceLandingDefaults';
 import { ServiceBlockFields } from './ServiceBlockFields';
 import { ServiceHeroFields } from './ServiceHeroEditorCard';
 

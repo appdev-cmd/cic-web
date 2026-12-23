@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Maximize2 } from 'lucide-react';
 import type { ProjectModelView } from '@/features/projects/domain/projectLayoutContract';
+import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 
 interface ProjectBimModelViewerProps {
   title?: string;
@@ -35,20 +35,20 @@ export function ProjectBimModelViewer({
 
       <figure className="relative group">
         {activeView?.image?.trim() ? (
-          <button
-            type="button"
-            onClick={() =>
+          <LinkedImageFrame
+            alt={activeView.alt || activeView.label}
+            href={activeView.href}
+            onZoom={() =>
               onOpenLightbox?.({
                 url: activeView.image.trim(),
                 caption: activeView.caption || activeView.alt || activeView.label,
               })
             }
-            aria-label={
-              isEn
-                ? `Enlarge ${activeView.label}`
-                : `Phóng to ${activeView.label}`
-            }
-            className="relative block w-full overflow-hidden rounded-lg bg-[#0b172a] cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+            zoomLabel={isEn ? 'Zoom' : 'Phóng to'}
+            openLinkLabel={isEn ? 'Open link' : 'Mở liên kết'}
+            className="rounded-lg bg-[#0b172a]"
+            badgePosition="top-right"
+            badgeVariant="light"
           >
             <img
               src={activeView.image.trim()}
@@ -56,11 +56,7 @@ export function ProjectBimModelViewer({
               referrerPolicy="no-referrer"
               className="rounded-lg w-full aspect-[16/10] object-contain bg-[#0b172a]"
             />
-            <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-800 opacity-0 transition-opacity group-hover:opacity-100">
-              <Maximize2 size={12} />
-              {isEn ? 'Zoom' : 'Phóng to'}
-            </span>
-          </button>
+          </LinkedImageFrame>
         ) : (
           <div className="flex aspect-[16/10] w-full items-center justify-center rounded-lg bg-[#0b172a] text-xs text-slate-400">
             {isEn ? 'Image not selected yet' : 'Chưa chọn ảnh phối cảnh'}

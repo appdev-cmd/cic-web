@@ -4,6 +4,7 @@ import type {
   ProjectsShowcaseBlock,
   ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
+import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeH2, typeH3, typeLabel } from '@/shared/components/Typography';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
@@ -79,15 +80,18 @@ export function ProjectsShowcaseBlock({
                       >
                         {proj.image && (
                           <div className="p-4 pb-0 md:pb-4">
-                            <button
-                              type="button"
-                              onClick={() =>
+                            <LinkedImageFrame
+                              alt={proj.imageCaption || proj.title}
+                              href={proj.href}
+                              onZoom={() =>
                                 onOpenLightbox?.({
                                   url: proj.image!,
                                   caption: proj.imageCaption || proj.title,
                                 })
                               }
-                              className="group block w-full overflow-hidden rounded-[8px] bg-slate-100 cursor-pointer"
+                              className="rounded-[8px] bg-slate-100"
+                              badgePosition="bottom-right"
+                              badgeVariant="dark"
                             >
                               <img
                                 src={proj.image}
@@ -99,7 +103,7 @@ export function ProjectsShowcaseBlock({
                                   featCount === 3 ? 'aspect-[16/10]' : 'h-[230px] sm:h-[260px]'
                                 }`}
                               />
-                            </button>
+                            </LinkedImageFrame>
                           </div>
                         )}
                         <div className="p-5 sm:p-6 flex-1">

@@ -2,10 +2,9 @@
 
 import React from 'react';
 import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
-import {
-  createBlockId,
-  type SolutionsGroupBlock,
-} from '@/features/services/domain/serviceLandingContract';
+import { type SolutionsGroupBlock } from '@/features/services/domain/serviceLandingContract';
+import { createBlockId } from '@/features/services/domain/serviceLandingDefaults';
+import { ImageLinkFieldInput } from '@/shared/components/media/ImageLinkFieldInput';
 
 interface Props {
   block: SolutionsGroupBlock;
@@ -191,6 +190,14 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                 />
               </div>
             </div>
+            {(item.image || block.displayMode === 'tabs') && (
+              <ImageLinkFieldInput
+                value={item.href || ''}
+                onChange={(href) => updateItem(idx, { href })}
+                inputClassName={`${inputCls} font-mono text-xs`}
+                labelClassName={labelCls}
+              />
+            )}
           </div>
         ))}
         <button
