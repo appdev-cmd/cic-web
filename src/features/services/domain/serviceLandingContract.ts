@@ -11,7 +11,17 @@ export type ServiceLayoutMode = (typeof SERVICE_LAYOUT_MODES)[number];
 export const SERVICE_THEME_ACCENTS = ['orange', 'green', 'teal'] as const;
 export type ServiceThemeAccent = (typeof SERVICE_THEME_ACCENTS)[number];
 
-export const SERVICE_VISUAL_PRESETS = ['image', 'bim', 'cost', 'building', 'green', 'wind'] as const;
+export const SERVICE_VISUAL_PRESETS = [
+  'image',
+  'bim',
+  'cost',
+  'building',
+  'green',
+  'wind',
+  'digital',
+  'ai',
+  'training',
+] as const;
 export type ServiceVisualPreset = (typeof SERVICE_VISUAL_PRESETS)[number];
 
 export const SERVICE_BLOCK_SURFACES = ['white', 'soft', 'dark'] as const;
@@ -57,6 +67,9 @@ export const SERVICE_VISUAL_PRESET_OPTIONS: ReadonlyArray<{
   { value: 'building', labelVi: 'Đồ họa Mô hình kiến trúc' },
   { value: 'green', labelVi: 'Đồ họa Net Zero 2050' },
   { value: 'wind', labelVi: 'Đồ họa Tuabin điện gió (EYA)' },
+  { value: 'digital', labelVi: 'Đồ họa Chuyển đổi số (Digital)' },
+  { value: 'ai', labelVi: 'Đồ họa CNTT & Trí tuệ nhân tạo (AI)' },
+  { value: 'training', labelVi: 'Đồ họa Đào tạo & Chuyển giao' },
 ];
 
 export const serviceLayoutModeSchema = z.enum(SERVICE_LAYOUT_MODES);

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ServiceVisualPreset } from '@/features/services/domain/serviceLandingContract';
+import { AiArtwork, DigitalArtwork, TrainingArtwork } from './ServiceVisualArtworkExtras';
 
 interface ServiceVisualArtworkProps {
   preset: ServiceVisualPreset;
@@ -193,6 +194,18 @@ export function ServiceVisualArtwork({
         </span>
       </div>
     );
+  }
+
+  if (preset === 'digital') {
+    return <DigitalArtwork label={label} compact={compact} />;
+  }
+
+  if (preset === 'ai') {
+    return <AiArtwork label={label} compact={compact} />;
+  }
+
+  if (preset === 'training') {
+    return <TrainingArtwork label={label} compact={compact} />;
   }
 
   // preset === 'wind'
