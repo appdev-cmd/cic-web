@@ -324,7 +324,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
 
       {!editMode && heroSlides.length > 1 && (
         <div
-          className="absolute bottom-6 md:bottom-20 left-1/2 -translate-x-1/2 flex gap-3 z-40"
+          className="absolute bottom-6 md:bottom-16 left-1/2 -translate-x-1/2 flex gap-3 z-40"
           onMouseEnter={() => setIsHoverPaused(true)}
           onMouseLeave={() => setIsHoverPaused(false)}
           onFocus={() => setIsHoverPaused(true)}
@@ -348,7 +348,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
 
       {/* Headline Ticker */}
       {tickerTrackItems.length > 0 && (
-        <div className="absolute bottom-0 left-0 right-0 bg-slate-950/70 border-t border-white/10 backdrop-blur-md z-30 hidden md:block">
+        <div className="absolute bottom-2 left-0 right-0 z-30 hidden md:block">
           <div className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-4 relative overflow-hidden">
             <div className="flex bg-orange-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 gap-2 items-center z-10 shadow-xs">
               <div className="relative flex items-center justify-center shrink-0">
@@ -372,12 +372,12 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
                   <div
                     key={copyIdx}
                     aria-hidden={copyIdx === 1 || undefined}
-                    className="flex shrink-0 items-center whitespace-nowrap text-sm text-slate-200 font-medium"
+                    className="flex shrink-0 items-center whitespace-nowrap text-sm text-white font-semibold [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]"
                   >
                     {tickerTrackItems.map((text, itemIdx) => (
                       <span key={`${copyIdx}-${itemIdx}`} className="inline-flex items-center">
                         <span>{text}</span>
-                        <span className="mx-5 text-orange-400/75" aria-hidden="true">•</span>
+                        <span className="mx-5 text-orange-400" aria-hidden="true">•</span>
                       </span>
                     ))}
                   </div>
