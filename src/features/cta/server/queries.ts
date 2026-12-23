@@ -218,3 +218,59 @@ export async function findCtasUsingEmbedFormKey(
     status: row.status,
   }));
 }
+
+export interface KnownEmbedFormOption {
+  key: string;
+  ctaCount: number;
+  workspaces: CtaWorkspace[];
+  sampleName: string;
+  sampleCode: string;
+  latestUpdatedAt: string;
+}
+
+/**
+ * Returns distinct `embedFormKey` values currently saved on non-deleted CTAs
+ * so CMS editors can pick previously used keys from a searchable dropdown
+ * without memorizing them.
+ */
+export async function listKnownEmbedFormKeys(): Promise<KnownEmbedFormOption[]> {
+  const sql = getPostgresClient();
+  const rows = await sql<
+    {
+      embed_key: string;
+      cta_count: number;
+      workspaces: string[];
+      sample_name: string;
+      sample_code: string;
+      latest_updated_at: string;
+    }[]
+  >`
+    SELECT
+      LOWER(TRIM(action_config->>'embedFormKey')) AS embed_key,
+      COUNT(*)::int AS cta_count,
+      ARRAY_AGG(DISTINCT workspace ORDER BY workspace) AS workspaces,
+      (ARRAY_AGG(admin_name ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, updated_at DESC))[1] AS sample_name,
+      (ARRAY_AGG(code ORDER BY CASE WHEN status = 'active' THEN 0 ELSE 1 END, updated_at DESC))[1] AS sample_code,
+      MAX(updated_at) AS latest_updated_at
+    FROM cic_ctas
+    WHERE deleted_at IS NULL
+      AND action_type = 'embed_form_page'
+      AND NULLIF(TRIM(COALESCE(action_config->>'embedFormKey', '')), '') IS NOT NULL
+    GROUP BY LOWER(TRIM(action_config->>'embedFormKey'))
+    ORDER BY cta_count DESC, latest_updated_at DESC
+    LIMIT 100
+  `;
+
+  return rows.map((row) => ({
+    key: row.embed_key,
+    ctaCount: Number(row.cta_count ?? 0),
+    workspaces: Array.isArray(row.workspaces)
+      ? row.workspaces.map((w) => (w === 'en' ? 'en' : 'vi'))
+      : [],
+    sampleName: row.sample_name || row.embed_key,
+    sampleCode: row.sample_code || '',
+    latestUpdatedAt: row.latest_updated_at
+      ? new Date(row.latest_updated_at).toISOString()
+      : new Date(0).toISOString(),
+  }));
+}

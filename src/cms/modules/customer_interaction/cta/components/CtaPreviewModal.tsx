@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { CtaItem } from '../types';
 import { ACTION_TYPES } from '../../shared/constants/actionTypes';
+import { isValidEmbedFormKey } from '@/shared/embedFormContract';
+import { CtaEmbedFormPreviewModal } from './CtaEmbedFormPreviewModal';
 
 interface CtaPreviewModalProps {
   isOpen: boolean;
@@ -34,8 +36,14 @@ export const CtaPreviewModal: React.FC<CtaPreviewModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [clickedMessage, setClickedMessage] = useState<string | null>(null);
+  const [isEmbedPreviewOpen, setIsEmbedPreviewOpen] = useState(false);
 
   if (!isOpen || !cta) return null;
+
+  const embedFormKey =
+    cta.actionConfig.type === 'embed_form_page' && isValidEmbedFormKey(cta.actionConfig.embedFormKey)
+      ? cta.actionConfig.embedFormKey!.trim().toLowerCase()
+      : '';
 
   const actionInfo = ACTION_TYPES.find((a) => a.value === cta.actionConfig.type);
   const variantClass = cta.styleVariant === 'secondary'
@@ -179,16 +187,35 @@ export const CtaPreviewModal: React.FC<CtaPreviewModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex justify-end">
+        <div className="p-4 bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            {embedFormKey ? (
+              <button
+                type="button"
+                onClick={() => setIsEmbedPreviewOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2 text-xs font-semibold text-orange-700 transition-colors hover:bg-orange-100 cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Xem trước Form nhúng</span>
+              </button>
+            ) : null}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition-colors cursor-pointer"
+            className="px-4 py-2 border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
           >
             Đóng
           </button>
         </div>
       </div>
+
+      <CtaEmbedFormPreviewModal
+        isOpen={isEmbedPreviewOpen}
+        embedFormKey={embedFormKey}
+        title={cta.actionConfig.embedFormTitle || cta.displayText}
+        onClose={() => setIsEmbedPreviewOpen(false)}
+      />
     </div>
   );
 };

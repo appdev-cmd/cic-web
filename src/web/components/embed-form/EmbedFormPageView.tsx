@@ -8,7 +8,7 @@ import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import { parsePhoneNumbers } from '@/web/utils/contactLinks';
 import type { LoadedEmbedFormPageData } from '@/features/embed-form/server/loadEmbedFormContext';
 import { EmbedFormEntityCard } from './EmbedFormEntityCard';
-import { CicEmbedFormWidget } from './CicEmbedFormWidget';
+import { CicEmbedFormWidget } from '@/shared/components/embed-form/CicEmbedFormWidget';
 
 interface EmbedFormPageViewProps {
   data: LoadedEmbedFormPageData;

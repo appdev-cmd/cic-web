@@ -58,24 +58,33 @@ function ensureCicFormScript(onLoad: () => void, onError: () => void): () => voi
 
 /**
  * Safely mounts an external CIC form (`chat.cic.com.vn/cic-form.js`) into a
- * dedicated keyed container so Next.js SPA navigations re-initialize cleanly.
+ * dedicated keyed container so Next.js SPA navigations and preview modals
+ * re-initialize cleanly. Shared across Public Web and CMS.
  */
 export function CicEmbedFormWidget({ embedFormKey, locale }: CicEmbedFormWidgetProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const [state, setState] = useState<WidgetState>('loading');
+  const [statusByKey, setStatusByKey] = useState<{ key: string; state: WidgetState }>({
+    key: '',
+    state: 'loading',
+  });
+  const widgetKey = `${embedFormKey}:${locale}`;
+  const state: WidgetState = statusByKey.key === widgetKey ? statusByKey.state : 'loading';
   const isEn = locale === 'en';
   const fallbackUrl = buildEmbedFormFallbackUrl(embedFormKey);
 
   useEffect(() => {
     let active = true;
     let observer: MutationObserver | null = null;
-    setState('loading');
+
+    const markState = (next: WidgetState) => {
+      if (active) setStatusByKey({ key: widgetKey, state: next });
+    };
 
     const checkMounted = () => {
       const node = hostRef.current;
       if (!node || !active) return false;
       if (node.shadowRoot && node.shadowRoot.childNodes.length > 0) {
-        setState('ready');
+        markState('ready');
         return true;
       }
       return false;
@@ -86,7 +95,7 @@ export function CicEmbedFormWidget({ embedFormKey, locale }: CicEmbedFormWidgetP
       try {
         window.CICForm?.scan?.();
       } catch {
-        setState('error');
+        markState('error');
         return;
       }
       if (checkMounted()) return;
@@ -108,12 +117,12 @@ export function CicEmbedFormWidget({ embedFormKey, locale }: CicEmbedFormWidgetP
 
     const failTimeout = window.setTimeout(() => {
       if (active && !checkMounted()) {
-        setState('ready');
+        markState('ready');
       }
     }, 4500);
 
     const cleanupScript = ensureCicFormScript(handleScriptReady, () => {
-      if (active) setState('error');
+      markState('error');
     });
 
     return () => {
@@ -123,7 +132,7 @@ export function CicEmbedFormWidget({ embedFormKey, locale }: CicEmbedFormWidgetP
       window.clearInterval(pollInterval);
       window.clearTimeout(failTimeout);
     };
-  }, [embedFormKey, locale]);
+  }, [widgetKey]);
 
   return (
     <div className="space-y-4">
@@ -164,7 +173,7 @@ export function CicEmbedFormWidget({ embedFormKey, locale }: CicEmbedFormWidgetP
       )}
 
       <div
-        key={`${embedFormKey}:${locale}`}
+        key={widgetKey}
         ref={hostRef}
         data-cic-form-embed={embedFormKey}
         data-lang={locale}

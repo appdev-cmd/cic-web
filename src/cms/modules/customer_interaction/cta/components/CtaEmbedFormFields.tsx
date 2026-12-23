@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ExternalLink, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ExternalLink, Eye, Loader2 } from 'lucide-react';
 import {
+  buildEmbedFormFallbackUrl,
   buildEmbedFormPageHref,
   extractEmbedFormKeyFromInput,
   isValidEmbedFormKey,
 } from '@/shared/embedFormContract';
 import type { CmsLocale } from '../../../../data/CmsDataSource';
 import type { CtaFormData } from '../types';
+import { CtaEmbedFormCombobox } from './CtaEmbedFormCombobox';
+import { CtaEmbedFormPreviewModal } from './CtaEmbedFormPreviewModal';
 
 interface EmbedUsageMatch {
   id: string;
@@ -45,6 +48,7 @@ export const CtaEmbedFormFields: React.FC<CtaEmbedFormFieldsProps> = ({
     status: 'idle' | 'loading' | 'ok' | 'error';
     matches: EmbedUsageMatch[];
   }>({ key: '', status: 'idle', matches: [] });
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   useEffect(() => {
     if (!keyIsValid) {
@@ -104,20 +108,35 @@ export const CtaEmbedFormFields: React.FC<CtaEmbedFormFieldsProps> = ({
   return (
     <div className="space-y-4">
       <div>
-        <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-          Mã Form nhúng (<code>data-cic-form-embed</code>) <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          value={rawKey}
-          onChange={(e) => handleKeyInputChange(e.target.value)}
-          placeholder="Ví dụ: dang-ky-tu-van-dat-lich-demo (hoặc dán nguyên thẻ div embed)"
-          className="w-full px-3.5 py-2.5 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono text-xs"
-        />
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+          <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+            Mã Form nhúng (<code>data-cic-form-embed</code>) <span className="text-red-500">*</span>
+          </label>
+          {keyIsValid && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPreviewOpen(true)}
+                className="inline-flex items-center gap-1 rounded-lg border border-orange-200 bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-orange-700 transition-colors hover:bg-orange-100 cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Xem trước form</span>
+              </button>
+              <a
+                href={buildEmbedFormFallbackUrl(extractedKey)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+              >
+                <span>Mở trên chat.cic.com.vn</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          )}
+        </div>
+        <CtaEmbedFormCombobox value={rawKey} onChange={handleKeyInputChange} />
         <p className="text-[11px] text-slate-500 mt-1.5">
-          Hệ thống chỉ lưu mã form (không lưu thẻ <code>&lt;script&gt;</code>) và tự nạp{' '}
-          <code>https://chat.cic.com.vn/cic-form.js</code> an toàn. Chấp nhận chữ thường, số và dấu
-          gạch ngang (3–60 ký tự).
+          Chọn lại mã đã dùng ở dropdown, hoặc dán nguyên thẻ <code>&lt;div data-cic-form-embed=&quot;...&quot;&gt;</code> / link <code>chat.cic.com.vn/f/...</code> — hệ thống tự bóc mã và nạp <code>cic-form.js</code> an toàn (3–60 ký tự).
         </p>
 
         {rawKey && !keyIsValid && (
@@ -248,6 +267,14 @@ export const CtaEmbedFormFields: React.FC<CtaEmbedFormFieldsProps> = ({
           <code>services</code>), Sản phẩm (<code>products</code>), Dự án (<code>projects</code>).
         </p>
       </div>
+
+      <CtaEmbedFormPreviewModal
+        isOpen={isPreviewOpen}
+        embedFormKey={extractedKey}
+        initialLocale={workspaceLocale}
+        title={formData.actionConfig.embedFormTitle || formData.displayText}
+        onClose={() => setIsPreviewOpen(false)}
+      />
     </div>
   );
 };
