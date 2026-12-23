@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react';
 import { CIC_EASE, MOTION_DURATION, RevealItem, useMotionEnabled } from '@shared/motion';
-import { typeH2 } from '@shared/components/Typography';
+import { AccentHeading, typeH2 } from '@shared/components/Typography';
 import {
   createCollectionItemPath,
   createElementBinding,
@@ -62,28 +62,6 @@ const descriptionVariants = {
     transition: { duration: 0.6, delay: 0.3, ease: CIC_EASE },
   },
 };
-
-function renderTimelineTitle(rawTitle: string) {
-  const lower = rawTitle.toLowerCase();
-  if (lower.includes('35 năm')) {
-    const [prefix] = rawTitle.split(/35\s*năm/i);
-    return (
-      <>
-        <span className="text-slate-900">{prefix || 'Hành trình '}</span>
-        <span className="text-orange-600">35 năm</span>
-      </>
-    );
-  }
-  if (lower.includes('35-year') || lower.includes('35 year')) {
-    return (
-      <>
-        <span className="text-orange-600">35-Year</span>{' '}
-        <span className="text-slate-900">Journey</span>
-      </>
-    );
-  }
-  return <span className="text-slate-900">{rawTitle}</span>;
-}
 
 export function AboutTimelineSection({
   timelineConfig,
@@ -149,9 +127,9 @@ export function AboutTimelineSection({
         })
       )}
       data-page-builder-config-path={JSON.stringify(['title'])}
-      className={`${typeH2} text-slate-900`}
+      className={`${typeH2} text-slate-950`}
     >
-      {renderTimelineTitle(titleText)}
+      <AccentHeading text={titleText} />
     </h2>
   );
 

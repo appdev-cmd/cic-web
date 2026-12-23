@@ -16,6 +16,7 @@ import { ShareholderDocumentList } from './ShareholderDocumentList';
 import { NewsPagination } from './NewsPagination';
 import { NewsCtaSection } from '../shared/NewsCtaSection';
 import { useI18n } from '@/shared/i18n';
+import { AccentHeading } from '@shared/components/Typography';
 import { Reveal } from '@shared/motion';
 import type { NewsUrlFilters } from '@/web/utils/catalogFilterUrl';
 
@@ -116,8 +117,8 @@ export function NewsListView({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           {/* 1. Main Title & Editorial Headline */}
           <Reveal trigger="mount" variant="left" distance="sm" className="border-l-4 border-orange-600 pl-6 space-y-2">
-            <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
-              {t.news.catalogTitle}
+            <h1 className="text-3xl md:text-4xl font-bold text-slate-950 dark:text-white uppercase tracking-tight">
+              <AccentHeading text={t.news.catalogTitle} />
             </h1>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
               {t.news.catalogSubtitle}

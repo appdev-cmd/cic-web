@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { typeCaption, typeH2 } from '@shared/components/Typography';
+import { AccentHeading, typeCaption, typeH2 } from '@shared/components/Typography';
 import { Reveal, staggerDelay } from '@shared/motion';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
@@ -51,11 +51,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
               data-page-builder-config-path={JSON.stringify(['title'])}
               className={`${typeH2} max-w-2xl text-slate-950`}
             >
-              {hasSafeInlineHtml(title) ? (
-                <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(title) }} />
-              ) : (
-                title
-              )}
+              <AccentHeading text={title} />
             </h2>
 
             <p

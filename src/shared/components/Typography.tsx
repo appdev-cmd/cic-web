@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { formatAccentHeadingHtml } from '@/shared/lib/accentHeading';
 import { sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 
 type Tone = 'default' | 'inverse' | 'muted' | 'brand';
@@ -75,6 +76,8 @@ interface SectionHeaderProps {
   title: string;
   sub?: string;
   dark?: boolean;
+  accent?: boolean;
+  accentHighlight?: string;
   className?: string;
   as?: 'h1' | 'h2';
   titleProps?: React.HTMLAttributes<HTMLHeadingElement> & {
@@ -93,10 +96,30 @@ interface SectionHeaderProps {
   };
 }
 
+export function AccentHeading({
+  text,
+  dark = false,
+  highlight,
+}: {
+  text?: string | null;
+  dark?: boolean;
+  highlight?: string;
+}) {
+  return (
+    <span
+      dangerouslySetInnerHTML={{
+        __html: formatAccentHeadingHtml(text, { dark, highlight }),
+      }}
+    />
+  );
+}
+
 export const SectionHeader = ({
   title,
   sub,
   dark = false,
+  accent = true,
+  accentHighlight,
   className = '',
   as: Tag = 'h2',
   titleProps,
@@ -104,13 +127,16 @@ export const SectionHeader = ({
 }: SectionHeaderProps) => {
   const titleColor = dark ? toneText.inverse : toneText.default;
   const subColor = dark ? 'text-slate-400' : toneText.muted;
+  const titleHtml = accent
+    ? formatAccentHeadingHtml(title, { dark, highlight: accentHighlight })
+    : sanitizeInlineTextHtml(title || '');
 
   return (
     <div className={`text-center mb-6 ${className}`.trim()}>
       <Tag
         {...titleProps}
         className={`${typeH2} mb-3 ${titleColor} ${titleProps?.className ?? ''}`.trim()}
-        dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(title || '') }}
+        dangerouslySetInnerHTML={{ __html: titleHtml }}
       />
       <div className="w-16 h-1 bg-orange-600 mx-auto mb-4" aria-hidden="true" />
       {sub ? (

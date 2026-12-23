@@ -5,6 +5,7 @@ import { Mail } from 'lucide-react';
 import type { HomeDevelopedSoftwareModel } from '@shared/page-content/models';
 import { typeCaption, typeH2 } from '@shared/components/Typography';
 import { Reveal, staggerDelay } from '@shared/motion';
+import { formatAccentHeadingHtml } from '@/shared/lib/accentHeading';
 import { hasSafeInlineHtml, sanitizeHref, sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
@@ -27,16 +28,16 @@ function formatDevelopedSoftwareTitle(rawTitle?: string): string {
 
   for (const [main, highlight] of knownSplits) {
     if (trimmed.toLowerCase().includes(highlight.toLowerCase()) && trimmed.toLowerCase().startsWith(main.toLowerCase())) {
-      return `${main} <br />${highlight}`;
+      return `${main} <br /><span class="text-orange-600">${highlight}</span>`;
     }
   }
 
   if (trimmed.includes('\n')) {
     const [line1, ...rest] = trimmed.split('\n');
-    return `${line1.trim()} <br />${rest.join(' ').trim()}`;
+    return `${line1.trim()} <br /><span class="text-orange-600">${rest.join(' ').trim()}</span>`;
   }
 
-  return trimmed;
+  return formatAccentHeadingHtml(trimmed);
 }
 
 /**

@@ -6,11 +6,8 @@ import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { Search, ChevronLeft, ChevronRight, ArrowRight, RotateCcw, X } from 'lucide-react';
 import type { ProjectListItemViewModel } from '@/features/projects/types';
 import { useI18n } from '@/shared/i18n';
-import {
-  parseProjectUrlFilters,
-  serializeProjectUrlFilters,
-  type ProjectUrlFilters,
-} from '@/web/utils/catalogFilterUrl';
+import { AccentHeading } from '@shared/components/Typography';
+import { parseProjectUrlFilters, serializeProjectUrlFilters, type ProjectUrlFilters } from '@/web/utils/catalogFilterUrl';
 import { useDebouncedValue, useUrlFilterSync } from '@/web/utils/useUrlFilterSync';
 
 interface ProjectsRuntimeViewProps {
@@ -183,8 +180,8 @@ export function ProjectsRuntimeView({
         <div className="space-y-12">
           {/* Header section */}
           <Reveal trigger="mount" variant="left" distance="sm" className="border-l-4 border-orange-600 pl-6 space-y-2">
-            <h1 className="text-3xl md:text-4xl font-bold text-[#444] dark:text-white uppercase tracking-tight">
-              {t.projects.catalogTitle}
+            <h1 className="text-3xl md:text-4xl font-bold text-slate-950 dark:text-white uppercase tracking-tight">
+              <AccentHeading text={t.projects.catalogTitle} />
             </h1>
             <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
               {t.projects.catalogSubtitle}

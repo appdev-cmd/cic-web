@@ -2,11 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Download, FileText, RefreshCw } from 'lucide-react';
-import {
-  formatPdfByteSize,
-  getDefaultProfileChapters,
-  type FlipbookDocumentModel,
-} from '@/features/flipbook/domain/flipbookContract';
+import { formatPdfByteSize, getDefaultProfileChapters, type FlipbookDocumentModel } from '@/features/flipbook/domain/flipbookContract';
+import { AccentHeading } from '@shared/components/Typography';
 import type { AppLocale } from '@/shared/i18n/config';
 import {
   buildSpreads,
@@ -358,8 +355,8 @@ export const EmbeddedProfileFlipbook: React.FC<EmbeddedProfileFlipbookProps> = (
     return (
       <div className="w-full text-left font-sans">
         <div className="mb-4 flex items-baseline justify-between gap-3">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-            {sectionTitle}
+          <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
+            <AccentHeading text={sectionTitle} />
           </h2>
           {sizeText && (
             <span className="text-xs tabular-nums text-slate-500">PDF · {sizeText}</span>
@@ -390,8 +387,8 @@ export const EmbeddedProfileFlipbook: React.FC<EmbeddedProfileFlipbookProps> = (
   if (!profileDoc) {
     return (
       <div className="w-full text-left font-sans">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-4">
-          {sectionTitle}
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight mb-4">
+          <AccentHeading text={sectionTitle} />
         </h2>
         <div className="border border-slate-200 rounded-lg bg-slate-50 px-5 py-6 text-sm text-slate-600">
           {isEn
@@ -413,8 +410,8 @@ export const EmbeddedProfileFlipbook: React.FC<EmbeddedProfileFlipbookProps> = (
   return (
     <div ref={wrapperRef} className="w-full text-left font-sans">
       <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-          {sectionTitle}
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-950 tracking-tight">
+          <AccentHeading text={sectionTitle} />
         </h2>
         <span className="text-xs tabular-nums text-slate-500">{headerMeta}</span>
       </div>

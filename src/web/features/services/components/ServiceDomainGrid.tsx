@@ -6,7 +6,7 @@ import {
   SERVICE_DOMAINS,
   type ServiceDomainOption,
 } from '@/features/services/domain/serviceCatalogContract';
-import { typeH2, typeLabel } from '@/shared/components/Typography';
+import { AccentHeading, typeH2, typeLabel } from '@/shared/components/Typography';
 import type { Locale } from '@/shared/i18n';
 import { Reveal } from '@shared/motion';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
@@ -50,7 +50,7 @@ export function ServiceDomainGrid({
               {isEn ? 'AREAS OF EXPERTISE' : 'LĨNH VỰC CHUYÊN MÔN'}
             </span>
             <h2 className={`${typeH2} !normal-case !font-bold text-slate-950`}>
-              {catalogTitle}
+              <AccentHeading text={catalogTitle} />
             </h2>
           </div>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-[400px]">

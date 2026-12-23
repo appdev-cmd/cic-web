@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'motion/react';
+import { AccentHeading } from '@shared/components/Typography';
 import { CIC_EASE, MOTION_DURATION, Reveal } from '@shared/motion';
 import { Search, Filter, RotateCcw, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { EventItem } from '@shared/types';
@@ -171,8 +172,8 @@ export const EventListView: React.FC<EventListViewProps> = ({
           <span className="text-[10px] font-bold uppercase tracking-widest text-orange-600 block">
             {locale === 'en' ? 'CIC Events & Conferences' : 'Sự kiện & Hội thảo CIC'}
           </span>
-          <h1 className="text-3xl sm:text-4xl font-bold uppercase tracking-tight text-[#333] dark:text-white mt-1">
-            {locale === 'en' ? 'Tech Events & Webinars' : 'Cổng Sự Kiện Công Nghệ'}
+          <h1 className="text-3xl sm:text-4xl font-bold uppercase tracking-tight text-slate-950 dark:text-white mt-1">
+            <AccentHeading text={locale === 'en' ? 'Tech Events & Webinars' : 'Cổng Sự Kiện Công Nghệ'} />
           </h1>
           <p className="text-slate-500 text-sm mt-1 max-w-2xl font-medium">
             {locale === 'en'

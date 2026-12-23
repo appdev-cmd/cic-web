@@ -24,8 +24,8 @@ import {
   Database,
   Loader2
 } from 'lucide-react';
-import type { ContactPageModel, PageRenderPolicy } from '@shared/page-content/models';
-import { productionRenderPolicy } from '@shared/page-content/models';
+import { productionRenderPolicy, type ContactPageModel, type PageRenderPolicy } from '@shared/page-content/models';
+import { AccentHeading } from '@shared/components/Typography';
 import { getPublicContactContentFromConfiguration } from '../../shared/configuration/publicWebsiteConfiguration';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 import { bindElement as bindElementRuntime, type BoundElementProps } from '@shared/visual-editing/bindElement';
@@ -206,7 +206,7 @@ export const ContactView = ({ onNavigateHome, content: propContent, renderPolicy
         >
           <div>
             <h1 className="text-4xl font-black uppercase tracking-tighter text-slate-950">
-              {t.contact.pageTitle}
+              <AccentHeading text={t.contact.pageTitle} />
             </h1>
             <p className="text-slate-500 mt-2 max-w-2xl font-medium">
               {t.contact.pageSubtitle}
