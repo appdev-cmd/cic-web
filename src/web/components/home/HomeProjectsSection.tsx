@@ -245,9 +245,6 @@ export const HomeProjectsSection: React.FC<HomeProjectsSectionProps> = ({
                           {proj.name}
                         </Link>
                       </h3>
-                      <p className="text-slate-500 text-xs font-medium line-clamp-1 mt-1">
-                        {proj.client || proj.location}
-                      </p>
                     </div>
                   </article>
                 );
