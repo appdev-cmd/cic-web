@@ -1,16 +1,25 @@
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
-import { getPublishedServiceBySlug, getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import {
+  buildServiceDomainHref,
+  findServiceDomainBySlug,
+  getServiceDomainSlug,
+  resolveServiceDomainKey,
+} from '@/features/services/domain/serviceCatalogContract';
+import {
+  getPublishedServiceBySlug,
+  getPublishedServiceProducts,
+  listPublishedServices,
+} from '@/features/services/server/queries';
 import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { BreadcrumbJsonLd, ServiceJsonLd } from '@/features/seo/components';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
 import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
-
-export const dynamic = 'force-dynamic';
-
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const rawSlug = (await params).slug;
@@ -19,7 +28,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!service && /-s\d+$/i.test(slug)) {
     service = await getPublishedServiceBySlug(slug.replace(/-s\d+$/i, ''), 'vi');
   }
-  if (!service) return {};
+  if (!service) {
+    const pageConfig = await getPublicServicesPageConfig('vi');
+    const domain = findServiceDomainBySlug(pageConfig.domains, slug);
+    if (!domain) return {};
+    return detailMetadata(
+      cleanSeoTitle(`${domain.labelVi} | Dịch vụ CIC`),
+      domain.descriptionVi || `Khám phá các dịch vụ thuộc lĩnh vực ${domain.labelVi} của CIC.`,
+      `/services/${domain.slugVi}`,
+      {
+        locale: 'vi',
+        image: domain.image,
+        imageAlt: domain.labelVi,
+        alternatePaths: {
+          vi: `/services/${domain.slugVi}`,
+          en: `/en/services/${domain.slugEn}`,
+        },
+      },
+    );
+  }
   const canonicalSlug = service.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'services',
@@ -68,6 +95,42 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   }
 
   if (!service) {
+    const [pageConfig, all] = await Promise.all([
+      getPublicServicesPageConfig('vi'),
+      listPublishedServices('vi'),
+    ]);
+    const domain = findServiceDomainBySlug(pageConfig.domains, slug);
+    if (domain) {
+      const canonicalSlug = getServiceDomainSlug(domain, 'vi');
+      if (slug.toLowerCase() !== canonicalSlug.toLowerCase()) {
+        redirect(buildServiceDomainHref(domain, 'vi'));
+      }
+      const domainServices = all.filter(
+        (item) =>
+          resolveServiceDomainKey(
+            { categoryKey: item.domain, slug: item.slug, title: item.title, tags: item.tags },
+            pageConfig.domains,
+          ) === domain.key,
+      );
+      return (
+        <>
+          <BreadcrumbJsonLd
+            items={[
+              { name: 'Trang chủ', url: '/' },
+              { name: 'Dịch vụ', url: '/services' },
+              { name: domain.labelVi },
+            ]}
+          />
+          <ServicesRuntimeView
+            services={domainServices.map((item) => mapServiceViewModelToDetail(item, 'vi'))}
+            products={[]}
+            pageConfig={pageConfig}
+            activeDomain={domain}
+          />
+        </>
+      );
+    }
+
     const rule = await resolveRedirect(`/services/${slug}`);
     if (rule && rule.targetPath.startsWith('/') && !rule.targetPath.startsWith('//')) {
       if (rule.statusCode === 301 || rule.statusCode === 308) {
@@ -77,6 +140,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     }
     notFound();
   }
+
   const [all, products, pageConfig] = await Promise.all([
     listPublishedServices('vi'),
     getPublishedServiceProducts('vi', service.relatedProductIds),

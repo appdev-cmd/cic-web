@@ -33,6 +33,10 @@ export async function getCmsServicesPageConfig(): Promise<ServicesPageConfigBili
     heroPrimaryImage: normalizeMediaUrl(merged.heroPrimaryImage) || merged.heroPrimaryImage,
     heroSecondaryImage: normalizeMediaUrl(merged.heroSecondaryImage) || merged.heroSecondaryImage,
     heroTertiaryImage: normalizeMediaUrl(merged.heroTertiaryImage) || merged.heroTertiaryImage,
+    domains: merged.domains.map((domain) => ({
+      ...domain,
+      image: domain.image ? normalizeMediaUrl(domain.image) || domain.image : '',
+    })),
   };
 }
 
@@ -79,7 +83,10 @@ export async function saveServicesPageConfig(
     heroPrimaryImage,
     heroSecondaryImage,
     heroTertiaryImage,
-    domains: parsed.domains.map((domain) => ({ ...domain })),
+    domains: parsed.domains.map((domain) => ({
+      ...domain,
+      image: domain.image ? normalizeMediaUrl(domain.image) || domain.image : '',
+    })),
     vi: parsed.vi,
     en: parsed.en,
   };
@@ -113,6 +120,26 @@ export async function saveServicesPageConfig(
       throw new Error(
         `Không thể xóa lĩnh vực "${blockedDomain.category_name}" vì đang có dịch vụ thuộc lĩnh vực này. Hãy chuyển dịch vụ sang lĩnh vực khác trước.`,
       );
+    }
+
+    const domainSlugs = normalized.domains.flatMap((domain) => [
+      domain.slugVi.toLowerCase(),
+      domain.slugEn.toLowerCase(),
+    ]);
+    if (domainSlugs.length > 0) {
+      const collidingServices = await sql<Array<{ id: number; title: string | null; alias: string | null; alias_en: string | null }>>`
+        SELECT id, title, alias, alias_en
+        FROM cic_services
+        WHERE lower(btrim(coalesce(alias, ''))) = ANY(${domainSlugs}::text[])
+           OR lower(btrim(coalesce(alias_en, ''))) = ANY(${domainSlugs}::text[])
+        LIMIT 1
+      `;
+      if (collidingServices.length > 0) {
+        const hit = collidingServices[0];
+        throw new Error(
+          `Đường dẫn nhóm dịch vụ bị trùng với bài dịch vụ "${hit.title || hit.alias || hit.id}". Vui lòng chọn slug khác.`,
+        );
+      }
     }
 
     const existing = await sql<Array<{ id: number; value: string | null; value_en: string | null }>>`
@@ -163,7 +190,12 @@ export async function saveServicesPageConfig(
   });
 
   await assignUncategorizedMediaToFolder(
-    [heroPrimaryImage, heroSecondaryImage, heroTertiaryImage],
+    [
+      heroPrimaryImage,
+      heroSecondaryImage,
+      heroTertiaryImage,
+      ...normalized.domains.map((domain) => domain.image).filter(Boolean),
+    ],
     'services',
     'vi',
   );

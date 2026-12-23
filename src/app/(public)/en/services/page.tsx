@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import {
+  buildServiceDomainHref,
+  findServiceDomainBySlug,
+} from '@/features/services/domain/serviceCatalogContract';
 import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
-import { getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import { listPublishedServices } from '@/features/services/server/queries';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
 import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
@@ -15,9 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
     moduleKey: 'services',
     viewKey: 'home',
     locale: 'en',
-    fallbackTitle: 'Specialized Engineering Consulting Services',
+    fallbackTitle: 'Consulting Services & Solutions',
     fallbackDescription:
-      'Professional engineering advisory, BIM/GIS technology handover, and certified corporate training by CIC experts.',
+      'Specialized engineering advisory across construction & digital technology, sustainability & energy, and digital transformation & AI by CIC.',
     path: BILINGUAL_ROUTE_PAIRS.services.en,
     alternatePaths: BILINGUAL_ROUTE_PAIRS.services,
   });
@@ -33,16 +38,20 @@ export default async function EnServicesPage({
     getPublicServicesPageConfig('en'),
     searchParams,
   ]);
+
   const initialFilters = parseServiceUrlFilters(rawParams);
-  const allProductIds = Array.from(new Set(services.flatMap((s) => s.relatedProductIds)));
-  const products = await getPublishedServiceProducts('en', allProductIds);
+  if (initialFilters.domain && initialFilters.domain !== 'all') {
+    const matchedDomain = findServiceDomainBySlug(pageConfig.domains, initialFilters.domain);
+    if (matchedDomain) {
+      redirect(buildServiceDomainHref(matchedDomain, 'en'));
+    }
+  }
 
   return (
     <ServicesRuntimeView
       services={services.map((s) => mapServiceViewModelToDetail(s, 'en'))}
-      products={products}
+      products={[]}
       pageConfig={pageConfig}
-      initialFilters={initialFilters}
     />
   );
 }

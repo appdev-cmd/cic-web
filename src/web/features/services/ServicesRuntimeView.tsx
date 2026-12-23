@@ -1,26 +1,28 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import type { ServicesPageConfigView } from '@/features/services/domain/serviceCatalogContract';
+import type {
+  ServiceDomainOption,
+  ServicesPageConfigView,
+} from '@/features/services/domain/serviceCatalogContract';
 import { useI18n } from '@/shared/i18n';
 import type { Product } from '@/shared/types';
 import { ServicesView } from '@/web/components/ServicesView';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
-import type { ServiceUrlFilters } from '@/web/utils/catalogFilterUrl';
 import type { ServiceDetail } from './types';
 
 export function ServicesRuntimeView({
   services,
   products,
   initialServiceId,
+  activeDomain,
   pageConfig,
-  initialFilters,
 }: {
   services: ServiceDetail[];
   products: Product[];
   initialServiceId?: string | null;
+  activeDomain?: ServiceDomainOption | null;
   pageConfig?: ServicesPageConfigView;
-  initialFilters?: ServiceUrlFilters;
 }) {
   const router = useRouter();
   const { locale } = useI18n();
@@ -32,7 +34,7 @@ export function ServicesRuntimeView({
       products={products}
       pageConfig={pageConfig}
       initialServiceId={initialServiceId ?? null}
-      initialFilters={initialFilters}
+      activeDomain={activeDomain ?? null}
       onNavigateHome={() => router.push(isEn ? '/en' : '/')}
       onNavigateToList={() => router.push(isEn ? '/en/services' : '/services')}
       onNavigateToService={(id) => {

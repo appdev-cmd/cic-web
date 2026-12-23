@@ -20,7 +20,6 @@ export const SERVICE_VISUAL_PRESETS = [
   'wind',
   'digital',
   'ai',
-  'training',
 ] as const;
 export type ServiceVisualPreset = (typeof SERVICE_VISUAL_PRESETS)[number];
 
@@ -69,7 +68,6 @@ export const SERVICE_VISUAL_PRESET_OPTIONS: ReadonlyArray<{
   { value: 'wind', labelVi: 'Đồ họa Tuabin điện gió (EYA)' },
   { value: 'digital', labelVi: 'Đồ họa Chuyển đổi số (Digital)' },
   { value: 'ai', labelVi: 'Đồ họa CNTT & Trí tuệ nhân tạo (AI)' },
-  { value: 'training', labelVi: 'Đồ họa Đào tạo & Chuyển giao' },
 ];
 
 export const serviceLayoutModeSchema = z.enum(SERVICE_LAYOUT_MODES);

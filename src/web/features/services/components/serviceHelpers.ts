@@ -78,6 +78,10 @@ export function getServiceExcerpt(service: ServiceDetail): string {
   if (service.shortDesc && service.shortDesc.trim().length > 15) {
     return decodeHtmlEntities(service.shortDesc).trim();
   }
+  const heroDesc = service.landingConfig?.hero?.description;
+  if (heroDesc && heroDesc.trim().length > 15) {
+    return decodeHtmlEntities(heroDesc).trim();
+  }
   if (service.htmlContent) {
     const cleanText = decodeHtmlEntities(
       service.htmlContent

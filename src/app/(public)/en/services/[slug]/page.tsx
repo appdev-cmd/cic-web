@@ -1,22 +1,49 @@
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
-import { getPublishedServiceBySlug, getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import {
+  buildServiceDomainHref,
+  findServiceDomainBySlug,
+  getServiceDomainSlug,
+  resolveServiceDomainKey,
+} from '@/features/services/domain/serviceCatalogContract';
+import {
+  getPublishedServiceBySlug,
+  getPublishedServiceProducts,
+  listPublishedServices,
+} from '@/features/services/server/queries';
 import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
 import { resolveRedirect } from '@/features/function-seo/server/queries';
 import { BreadcrumbJsonLd, ServiceJsonLd } from '@/features/seo/components';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
 import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
-
-export const dynamic = 'force-dynamic';
-
 import { cleanSeoTitle } from '@/lib/seo/siteUrl';
 import { detailMetadata } from '@/lib/seo/detailMetadata';
 import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const service = await getPublishedServiceBySlug(slug, 'en');
-  if (!service) return {};
+  if (!service) {
+    const pageConfig = await getPublicServicesPageConfig('en');
+    const domain = findServiceDomainBySlug(pageConfig.domains, slug);
+    if (!domain) return {};
+    return detailMetadata(
+      cleanSeoTitle(`${domain.labelEn} | CIC Services`),
+      domain.descriptionEn || `Explore CIC consulting services in ${domain.labelEn}.`,
+      `/en/services/${domain.slugEn}`,
+      {
+        locale: 'en',
+        image: domain.image,
+        imageAlt: domain.labelEn,
+        alternatePaths: {
+          vi: `/services/${domain.slugVi}`,
+          en: `/en/services/${domain.slugEn}`,
+        },
+      },
+    );
+  }
   const canonicalSlug = service.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'services',
@@ -55,6 +82,42 @@ export default async function EnServiceDetailPage({ params }: { params: Promise<
   const slug = decodeURIComponent((await params).slug);
   const service = await getPublishedServiceBySlug(slug, 'en');
   if (!service) {
+    const [pageConfig, all] = await Promise.all([
+      getPublicServicesPageConfig('en'),
+      listPublishedServices('en'),
+    ]);
+    const domain = findServiceDomainBySlug(pageConfig.domains, slug);
+    if (domain) {
+      const canonicalSlug = getServiceDomainSlug(domain, 'en');
+      if (slug.toLowerCase() !== canonicalSlug.toLowerCase()) {
+        redirect(buildServiceDomainHref(domain, 'en'));
+      }
+      const domainServices = all.filter(
+        (item) =>
+          resolveServiceDomainKey(
+            { categoryKey: item.domain, slug: item.slug, title: item.title, tags: item.tags },
+            pageConfig.domains,
+          ) === domain.key,
+      );
+      return (
+        <>
+          <BreadcrumbJsonLd
+            items={[
+              { name: 'Home', url: '/en' },
+              { name: 'Services', url: '/en/services' },
+              { name: domain.labelEn },
+            ]}
+          />
+          <ServicesRuntimeView
+            services={domainServices.map((item) => mapServiceViewModelToDetail(item, 'en'))}
+            products={[]}
+            pageConfig={pageConfig}
+            activeDomain={domain}
+          />
+        </>
+      );
+    }
+
     const rule = await resolveRedirect(`/en/services/${slug}`);
     if (rule && rule.targetPath.startsWith('/') && !rule.targetPath.startsWith('//')) {
       if (rule.statusCode === 301 || rule.statusCode === 308) {

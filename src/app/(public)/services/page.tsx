@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import {
+  buildServiceDomainHref,
+  findServiceDomainBySlug,
+} from '@/features/services/domain/serviceCatalogContract';
 import { getPublicServicesPageConfig } from '@/features/services/server/pageConfig';
-import { getPublishedServiceProducts, listPublishedServices } from '@/features/services/server/queries';
+import { listPublishedServices } from '@/features/services/server/queries';
 import { ServicesRuntimeView } from '@/web/features/services/ServicesRuntimeView';
 import { mapServiceViewModelToDetail } from '@/web/features/services/serviceViewMapper';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
@@ -15,9 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
     moduleKey: 'services',
     viewKey: 'home',
     locale: 'vi',
-    fallbackTitle: 'Dịch Vụ Kỹ Thuật & Tư Vấn Chuyển Giao',
+    fallbackTitle: 'Dịch vụ tư vấn & Giải pháp',
     fallbackDescription:
-      'Dịch vụ tư vấn giải pháp, đào tạo chuyển giao công nghệ và hỗ trợ kỹ thuật chuyên sâu trong lĩnh vực xây dựng và hạ tầng từ CIC Technology.',
+      'Dịch vụ tư vấn xây dựng, phát triển bền vững, năng lượng và chuyển đổi số & AI của CIC.',
     path: BILINGUAL_ROUTE_PAIRS.services.vi,
     alternatePaths: BILINGUAL_ROUTE_PAIRS.services,
   });
@@ -33,15 +38,20 @@ export default async function ServicesPage({
     getPublicServicesPageConfig('vi'),
     searchParams,
   ]);
+
   const initialFilters = parseServiceUrlFilters(rawParams);
-  const ids = [...new Set(services.flatMap((item) => item.relatedProductIds))];
-  const products = await getPublishedServiceProducts('vi', ids);
+  if (initialFilters.domain && initialFilters.domain !== 'all') {
+    const matchedDomain = findServiceDomainBySlug(pageConfig.domains, initialFilters.domain);
+    if (matchedDomain) {
+      redirect(buildServiceDomainHref(matchedDomain, 'vi'));
+    }
+  }
+
   return (
     <ServicesRuntimeView
       services={services.map((item) => mapServiceViewModelToDetail(item, 'vi'))}
-      products={products}
+      products={[]}
       pageConfig={pageConfig}
-      initialFilters={initialFilters}
     />
   );
 }

@@ -95,6 +95,18 @@ async function validate(sql: Sql, locale: ServiceLocale, id: number | null, inpu
   if (!configured.domains.some((domain) => domain.key === input.categoryKey)) {
     throw new Error('Lĩnh vực dịch vụ không hợp lệ hoặc đã bị xóa khỏi cấu hình.');
   }
+  const reservedDomainSlugs = new Set(
+    configured.domains.flatMap((domain) => [
+      domain.slugVi.toLowerCase(),
+      domain.slugEn.toLowerCase(),
+    ]),
+  );
+  if (reservedDomainSlugs.has(input.alias.trim().toLowerCase())) {
+    throw new Error('Alias trùng với đường dẫn nhóm dịch vụ.');
+  }
+  if (locale === 'vi' && input.alias_en?.trim() && reservedDomainSlugs.has(input.alias_en.trim().toLowerCase())) {
+    throw new Error('Alias Tiếng Anh trùng với đường dẫn nhóm dịch vụ.');
+  }
 }
 
 export async function saveService(locale: ServiceLocale, id: number | null, input: ServiceInput, actor: CmsPrincipal) {

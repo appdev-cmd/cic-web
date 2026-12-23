@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import {
   slugifyServiceDomainKey,
+  slugifyServiceDomainSlug,
   type ServiceDomainOption,
 } from '@/features/services/domain/serviceCatalogContract';
+import { PageMediaPickerModal } from '../static_pages/PageMediaPickerModal';
+import { ServiceDomainCardFields } from './ServiceDomainCardFields';
 
 interface ServiceDomainsEditorSectionProps {
   domains: ServiceDomainOption[];
@@ -25,8 +28,13 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
   const [newLabelVi, setNewLabelVi] = useState('');
   const [newLabelEn, setNewLabelEn] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
+  const [pickingImageIndex, setPickingImageIndex] = useState<number | null>(null);
 
-  const handleLabelChange = (index: number, field: 'labelVi' | 'labelEn', value: string) => {
+  const handleFieldChange = (
+    index: number,
+    field: keyof ServiceDomainOption,
+    value: string,
+  ) => {
     onChange(
       domains.map((domain, idx) => (idx === index ? { ...domain, [field]: value } : domain)),
     );
@@ -53,21 +61,33 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
     const cleanVi = newLabelVi.trim();
     const cleanEn = newLabelEn.trim() || cleanVi;
     if (!cleanVi) {
-      setAddError('Vui lòng nhập tên lĩnh vực Tiếng Việt.');
+      setAddError('Vui lòng nhập tên nhóm dịch vụ Tiếng Việt.');
       return;
     }
     if (domains.length >= MAX_DOMAINS) {
-      setAddError(`Tối đa ${MAX_DOMAINS} lĩnh vực dịch vụ.`);
+      setAddError(`Tối đa ${MAX_DOMAINS} nhóm dịch vụ.`);
       return;
     }
     const existingKeys = domains.map((item) => item.key);
+    const existingSlugsVi = domains.map((item) => item.slugVi);
+    const existingSlugsEn = domains.map((item) => item.slugEn);
     const key = slugifyServiceDomainKey(cleanVi || cleanEn, existingKeys);
+    const slugVi = slugifyServiceDomainSlug(cleanVi, existingSlugsVi);
+    const slugEn = slugifyServiceDomainSlug(cleanEn, existingSlugsEn);
+
     onChange([
       ...domains,
       {
         key,
+        slugVi,
+        slugEn,
         labelVi: cleanVi.slice(0, 80),
         labelEn: cleanEn.slice(0, 80),
+        eyebrowVi: '',
+        eyebrowEn: '',
+        descriptionVi: '',
+        descriptionEn: '',
+        image: '/images/about/offerings/construction-consulting.webp',
       },
     ]);
     setNewLabelVi('');
@@ -83,109 +103,38 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-            4. Lĩnh vực dịch vụ (Tab lọc trên /services &amp; /en/services)
+            4. Nhóm dịch vụ (/services &amp; /services/[slug-nhom])
           </h3>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Đồng bộ tự động giữa bộ lọc công khai, bộ lọc CMS và form nhập dịch vụ. Lĩnh vực đang có dịch vụ sẽ được khóa xóa.
+            Đồng bộ tự động giữa thẻ lĩnh vực trên /services, trang nhóm dịch vụ, CMS và form nhập dịch vụ. Bấm mũi tên mở rộng để sửa slug, mô tả &amp; ảnh bìa.
           </p>
         </div>
         <span className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/50 border border-orange-200 dark:border-orange-800 text-[11px] font-bold text-orange-700 dark:text-orange-300">
-          {domains.length}/{MAX_DOMAINS} lĩnh vực
+          {domains.length}/{MAX_DOMAINS} nhóm
         </span>
       </div>
 
       <div className="space-y-2">
-        {domains.map((domain, index) => {
-          const usedCount = domainUsageCounts[domain.key] ?? 0;
-          const deleteBlocked = disabled || domains.length <= 1 || usedCount > 0;
-          const deleteTooltip =
-            usedCount > 0
-              ? `Đang có ${usedCount} dịch vụ thuộc lĩnh vực này — hãy chuyển dịch vụ sang lĩnh vực khác trước khi xóa`
-              : domains.length <= 1
-                ? 'Phải giữ ít nhất 1 lĩnh vực dịch vụ'
-                : 'Xóa lĩnh vực này';
-
-          return (
-            <div
-              key={domain.key}
-              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-2.5 flex flex-col sm:flex-row sm:items-center gap-2"
-            >
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  disabled={disabled || index === 0}
-                  onClick={() => handleMove(index, -1)}
-                  title="Đưa lên"
-                  aria-label={`Đưa lĩnh vực ${domain.labelVi} lên`}
-                  className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:text-orange-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled || index === domains.length - 1}
-                  onClick={() => handleMove(index, 1)}
-                  title="Đưa xuống"
-                  aria-label={`Đưa lĩnh vực ${domain.labelVi} xuống`}
-                  className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:border-orange-300 hover:text-orange-600 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 flex-1 min-w-0">
-                <input
-                  type="text"
-                  value={domain.labelVi}
-                  disabled={disabled}
-                  maxLength={80}
-                  onChange={(e) => handleLabelChange(index, 'labelVi', e.target.value)}
-                  placeholder="Tên Tiếng Việt"
-                  aria-label={`Tên Tiếng Việt cho ${domain.key}`}
-                  className={inputClass}
-                />
-                <input
-                  type="text"
-                  value={domain.labelEn}
-                  disabled={disabled}
-                  maxLength={80}
-                  onChange={(e) => handleLabelChange(index, 'labelEn', e.target.value)}
-                  placeholder="English label"
-                  aria-label={`Tên English cho ${domain.key}`}
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
-                <span
-                  title={`Mã lưu DB: ${domain.key}`}
-                  className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[10px] font-mono text-slate-500 dark:text-slate-400 max-w-[130px] truncate"
-                >
-                  {domain.key}
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-orange-50 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-800 text-[10px] font-semibold text-orange-700 dark:text-orange-300 whitespace-nowrap">
-                  {usedCount} dịch vụ
-                </span>
-                <button
-                  type="button"
-                  disabled={deleteBlocked}
-                  onClick={() => handleDelete(index)}
-                  title={deleteTooltip}
-                  aria-label={`Xóa lĩnh vực ${domain.labelVi}`}
-                  className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer transition-colors"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          );
-        })}
+        {domains.map((domain, index) => (
+          <ServiceDomainCardFields
+            key={domain.key}
+            domain={domain}
+            index={index}
+            total={domains.length}
+            usedCount={domainUsageCounts[domain.key] ?? 0}
+            disabled={disabled}
+            onFieldChange={(field, value) => handleFieldChange(index, field, value)}
+            onMove={(dir) => handleMove(index, dir)}
+            onDelete={() => handleDelete(index)}
+            onPickImage={() => setPickingImageIndex(index)}
+          />
+        ))}
       </div>
 
       {domains.length < MAX_DOMAINS && (
         <div className="rounded-xl border border-dashed border-orange-300 dark:border-orange-800/70 bg-orange-50/40 dark:bg-orange-950/20 p-3 space-y-2">
           <div className="text-[11px] font-semibold text-orange-700 dark:text-orange-300">
-            + Thêm lĩnh vực dịch vụ mới
+            + Thêm nhóm dịch vụ mới
           </div>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <input
@@ -197,8 +146,8 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
                 setNewLabelVi(e.target.value);
                 if (addError) setAddError(null);
               }}
-              placeholder="Tên Tiếng Việt (VD: Đào tạo & Chuyển giao)"
-              aria-label="Tên lĩnh vực mới (Tiếng Việt)"
+              placeholder="Tên Tiếng Việt (VD: Tư vấn Hạ tầng giao thông)"
+              aria-label="Tên nhóm dịch vụ mới (Tiếng Việt)"
               className={inputClass}
             />
             <input
@@ -207,8 +156,8 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
               disabled={disabled}
               maxLength={80}
               onChange={(e) => setNewLabelEn(e.target.value)}
-              placeholder="Tên English (VD: Training & Handover)"
-              aria-label="Tên lĩnh vực mới (English)"
+              placeholder="Tên English (VD: Infrastructure Advisory)"
+              aria-label="Tên nhóm dịch vụ mới (English)"
               className={inputClass}
             />
             <button
@@ -225,6 +174,22 @@ export const ServiceDomainsEditorSection: React.FC<ServiceDomainsEditorSectionPr
             <p className="text-[11px] font-medium text-red-600 dark:text-red-400">{addError}</p>
           )}
         </div>
+      )}
+
+      {pickingImageIndex !== null && domains[pickingImageIndex] && (
+        <PageMediaPickerModal
+          currentId={domains[pickingImageIndex].image || ''}
+          returnValue="url"
+          locale="vi"
+          defaultFolder="services"
+          onClose={() => setPickingImageIndex(null)}
+          onConfirm={(mediaUrl) => {
+            if (mediaUrl) {
+              handleFieldChange(pickingImageIndex, 'image', mediaUrl);
+            }
+            setPickingImageIndex(null);
+          }}
+        />
       )}
     </section>
   );
