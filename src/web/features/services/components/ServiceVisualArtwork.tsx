@@ -49,7 +49,7 @@ export function ServiceVisualArtwork({
     const imgSrc = cleanImage || '/images/services/landing/kix-sp9deagm12vz.jpg';
     const tags = miniTags && miniTags.length > 0 ? miniTags : ['3D', '4D', '5D', '6D'];
     return (
-      <div className={`relative border border-slate-700/80 rounded-[9px] bg-[#0f2342] text-white shadow-[16px_20px_0_rgba(11,27,54,0.45)] ${compact ? 'p-3 pt-4 w-full max-w-[380px]' : 'p-4 pt-12 lg:[transform:perspective(1000px)_rotateY(-7deg)_rotateX(2deg)]'}`}>
+      <div className={`relative border border-slate-700/80 rounded-[9px] bg-[#0f2342] text-white shadow-[16px_20px_0_rgba(11,27,54,0.45)] ${compact ? 'p-2.5 w-full max-w-[300px]' : 'p-4 pt-12 lg:[transform:perspective(1000px)_rotateY(-7deg)_rotateX(2deg)]'}`}>
         {!compact && (
           <span className="absolute left-5 top-4 text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300">
             {label || 'BIM / DIGITAL TWIN'}
@@ -59,22 +59,22 @@ export function ServiceVisualArtwork({
           src={imgSrc}
           alt={alt || 'Mô hình BIM trong giải pháp Digital Twins'}
           referrerPolicy="no-referrer"
-          className="w-full aspect-[3/2] object-cover rounded-[8px] block"
+          className={`w-full object-cover rounded-[8px] block ${compact ? 'h-[126px]' : 'aspect-[3/2]'}`}
         />
-        <div className={`flex flex-wrap items-center justify-between gap-2.5 ${compact ? 'pt-3 px-1' : 'pt-4 px-1.5 pb-1'}`}>
+        <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'pt-2 px-0.5' : 'pt-4 px-1.5 pb-1'}`}>
           <div className="min-w-0">
-            <span className="block text-[11px] font-semibold text-slate-300">
+            <span className={`block font-semibold text-slate-300 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
               {infoCaption || 'Dữ liệu công trình'}
             </span>
-            <strong className={`block font-bold tracking-[-0.02em] leading-snug text-white ${compact ? 'text-sm' : 'text-lg'}`}>
+            <strong className={`block font-bold tracking-[-0.02em] leading-snug text-white truncate ${compact ? 'text-xs' : 'text-lg'}`}>
               {infoTitle || 'Một môi trường. Nhiều kết nối.'}
             </strong>
           </div>
-          <div className="flex gap-1.5 shrink-0">
+          <div className="flex gap-1 shrink-0">
             {tags.slice(0, 4).map((tag) => (
               <b
                 key={tag}
-                className="border border-orange-500/40 bg-orange-500/10 rounded-[6px] px-2 py-1 text-[11px] font-bold tracking-wider leading-none text-orange-300"
+                className={`border border-orange-500/40 bg-orange-500/10 rounded-[5px] font-bold tracking-wider leading-none text-orange-300 ${compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-[11px]'}`}
               >
                 {tag}
               </b>
@@ -210,13 +210,18 @@ export function ServiceVisualArtwork({
 
   // preset === 'wind'
   return (
-    <div className={`relative w-full ${compact ? 'max-w-[360px]' : ''}`}>
+    <div className={`relative w-full ${compact ? 'flex flex-col items-center justify-center max-w-[360px]' : ''}`}>
       {!compact && (
         <span className="absolute left-4 top-3 text-[11px] font-bold uppercase tracking-[0.12em] text-orange-400 z-10">
           {label || 'WIND RESOURCE / EYA'}
         </span>
       )}
-      <svg viewBox="0 0 560 360" role="img" aria-label="Đồ họa tuabin điện gió và dữ liệu trường gió" className="w-full h-auto block">
+      <svg
+        viewBox="0 0 560 360"
+        role="img"
+        aria-label="Đồ họa tuabin điện gió và dữ liệu trường gió"
+        className={`${compact ? 'h-[156px] w-auto' : 'w-full h-auto'} block`}
+      >
         <g fill="none" stroke="#264069" strokeWidth="1.2">
           <path d="M0 285q180-75 560 10M0 315q250-75 560 0M0 342q280-55 560 0" />
           <path d="M0 60q100-45 230 0t330 0M0 86q120-45 230 0t330 0" strokeDasharray="4 9" />
@@ -237,11 +242,11 @@ export function ServiceVisualArtwork({
           </g>
         ))}
       </svg>
-      <div className={`${compact ? 'px-2 pb-1' : 'px-3'} flex flex-col gap-0.5`}>
-        <strong className={`${compact ? 'text-sm' : 'text-lg'} font-bold text-white`}>
+      <div className={`${compact ? 'mt-1.5 items-center text-center' : 'px-3'} flex flex-col gap-0.5`}>
+        <strong className={`${compact ? 'text-[13px]' : 'text-lg'} font-bold leading-tight text-white`}>
           Gió → Dữ liệu → Sản lượng
         </strong>
-        <span className="text-[11px] font-bold tracking-wider uppercase text-orange-400">
+        <span className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-bold tracking-wider uppercase text-orange-400 leading-tight`}>
           Energy Yield Assessment
         </span>
       </div>
