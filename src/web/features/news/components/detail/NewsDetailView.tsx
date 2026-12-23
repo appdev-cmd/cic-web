@@ -12,7 +12,6 @@ import { ReadingProgress } from './ReadingProgress';
 import { NewsTicker } from '../list/NewsTicker';
 import { NewsDetailHero } from './NewsDetailHero';
 import { NewsArticleMain } from './NewsArticleMain';
-import { NewsArticleConsultationCta } from './NewsArticleConsultationCta';
 import { NewsRelatedContent } from './NewsRelatedContent';
 import { NewsDetailSidebar } from './NewsDetailSidebar';
 import { NewsShareholderPdfSection } from './NewsShareholderPdfSection';
@@ -223,9 +222,6 @@ export function NewsDetailView({
                 activeTocId={activeTocId}
                 onScrollToSection={scrollToSection}
               />
-
-              {/* BLOCK 1.5: ARTICLE CONSULTATION CTA */}
-              <NewsArticleConsultationCta article={selectedItem} />
 
               {/* BLOCK 2: RELATED PROJECTS & EVENTS */}
               <NewsRelatedContent
