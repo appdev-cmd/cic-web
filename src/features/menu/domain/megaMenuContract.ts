@@ -141,6 +141,11 @@ export function createDefaultMegaFooterConfig(locale: 'vi' | 'en'): MegaMenuFoot
     return {
       links: [
         {
+          label: 'Training & Technology Transfer',
+          href: '#',
+          open_in_new_tab: false,
+        },
+        {
           label: 'Explore Software & Equipment →',
           href: '/en/products',
           open_in_new_tab: false,
@@ -155,6 +160,11 @@ export function createDefaultMegaFooterConfig(locale: 'vi' | 'en'): MegaMenuFoot
 
   return {
     links: [
+      {
+        label: 'Đào tạo & chuyển giao',
+        href: '#',
+        open_in_new_tab: false,
+      },
       {
         label: 'Xem Sản phẩm phần mềm & thiết bị →',
         href: '/products',

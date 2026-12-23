@@ -105,18 +105,27 @@ export const MobileNavSubmenu: React.FC<MobileNavSubmenuProps> = ({
 
       {hasFooter && footer && (
         <div className="mt-2 pt-2 border-t border-slate-800 flex flex-col gap-1.5 px-2 pb-1">
-          {footer.links.map((footerLink) => (
-            <a
-              key={`${footerLink.label}-${footerLink.href}`}
-              href={resolvePublicNavHref(footerLink.href)}
-              target={footerLink.target === '_blank' ? '_blank' : undefined}
-              rel={footerLink.target === '_blank' ? 'noopener noreferrer' : undefined}
-              onClick={(e) => onFooterLinkClick(e, footerLink.href, footerLink.target)}
-              className="text-xs font-semibold text-slate-300 hover:text-orange-400 py-1 transition-colors"
-            >
-              {footerLink.label}
-            </a>
-          ))}
+          {footer.links.map((footerLink, idx) =>
+            isNavHashHref(footerLink.href) ? (
+              <span
+                key={`${footerLink.label}-${footerLink.href}-${idx}`}
+                className="text-xs font-semibold text-slate-400 py-1 cursor-default select-none"
+              >
+                {footerLink.label}
+              </span>
+            ) : (
+              <a
+                key={`${footerLink.label}-${footerLink.href}-${idx}`}
+                href={resolvePublicNavHref(footerLink.href)}
+                target={footerLink.target === '_blank' ? '_blank' : undefined}
+                rel={footerLink.target === '_blank' ? 'noopener noreferrer' : undefined}
+                onClick={(e) => onFooterLinkClick(e, footerLink.href, footerLink.target)}
+                className="text-xs font-semibold text-slate-300 hover:text-orange-400 py-1 transition-colors"
+              >
+                {footerLink.label}
+              </a>
+            )
+          )}
           {footer.cta && (
             footer.cta.action === 'consultation' && onOpenConsultation ? (
               <button

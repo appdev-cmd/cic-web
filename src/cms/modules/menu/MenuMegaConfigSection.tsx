@@ -208,7 +208,7 @@ export const MenuMegaConfigSection: React.FC<MenuMegaConfigSectionProps> = ({
                             type="text"
                             value={linkItem.href}
                             onChange={(e) => handleUpdateLink(idx, { href: e.target.value })}
-                            placeholder="/services/... hoặc /products"
+                            placeholder="/products hoặc # (nhãn tĩnh không bấm)"
                             className="w-full px-2.5 py-1.5 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white"
                           />
                         </div>

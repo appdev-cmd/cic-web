@@ -160,22 +160,31 @@ export const DesktopMegaMenu: React.FC<DesktopMegaMenuProps> = ({
         {hasFooter && footer && (
           <div className="bg-slate-50/95 border-t border-slate-100 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
-              {footer.links.map((footerLink, idx) => (
-                <React.Fragment key={`${footerLink.label}-${footerLink.href}`}>
-                  {idx > 0 && (
-                    <span aria-hidden="true" className="h-3.5 w-px bg-slate-200 hidden sm:inline-block" />
-                  )}
-                  <a
-                    href={resolvePublicNavHref(footerLink.href)}
-                    target={footerLink.target === '_blank' ? '_blank' : undefined}
-                    rel={footerLink.target === '_blank' ? 'noopener noreferrer' : undefined}
-                    onClick={(e) => onFooterLinkClick(e, footerLink.href, footerLink.target)}
-                    className="text-[13px] font-semibold text-slate-700 hover:text-orange-600 transition-colors whitespace-nowrap"
-                  >
-                    {footerLink.label}
-                  </a>
-                </React.Fragment>
-              ))}
+              {footer.links.map((footerLink, idx) => {
+                const isStaticLabel = isNavHashHref(footerLink.href);
+                return (
+                  <React.Fragment key={`${footerLink.label}-${footerLink.href}-${idx}`}>
+                    {idx > 0 && (
+                      <span aria-hidden="true" className="h-3.5 w-px bg-slate-200 hidden sm:inline-block" />
+                    )}
+                    {isStaticLabel ? (
+                      <span className="text-[13px] font-semibold text-slate-600 whitespace-nowrap cursor-default select-none">
+                        {footerLink.label}
+                      </span>
+                    ) : (
+                      <a
+                        href={resolvePublicNavHref(footerLink.href)}
+                        target={footerLink.target === '_blank' ? '_blank' : undefined}
+                        rel={footerLink.target === '_blank' ? 'noopener noreferrer' : undefined}
+                        onClick={(e) => onFooterLinkClick(e, footerLink.href, footerLink.target)}
+                        className="text-[13px] font-semibold text-slate-700 hover:text-orange-600 transition-colors whitespace-nowrap"
+                      >
+                        {footerLink.label}
+                      </a>
+                    )}
+                  </React.Fragment>
+                );
+              })}
             </div>
 
             {footer.cta && (
