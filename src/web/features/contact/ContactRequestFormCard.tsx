@@ -9,25 +9,51 @@ import { validateConsent, validateEmail, validatePhone } from '@/shared/lib/form
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import { submitCustomerInteraction } from '@/web/services/customerInteractionSubmission';
 
+export interface ContactRequestFormSourceContext {
+  pageType: string;
+  pageId: string;
+  pageTitle?: string;
+  placementKey: string;
+  ctaId?: string;
+  ctaName?: string;
+}
+
 interface ContactRequestFormCardProps {
   isEn: boolean;
   pageConfig: ContactPageConfigView;
-  selectedTopicKey: string;
-  onSelectTopic: (topicKey: string) => void;
+  selectedTopicKey?: string;
+  onSelectTopic?: (topicKey: string) => void;
   activeBranchName?: string;
-  phoneInputRef: React.RefObject<HTMLInputElement | null>;
-  formCardRef: React.RefObject<HTMLDivElement | null>;
+  phoneInputRef?: React.RefObject<HTMLInputElement | null>;
+  formCardRef?: React.RefObject<HTMLDivElement | null>;
+  fieldIdPrefix?: string;
+  formId?: string;
+  formName?: string;
+  submitLabelOverride?: string;
+  sectionKey?: string;
+  sourceContext?: ContactRequestFormSourceContext;
+  className?: string;
 }
 
 export function ContactRequestFormCard({
   isEn,
   pageConfig,
-  selectedTopicKey,
-  onSelectTopic,
+  selectedTopicKey: controlledTopicKey,
+  onSelectTopic: controlledOnSelectTopic,
   activeBranchName,
   phoneInputRef,
   formCardRef,
+  fieldIdPrefix = 'contact',
+  formId = SYSTEM_FORM_IDS.contactRequest,
+  formName,
+  submitLabelOverride,
+  sectionKey = 'contact.form',
+  sourceContext,
+  className = '',
 }: ContactRequestFormCardProps) {
+  const [internalTopicKey, setInternalTopicKey] = useState(
+    pageConfig.defaultTopicKey || pageConfig.topics[0]?.key || 'solution',
+  );
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
@@ -41,11 +67,29 @@ export function ContactRequestFormCard({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
 
+  const selectedTopicKey = controlledTopicKey ?? internalTopicKey;
+  const handleSelectTopic = (topicKey: string) => {
+    if (controlledOnSelectTopic) {
+      controlledOnSelectTopic(topicKey);
+    } else {
+      setInternalTopicKey(topicKey);
+    }
+  };
+
   const locale: 'vi' | 'en' = isEn ? 'en' : 'vi';
   const activeTopic =
     pageConfig.topics.find((t) => t.key === selectedTopicKey) ??
     pageConfig.topics.find((t) => t.key === pageConfig.defaultTopicKey) ??
     pageConfig.topics[0];
+
+  const resolvedSubmitLabel = submitLabelOverride?.trim() || pageConfig.submitLabel;
+  const idPhone = `${fieldIdPrefix}-phone`;
+  const idEmail = `${fieldIdPrefix}-email`;
+  const idNote = `${fieldIdPrefix}-note`;
+  const idFullName = `${fieldIdPrefix}-fullName`;
+  const idCompany = `${fieldIdPrefix}-company`;
+  const idConsent = `${fieldIdPrefix}-consent`;
+  const idHp = `${fieldIdPrefix}_website_hp`;
 
   const clearError = (field: string) => {
     setErrors((prev) => {
@@ -83,8 +127,8 @@ export function ContactRequestFormCard({
     try {
       const topicLabel = activeTopic?.label || (isEn ? 'Contact Inquiry' : 'Yêu cầu liên hệ');
       await submitCustomerInteraction({
-        formId: SYSTEM_FORM_IDS.contactRequest,
-        formName: isEn ? 'Contact Inquiry' : 'Gửi yêu cầu liên hệ',
+        formId,
+        formName: formName || (isEn ? 'Contact Inquiry' : 'Gửi yêu cầu liên hệ'),
         values: {
           phone: phone.trim(),
           email: email.trim(),
@@ -98,11 +142,18 @@ export function ContactRequestFormCard({
           _hp: honeypot,
         },
         source: enrichSubmissionSource({
-          pageType: 'contact',
-          pageId: 'contact',
-          pageUrl: typeof window !== 'undefined' ? window.location.pathname : isEn ? '/en/contact' : '/contact',
-          pageTitle: isEn ? 'Contact' : 'Liên hệ',
-          placementKey: 'contact.form',
+          pageType: sourceContext?.pageType ?? 'contact',
+          pageId: sourceContext?.pageId ?? 'contact',
+          pageUrl:
+            typeof window !== 'undefined'
+              ? window.location.pathname
+              : isEn
+                ? '/en/contact'
+                : '/contact',
+          pageTitle: sourceContext?.pageTitle ?? (isEn ? 'Contact' : 'Liên hệ'),
+          placementKey: sourceContext?.placementKey ?? 'contact.form',
+          ctaId: sourceContext?.ctaId,
+          ctaName: sourceContext?.ctaName ?? resolvedSubmitLabel,
         }),
       });
 
@@ -127,8 +178,8 @@ export function ContactRequestFormCard({
   return (
     <div
       ref={formCardRef}
-      data-page-builder-section-key="contact.form"
-      className="bg-white border border-slate-200 rounded-[10px] p-6 sm:p-7 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.08)] scroll-mt-24"
+      data-page-builder-section-key={sectionKey}
+      className={`bg-white border border-slate-200 rounded-[10px] p-6 sm:p-7 shadow-[0_20px_60px_-15px_rgba(15,23,42,0.08)] scroll-mt-24 ${className}`.trim()}
     >
       <div className="border-b border-slate-100 pb-4 mb-5">
         <h2 className="flex items-center gap-2.5 text-lg font-black uppercase tracking-tight text-slate-950">
@@ -144,14 +195,14 @@ export function ContactRequestFormCard({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div className="space-y-1.5">
             <label
-              htmlFor="contact-phone"
+              htmlFor={idPhone}
               className="block text-xs font-bold uppercase tracking-wider text-slate-700"
             >
               {isEn ? 'Phone number' : 'Số điện thoại'} <span className="text-orange-600">*</span>
             </label>
             <input
               ref={phoneInputRef}
-              id="contact-phone"
+              id={idPhone}
               type="tel"
               autoComplete="tel"
               placeholder={isEn ? 'Enter phone number' : 'Nhập số điện thoại'}
@@ -162,25 +213,25 @@ export function ContactRequestFormCard({
               }}
               aria-required="true"
               aria-invalid={!!errors.phone}
-              aria-describedby={errors.phone ? 'contact-phone-error' : undefined}
+              aria-describedby={errors.phone ? `${idPhone}-error` : undefined}
               className={`w-full px-3.5 py-2.5 bg-slate-50 border rounded-[8px] text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                 errors.phone
                   ? 'border-red-500 focus:ring-red-500/20'
                   : 'border-slate-200 focus:border-orange-600 focus:ring-orange-600/15'
               }`}
             />
-            <FormFieldError id="contact-phone-error" message={errors.phone} />
+            <FormFieldError id={`${idPhone}-error`} message={errors.phone} />
           </div>
 
           <div className="space-y-1.5">
             <label
-              htmlFor="contact-email"
+              htmlFor={idEmail}
               className="block text-xs font-bold uppercase tracking-wider text-slate-700"
             >
-              {isEn ? 'Email' : 'Email'} <span className="text-orange-600">*</span>
+              Email <span className="text-orange-600">*</span>
             </label>
             <input
-              id="contact-email"
+              id={idEmail}
               type="email"
               autoComplete="email"
               placeholder={isEn ? 'name@company.com' : 'email@congty.vn'}
@@ -191,14 +242,14 @@ export function ContactRequestFormCard({
               }}
               aria-required="true"
               aria-invalid={!!errors.email}
-              aria-describedby={errors.email ? 'contact-email-error' : undefined}
+              aria-describedby={errors.email ? `${idEmail}-error` : undefined}
               className={`w-full px-3.5 py-2.5 bg-slate-50 border rounded-[8px] text-sm font-medium text-slate-900 focus:outline-none focus:bg-white focus:ring-2 transition-all ${
                 errors.email
                   ? 'border-red-500 focus:ring-red-500/20'
                   : 'border-slate-200 focus:border-orange-600 focus:ring-orange-600/15'
               }`}
             />
-            <FormFieldError id="contact-email-error" message={errors.email} />
+            <FormFieldError id={`${idEmail}-error`} message={errors.email} />
           </div>
         </div>
 
@@ -214,7 +265,7 @@ export function ContactRequestFormCard({
                   key={topic.key}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() => onSelectTopic(topic.key)}
+                  onClick={() => handleSelectTopic(topic.key)}
                   className={`px-3.5 py-1.5 rounded-full text-[13px] border transition-all cursor-pointer ${
                     isActive
                       ? 'bg-orange-600 border-orange-600 text-white font-bold shadow-xs shadow-orange-600/20'
@@ -229,11 +280,11 @@ export function ContactRequestFormCard({
         </div>
 
         <div>
-          <label htmlFor="contact-note" className="sr-only">
+          <label htmlFor={idNote} className="sr-only">
             {isEn ? 'Requirements note' : 'Mô tả nhu cầu'}
           </label>
           <textarea
-            id="contact-note"
+            id={idNote}
             rows={3}
             placeholder={pageConfig.notePlaceholder}
             value={note}
@@ -256,13 +307,13 @@ export function ContactRequestFormCard({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3.5">
             <div className="space-y-1.5">
               <label
-                htmlFor="contact-fullName"
+                htmlFor={idFullName}
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700"
               >
                 {isEn ? 'Full name' : 'Họ và tên'}
               </label>
               <input
-                id="contact-fullName"
+                id={idFullName}
                 type="text"
                 autoComplete="name"
                 placeholder={isEn ? 'John Nguyen' : 'Nguyễn Văn A'}
@@ -274,13 +325,13 @@ export function ContactRequestFormCard({
 
             <div className="space-y-1.5">
               <label
-                htmlFor="contact-company"
+                htmlFor={idCompany}
                 className="block text-xs font-bold uppercase tracking-wider text-slate-700"
               >
                 {isEn ? 'Company / Organization' : 'Công ty / Đơn vị'}
               </label>
               <input
-                id="contact-company"
+                id={idCompany}
                 type="text"
                 autoComplete="organization"
                 placeholder={isEn ? 'Company name' : 'Tên doanh nghiệp / tổ chức'}
@@ -293,9 +344,9 @@ export function ContactRequestFormCard({
         </details>
 
         <div className="sr-only" aria-hidden="true" style={{ display: 'none' }}>
-          <label htmlFor="company_website_hp">Do not fill this field</label>
+          <label htmlFor={idHp}>Do not fill this field</label>
           <input
-            id="company_website_hp"
+            id={idHp}
             type="text"
             name="_hp"
             tabIndex={-1}
@@ -306,7 +357,7 @@ export function ContactRequestFormCard({
         </div>
 
         <FormConsentCheckbox
-          id="contact-consent"
+          id={idConsent}
           checked={consent}
           onChange={(checked) => {
             setConsent(checked);
@@ -339,7 +390,7 @@ export function ContactRequestFormCard({
             </>
           ) : (
             <>
-              <span>{pageConfig.submitLabel}</span>
+              <span>{resolvedSubmitLabel}</span>
               <ArrowRight size={16} className="shrink-0" />
             </>
           )}

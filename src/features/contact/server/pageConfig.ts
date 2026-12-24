@@ -35,6 +35,7 @@ const fetchContactPageConfigRaw = unstable_cache(
 
 export function invalidateContactPageConfigCache(): void {
   revalidateTag(CACHE_TAG, 'max');
+  revalidateTag('public-home-page', 'max');
 }
 
 export async function getCmsContactPageConfig(): Promise<ContactPageConfigBilingual> {
@@ -102,6 +103,20 @@ export async function saveContactPageConfig(
         )
       `;
     }
+
+    // Keep topic options synchronized inside cic_form_fields for both Home & Contact forms
+    const viTopicOptions = parsed.vi.topics.map((t) => t.label);
+    const enTopicOptions = parsed.en.topics.map((t) => t.label);
+    await tx`
+      UPDATE cic_form_fields f
+      SET
+        label = CASE WHEN fm.workspace = 'en' THEN ${parsed.en.topicLabel} ELSE ${parsed.vi.topicLabel} END,
+        options_config = CASE WHEN fm.workspace = 'en' THEN ${tx.json(enTopicOptions)} ELSE ${tx.json(viTopicOptions)} END
+      FROM cic_forms fm
+      WHERE f.form_id = fm.id
+        AND fm.code IN ('form_home_contact', 'form_contact_request')
+        AND f.field_key = 'topic'
+    `;
 
     await writeAuditEvent(
       actor,

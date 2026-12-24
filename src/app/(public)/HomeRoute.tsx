@@ -4,12 +4,14 @@ import { usePathname, useRouter } from 'next/navigation';
 import { HomeView } from '@/web/components/HomeView';
 import { getLegacyHomePageContent } from '@/shared/page-content/legacyPageContent';
 import type { HomePageModel } from '@/shared/page-content/models';
+import type { ContactPageConfigView } from '@/features/contact/domain/contactPageConfig';
 
 interface HomeRouteProps {
   initialContent?: HomePageModel;
+  contactPageConfig?: ContactPageConfigView;
 }
 
-export function HomeRoute({ initialContent }: HomeRouteProps) {
+export function HomeRoute({ initialContent, contactPageConfig }: HomeRouteProps) {
   const router = useRouter();
   const pathname = usePathname();
   const isEn = pathname === '/en' || pathname.startsWith('/en/');
@@ -33,6 +35,7 @@ export function HomeRoute({ initialContent }: HomeRouteProps) {
   return (
     <HomeView
       content={content}
+      contactPageConfig={contactPageConfig}
       setCurrentView={navigate}
       setActiveLink={noop}
       setActiveServiceId={(id) => id && router.push(`${prefix}/services/${id}`)}

@@ -81,7 +81,7 @@ export function ContactPageConfigTab({
             <span>Nội dung trang Liên hệ (VI &amp; EN)</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Mọi tiêu đề, nhu cầu nhanh, pill và nhãn biểu mẫu trên trang Liên hệ đều lưu trong DB (`cic_config: contact_page_config`).
+            Đồng bộ biểu mẫu tư vấn cho <strong>cả trang Liên hệ, trang chủ và Biểu mẫu CMS</strong> (`cic_config: contact_page_config` &amp; `cic_form_fields`).
           </p>
         </div>
 
@@ -157,6 +157,12 @@ export function ContactPageConfigTab({
           <Building2 className="w-3.5 h-3.5" />
           Địa chỉ &amp; Google Maps
         </button>
+        <a
+          href="/cms/forms"
+          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-orange-200 text-orange-700 hover:bg-orange-100 font-semibold"
+        >
+          Biểu mẫu CMS
+        </a>
         <a
           href={locale === 'en' ? '/en/contact' : '/contact'}
           target="_blank"

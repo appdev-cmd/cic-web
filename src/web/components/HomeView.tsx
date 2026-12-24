@@ -5,6 +5,7 @@
 
 import React, { useMemo } from 'react';
 import type { HomePageModel, PageRenderPolicy } from '@shared/page-content/models';
+import type { ContactPageConfigView } from '@/features/contact/domain/contactPageConfig';
 import { productionRenderPolicy } from '@shared/page-content/models';
 import { getDefaultDevelopedSoftware } from '@shared/page-content/developedSoftwareDefaults';
 import { elementBindingRegistry, type ElementBindingRegistry } from '@shared/visual-editing/elementBindingRegistry';
@@ -27,6 +28,7 @@ export { formatHeroHeading };
 
 export interface HomeViewProps {
   content: HomePageModel;
+  contactPageConfig?: ContactPageConfigView;
   renderPolicy?: PageRenderPolicy;
   setCurrentView: (view: 'home' | 'products' | 'about' | 'services' | 'projects' | 'news' | 'events' | 'contact' | 'privacy' | 'terms' | 'search') => void;
   setActiveLink: (link: string) => void;
@@ -44,6 +46,7 @@ export interface HomeViewProps {
 
 export const HomeView: React.FC<HomeViewProps> = ({
   content,
+  contactPageConfig,
   renderPolicy = productionRenderPolicy,
   setCurrentView,
   setActiveLink,
@@ -345,6 +348,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <HomeContactSection
         key="home.contact_cta"
         contactCta={contactCta}
+        contactPageConfig={contactPageConfig}
       />
     ),
   };

@@ -10,8 +10,11 @@ export async function saveContactPageConfigAction(
 ): Promise<{ ok: true; config: ContactPageConfigBilingual }> {
   const actor = await requirePermission('settings', 'edit');
   const config = await saveContactPageConfig(payload, actor);
+  revalidatePath('/');
+  revalidatePath('/en');
   revalidatePath('/contact');
   revalidatePath('/en/contact');
+  revalidatePath('/cms/forms');
   revalidatePath('/cms/settings');
   return { ok: true, config };
 }
