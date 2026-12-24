@@ -90,15 +90,18 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
     const [
       { getCmsSystemSettingsData },
       { getCmsIntegrationsViewData },
+      { getCmsContactPageConfig },
       { SystemConfiguration },
     ] = await Promise.all([
       import('@/features/system-settings/server/queries'),
       import('@/features/system-settings/server/integrationsResolver'),
+      import('@/features/contact/server/pageConfig'),
       import('@/cms/modules/system_configuration/SystemConfiguration'),
     ]);
-    const [settingsData, integrationsData] = await Promise.all([
+    const [settingsData, integrationsData, contactPageConfig] = await Promise.all([
       canViewSettings ? getCmsSystemSettingsData() : Promise.resolve(null),
       access.isAdministrator ? getCmsIntegrationsViewData() : Promise.resolve(null),
+      canViewSettings ? getCmsContactPageConfig() : Promise.resolve(null),
     ]);
     return (
       <GuardedModule authorized={canViewSettings} ready={settingsData !== null} message="Bạn không có quyền xem cấu hình hệ thống.">
@@ -106,6 +109,7 @@ export async function renderCmsModuleContent(module: CmsModuleKey, _path = '/cms
           <SystemConfiguration
             websiteData={settingsData}
             integrationsData={integrationsData}
+            contactPageConfig={contactPageConfig}
             capabilities={{
               edit: canAny(['settings', 'config'], 'edit'),
               manageIntegrations: access.isAdministrator,

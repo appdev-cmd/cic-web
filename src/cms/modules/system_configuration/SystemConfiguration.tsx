@@ -2,14 +2,16 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, Globe, Save, Settings, ShieldCheck, Sliders, Table as TableIcon } from 'lucide-react';
+import { Building2, Globe, MessageSquare, Save, Settings, ShieldCheck, Sliders, Table as TableIcon } from 'lucide-react';
 import type { CmsSettingsData, SettingsGroupId, SettingsLocale } from '@/features/system-settings/domain/model';
 import type { CmsIntegrationsViewData } from '@/features/system-settings/domain/integrations';
+import type { ContactPageConfigBilingual } from '@/features/contact/domain/contactPageConfig';
 import { saveCmsSystemSettingsAction } from '@/features/system-settings/server/actions';
 import { useCmsToast } from '@/cms/context/CmsToastContext';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
 import { CmsButton } from '../../components/ui/CmsButton';
 import { BranchesSettingsEditor, type BranchSetting } from './BranchesSettingsEditor';
+import { ContactPageConfigTab } from './ContactPageConfigTab';
 import { OverviewTab } from './OverviewTab';
 import { SettingsEditorTab } from './SettingsEditorTab';
 import { SettingsTableView } from './SettingsTableView';
@@ -18,10 +20,11 @@ import { IntegrationsTab } from './integrations/IntegrationsTab';
 type Props = {
   websiteData: CmsSettingsData;
   integrationsData?: CmsIntegrationsViewData | null;
+  contactPageConfig?: ContactPageConfigBilingual | null;
   capabilities: { edit: boolean; manageIntegrations?: boolean };
 };
 
-type TabId = 'editor' | 'branches' | 'integrations' | 'table' | 'overview';
+type TabId = 'editor' | 'branches' | 'contact_page' | 'integrations' | 'table' | 'overview';
 
 function buildDraftVi(data: CmsSettingsData): Record<string, string> {
   return Object.fromEntries(data.settings.map((item) => [item.key, item.value]));
@@ -38,7 +41,12 @@ function cloneBranches(data: CmsSettingsData): Record<SettingsLocale, BranchSett
   };
 }
 
-export const SystemConfiguration = ({ websiteData, integrationsData, capabilities }: Props) => {
+export const SystemConfiguration = ({
+  websiteData,
+  integrationsData,
+  contactPageConfig,
+  capabilities,
+}: Props) => {
   const canManageIntegrations = Boolean(capabilities.manageIntegrations && integrationsData);
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -196,6 +204,13 @@ export const SystemConfiguration = ({ websiteData, integrationsData, capabilitie
           )}
         </button>
 
+        {contactPageConfig && (
+          <button type="button" onClick={() => setActiveTab('contact_page')} className={tabClass(activeTab === 'contact_page')}>
+            <MessageSquare className="w-4 h-4" />
+            <span>Trang Liên hệ</span>
+          </button>
+        )}
+
         {canManageIntegrations && (
           <button
             type="button"
@@ -319,6 +334,19 @@ export const SystemConfiguration = ({ websiteData, integrationsData, capabilitie
             }
           />
         </div>
+      )}
+
+      {/* TAB: CONTACT PAGE CONTENT CONFIG */}
+      {activeTab === 'contact_page' && contactPageConfig && (
+        <ContactPageConfigTab
+          initialConfig={contactPageConfig}
+          canEdit={capabilities.edit}
+          onGoToSettings={() => {
+            setSelectedGroupId('company');
+            setActiveTab('editor');
+          }}
+          onGoToBranches={() => setActiveTab('branches')}
+        />
       )}
 
       {/* TAB: INTEGRATIONS (GEMINI AI & SMTP) */}

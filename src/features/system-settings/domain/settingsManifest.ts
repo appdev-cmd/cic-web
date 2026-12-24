@@ -106,6 +106,7 @@ export const APPROVED_SETTINGS_BY_KEY = new Map(
 export const OTHER_MODULE_OWNED_SETTINGS = {
   page_builder: ['info_404', 'footer', 'intro', 'intro_link', 'video', 'image_content', 'banner_new', 'image_home'],
   products: ['product_bundle_banner', 'product_full_width_banner', 'discount'],
+  contact: ['contact_page_config'],
   email_templates: ['mail_order_subject', 'mail_order_body'],
 } as const;
 
