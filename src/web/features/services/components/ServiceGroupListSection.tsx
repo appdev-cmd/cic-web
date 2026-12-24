@@ -111,6 +111,7 @@ export function ServiceGroupListSection({
                           preset === 'bim' ? service.landingConfig?.hero.visualMiniTags : undefined
                         }
                         compact={preset !== 'image'}
+                        isEn={isEn}
                       />
                     </div>
 

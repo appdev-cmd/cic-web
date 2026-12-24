@@ -44,7 +44,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       },
     );
   }
-  const canonicalSlug = service.slug || slug;
+  const slugVi = service.slugVi || service.slug || slug;
+  const slugEn = service.slugEn || service.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'services',
     viewKey: 'home',
@@ -62,15 +63,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     ...detailMetadata(
       cleanSeoTitle(resolved.title),
       resolved.description,
-      `/en/services/${canonicalSlug}`,
+      `/en/services/${slugEn}`,
       {
         locale: 'en',
         image: service.image,
         imageAlt: service.title,
         noIndex: resolved.noIndex,
         alternatePaths: {
-          vi: `/services/${canonicalSlug}`,
-          en: `/en/services/${canonicalSlug}`,
+          vi: `/services/${slugVi}`,
+          en: `/en/services/${slugEn}`,
         },
       },
     ),
@@ -126,6 +127,11 @@ export default async function EnServiceDetailPage({ params }: { params: Promise<
       redirect(rule.targetPath);
     }
     notFound();
+  }
+
+  const canonicalSlug = service.slugEn || service.slug;
+  if (canonicalSlug && slug.toLowerCase() !== canonicalSlug.toLowerCase()) {
+    redirect(`/en/services/${canonicalSlug}`);
   }
 
   const [all, products, pageConfig] = await Promise.all([

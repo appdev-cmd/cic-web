@@ -12,6 +12,7 @@ interface ServiceVisualArtworkProps {
   infoTitle?: string;
   miniTags?: string[];
   compact?: boolean;
+  isEn?: boolean;
 }
 
 export function ServiceVisualArtwork({
@@ -23,6 +24,7 @@ export function ServiceVisualArtwork({
   infoTitle,
   miniTags,
   compact = false,
+  isEn = false,
 }: ServiceVisualArtworkProps) {
   const cleanImage = image?.trim() || '';
 
@@ -57,17 +59,17 @@ export function ServiceVisualArtwork({
         )}
         <img
           src={imgSrc}
-          alt={alt || 'Mô hình BIM trong giải pháp Digital Twins'}
+          alt={alt || (isEn ? 'BIM model in Digital Twins solution' : 'Mô hình BIM trong giải pháp Digital Twins')}
           referrerPolicy="no-referrer"
           className={`w-full object-cover rounded-[8px] block ${compact ? 'h-[126px]' : 'aspect-[3/2]'}`}
         />
         <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? 'pt-2 px-0.5' : 'pt-4 px-1.5 pb-1'}`}>
           <div className="min-w-0">
             <span className={`block font-semibold text-slate-300 ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
-              {infoCaption || 'Dữ liệu công trình'}
+              {infoCaption || (isEn ? 'Project Data' : 'Dữ liệu công trình')}
             </span>
             <strong className={`block font-bold tracking-[-0.02em] leading-snug text-white truncate ${compact ? 'text-xs' : 'text-lg'}`}>
-              {infoTitle || 'Một môi trường. Nhiều kết nối.'}
+              {infoTitle || (isEn ? 'One Environment. Connected Workflows.' : 'Một môi trường. Nhiều kết nối.')}
             </strong>
           </div>
           <div className="flex gap-1 shrink-0">
@@ -95,16 +97,16 @@ export function ServiceVisualArtwork({
           </span>
         )}
         <div className={`flex items-center justify-between border-b border-slate-700 ${compact ? 'pb-2.5 text-sm' : 'pb-4 text-lg'} font-bold`}>
-          <span>Hệ dữ liệu chi phí</span>
+          <span>{isEn ? 'Cost Database' : 'Hệ dữ liệu chi phí'}</span>
           <svg className="w-6 h-6 text-orange-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M4 17V7m5 10V4m5 13v-6m5 6V2M2 21h20" />
           </svg>
         </div>
         <div className={`flex items-center gap-2 ${compact ? 'py-2.5' : 'py-4'} text-[11px] font-bold tracking-wider text-slate-300`}>
-          <b className="text-orange-400 mr-auto">Đơn giá</b>
-          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">Vật liệu</span>
-          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">Nhân công</span>
-          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">Ca máy</span>
+          <b className="text-orange-400 mr-auto">{isEn ? 'Unit Price' : 'Đơn giá'}</b>
+          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">{isEn ? 'Materials' : 'Vật liệu'}</span>
+          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">{isEn ? 'Labor' : 'Nhân công'}</span>
+          <span className="px-2 py-1 bg-slate-800 rounded-[6px]">{isEn ? 'Equipment' : 'Ca máy'}</span>
         </div>
         <div
           className={`flex items-end gap-3 border-b border-slate-600 ${compact ? 'h-[86px]' : 'h-[150px]'}`}
@@ -119,9 +121,9 @@ export function ServiceVisualArtwork({
           ))}
         </div>
         <div className={`flex items-center justify-between gap-3 ${compact ? 'mt-2.5 text-xs' : 'mt-4 text-sm'} font-semibold`}>
-          <span>Chỉ số giá xây dựng</span>
+          <span>{isEn ? 'Construction Price Index' : 'Chỉ số giá xây dựng'}</span>
           <span className="text-[11px] font-medium text-slate-400 text-right leading-tight max-w-[140px]">
-            Minh họa cấu trúc dữ liệu
+            {isEn ? 'Data structure illustration' : 'Minh họa cấu trúc dữ liệu'}
           </span>
         </div>
       </div>
@@ -136,7 +138,7 @@ export function ServiceVisualArtwork({
             {label || 'DESIGN / ENGINEERING / TECHNOLOGY'}
           </span>
         )}
-        <svg viewBox="0 0 560 390" role="img" aria-label="Đồ họa mô hình kỹ thuật tòa nhà" className={`${compact ? 'h-[185px] w-auto' : 'w-full h-auto'} block`}>
+        <svg viewBox="0 0 560 390" role="img" aria-label={isEn ? 'Technical building engineering model graphic' : 'Đồ họa mô hình kỹ thuật tòa nhà'} className={`${compact ? 'h-[185px] w-auto' : 'w-full h-auto'} block`}>
           <defs>
             <pattern id="cicSvcGrid" width="32" height="32" patternUnits="userSpaceOnUse">
               <path d="M32 0H0V32" fill="none" stroke="#1e3352" strokeWidth="0.6" />
@@ -156,7 +158,7 @@ export function ServiceVisualArtwork({
           </g>
         </svg>
         <div className={`${compact ? 'text-center mt-1' : 'text-right pr-2'} text-[11px] font-bold uppercase tracking-[0.1em] text-slate-300`}>
-          TỪ PHƯƠNG ÁN ĐẾN HỒ SƠ KỸ THUẬT
+          {isEn ? 'FROM CONCEPT TO TECHNICAL DOSSIER' : 'TỪ PHƯƠNG ÁN ĐẾN HỒ SƠ KỸ THUẬT'}
         </div>
       </div>
     );
@@ -179,7 +181,7 @@ export function ServiceVisualArtwork({
           </strong>
           {!compact && (
             <small className="text-[11px] font-bold tracking-[0.08em] text-slate-200/90 mt-2 text-center px-3">
-              DỮ LIỆU · GIẢI PHÁP · CÔNG NGHỆ
+              {isEn ? 'DATA · SOLUTIONS · TECHNOLOGY' : 'DỮ LIỆU · GIẢI PHÁP · CÔNG NGHỆ'}
             </small>
           )}
         </div>
@@ -197,11 +199,11 @@ export function ServiceVisualArtwork({
   }
 
   if (preset === 'digital') {
-    return <DigitalArtwork label={label} compact={compact} />;
+    return <DigitalArtwork label={label} compact={compact} isEn={isEn} />;
   }
 
   if (preset === 'ai') {
-    return <AiArtwork label={label} compact={compact} />;
+    return <AiArtwork label={label} compact={compact} isEn={isEn} />;
   }
 
   // preset === 'wind'
@@ -215,7 +217,7 @@ export function ServiceVisualArtwork({
       <svg
         viewBox="0 0 560 360"
         role="img"
-        aria-label="Đồ họa tuabin điện gió và dữ liệu trường gió"
+        aria-label={isEn ? 'Wind turbine and wind resource data graphic' : 'Đồ họa tuabin điện gió và dữ liệu trường gió'}
         className={`${compact ? 'h-[156px] w-auto' : 'w-full h-auto'} block`}
       >
         <g fill="none" stroke="#264069" strokeWidth="1.2">
@@ -240,7 +242,7 @@ export function ServiceVisualArtwork({
       </svg>
       <div className={`${compact ? 'mt-1.5 items-center text-center' : 'px-3'} flex flex-col gap-0.5`}>
         <strong className={`${compact ? 'text-[13px]' : 'text-lg'} font-bold leading-tight text-white`}>
-          Gió → Dữ liệu → Sản lượng
+          {isEn ? 'Wind → Data → Energy Yield' : 'Gió → Dữ liệu → Sản lượng'}
         </strong>
         <span className={`${compact ? 'text-[10px]' : 'text-[11px]'} font-bold tracking-wider uppercase text-orange-400 leading-tight`}>
           Energy Yield Assessment

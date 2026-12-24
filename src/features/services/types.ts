@@ -12,6 +12,8 @@ export type ServiceViewModel = {
   id: string;
   title: string;
   slug: string;
+  slugVi: string;
+  slugEn: string;
   summary: string;
   content: string;
   tags: string[];

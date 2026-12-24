@@ -134,6 +134,7 @@ export function ServiceLandingHero({
               infoCaption={hero.visualInfoCaption}
               infoTitle={hero.visualInfoTitle}
               miniTags={hero.visualMiniTags}
+              isEn={isEn}
             />
           </div>
         </div>

@@ -3,10 +3,11 @@
 interface ExtraArtworkProps {
   label?: string;
   compact?: boolean;
+  isEn?: boolean;
 }
 
 /** Minimal SVG artwork: layered connected system planes for Digital Transformation. */
-export function DigitalArtwork({ label, compact = false }: ExtraArtworkProps) {
+export function DigitalArtwork({ label, compact = false, isEn = false }: ExtraArtworkProps) {
   return (
     <div className={`relative w-full ${compact ? 'flex flex-col items-center justify-center' : ''}`}>
       {!compact && (
@@ -17,7 +18,7 @@ export function DigitalArtwork({ label, compact = false }: ExtraArtworkProps) {
       <svg
         viewBox="0 0 560 360"
         role="img"
-        aria-label="Đồ họa kiến trúc chuyển đổi số doanh nghiệp"
+        aria-label={isEn ? 'Enterprise digital transformation architecture graphic' : 'Đồ họa kiến trúc chuyển đổi số doanh nghiệp'}
         className={`${compact ? 'h-[190px] w-auto' : 'w-full h-auto'} block`}
       >
         <defs>
@@ -81,7 +82,7 @@ export function DigitalArtwork({ label, compact = false }: ExtraArtworkProps) {
 }
 
 /** Minimal SVG artwork: geometric neural network constellation for IT & AI. */
-export function AiArtwork({ label, compact = false }: ExtraArtworkProps) {
+export function AiArtwork({ label, compact = false, isEn = false }: ExtraArtworkProps) {
   const inputNodes = [96, 152, 208, 264];
   const hiddenNodes = [76, 132, 188, 244, 288];
   const outputNodes = [128, 184, 240];
@@ -96,7 +97,7 @@ export function AiArtwork({ label, compact = false }: ExtraArtworkProps) {
       <svg
         viewBox="0 0 560 360"
         role="img"
-        aria-label="Đồ họa mạng nơ-ron trí tuệ nhân tạo và hệ thống CNTT"
+        aria-label={isEn ? 'Artificial intelligence neural network and IT system graphic' : 'Đồ họa mạng nơ-ron trí tuệ nhân tạo và hệ thống CNTT'}
         className={`${compact ? 'h-[190px] w-auto' : 'w-full h-auto'} block`}
       >
         {/* Subtle concentric rings around core */}

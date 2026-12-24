@@ -282,6 +282,7 @@ export function ServiceLandingView({
       <ServiceLightboxModal
         image={lightboxImage}
         onClose={() => setLightboxImage(null)}
+        isEn={isEn}
       />
     </div>
   );

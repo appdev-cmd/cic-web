@@ -6,9 +6,10 @@ import { X } from 'lucide-react';
 interface ServiceLightboxModalProps {
   image: { url: string; caption?: string } | null;
   onClose: () => void;
+  isEn?: boolean;
 }
 
-export function ServiceLightboxModal({ image, onClose }: ServiceLightboxModalProps) {
+export function ServiceLightboxModal({ image, onClose, isEn = false }: ServiceLightboxModalProps) {
   useEffect(() => {
     if (!image) return;
     const onKey = (e: KeyboardEvent) => {
@@ -24,7 +25,7 @@ export function ServiceLightboxModal({ image, onClose }: ServiceLightboxModalPro
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={image.caption || 'Xem ảnh phóng to'}
+      aria-label={image.caption || (isEn ? 'Enlarged image view' : 'Xem ảnh phóng to')}
       className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6"
       onClick={onClose}
     >
@@ -35,11 +36,11 @@ export function ServiceLightboxModal({ image, onClose }: ServiceLightboxModalPro
         <button
           type="button"
           onClick={onClose}
-          aria-label="Đóng xem ảnh"
+          aria-label={isEn ? 'Close image preview' : 'Đóng xem ảnh'}
           className="absolute right-3 top-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"
         >
           <X size={14} />
-          <span>Đóng</span>
+          <span>{isEn ? 'Close' : 'Đóng'}</span>
         </button>
         <img
           src={image.url}
