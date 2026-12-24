@@ -89,8 +89,8 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
         </Reveal>
 
         <Reveal variant="up" distance="md" delay={0.06} disabled={editMode}>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(300px,0.78fr)_minmax(0,1.55fr)] lg:gap-6 lg:items-stretch">
-            {/* Left selector rail: clean thumbnail + title + index (no repeated CTA label) */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(290px,0.72fr)_minmax(0,1.62fr)] lg:gap-4 lg:items-stretch">
+            {/* Left selector rail: tight 8px gap, equal-height items flush with detail card */}
             <div
               data-page-collection="ecosystem"
               role="tablist"
@@ -99,7 +99,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                   ? 'CIC technology ecosystem categories'
                   : 'Các nhóm giải pháp trong hệ sinh thái CIC'
               }
-              className="flex flex-col justify-between gap-2"
+              className="flex flex-col gap-2 lg:h-[524px]"
             >
               {items.map((item, index) => {
                 const isActive = index === activeIndex;
@@ -112,13 +112,13 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                     aria-selected={isActive}
                     data-page-builder-preview-control="true"
                     onClick={() => handleSelectIndex(index)}
-                    className={`group flex min-h-[60px] w-full items-center gap-3.5 rounded-[10px] border px-2.5 py-2 pr-3.5 text-left transition-all cursor-pointer ${
+                    className={`group flex min-h-[58px] lg:min-h-0 lg:flex-1 w-full items-center gap-3 rounded-[10px] border px-2.5 py-2 pr-3.5 text-left transition-all cursor-pointer ${
                       isActive
                         ? 'border-orange-300 bg-orange-50 shadow-[inset_3.5px_0_0_#ea580c,0_4px_14px_-10px_rgba(234,88,12,0.35)]'
                         : 'border-slate-200 bg-white hover:border-orange-300 hover:bg-[#fffcf8] hover:shadow-xs'
                     }`}
                   >
-                    <span className="h-[42px] w-[56px] shrink-0 overflow-hidden rounded-[6px] border border-slate-900/5 bg-slate-100">
+                    <span className="h-[44px] w-[60px] shrink-0 overflow-hidden rounded-[6px] border border-slate-900/5 bg-slate-100">
                       {thumbSrc ? (
                         <img
                           src={thumbSrc}

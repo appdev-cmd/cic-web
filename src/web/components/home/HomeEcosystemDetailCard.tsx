@@ -2,10 +2,10 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { hasSafeInlineHtml, sanitizeHref, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
-import { CIC_EASE, MOTION_DURATION } from '@shared/motion';
+import { CIC_EASE } from '@shared/motion';
 import type { HomeEcosystemItem } from '../HomeEcosystemSection';
 
 interface HomeEcosystemDetailCardProps {
@@ -92,7 +92,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
 
   const cardBody = (
     <>
-      <div className="relative w-full aspect-[21/9] min-h-[220px] max-h-[295px] overflow-hidden bg-slate-100 shrink-0">
+      <div className="relative w-full h-[220px] sm:h-[244px] lg:h-[252px] overflow-hidden bg-slate-100 shrink-0">
         {imageSrc ? (
           <img
             src={imageSrc}
@@ -109,17 +109,17 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-6 sm:p-7">
+      <div className="flex flex-1 min-h-0 flex-col p-5 sm:px-6 sm:py-5">
         <span
           data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'badge'])}
-          className="text-[11px] font-bold uppercase tracking-[0.08em] text-orange-700 mb-1.5"
+          className="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-orange-700 mb-1"
         >
           {item.badge}
         </span>
 
         <h3
           data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'title'])}
-          className="font-display text-xl sm:text-[24px] font-black leading-[1.2] tracking-[-0.02em] text-slate-950"
+          className="shrink-0 font-display text-xl sm:text-[23px] font-black leading-[1.22] tracking-[-0.02em] text-slate-950"
         >
           {hasSafeInlineHtml(item.title) ? (
             <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.title) }} />
@@ -130,7 +130,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
 
         <p
           data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'description'])}
-          className="mt-2.5 max-w-[68ch] text-sm sm:text-[14.5px] leading-relaxed text-slate-600"
+          className="shrink-0 mt-2 max-w-[68ch] min-h-[44px] line-clamp-2 text-sm sm:text-[14.5px] leading-relaxed text-slate-600"
         >
           {hasSafeInlineHtml(item.description) ? (
             <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.description) }} />
@@ -140,7 +140,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
         </p>
 
         {capabilities.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="shrink-0 mt-3 flex flex-wrap gap-2">
             {capabilities.slice(0, 4).map((cap, idx) => (
               <span
                 key={`${cap}-${idx}`}
@@ -153,8 +153,8 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
           </div>
         )}
 
-        <div className="mt-auto pt-5">
-          <div className="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-3.5">
+        <div className="mt-auto shrink-0 pt-3.5">
+          <div className="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] min-w-0">
               {relatedItems.length > 0 && (
                 <>
@@ -191,24 +191,21 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
   return (
     <article
       data-ecosystem-detail-card
-      className="group flex h-full flex-col overflow-hidden rounded-[12px] border border-slate-200 bg-white shadow-[0_14px_36px_-20px_rgba(15,23,42,0.16)]"
+      className="group flex h-full lg:h-[524px] flex-col overflow-hidden rounded-[12px] border border-slate-200 bg-white shadow-[0_14px_36px_-20px_rgba(15,23,42,0.16)]"
       aria-live="polite"
     >
       {editMode ? (
         cardBody
       ) : (
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={item.id}
-            initial={{ opacity: 0.25 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0.25 }}
-            transition={{ duration: MOTION_DURATION.fast, ease: CIC_EASE }}
-            className="flex h-full flex-col"
-          >
-            {cardBody}
-          </motion.div>
-        </AnimatePresence>
+        <motion.div
+          key={item.id}
+          initial={{ opacity: 0.35 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.18, ease: CIC_EASE }}
+          className="flex h-full flex-col"
+        >
+          {cardBody}
+        </motion.div>
       )}
     </article>
   );
