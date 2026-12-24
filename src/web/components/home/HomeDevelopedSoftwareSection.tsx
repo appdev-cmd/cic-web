@@ -71,7 +71,7 @@ export const HomeDevelopedSoftwareSection: React.FC<HomeDevelopedSoftwareSection
     <section
       data-page-builder-section-key="home.developed_software"
       id={SECTION_ANCHOR_IDS.homeDevelopedSoftware}
-      className="relative scroll-mt-24 overflow-hidden border-t border-slate-200/80 bg-slate-100/75 py-10 sm:py-12 z-10 lg:scroll-mt-28"
+      className="relative scroll-mt-24 overflow-hidden border-t border-slate-200/60 bg-slate-100/40 py-10 sm:py-12 z-10 lg:scroll-mt-28"
     >
       <div className="mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={editMode}>
