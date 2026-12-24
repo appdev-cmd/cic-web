@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ServiceDomainOption } from '@/features/services/domain/serviceCatalogContract';
 import type { Locale } from '@/shared/i18n';
-import { Reveal } from '@shared/motion';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import type { ServiceDetail } from '../types';
 import { getCleanServiceTitle, getServiceExcerpt } from './serviceHelpers';
@@ -65,11 +65,14 @@ export function ServiceGroupListSection({
               const preset = service.cardVisualPreset ?? 'image';
 
               return (
-                <Reveal
+                <RevealItem
                   key={service.id}
+                  index={index}
+                  columns={services.length === 2 ? 2 : 3}
+                  step={0.08}
                   variant="up"
                   distance="sm"
-                  delay={Math.min(index, 2) * 0.07}
+                  duration={MOTION_DURATION.card}
                 >
                   <Link
                     href={detailHref}
@@ -142,13 +145,13 @@ export function ServiceGroupListSection({
                       className="pointer-events-none absolute bottom-0 inset-x-6 h-[3px] rounded-full bg-gradient-to-r from-orange-600 to-orange-400 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
                     />
                   </Link>
-                </Reveal>
+                </RevealItem>
               );
             })}
           </div>
         )}
 
-        <div className="mt-8">
+        <Reveal variant="fade" delay={0.1} className="mt-8">
           <Link
             href={isEn ? '/en/services' : '/services'}
             onClick={(e) => {
@@ -162,7 +165,7 @@ export function ServiceGroupListSection({
             <ArrowLeft size={15} />
             <span>{isEn ? 'Back to all service areas' : 'Trở về các lĩnh vực dịch vụ'}</span>
           </Link>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -7,6 +7,7 @@ import type {
   ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
 import { typeH2, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import type { Product } from '@shared/types';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
@@ -32,7 +33,7 @@ export function RelatedProductsBlock({
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9">
+        <Reveal variant="up" distance="sm" className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-9">
           <div className="max-w-[760px]">
             {block.eyebrow && (
               <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
@@ -57,7 +58,7 @@ export function RelatedProductsBlock({
             <span>{isEn ? 'View all products' : 'Xem tất cả sản phẩm'}</span>
             <ArrowUpRight size={15} />
           </Link>
-        </div>
+        </Reveal>
 
         {(() => {
           const displayed = products.slice(0, 8);
@@ -73,14 +74,23 @@ export function RelatedProductsBlock({
 
           return (
             <div className={`grid ${gridClass}`}>
-              {displayed.map((prod) => (
-                <Link
+              {displayed.map((prod, idx) => (
+                <RevealItem
                   key={prod.id}
-                  href={`${isEn ? '/en/products' : '/products'}?q=${encodeURIComponent(prod.name)}`}
-                  className={`group rounded-[10px] border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition-all flex ${
-                    isWideCard ? 'flex-col sm:flex-row' : 'flex-col'
-                  }`}
+                  index={idx}
+                  columns={4}
+                  step={0.07}
+                  variant="up"
+                  distance="sm"
+                  duration={MOTION_DURATION.card}
+                  className="flex"
                 >
+                  <Link
+                    href={`${isEn ? '/en/products' : '/products'}?q=${encodeURIComponent(prod.name)}`}
+                    className={`group w-full rounded-[10px] border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-md hover:border-slate-300 transition-all flex ${
+                      isWideCard ? 'flex-col sm:flex-row' : 'flex-col'
+                    }`}
+                  >
                   <div
                     className={`bg-slate-50 flex items-center justify-center p-5 overflow-hidden shrink-0 ${
                       isWideCard ? 'h-[160px] sm:h-auto sm:w-[220px]' : 'h-[148px]'
@@ -118,7 +128,8 @@ export function RelatedProductsBlock({
                       </p>
                     )}
                   </div>
-                </Link>
+                  </Link>
+                </RevealItem>
               ))}
             </div>
           );

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import type { ServicesPageConfigView } from '@/features/services/domain/serviceCatalogContract';
 import { typeBodyLead, typeHero, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 
 interface ServiceHeroSectionProps {
@@ -23,31 +24,33 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
   return (
     <section
       id={SECTION_ANCHOR_IDS.servicesHero}
-      className="relative bg-white pt-7 pb-12 md:pt-8 md:pb-14"
+      className="relative bg-white pt-7 pb-12 md:pt-8 md:pb-14 overflow-x-clip"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav
-          aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
-          className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 mb-6 md:mb-8"
-        >
-          <Link
-            href={isEn ? '/en' : '/'}
-            onClick={(e) => {
-              if (onNavigateHome) {
-                e.preventDefault();
-                onNavigateHome();
-              }
-            }}
-            className="hover:text-orange-600 transition-colors"
+        <Reveal trigger="mount" variant="fade" duration={MOTION_DURATION.fast}>
+          <nav
+            aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
+            className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 mb-6 md:mb-8"
           >
-            {isEn ? 'Home' : 'Trang chủ'}
-          </Link>
-          <ChevronRight size={13} className="text-slate-400 shrink-0" />
-          <span className="text-slate-800 font-semibold">{isEn ? 'Services' : 'Dịch vụ'}</span>
-        </nav>
+            <Link
+              href={isEn ? '/en' : '/'}
+              onClick={(e) => {
+                if (onNavigateHome) {
+                  e.preventDefault();
+                  onNavigateHome();
+                }
+              }}
+              className="hover:text-orange-600 transition-colors"
+            >
+              {isEn ? 'Home' : 'Trang chủ'}
+            </Link>
+            <ChevronRight size={13} className="text-slate-400 shrink-0" />
+            <span className="text-slate-800 font-semibold">{isEn ? 'Services' : 'Dịch vụ'}</span>
+          </nav>
+        </Reveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-14 items-center">
-          <div className="min-w-0">
+          <Reveal trigger="mount" variant="left" distance="md" duration={MOTION_DURATION.base} className="min-w-0">
             <span className={`block ${typeLabel} text-orange-700 mb-4`}>
               {isEn ? 'CONSULTING & SOLUTIONS' : 'DỊCH VỤ TƯ VẤN & GIẢI PHÁP'}
             </span>
@@ -78,9 +81,9 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
             >
               {pageConfig.heroCtaLabel}
             </button>
-          </div>
+          </Reveal>
 
-          <div className="relative">
+          <Reveal trigger="mount" variant="right" distance="md" delay={0.1} duration={MOTION_DURATION.base} className="relative">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute -left-3.5 -bottom-3.5 w-[72px] h-[72px] border-l-[3px] border-b-[3px] border-orange-400 rounded-bl-[20px] z-0"
@@ -97,7 +100,7 @@ export function ServiceHeroSection({ isEn, pageConfig, onNavigateHome }: Service
                 className="w-full h-[250px] sm:h-[340px] lg:h-[370px] object-cover object-center block"
               />
             </div>
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>

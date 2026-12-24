@@ -9,6 +9,7 @@ import type {
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeH2, typeH3, typeH4, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface SolutionsGroupBlockProps {
@@ -78,7 +79,7 @@ export function SolutionsGroupBlock({
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 max-w-[850px]">
+        <Reveal variant="up" distance="sm" className="mb-10 max-w-[850px]">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -94,11 +95,11 @@ export function SolutionsGroupBlock({
               {block.description}
             </p>
           )}
-        </div>
+        </Reveal>
 
         {/* Mode: Tabs */}
         {block.displayMode === 'tabs' && items.length > 0 && activeItem && (
-          <div className="bg-white border border-slate-200 rounded-[8px] overflow-hidden shadow-xs">
+          <Reveal variant="up" distance="sm" delay={0.06} className="bg-white border border-slate-200 rounded-[8px] overflow-hidden shadow-xs">
             <div
               role="tablist"
               aria-label={block.title || 'Danh sách giải pháp'}
@@ -125,7 +126,13 @@ export function SolutionsGroupBlock({
               })}
             </div>
 
-            <div className="p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 items-center">
+            <Reveal
+              key={activeItem.id}
+              trigger="mount"
+              variant="fade"
+              duration={MOTION_DURATION.fast}
+              className="p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-8 items-center"
+            >
               <div className="min-w-0">
                 {activeItem.subtitle && (
                   <span className={`inline-block text-[11px] font-bold uppercase tracking-widest mb-2 ${p.eyebrow}`}>
@@ -182,8 +189,8 @@ export function SolutionsGroupBlock({
                   )}
                 </figure>
               )}
-            </div>
-          </div>
+            </Reveal>
+          </Reveal>
         )}
 
         {/* Mode: Grid — 4 editorial variants (no repetitive Layers icon!) */}
@@ -195,8 +202,15 @@ export function SolutionsGroupBlock({
             return (
               <div className={`grid ${layout.gridClass}`}>
                 {items.map((item, idx) => (
-                  <article
+                  <RevealItem
+                    as="article"
                     key={item.id}
+                    index={idx}
+                    columns={3}
+                    step={0.07}
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
                     className={`border-l-2 pl-6 ${layout.getSpanClass(idx)} ${
                       isDark ? p.darkBorderLeft : p.accentBorderLeft
                     }`}
@@ -214,7 +228,7 @@ export function SolutionsGroupBlock({
                         <RichTextContent html={item.bodyHtml} tone={isDark ? 'inverse' : 'default'} />
                       </div>
                     )}
-                  </article>
+                  </RevealItem>
                 ))}
               </div>
             );
@@ -225,8 +239,15 @@ export function SolutionsGroupBlock({
             return (
               <div className={`grid ${layout.gridClass}`}>
                 {items.map((item, idx) => (
-                  <article
+                  <RevealItem
+                    as="article"
                     key={item.id}
+                    index={idx}
+                    columns={3}
+                    step={0.07}
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
                     className={`border-t-2 p-6 sm:p-7 ${layout.getSpanClass(idx)} ${p.accentBorderTop} ${
                       block.surface === 'soft' ? 'bg-white' : 'bg-slate-50/90'
                     }`}
@@ -250,7 +271,7 @@ export function SolutionsGroupBlock({
                         ))}
                       </ul>
                     )}
-                  </article>
+                  </RevealItem>
                 ))}
               </div>
             );
@@ -286,16 +307,20 @@ export function SolutionsGroupBlock({
                   );
 
                   const cardCls =
-                    `group block rounded-[8px] border border-slate-200 bg-white p-5 sm:p-6 transition-all hover:-translate-y-0.5 hover:shadow-sm ${p.accentBorder.replace('border-', 'hover:border-')}`;
+                    `group block h-full rounded-[8px] border border-slate-200 bg-white p-5 sm:p-6 transition-all hover:-translate-y-0.5 hover:shadow-sm ${p.accentBorder.replace('border-', 'hover:border-')}`;
 
-                  return item.href ? (
-                    <a key={item.id} href={item.href} className={cardCls}>
-                      {content}
-                    </a>
-                  ) : (
-                    <article key={item.id} className={cardCls}>
-                      {content}
-                    </article>
+                  return (
+                    <RevealItem key={item.id} index={idx} columns={3} step={0.06} variant="up" distance="sm" duration={MOTION_DURATION.card} className="h-full">
+                      {item.href ? (
+                        <a href={item.href} className={cardCls}>
+                          {content}
+                        </a>
+                      ) : (
+                        <article className={cardCls}>
+                          {content}
+                        </article>
+                      )}
+                    </RevealItem>
                   );
                 })}
               </div>
@@ -309,8 +334,15 @@ export function SolutionsGroupBlock({
                 const isFeaturedCard = Boolean(block.featuredFirst && idx === 0);
                 const spanClass = layout.getSpanClass(idx);
                 return (
-                  <article
+                  <RevealItem
+                    as="article"
                     key={item.id}
+                    index={idx}
+                    columns={3}
+                    step={0.07}
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
                     className={`rounded-[6px] p-6 sm:p-7 border transition-shadow ${spanClass} ${
                       isFeaturedCard
                         ? `bg-orange-50/65 border-orange-200/90 border-t-[3px] ${p.accentBorderTop} shadow-2xs`
@@ -339,7 +371,7 @@ export function SolutionsGroupBlock({
                         <RichTextContent html={item.bodyHtml} />
                       </div>
                     )}
-                  </article>
+                  </RevealItem>
                 );
               })}
             </div>
@@ -348,7 +380,7 @@ export function SolutionsGroupBlock({
 
         {/* Mode: Accordion */}
         {block.displayMode === 'accordion' && items.length > 0 && (
-          <div className="border-t border-slate-200 divide-y divide-slate-200">
+          <Reveal variant="up" distance="sm" delay={0.06} className="border-t border-slate-200 divide-y divide-slate-200">
             {items.map((item) => (
               <details key={item.id} className="group">
                 <summary className="list-none flex items-center justify-between gap-6 py-5 px-2 cursor-pointer">
@@ -376,7 +408,7 @@ export function SolutionsGroupBlock({
                 </div>
               </details>
             ))}
-          </div>
+          </Reveal>
         )}
       </div>
     </section>

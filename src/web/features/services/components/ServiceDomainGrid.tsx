@@ -8,7 +8,7 @@ import {
 } from '@/features/services/domain/serviceCatalogContract';
 import { AccentHeading, typeH2, typeLabel } from '@/shared/components/Typography';
 import type { Locale } from '@/shared/i18n';
-import { Reveal } from '@shared/motion';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 import type { ServiceDetail } from '../types';
 import { resolveServiceCategoryKey } from './serviceHelpers';
@@ -44,7 +44,7 @@ export function ServiceDomainGrid({
       className="scroll-mt-24 py-14 md:py-16 bg-slate-50 border-y border-slate-200/70"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-9 mb-9">
+        <Reveal variant="up" distance="sm" className="flex flex-col md:flex-row md:items-end justify-between gap-4 md:gap-9 mb-9">
           <div>
             <span className={`block ${typeLabel} text-orange-700 mb-3`}>
               {isEn ? 'AREAS OF EXPERTISE' : 'LĨNH VỰC CHUYÊN MÔN'}
@@ -56,7 +56,7 @@ export function ServiceDomainGrid({
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-[400px]">
             {catalogSubtitle}
           </p>
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {activeDomains.map((domain, index) => {
@@ -73,7 +73,15 @@ export function ServiceDomainGrid({
             const href = buildServiceDomainHref(domain, isEn ? 'en' : 'vi');
 
             return (
-              <Reveal key={domain.key} variant="up" distance="sm" delay={Math.min(index, 2) * 0.07}>
+              <RevealItem
+                key={domain.key}
+                index={index}
+                columns={3}
+                step={0.09}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
+              >
                 <Link
                   href={href}
                   className="group relative flex flex-col h-full overflow-hidden rounded-[12px] border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 hover:shadow-lg"
@@ -120,7 +128,7 @@ export function ServiceDomainGrid({
                     className="pointer-events-none absolute bottom-0 inset-x-6 h-[3px] rounded-full bg-gradient-to-r from-orange-600 to-orange-400 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300"
                   />
                 </Link>
-              </Reveal>
+              </RevealItem>
             );
           })}
         </div>

@@ -5,6 +5,7 @@ import type {
   TimelineStepsBlock,
 } from '@/features/services/domain/serviceLandingContract';
 import { typeH2, typeH4, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface TimelineStepsBlockProps {
@@ -20,7 +21,7 @@ export function TimelineStepsBlock({ block, accent }: TimelineStepsBlockProps) {
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 max-w-[850px]">
+        <Reveal variant="up" distance="sm" className="mb-10 max-w-[850px]">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -36,12 +37,18 @@ export function TimelineStepsBlock({ block, accent }: TimelineStepsBlockProps) {
               {block.description}
             </p>
           )}
-        </div>
+        </Reveal>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
           {(block.steps ?? []).map((step, idx) => (
-            <div
+            <RevealItem
               key={step.id}
+              index={idx}
+              columns={2}
+              step={0.08}
+              variant="up"
+              distance="sm"
+              duration={MOTION_DURATION.card}
               className={`flex items-start gap-5 pb-6 border-b ${isDark ? 'border-white/15' : 'border-slate-200'}`}
             >
               <div
@@ -57,7 +64,7 @@ export function TimelineStepsBlock({ block, accent }: TimelineStepsBlockProps) {
                   {step.description}
                 </p>
               </div>
-            </div>
+            </RevealItem>
           ))}
         </div>
       </div>

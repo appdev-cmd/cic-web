@@ -6,6 +6,7 @@ import type {
 } from '@/features/services/domain/serviceLandingContract';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { typeBodyLead, typeH2, typeLabel } from '@/shared/components/Typography';
+import { Reveal } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface OverviewHighlightsBlockProps {
@@ -25,10 +26,10 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
   // Editorial layout (Sustainability `.s-overview`: left heading, right accented prose + clean list)
   if (panelStyle === 'editorial') {
     return (
-      <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
+      <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 overflow-x-clip ${surfaceClass}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-[0.85fr_1.45fr] gap-10 lg:gap-16 items-start">
-            <div className="lg:sticky lg:top-[calc(var(--public-header-height)+76px)]">
+            <Reveal variant="up" distance="sm" className="lg:sticky lg:top-[calc(var(--public-header-height)+76px)]">
               {block.eyebrow && (
                 <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
                   {block.eyebrow}
@@ -39,9 +40,9 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                   {block.title}
                 </h2>
               )}
-            </div>
+            </Reveal>
 
-            <div className="min-w-0 space-y-6">
+            <Reveal variant="up" distance="sm" delay={0.08} className="min-w-0 space-y-6">
               {block.introHtml && (
                 <div
                   className={`border-l-[3px] pl-6 text-base sm:text-[17px] leading-[1.8] space-y-3 ${
@@ -75,7 +76,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                   </ul>
                 </div>
               )}
-            </div>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -83,9 +84,9 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
   }
 
   return (
-    <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
+    <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 overflow-x-clip ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-9 max-w-[850px]">
+        <Reveal variant="up" distance="sm" className="mb-9 max-w-[850px]">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -96,17 +97,17 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
               {block.title}
             </h2>
           )}
-        </div>
+        </Reveal>
 
         <div className={hasRightCol ? 'grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-10 lg:gap-14 items-center' : ''}>
           {block.introHtml && (
-            <div className={`text-base leading-[1.75] max-w-[68ch] ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
+            <Reveal variant="left" distance="sm" className={`text-base leading-[1.75] max-w-[68ch] ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
               <RichTextContent html={block.introHtml} tone={isDark ? 'inverse' : 'default'} />
-            </div>
+            </Reveal>
           )}
 
           {hasStat ? (
-            <div className={`border-t-2 ${p.accentBorderTop} pt-6`}>
+            <Reveal variant="right" distance="sm" delay={0.08} className={`border-t-2 ${p.accentBorderTop} pt-6`}>
               <strong className={`block text-6xl md:text-7xl font-normal tracking-[-0.04em] tabular-nums leading-none ${p.accentText}`}>
                 {block.statValue}
               </strong>
@@ -123,10 +124,10 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                   {block.statLinkLabel}
                 </a>
               )}
-            </div>
+            </Reveal>
           ) : hasHighlights && panelStyle === 'soft' ? (
             /* Soft Outcome Panel (Wind `.outcome-panel`) */
-            <div className={`p-7 sm:p-8 rounded-[6px] border-t-[3px] ${p.accentSoftBg} ${p.accentBorderTop}`}>
+            <Reveal variant="right" distance="sm" delay={0.08} className={`p-7 sm:p-8 rounded-[6px] border-t-[3px] ${p.accentSoftBg} ${p.accentBorderTop}`}>
               {block.highlightsTitle && (
                 <span className={`block text-[11px] font-bold uppercase tracking-[0.12em] mb-4 ${p.eyebrow}`}>
                   {block.highlightsTitle}
@@ -143,10 +144,13 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           ) : hasHighlights ? (
             /* Clean Slate Accent Box (replaces isolated dark `#0b1b36` box inside light sections) */
-            <div
+            <Reveal
+              variant="right"
+              distance="sm"
+              delay={0.08}
               className={`p-7 sm:p-8 rounded-[6px] border border-t-[3px] shadow-2xs ${p.accentBorderTop} ${
                 isDark
                   ? 'border-white/15 bg-white/5 text-white'
@@ -174,7 +178,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                   </li>
                 ))}
               </ul>
-            </div>
+            </Reveal>
           ) : null}
         </div>
       </div>

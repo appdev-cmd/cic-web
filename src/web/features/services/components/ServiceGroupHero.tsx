@@ -7,6 +7,7 @@ import {
   type ServiceDomainOption,
 } from '@/features/services/domain/serviceCatalogContract';
 import { typeBodyLead, typeH1, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal } from '@shared/motion';
 
 interface ServiceGroupHeroProps {
   domain: ServiceDomainOption;
@@ -30,52 +31,56 @@ export function ServiceGroupHero({
   return (
     <section className="bg-white pt-7 pb-8 md:pt-8 md:pb-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav
-          aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
-          className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 mb-6"
-        >
-          <Link
-            href={isEn ? '/en' : '/'}
-            onClick={(e) => {
-              if (onNavigateHome) {
-                e.preventDefault();
-                onNavigateHome();
-              }
-            }}
-            className="hover:text-orange-600 transition-colors"
+        <Reveal trigger="mount" variant="fade" duration={MOTION_DURATION.fast}>
+          <nav
+            aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
+            className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 mb-6"
           >
-            {isEn ? 'Home' : 'Trang chủ'}
-          </Link>
-          <ChevronRight size={13} className="text-slate-400 shrink-0" />
-          <Link
-            href={isEn ? '/en/services' : '/services'}
-            onClick={(e) => {
-              if (onNavigateToList) {
-                e.preventDefault();
-                onNavigateToList();
-              }
-            }}
-            className="hover:text-orange-600 transition-colors"
-          >
-            {isEn ? 'Services' : 'Dịch vụ'}
-          </Link>
-          <ChevronRight size={13} className="text-slate-400 shrink-0" />
-          <span className="text-slate-800 font-semibold">{label}</span>
-        </nav>
+            <Link
+              href={isEn ? '/en' : '/'}
+              onClick={(e) => {
+                if (onNavigateHome) {
+                  e.preventDefault();
+                  onNavigateHome();
+                }
+              }}
+              className="hover:text-orange-600 transition-colors"
+            >
+              {isEn ? 'Home' : 'Trang chủ'}
+            </Link>
+            <ChevronRight size={13} className="text-slate-400 shrink-0" />
+            <Link
+              href={isEn ? '/en/services' : '/services'}
+              onClick={(e) => {
+                if (onNavigateToList) {
+                  e.preventDefault();
+                  onNavigateToList();
+                }
+              }}
+              className="hover:text-orange-600 transition-colors"
+            >
+              {isEn ? 'Services' : 'Dịch vụ'}
+            </Link>
+            <ChevronRight size={13} className="text-slate-400 shrink-0" />
+            <span className="text-slate-800 font-semibold">{label}</span>
+          </nav>
+        </Reveal>
 
-        <span className={`block ${typeLabel} text-orange-700 mb-3`}>
-          {isEn ? 'CONSULTING PRACTICE' : 'LĨNH VỰC TƯ VẤN'}
-        </span>
+        <Reveal trigger="mount" variant="up" distance="sm" delay={0.06} duration={MOTION_DURATION.base}>
+          <span className={`block ${typeLabel} text-orange-700 mb-3`}>
+            {isEn ? 'CONSULTING PRACTICE' : 'LĨNH VỰC TƯ VẤN'}
+          </span>
 
-        <h1 className={`${typeH1} !normal-case !font-bold text-slate-950 max-w-4xl`}>
-          {label}
-        </h1>
+          <h1 className={`${typeH1} !normal-case !font-bold text-slate-950 max-w-4xl`}>
+            {label}
+          </h1>
 
-        {description && (
-          <p className={`${typeBodyLead} !font-normal text-slate-600 max-w-3xl mt-4`}>
-            {description}
-          </p>
-        )}
+          {description && (
+            <p className={`${typeBodyLead} !font-normal text-slate-600 max-w-3xl mt-4`}>
+              {description}
+            </p>
+          )}
+        </Reveal>
       </div>
     </section>
   );

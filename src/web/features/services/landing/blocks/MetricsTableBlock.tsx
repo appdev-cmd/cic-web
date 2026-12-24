@@ -5,6 +5,7 @@ import type {
   ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
 import { typeH2, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface MetricsTableBlockProps {
@@ -20,7 +21,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-9 max-w-[850px]">
+        <Reveal variant="up" distance="sm" className="mb-9 max-w-[850px]">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -36,11 +37,11 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
               {block.description}
             </p>
           )}
-        </div>
+        </Reveal>
 
         {/* Display mode: table */}
         {block.displayMode === 'table' && (block.tableRows?.length ?? 0) > 0 && (
-          <div className="overflow-x-auto rounded-[8px] border border-white/10">
+          <Reveal variant="up" distance="sm" delay={0.08} className="overflow-x-auto rounded-[8px] border border-white/10">
             <table className="w-full min-w-[620px] border-collapse text-sm leading-relaxed">
               {block.tableCaption && (
                 <caption className={`text-left px-5 py-3 text-xs font-semibold uppercase tracking-wider ${isDark ? 'text-slate-300 bg-slate-900/60' : 'text-slate-500 bg-slate-50'}`}>
@@ -82,15 +83,22 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Reveal>
         )}
 
         {/* Display mode: checklist (Wind `.dark .check-list` — 2-column technical standards) */}
         {block.displayMode === 'checklist' && (block.checklist?.length ?? 0) > 0 && (
-          <ul className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-7">
+          <div role="list" className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-7">
             {block.checklist!.map((item, idx) => (
-              <li
+              <RevealItem
+                role="listitem"
                 key={idx}
+                index={idx}
+                columns={2}
+                step={0.07}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
                 className={`relative pl-7 pb-5 border-b ${
                   isDark ? 'border-white/15' : 'border-slate-200'
                 }`}
@@ -109,17 +117,23 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                 <span className={`text-[15px] leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
                   {item.text}
                 </span>
-              </li>
+              </RevealItem>
             ))}
-          </ul>
+          </div>
         )}
 
         {/* Display mode: stats */}
         {block.displayMode === 'stats' && (block.stats?.length ?? 0) > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pt-2">
             {block.stats!.map((stat, idx) => (
-              <div
+              <RevealItem
                 key={idx}
+                index={idx}
+                columns={3}
+                step={0.08}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
                 className={`border-l-2 pl-6 ${isDark ? p.darkBorderLeft : p.accentBorderLeft}`}
               >
                 <strong className={`block text-3xl sm:text-4xl font-black tracking-[-0.03em] tabular-nums leading-none ${isDark ? p.heroAccentText : p.accentText}`}>
@@ -128,14 +142,14 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                 <span className={`block mt-3 text-sm font-medium leading-relaxed ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
                   {stat.label}
                 </span>
-              </div>
+              </RevealItem>
             ))}
           </div>
         )}
 
         {/* Display mode: tags */}
         {block.displayMode === 'tags' && (block.tags?.length ?? 0) > 0 && (
-          <div className="flex flex-wrap gap-3">
+          <Reveal variant="up" distance="sm" delay={0.08} className="flex flex-wrap gap-3">
             {block.tags!.map((tag, idx) => (
               <span
                 key={idx}
@@ -148,7 +162,7 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
                 {tag}
               </span>
             ))}
-          </div>
+          </Reveal>
         )}
 
         {block.footnote && (

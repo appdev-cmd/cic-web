@@ -6,6 +6,7 @@ import type {
 } from '@/features/services/domain/serviceLandingContract';
 import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeH2, typeH3, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface ProjectsShowcaseBlockProps {
@@ -26,7 +27,7 @@ export function ProjectsShowcaseBlock({
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 max-w-[920px]">
+        <Reveal variant="up" distance="sm" className="mb-10 max-w-[920px]">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -42,7 +43,7 @@ export function ProjectsShowcaseBlock({
               {block.description}
             </p>
           )}
-        </div>
+        </Reveal>
 
         <div className="space-y-12">
           {(block.groups ?? []).map((group) => (
@@ -50,7 +51,7 @@ export function ProjectsShowcaseBlock({
               key={group.id}
               className={`pt-9 border-t ${isDark ? 'border-white/15' : 'border-slate-200'}`}
             >
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-7">
+              <Reveal variant="up" distance="sm" className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-7">
                 <h3 className={`${typeH3} max-w-[760px] ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {group.title}
                 </h3>
@@ -59,7 +60,7 @@ export function ProjectsShowcaseBlock({
                     {group.badge}
                   </span>
                 )}
-              </div>
+              </Reveal>
 
               {(group.featured?.length ?? 0) > 0 && (() => {
                 const featCount = group.featured!.length;
@@ -72,8 +73,15 @@ export function ProjectsShowcaseBlock({
                 return (
                   <div className={`grid gap-6 mb-6 ${featGridClass}`}>
                     {group.featured!.map((proj, idx) => (
-                      <article
+                      <RevealItem
+                        as="article"
                         key={idx}
+                        index={idx}
+                        columns={featCount === 3 ? 3 : 2}
+                        step={0.08}
+                        variant="up"
+                        distance="sm"
+                        duration={MOTION_DURATION.card}
                         className={`rounded-[10px] overflow-hidden border border-slate-200 bg-white shadow-sm flex flex-col ${
                           featCount === 1 ? 'md:grid md:grid-cols-[1.1fr_1fr] items-center' : ''
                         }`}
@@ -120,7 +128,7 @@ export function ProjectsShowcaseBlock({
                           )}
                           <p className="text-sm text-slate-600 leading-relaxed">{proj.description}</p>
                         </div>
-                      </article>
+                      </RevealItem>
                     ))}
                   </div>
                 );
@@ -129,32 +137,34 @@ export function ProjectsShowcaseBlock({
               {(group.records?.length ?? 0) > 0 && (() => {
                 const recCount = group.records!.length;
                 return (
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {group.records!.map((rec, idx) => {
-                      const isLastOdd = recCount > 1 && recCount % 2 === 1 && idx === recCount - 1;
-                      return (
-                        <li
-                          key={idx}
-                          className={`rounded-[10px] border border-slate-200 bg-white/90 px-5 py-4 text-sm leading-relaxed ${
-                            isLastOdd ? 'md:col-span-2' : ''
-                          }`}
-                        >
-                          {rec.title && (
-                            <strong className="block font-bold text-slate-900 mb-1">
-                              {rec.href ? (
-                                <a href={rec.href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${p.accentText}`}>
-                                  {rec.title}
-                                </a>
-                              ) : (
-                                rec.title
-                              )}
-                            </strong>
-                          )}
-                          <span className="text-slate-600">{rec.description}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <Reveal variant="up" distance="sm" delay={0.06}>
+                    <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {group.records!.map((rec, idx) => {
+                        const isLastOdd = recCount > 1 && recCount % 2 === 1 && idx === recCount - 1;
+                        return (
+                          <li
+                            key={idx}
+                            className={`rounded-[10px] border border-slate-200 bg-white/90 px-5 py-4 text-sm leading-relaxed ${
+                              isLastOdd ? 'md:col-span-2' : ''
+                            }`}
+                          >
+                            {rec.title && (
+                              <strong className="block font-bold text-slate-900 mb-1">
+                                {rec.href ? (
+                                  <a href={rec.href} target="_blank" rel="noopener noreferrer" className={`underline underline-offset-2 ${p.accentText}`}>
+                                    {rec.title}
+                                  </a>
+                                ) : (
+                                  rec.title
+                                )}
+                              </strong>
+                            )}
+                            <span className="text-slate-600">{rec.description}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Reveal>
                 );
               })()}
             </div>

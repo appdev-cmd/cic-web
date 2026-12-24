@@ -6,6 +6,7 @@ import type {
   ServiceThemeAccent,
 } from '@/features/services/domain/serviceLandingContract';
 import { typeBodyLead, typeButton, typeH1, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { ServiceVisualArtwork } from '../../components/ServiceVisualArtwork';
 import { SERVICE_THEME_PALETTES } from '../themeTokens';
 
@@ -70,7 +71,7 @@ export function ServiceLandingHero({
         </nav>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_1fr] gap-10 lg:gap-12 items-center py-10 md:py-14 lg:py-16">
-          <div className="min-w-0">
+          <Reveal trigger="mount" variant="left" distance="md" duration={MOTION_DURATION.base} className="min-w-0">
             {hero.eyebrow && (
               <span className={`block ${typeLabel} ${p.heroEyebrow} mb-4`}>
                 {hero.eyebrow}
@@ -123,9 +124,9 @@ export function ServiceLandingHero({
                 ))}
               </div>
             )}
-          </div>
+          </Reveal>
 
-          <div className="min-w-0">
+          <Reveal trigger="mount" variant="right" distance="md" delay={0.1} duration={MOTION_DURATION.base} className="min-w-0">
             <ServiceVisualArtwork
               preset={hero.visualPreset}
               image={hero.visualImage || fallbackImage}
@@ -136,20 +137,30 @@ export function ServiceLandingHero({
               miniTags={hero.visualMiniTags}
               isEn={isEn}
             />
-          </div>
+          </Reveal>
         </div>
 
         {hero.proofItems && hero.proofItems.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-white/15 py-6 md:py-7">
             {hero.proofItems.map((item, idx) => (
-              <div key={idx} className="flex items-center gap-4">
+              <RevealItem
+                key={idx}
+                index={idx}
+                columns={3}
+                step={0.08}
+                trigger="mount"
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
+                className="flex items-center gap-4"
+              >
                 <strong className={`text-3xl md:text-4xl font-black tracking-[-0.03em] tabular-nums leading-none ${p.heroAccentText}`}>
                   {item.value}
                 </strong>
                 <span className="text-sm text-slate-200 leading-snug max-w-[210px]">
                   {item.label}
                 </span>
-              </div>
+              </RevealItem>
             ))}
           </div>
         )}

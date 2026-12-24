@@ -8,6 +8,7 @@ import {
 } from '@/features/services/domain/serviceLandingContract';
 import { SERVICE_BLOCK_META } from '@/features/services/domain/serviceLandingDefaults';
 import { typeH2, typeH4, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, MotionProvider, Reveal, RevealItem } from '@shared/motion';
 import type { Product } from '@shared/types';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
 import type { ServiceDetail } from '../types';
@@ -165,7 +166,8 @@ export function ServiceLandingView({
     : undefined;
 
   return (
-    <div className="min-h-screen bg-white" style={rootStyle}>
+    <MotionProvider enabled={!studio}>
+      <div className="min-h-screen bg-white" style={rootStyle}>
       {studio ? (
         <StudioSectionFrame
           id="hero"
@@ -236,7 +238,7 @@ export function ServiceLandingView({
       {config.showRelatedServices !== false && otherServices.length > 0 && (
         <section className="py-14 md:py-16 bg-white border-t border-slate-100">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="mb-9">
+            <Reveal variant="up" distance="sm" className="mb-9">
               <span className={`block ${typeLabel} mb-2.5 ${p.eyebrow}`}>
                 {isEn ? 'SERVICE ECOSYSTEM' : 'HỆ SINH THÁI DỊCH VỤ'}
               </span>
@@ -245,33 +247,43 @@ export function ServiceLandingView({
                   ? 'Connected expertise. Expanded value.'
                   : 'Kết nối chuyên môn. Mở rộng giá trị.'}
               </h2>
-            </div>
+            </Reveal>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {otherServices.map((item) => {
+              {otherServices.map((item, idx) => {
                 const href = buildPublicDetailHref(locale, 'services', item.slug || item.id);
                 return (
-                  <a
+                  <RevealItem
                     key={item.id}
-                    href={href}
-                    onClick={(e) => {
-                      if (!onSelectService || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
-                        return;
-                      }
-                      e.preventDefault();
-                      onSelectService(item.id);
-                    }}
-                    className="group border-t-2 border-slate-200 hover:border-t-orange-600 pt-5 flex flex-col items-start transition-colors"
+                    index={idx}
+                    columns={4}
+                    step={0.08}
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
+                    className="flex"
                   >
-                    <Layers size={24} className={p.accentText} />
-                    <strong className={`${typeH4} text-slate-900 mt-4 mb-3 group-hover:text-orange-600 transition-colors`}>
-                      {item.title}
-                    </strong>
-                    <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-500 group-hover:text-slate-800">
-                      <span>{isEn ? 'View service' : 'Xem dịch vụ'}</span>
-                      <ArrowUpRight size={13} />
-                    </span>
-                  </a>
+                    <a
+                      href={href}
+                      onClick={(e) => {
+                        if (!onSelectService || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) {
+                          return;
+                        }
+                        e.preventDefault();
+                        onSelectService(item.id);
+                      }}
+                      className="group w-full border-t-2 border-slate-200 hover:border-t-orange-600 pt-5 flex flex-col items-start transition-colors"
+                    >
+                      <Layers size={24} className={p.accentText} />
+                      <strong className={`${typeH4} text-slate-900 mt-4 mb-3 group-hover:text-orange-600 transition-colors`}>
+                        {item.title}
+                      </strong>
+                      <span className="mt-auto inline-flex items-center gap-1 text-xs font-semibold text-slate-500 group-hover:text-slate-800">
+                        <span>{isEn ? 'View service' : 'Xem dịch vụ'}</span>
+                        <ArrowUpRight size={13} />
+                      </span>
+                    </a>
+                  </RevealItem>
                 );
               })}
             </div>
@@ -284,6 +296,7 @@ export function ServiceLandingView({
         onClose={() => setLightboxImage(null)}
         isEn={isEn}
       />
-    </div>
+      </div>
+    </MotionProvider>
   );
 }

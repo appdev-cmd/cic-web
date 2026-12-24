@@ -7,6 +7,7 @@ import type {
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeBodyLead, typeH2, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface FeatureGalleryBlockProps {
@@ -170,9 +171,9 @@ export function FeatureGalleryBlock({
   ) : null;
 
   return (
-    <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
+    <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 overflow-x-clip ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className={`mb-9 pb-6 border-b ${isDark ? 'border-white/15' : 'border-slate-200'}`}>
+        <Reveal variant="up" distance="sm" className={`mb-9 pb-6 border-b ${isDark ? 'border-white/15' : 'border-slate-200'}`}>
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${isDark ? p.darkAccentText : p.eyebrow}`}>
               {block.eyebrow}
@@ -183,7 +184,7 @@ export function FeatureGalleryBlock({
               {block.title}
             </h2>
           )}
-        </div>
+        </Reveal>
 
         {/* Optional Horizontal Metric Strip (Wind `.requirements`: 12 tháng | LiDAR / SoDAR | 3D) */}
         {metrics.length > 0 && (
@@ -193,8 +194,14 @@ export function FeatureGalleryBlock({
             }`}
           >
             {metrics.map((m, idx) => (
-              <div
+              <RevealItem
                 key={idx}
+                index={idx}
+                columns={3}
+                step={0.08}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
                 className={`border-l-2 pl-5 ${isDark ? p.darkBorderLeft : p.accentBorderLeft}`}
               >
                 <strong className={`block text-3xl sm:text-[32px] font-bold tracking-[-0.03em] leading-tight ${isDark ? p.heroAccentText : p.accentText}`}>
@@ -203,19 +210,30 @@ export function FeatureGalleryBlock({
                 <span className={`block mt-1.5 text-[13px] leading-snug ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
                   {m.label}
                 </span>
-              </div>
+              </RevealItem>
             ))}
           </div>
         )}
 
         {isStackedGallery ? (
           <div className="space-y-9">
-            {textCol}
+            <Reveal variant="up" distance="sm">{textCol}</Reveal>
             {hasImages && (
               <div className={stackedGridClass}>
-                {images.map((img, idx) =>
-                  renderFigure(img, idx, isContain ? 'aspect-[4/3]' : 'aspect-[16/10]', getStackedFigureSpan(idx)),
-                )}
+                {images.map((img, idx) => (
+                  <RevealItem
+                    key={idx}
+                    index={idx}
+                    columns={images.length === 4 ? 4 : 3}
+                    step={0.07}
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
+                    className={getStackedFigureSpan(idx)}
+                  >
+                    {renderFigure(img, idx, isContain ? 'aspect-[4/3]' : 'aspect-[16/10]')}
+                  </RevealItem>
+                ))}
               </div>
             )}
           </div>
@@ -231,13 +249,13 @@ export function FeatureGalleryBlock({
           >
             {isLeft ? (
               <>
-                {splitGalleryCol}
-                {textCol}
+                <Reveal variant="left" distance="sm" delay={0.08} className="min-w-0">{splitGalleryCol}</Reveal>
+                <Reveal variant="right" distance="sm" className="min-w-0">{textCol}</Reveal>
               </>
             ) : (
               <>
-                {textCol}
-                {splitGalleryCol}
+                <Reveal variant="left" distance="sm" className="min-w-0">{textCol}</Reveal>
+                <Reveal variant="right" distance="sm" delay={0.08} className="min-w-0">{splitGalleryCol}</Reveal>
               </>
             )}
           </div>

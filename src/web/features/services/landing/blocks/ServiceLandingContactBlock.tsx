@@ -9,6 +9,7 @@ import type {
 import { submitCustomerInteractionAction } from '@/features/contact/server/actions';
 import { FormConsentCheckbox, FormFieldError } from '@/shared/components/forms/FormConsentCheckbox';
 import { typeButton, typeH2, typeH3, typeLabel } from '@/shared/components/Typography';
+import { Reveal } from '@shared/motion';
 import { SYSTEM_CTA_IDS, SYSTEM_FORM_IDS } from '@/shared/customerInteractionContract';
 import { enrichSubmissionSource, navigateToThankYou } from '@/shared/lib/analytics';
 import {
@@ -136,11 +137,11 @@ export function ServiceLandingContactBlock({
   return (
     <section
       id={block.id || 'lien-he'}
-      className="py-16 md:py-20 scroll-mt-28 bg-slate-100"
+      className="py-16 md:py-20 scroll-mt-28 bg-slate-100 overflow-x-clip"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
-          <div>
+          <Reveal variant="left" distance="sm">
             <span className={`block ${typeLabel} mb-3 ${p.eyebrow}`}>
               {block.eyebrow || (isEn ? 'CONNECT WITH CIC' : 'KẾT NỐI VỚI CIC')}
             </span>
@@ -183,9 +184,9 @@ export function ServiceLandingContactBlock({
             <p className="mt-6 pt-5 border-t border-slate-200/90 text-sm text-slate-500 leading-relaxed max-w-[420px]">
               {address}
             </p>
-          </div>
+          </Reveal>
 
-          <div className={`bg-white rounded-[10px] border border-slate-200 border-t-[3px] ${p.accentBorderTop} p-6 sm:p-8 shadow-md`}>
+          <Reveal variant="right" distance="sm" delay={0.1} className={`bg-white rounded-[10px] border border-slate-200 border-t-[3px] ${p.accentBorderTop} p-6 sm:p-8 shadow-md`}>
             <h3 className={`${typeH3} text-slate-900 mb-2`}>
               {block.formHeading || (isEn ? 'Discuss Your Needs' : 'Trao đổi nhu cầu tư vấn')}
             </h3>
@@ -334,7 +335,7 @@ export function ServiceLandingContactBlock({
                 </button>
               </form>
             )}
-          </div>
+          </Reveal>
         </div>
       </div>
     </section>
