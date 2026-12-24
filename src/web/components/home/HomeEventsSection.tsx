@@ -8,7 +8,11 @@ import { MOTION_DURATION, Reveal, staggerDelay } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
 import { usePublicSettings } from '@/shared/context/PublicSettingsContext';
 import { sanitizeHref } from '@/shared/lib/sanitize';
-import { buildLocalizedStaticHref, buildPublicDetailHref } from '@/web/utils/publicLinks';
+import {
+  buildEventRegistrationHref,
+  buildLocalizedStaticHref,
+  buildPublicDetailHref,
+} from '@/web/utils/publicLinks';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 export type HomeEventDisplayItem = {
   id?: string | number;
@@ -73,6 +77,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
   };
 
   const mainDetailHref = getDetailHref(mainEvent);
+  const mainRegisterHref = buildEventRegistrationHref(locale, String(mainEvent.slug || mainEvent.id || '').trim());
   const mainRegistrationHref = getExternalRegistrationHref(mainEvent);
   const allEventsHref =
     (ctaUrl ? sanitizeHref(ctaUrl, '') : '') ||
@@ -134,31 +139,24 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                   {mainEvent.loc || 'Online (Zoom)'}
                 </div>
               </div>
-              {mainEvent.isPast ? (
-                <Link
-                  href={mainDetailHref}
-                  className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
-                >
-                  {isEn ? 'View Details' : 'Xem chi tiết'} <ArrowRight size={16} />
-                </Link>
-              ) : mainRegistrationHref ? (
+              {mainRegistrationHref ? (
                 <a
                   href={mainRegistrationHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
                 >
-                  {isEn ? 'Register Now' : 'Đăng ký tham dự ngay'} <ArrowRight size={16} />
+                  {isEn ? 'Register Now' : 'Đăng ký ngay'} <ArrowRight size={16} />
                 </a>
               ) : (
                 <Link
-                  href={mainDetailHref}
+                  href={mainRegisterHref}
                   onClick={() => {
                     if (setIsRegisteringEvent) setIsRegisteringEvent(true);
                   }}
                   className="px-6 py-3 bg-orange-600 hover:bg-orange-500 text-white rounded-[8px] font-black uppercase tracking-wide border-2 border-orange-600 hover:border-orange-500 transition-colors shadow-xl active:scale-95 btn-modern-interaction text-xs sm:text-sm cursor-pointer inline-flex items-center gap-2"
                 >
-                  {isEn ? 'Register Now' : 'Đăng ký tham dự ngay'} <ArrowRight size={16} />
+                  {isEn ? 'Register Now' : 'Đăng ký ngay'} <ArrowRight size={16} />
                 </Link>
               )}
             </div>

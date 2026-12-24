@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRight, Clock, Newspaper, TrendingUp } from 'lucide-react';
+import { Clock, Newspaper, TrendingUp } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
 import { MOTION_DURATION, Reveal, staggerDelay } from '@shared/motion';
@@ -66,11 +66,6 @@ export function NewsHeroSection({
             <h2 className="text-xl lg:text-3xl font-black text-white uppercase leading-tight group-hover:text-orange-400 transition-colors line-clamp-3">
               {mainStory.title}
             </h2>
-
-            <div className="pt-1 flex items-center gap-2 text-xs font-black uppercase tracking-widest text-[#FC5115] pr-2">
-              <span>{t.news.readMore}</span>
-              <ArrowRight size={16} className="transform group-hover:translate-x-1 transition-transform duration-300 shrink-0" />
-            </div>
           </div>
         </Link>
       </Reveal>

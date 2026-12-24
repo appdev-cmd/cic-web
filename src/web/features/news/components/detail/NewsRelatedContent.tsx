@@ -3,7 +3,6 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  ChevronRight,
   MapPin,
 } from 'lucide-react';
 import type { EventItem } from '@/shared/types';
@@ -76,10 +75,6 @@ export function NewsRelatedContent({
                     <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
                       {decodeHtmlEntities(proj.name)}
                     </h4>
-                    <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-center text-[13px] font-bold text-orange-600 gap-1">
-                      <span>{locale === 'en' ? 'Read more' : 'Đọc tiếp'}</span>
-                      <ChevronRight size={14} />
-                    </div>
                   </div>
                 </Link>
               </RevealItem>
@@ -137,10 +132,6 @@ export function NewsRelatedContent({
                     <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">
                       {decodeHtmlEntities(evt.title)}
                     </h4>
-                    <div className="mt-auto pt-2.5 border-t border-slate-100 flex items-center text-[13px] font-bold text-orange-600 gap-1">
-                      <span>{locale === 'en' ? 'Read more' : 'Đọc tiếp'}</span>
-                      <ChevronRight size={14} />
-                    </div>
                   </div>
                 </Link>
               </RevealItem>

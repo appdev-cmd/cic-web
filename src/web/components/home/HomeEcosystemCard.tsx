@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import type { HomeEcosystemItem } from '../HomeEcosystemSection';
 import {
@@ -111,14 +110,6 @@ export const HomeEcosystemCard: React.FC<HomeEcosystemCardProps> = ({
             )}
           </p>
         ) : null}
-
-        <span className="mt-3.5 inline-flex items-center gap-1.5 text-xs font-bold text-white transition-colors duration-200 group-hover:text-orange-300 sm:mt-4 sm:text-[13px]">
-          {isEn ? 'Explore solution' : 'Chi tiết giải pháp'}
-          <ArrowRight
-            className="size-3.5 transition-transform duration-200 group-hover:translate-x-1 sm:size-4"
-            aria-hidden="true"
-          />
-        </span>
       </div>
 
       {!editMode ? (

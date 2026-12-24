@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { MOTION_DURATION, RevealItem } from '@shared/motion';
-import { ArrowRight, Clock, Newspaper } from 'lucide-react';
+import { Clock, Newspaper } from 'lucide-react';
 import type { PublicNewsItem } from '../../types';
 import { useI18n } from '@/shared/i18n';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
@@ -22,7 +22,7 @@ export function NewsCard({
   getTypeSimpleText,
 }: NewsCardProps) {
   const [hasImgError, setHasImgError] = React.useState(false);
-  const { t, locale } = useI18n();
+  const { locale } = useI18n();
   const imgSrc = news.img?.trim() || '';
   const detailHref = buildPublicDetailHref(locale, 'news', news.slug || news.id);
 
@@ -73,11 +73,6 @@ export function NewsCard({
             {news.title}
           </Link>
         </h3>
-
-        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-black uppercase tracking-wider text-[#FC5115] pr-2">
-          <span>{t.news.readMore}</span>
-          <ArrowRight size={14} className="transform group-hover:translate-x-1 transition-transform duration-300 shrink-0" />
-        </div>
       </div>
     </RevealItem>
   );
