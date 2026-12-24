@@ -7,6 +7,7 @@ import {
   getDefaultDevelopedSoftware,
   normalizeDevelopedSoftwareConfig,
 } from '@/shared/page-content/developedSoftwareDefaults';
+import { normalizeHomeEcosystemItem } from '@/shared/page-content/ecosystemItemNormalizer';
 import { parseLocaleNumber } from '@/shared/visual-editing/inlineTextEditing';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
@@ -471,39 +472,9 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     const rawItems = Array.isArray(cfg.items) ? cfg.items : [];
     const items: readonly HomeEcosystemItemModel[] =
       rawItems.length > 0
-        ? rawItems.map((item: Record<string, unknown>, idx: number) => {
-            const desc =
-              typeof item.desc === 'string' && item.desc
-                ? item.desc
-                : typeof item.description === 'string'
-                ? item.description
-                : '';
-            const badge =
-              typeof item.badge === 'string' && item.badge
-                ? item.badge
-                : typeof item.tag === 'string' && item.tag
-                ? item.tag
-                : 'Công nghệ';
-            const img = normalizeImageUrl(item.image || item.imageId || item.img);
-            return {
-              id: String(item.id || `eco-${idx + 1}`),
-              title: typeof item.title === 'string' ? item.title : '',
-              desc,
-              tag: badge,
-              badge,
-              link: typeof item.link === 'string' ? item.link : '',
-              image: img,
-              imageId: typeof item.imageId === 'string' ? item.imageId : undefined,
-              view: item.view === 'services' ? ('services' as const) : ('products' as const),
-              activeLink: item.activeLink === 'Dịch vụ' ? ('Dịch vụ' as const) : ('Sản phẩm' as const),
-              serviceId:
-                typeof item.serviceId === 'string'
-                  ? item.serviceId
-                  : item.serviceId === null
-                  ? null
-                  : undefined,
-            };
-          })
+        ? rawItems.map((item: Record<string, unknown>, idx: number) =>
+            normalizeHomeEcosystemItem(item, idx, { normalizeImage: normalizeImageUrl }),
+          )
         : ecosystem.items;
     ecosystem = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : ecosystem.badge,

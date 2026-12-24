@@ -58,6 +58,8 @@ export interface HomeEcosystemItemModel {
   view?: 'products' | 'services';
   activeLink?: 'Sản phẩm' | 'Dịch vụ';
   serviceId?: string | null;
+  capabilities?: readonly string[];
+  relatedIds?: readonly string[];
 }
 
 export interface HomeEcosystemModel {

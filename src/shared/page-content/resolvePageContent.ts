@@ -1,4 +1,5 @@
 import type { AboutCapacityMetricModel, AboutPageModel, AboutStrategyCoreValueModel, AboutTimelineMilestoneModel, CapacityExperiencePageModel, ContactBranchModel, ContactPageModel, HomePageModel, HomeProjectModel, HomeStatModel, HomeEventItemModel, HomeNewsItemModel, HomePartnerItemModel } from './models';
+import { normalizeHomeEcosystemItem } from './ecosystemItemNormalizer';
 import {
   getDefaultDevelopedSoftware,
   normalizeDevelopedSoftwareConfig,
@@ -239,19 +240,7 @@ function resolveHomeContent(
     const rawItems = Array.isArray(cfg.items) ? cfg.items : [];
     const items = rawItems
       .filter((item): item is Record<string, unknown> => isRecord(item))
-      .map((item, idx) => ({
-        id: typeof item.id === 'string' ? item.id : `eco-${idx + 1}`,
-        title: typeof item.title === 'string' ? item.title : '',
-        desc: typeof item.description === 'string' ? item.description : (typeof item.desc === 'string' ? item.desc : ''),
-        tag: typeof item.tag === 'string' ? item.tag : (typeof item.badge === 'string' ? item.badge : ''),
-        link: typeof item.link === 'string' ? item.link : '',
-        badge: typeof item.badge === 'string' ? item.badge : (typeof item.tag === 'string' ? item.tag : 'Công nghệ'),
-        imageId: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.image === 'string' ? item.image : ''),
-        image: typeof item.imageId === 'string' && item.imageId ? item.imageId : (typeof item.image === 'string' ? item.image : ''),
-        view: item.view === 'services' ? ('services' as const) : ('products' as const),
-        activeLink: item.activeLink === 'Dịch vụ' ? ('Dịch vụ' as const) : ('Sản phẩm' as const),
-        serviceId: typeof item.serviceId === 'string' ? item.serviceId : null,
-      }));
+      .map((item, idx) => normalizeHomeEcosystemItem(item, idx));
     if (items.length > 0) {
       ecosystem = {
         badge: typeof cfg.badge === 'string' ? cfg.badge : ecosystem?.badge,

@@ -91,7 +91,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'home.ecosystem': {
-    label: 'Hệ sinh thái công nghệ', description: 'Bố cục Bento ô lớn–nhỏ (2 ô nổi bật đầu + lưới linh hoạt tự lấp kín hàng với 7–8 mục), mỗi mục có ảnh và liên kết riêng.', canHide: true, canMove: true,
+    label: 'Hệ sinh thái công nghệ', description: 'Bố cục Master–Detail liền mạch: cột trái chọn nhanh các nhóm giải pháp, cột phải hiển thị ảnh 21:9, mô tả, chip năng lực nổi bật, giải pháp liên quan và nút xem chi tiết.', canHide: true, canMove: true,
     editableContract: {
       sectionKey: 'home.ecosystem',
       fields: [

@@ -107,12 +107,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
       return content.ecosystem.items.map((item, idx) => ({
         id: item.id || `eco-${idx + 1}`,
         title: item.title,
-        description: item.desc || (item as any).description || '',
+        description: item.desc || '',
         badge: item.badge || item.tag || 'Công nghệ',
         image: (item.image || item.imageId || '').trim(),
+        link: item.link || '',
         view: item.view ?? 'products',
         activeLink: item.activeLink ?? 'Sản phẩm',
         serviceId: item.serviceId ?? null,
+        capabilities: item.capabilities,
+        relatedIds: item.relatedIds,
       }));
     }
     return [

@@ -41,7 +41,6 @@
     "src/cms/modules/projects/ProjectsManager.tsx": 797,
     "src/cms/modules/sales_owners/SalesOwnersManager.tsx": 844,
     "src/cms/modules/services/ServicesManager.tsx": 990,
-    "src/cms/modules/static_pages/builder/drawer/VisualCollectionDrawerTabs.tsx": 560,
     "src/cms/modules/static_pages/builder/PageBuilderDataDrawer.tsx": 586,
     "src/cms/modules/static_pages/builder/PageBuilderToolbar.tsx": 507,
     "src/cms/modules/static_pages/editor/ConfigField.tsx": 489,
