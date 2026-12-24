@@ -89,7 +89,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
         </Reveal>
 
         <Reveal variant="up" distance="md" delay={0.06} disabled={editMode}>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(290px,0.72fr)_minmax(0,1.62fr)] lg:gap-4 lg:items-stretch">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(300px,0.76fr)_minmax(0,1.44fr)] lg:gap-4 lg:items-stretch">
             {/* Left selector rail: tight 8px gap, equal-height items flush with detail card */}
             <div
               data-page-collection="ecosystem"
@@ -99,7 +99,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                   ? 'CIC technology ecosystem categories'
                   : 'Các nhóm giải pháp trong hệ sinh thái CIC'
               }
-              className="flex flex-col gap-2 lg:h-[524px]"
+              className="flex flex-col gap-2 lg:h-[560px]"
             >
               {items.map((item, index) => {
                 const isActive = index === activeIndex;
@@ -118,7 +118,7 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
                         : 'border-slate-200 bg-white hover:border-orange-300 hover:bg-[#fffcf8] hover:shadow-xs'
                     }`}
                   >
-                    <span className="h-[44px] w-[60px] shrink-0 overflow-hidden rounded-[6px] border border-slate-900/5 bg-slate-100">
+                    <span className="h-[42px] w-[66px] shrink-0 overflow-hidden rounded-[6px] border border-slate-900/5 bg-slate-100">
                       {thumbSrc ? (
                         <img
                           src={thumbSrc}

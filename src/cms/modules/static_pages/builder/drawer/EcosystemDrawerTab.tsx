@@ -51,7 +51,7 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
             Hệ sinh thái công nghệ ({items.length} giải pháp)
           </h3>
           <p className="text-xs text-slate-500">
-            Kéo thả để đổi thứ tự; chỉnh ảnh (tỉ lệ 21:9), nhãn, tiêu đề, mô tả, 3 năng lực nổi bật, liên kết đích và giải pháp liên quan.
+            Kéo thả để đổi thứ tự; chỉnh ảnh (chuẩn 16:9), nhãn, tiêu đề, mô tả ngắn 2 dòng, liên kết đích và giải pháp liên quan.
           </p>
         </div>
         <button

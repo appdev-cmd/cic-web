@@ -28,7 +28,6 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
   onSelectAction,
 }) => {
   const imageSrc = item.image?.trim() ?? '';
-  const capabilities = item.capabilities ?? [];
   const relatedItems = (item.relatedIds ?? [])
     .map((relId) => {
       const targetIndex = allItems.findIndex((candidate) => candidate.id === relId);
@@ -92,7 +91,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
 
   const cardBody = (
     <>
-      <div className="relative w-full h-[220px] sm:h-[244px] lg:h-[252px] overflow-hidden bg-slate-100 shrink-0">
+      <div className="relative w-full aspect-[16/9] lg:aspect-auto lg:flex-1 lg:min-h-0 overflow-hidden bg-slate-100">
         {imageSrc ? (
           <img
             src={imageSrc}
@@ -109,17 +108,10 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
         )}
       </div>
 
-      <div className="flex flex-1 min-h-0 flex-col p-5 sm:px-6 sm:py-5">
-        <span
-          data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'badge'])}
-          className="shrink-0 text-[11px] font-bold uppercase tracking-[0.08em] text-orange-700 mb-1"
-        >
-          {item.badge}
-        </span>
-
+      <div className="shrink-0 flex flex-col px-5 py-4 sm:px-6 sm:py-4.5">
         <h3
           data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'title'])}
-          className="shrink-0 font-display text-xl sm:text-[23px] font-black leading-[1.22] tracking-[-0.02em] text-slate-950"
+          className="font-display text-xl sm:text-[23px] font-black leading-[1.22] tracking-[-0.02em] text-slate-950"
         >
           {hasSafeInlineHtml(item.title) ? (
             <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.title) }} />
@@ -130,7 +122,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
 
         <p
           data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'description'])}
-          className="shrink-0 mt-2 max-w-[68ch] min-h-[44px] line-clamp-2 text-sm sm:text-[14.5px] leading-relaxed text-slate-600"
+          className="mt-1.5 max-w-[68ch] min-h-[48px] line-clamp-2 text-sm sm:text-[14.5px] leading-relaxed text-slate-600"
         >
           {hasSafeInlineHtml(item.description) ? (
             <span dangerouslySetInnerHTML={{ __html: sanitizeInlineTextHtml(item.description) }} />
@@ -139,22 +131,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
           )}
         </p>
 
-        {capabilities.length > 0 && (
-          <div className="shrink-0 mt-3 flex flex-wrap gap-2">
-            {capabilities.slice(0, 4).map((cap, idx) => (
-              <span
-                key={`${cap}-${idx}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-orange-600 shrink-0" aria-hidden="true" />
-                <span>{cap}</span>
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-auto shrink-0 pt-3.5">
-          <div className="border-t border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-3.5 border-t border-slate-100 pt-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 lg:min-h-[54px]">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] min-w-0">
               {relatedItems.length > 0 && (
                 <>
@@ -182,7 +159,6 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
             </div>
 
             {renderCta()}
-          </div>
         </div>
       </div>
     </>
@@ -191,7 +167,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
   return (
     <article
       data-ecosystem-detail-card
-      className="group flex h-full lg:h-[524px] flex-col overflow-hidden rounded-[12px] border border-slate-200 bg-white shadow-[0_14px_36px_-20px_rgba(15,23,42,0.16)]"
+      className="group flex h-full lg:h-[560px] flex-col overflow-hidden rounded-[12px] border border-slate-200 bg-white shadow-[0_14px_36px_-20px_rgba(15,23,42,0.16)]"
       aria-live="polite"
     >
       {editMode ? (

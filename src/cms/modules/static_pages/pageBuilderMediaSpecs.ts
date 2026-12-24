@@ -19,12 +19,12 @@ const HOME_HERO_SPEC: PageBuilderMediaSpec = {
 };
 
 const HOME_ECOSYSTEM_SPEC: PageBuilderMediaSpec = {
-  shortBadge: '1400×600 (~21:9)',
-  compactBadge: '21:9 · 1400×600',
-  ratio: '~21:9',
-  recommendedSize: '1400×600 px',
+  shortBadge: '1600×900 (16:9)',
+  compactBadge: '16:9 · 1600×900',
+  ratio: '16:9',
+  recommendedSize: '1600×900 px',
   fit: 'cover',
-  tip: 'Ảnh ngang tỉ lệ rộng (~21:9, cover) đặt ở nửa trên thẻ chi tiết, không có chữ đè lên ảnh.',
+  tip: 'Ảnh ngang tỉ lệ chuẩn 16:9 (cover) đặt phủ kín phần trên thẻ chi tiết, không có chữ đè lên ảnh.',
 };
 
 const AWARD_SPEC: PageBuilderMediaSpec = {
