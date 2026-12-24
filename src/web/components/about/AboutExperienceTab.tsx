@@ -149,18 +149,26 @@ export function AboutExperienceTab({
                 }),
                 bindingRegistry
               )}
-              className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-16 w-full"
+              className={`grid gap-4 md:gap-5 mb-16 w-full ${
+                displayedMetrics.length === 5
+                  ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'
+                  : displayedMetrics.length === 3
+                    ? 'grid-cols-1 sm:grid-cols-3'
+                    : 'grid-cols-2 md:grid-cols-4'
+              }`}
             >
               {displayedMetrics.map((metric, index) => {
                 if (!metric || typeof metric !== 'object') return null;
                 const metricId = metric.id ?? `cap-${index}`;
                 const itemPath = createCollectionItemPath('metrics', metricId);
+                const isLastOddMobile =
+                  displayedMetrics.length % 2 === 1 && index === displayedMetrics.length - 1;
                 return (
                   <RevealItem
                     key={metric.id ? `cap-metric-${metric.id}-${index}` : `cap-metric-${index}`}
                     index={index}
-                    columns={4}
-                    step={0.1}
+                    columns={displayedMetrics.length === 5 ? 5 : 4}
+                    step={0.08}
                     variant="up"
                     distance="md"
                     duration={MOTION_DURATION.base}
@@ -177,7 +185,9 @@ export function AboutExperienceTab({
                       }),
                       bindingRegistry
                     )}
-                    className={`bg-slate-50 p-6 rounded-[10px] border border-slate-200 flex flex-col items-center text-center ${
+                    className={`bg-slate-50 px-4 py-6 rounded-[10px] border border-slate-200 flex flex-col items-center justify-center text-center ${
+                      isLastOddMobile ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
                       renderPolicy.motionEnabled ? 'hover:border-orange-500 hover:shadow-md transition-all' : ''
                     }`}
                   >
@@ -195,7 +205,7 @@ export function AboutExperienceTab({
                         bindingRegistry
                       )}
                       data-page-builder-config-path={JSON.stringify(['metrics', index, 'value'])}
-                      className="text-3xl md:text-4xl font-black text-orange-600 mb-2"
+                      className="text-3xl lg:text-4xl font-black text-orange-600 mb-2 tabular-nums"
                     >
                       {metric.value}
                     </div>
@@ -213,7 +223,7 @@ export function AboutExperienceTab({
                         bindingRegistry
                       )}
                       data-page-builder-config-path={JSON.stringify(['metrics', index, 'label'])}
-                      className="text-xs md:text-sm font-bold text-slate-600 uppercase"
+                      className="text-xs md:text-[13px] font-bold text-slate-600 uppercase leading-snug"
                     >
                       {metric.label}
                     </div>

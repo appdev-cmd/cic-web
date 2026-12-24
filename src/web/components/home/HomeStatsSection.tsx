@@ -34,7 +34,7 @@ export const HomeStatsSection: React.FC<HomeStatsSectionProps> = ({
   const hasOddMobileItem = homeStats.length % 2 === 1;
 
   return (
-    <section id={SECTION_ANCHOR_IDS.homeStats} data-page-builder-section-key="home.stats" className="py-10 sm:py-12 bg-slate-50/30 relative overflow-hidden border-t border-slate-100 z-10">
+    <section id={SECTION_ANCHOR_IDS.homeStats} data-page-builder-section-key="home.stats" className="py-10 sm:py-12 bg-slate-100/75 relative overflow-hidden border-t border-slate-200/80 z-10">
       <div className="max-w-7xl mx-auto px-6 relative z-10">
         <div
           {...bindElement<HTMLDivElement>(createElementBinding({

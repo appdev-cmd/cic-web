@@ -99,7 +99,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
     <section
       data-page-builder-section-key="home.news"
       id={SECTION_ANCHOR_IDS.homeNews}
-      className="py-10 sm:py-12 bg-slate-50/40 border-t border-slate-100 z-10 relative"
+      className="py-10 sm:py-12 bg-slate-100/75 border-t border-slate-200/80 z-10 relative"
     >
       <div className="max-w-[1384px] mx-auto px-3 sm:px-6">
         <Reveal variant="up" distance="sm" className="max-w-7xl mx-auto">
@@ -183,7 +183,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
 
                         {/* Text flush with image left edge (zero horizontal padding) */}
                         <div className="pt-4 pb-5 flex-1 flex flex-col text-left">
-                          <div className="flex items-center gap-2 text-xs font-medium text-slate-400 mb-2">
+                          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-2">
                             <span>{news.date}</span>
                             {news.category ? (
                               <>
@@ -198,7 +198,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
                         </div>
 
                         {/* Clean editorial bottom hairline with accent segment */}
-                        <div className="mt-auto relative h-[2px] w-full bg-slate-200 overflow-hidden">
+                        <div className="mt-auto relative h-[2px] w-full bg-slate-300/70 overflow-hidden">
                           <span className="block h-full w-1/3 bg-orange-600 group-hover:w-full transition-all duration-300" />
                         </div>
                       </Link>

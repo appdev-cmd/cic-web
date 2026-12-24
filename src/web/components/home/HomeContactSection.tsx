@@ -136,7 +136,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
   };
 
   return (
-    <section data-page-builder-section-key="home.contact_cta" id="contact" className="py-10 sm:py-12 border-t border-slate-100 bg-slate-50/50 overflow-hidden relative z-10">
+    <section data-page-builder-section-key="home.contact_cta" id="contact" className="py-10 sm:py-12 border-t border-slate-200/80 bg-slate-100/75 overflow-hidden relative z-10">
       <div className="absolute inset-0 z-0">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-orange-600 opacity-5 blur-[150px] rounded-full translate-x-1/2 -translate-y-1/2"></div>
       </div>
@@ -164,7 +164,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
             
             <div className="space-y-6">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-[8px] bg-slate-100 flex items-center justify-center text-slate-950 flex-shrink-0">
+                <div className="w-12 h-12 rounded-[8px] bg-white border border-slate-200/80 flex items-center justify-center text-slate-950 flex-shrink-0 shadow-xs">
                   <Phone size={24} />
                 </div>
                 <div>
@@ -173,7 +173,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
                 </div>
               </div>
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-[8px] bg-slate-100 flex items-center justify-center text-slate-950 flex-shrink-0">
+                <div className="w-12 h-12 rounded-[8px] bg-white border border-slate-200/80 flex items-center justify-center text-slate-950 flex-shrink-0 shadow-xs">
                   <Mail size={24} />
                 </div>
                 <div>
@@ -188,7 +188,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({ contactC
             variant="right"
             distance="md"
             delay={0.18}
-            className="bg-slate-50 rounded-[10px] p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.1)] border border-slate-100 relative"
+            className="bg-white rounded-[10px] p-10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.08)] border border-slate-200/80 relative"
           >
             <h3 className="text-2xl font-black text-slate-950 mb-8">{isEn ? 'Request a Consultation' : 'Gửi yêu cầu tư vấn'}</h3>
             

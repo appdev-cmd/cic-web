@@ -171,6 +171,7 @@ export function getLegacyAboutCapacityContent(locale: 'vi' | 'en' = 'vi'): About
       metrics: [
         { id: 'legacy-about-capacity-metric-en-1', value: '150+', label: 'Certified Specialists' },
         { id: 'legacy-about-capacity-metric-en-2', value: '100+', label: 'Global Tech Partners' },
+        { id: 'legacy-about-capacity-metric-en-5', value: '4,000+', label: 'Clients' },
         { id: 'legacy-about-capacity-metric-en-3', value: '5,000+', label: 'Delivered Projects' },
         { id: 'legacy-about-capacity-metric-en-4', value: '35+', label: 'Years Experience' },
       ],
@@ -181,6 +182,7 @@ export function getLegacyAboutCapacityContent(locale: 'vi' | 'en' = 'vi'): About
     metrics: [
       { id: 'legacy-about-capacity-metric-1', value: '150+', label: 'Nhân sự chất lượng cao' },
       { id: 'legacy-about-capacity-metric-2', value: '100+', label: 'Đối tác toàn cầu' },
+      { id: 'legacy-about-capacity-metric-5', value: '4.000+', label: 'Khách hàng' },
       { id: 'legacy-about-capacity-metric-3', value: '5.000+', label: 'Dự án thành công' },
       { id: 'legacy-about-capacity-metric-4', value: '35+', label: 'Năm kinh nghiệm' },
     ],

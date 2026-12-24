@@ -335,7 +335,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'about.capacity': {
-    label: 'Năng lực doanh nghiệp', description: 'Giới thiệu và bốn chỉ số năng lực.',
+    label: 'Năng lực doanh nghiệp', description: 'Giới thiệu và các chỉ số năng lực.',
     editableContract: {
       sectionKey: 'about.capacity',
       fields: [

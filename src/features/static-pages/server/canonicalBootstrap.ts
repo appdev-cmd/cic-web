@@ -1,6 +1,7 @@
 import 'server-only';
 import { getPostgresClient, withTransaction } from '@/server/db/postgres';
 import { getDefaultAboutOfferings } from '@/shared/page-content/aboutOfferingsDefaults';
+import { getLegacyAboutCapacityContent } from '@/shared/page-content/legacyPageContent';
 import { getDefaultDevelopedSoftware } from '@/shared/page-content/developedSoftwareDefaults';
 import { getDefaultHomePartners } from '@/shared/page-content/homePartnersDefaults';
 import { DEFAULT_PROFILE_FLIPBOOK_HREF } from '@/features/flipbook/domain/flipbookContract';
@@ -695,19 +696,11 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                   description: isEn
                     ? 'Through over 35 years of growth, CIC has built a high-caliber engineering workforce, a global partner network, and over 5,000 delivered projects.'
                     : 'Trải qua 35 năm hình thành và phát triển, CIC đã xây dựng được một đội ngũ nhân sự chất lượng cao, mạng lưới đối tác toàn cầu và danh mục khách hàng rộng khắp, khẳng định vị thế vững chắc trong lĩnh vực công nghệ và xây dựng.',
-                  metrics: isEn
-                    ? [
-                        { id: 'cap-1', value: '150+', label: 'Certified Specialists' },
-                        { id: 'cap-2', value: '100+', label: 'Global Tech Partners' },
-                        { id: 'cap-3', value: '5,000+', label: 'Delivered Projects' },
-                        { id: 'cap-4', value: '35+', label: 'Years Experience' },
-                      ]
-                    : [
-                        { id: 'cap-1', value: '150+', label: 'Nhân sự chất lượng cao' },
-                        { id: 'cap-2', value: '100+', label: 'Đối tác toàn cầu' },
-                        { id: 'cap-3', value: '5.000+', label: 'Dự án thành công' },
-                        { id: 'cap-4', value: '35+', label: 'Năm kinh nghiệm' },
-                      ],
+                  metrics: getLegacyAboutCapacityContent(locale).metrics.map((metric, idx) => ({
+                    id: `cap-${idx + 1}`,
+                    value: metric.value,
+                    label: metric.label,
+                  })),
                 },
               },
               {
