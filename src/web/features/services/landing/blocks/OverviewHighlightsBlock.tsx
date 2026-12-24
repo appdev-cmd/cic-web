@@ -48,7 +48,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
                     isDark ? `${p.darkBorderLeft} text-slate-200` : `${p.accentBorderLeft} text-slate-700`
                   }`}
                 >
-                  <RichTextContent html={block.introHtml} />
+                  <RichTextContent html={block.introHtml} tone={isDark ? 'inverse' : 'default'} />
                 </div>
               )}
 
@@ -101,7 +101,7 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
         <div className={hasRightCol ? 'grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] gap-10 lg:gap-14 items-center' : ''}>
           {block.introHtml && (
             <div className={`text-base leading-[1.75] max-w-[68ch] ${isDark ? 'text-slate-200' : 'text-slate-600'}`}>
-              <RichTextContent html={block.introHtml} />
+              <RichTextContent html={block.introHtml} tone={isDark ? 'inverse' : 'default'} />
             </div>
           )}
 
@@ -145,16 +145,31 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
               </ul>
             </div>
           ) : hasHighlights ? (
-            /* Dark Impact Box (BIM `.impact-box`) */
-            <div className={`p-7 sm:p-8 rounded-[6px] border-t-4 shadow-md text-white bg-[#0b1b36] ${p.accentBorderTop}`}>
+            /* Clean Slate Accent Box (replaces isolated dark `#0b1b36` box inside light sections) */
+            <div
+              className={`p-7 sm:p-8 rounded-[6px] border border-t-[3px] shadow-2xs ${p.accentBorderTop} ${
+                isDark
+                  ? 'border-white/15 bg-white/5 text-white'
+                  : 'border-slate-200/90 bg-slate-50/95 text-slate-900'
+              }`}
+            >
               {block.highlightsTitle && (
-                <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-slate-300 mb-4">
+                <span
+                  className={`block text-[11px] font-bold uppercase tracking-[0.12em] mb-4 ${
+                    isDark ? p.darkAccentText : p.eyebrow
+                  }`}
+                >
                   {block.highlightsTitle}
                 </span>
               )}
-              <ul className="divide-y divide-slate-700/80">
+              <ul className={`divide-y ${isDark ? 'divide-white/15' : 'divide-slate-200/80'}`}>
                 {block.highlights.map((item, idx) => (
-                  <li key={idx} className="py-3.5 first:pt-0 last:pb-0 text-[15px] leading-relaxed text-slate-100">
+                  <li
+                    key={idx}
+                    className={`py-3.5 first:pt-0 last:pb-0 text-[15px] leading-relaxed ${
+                      isDark ? 'text-slate-100' : 'text-slate-700'
+                    }`}
+                  >
                     {item}
                   </li>
                 ))}

@@ -50,7 +50,7 @@ export function OverviewEditor({ block, onChange }: Props) {
             }
             className="px-2.5 py-1.5 text-xs rounded-[8px] border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
           >
-            <option value="dark">Hộp nền tối (BIM)</option>
+            <option value="dark">Hộp xám sáng viền đỉnh cam (BIM / Đơn giá)</option>
             <option value="soft">Hộp màu nhạt (Điện gió)</option>
             <option value="editorial">Biên tập vạch nhấn dọc (Bền vững)</option>
           </select>

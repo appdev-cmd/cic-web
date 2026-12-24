@@ -82,7 +82,7 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                   onChange={(e) => onChange({ ...block, featuredFirst: e.target.checked })}
                   className="rounded border-slate-300 text-orange-600 focus:ring-orange-500"
                 />
-                Thẻ đầu tiên nổi bật rộng 2 cột (nền tối)
+                Thẻ đầu tiên nổi bật rộng 2 cột (viền nhấn cam)
               </label>
             )}
           </div>

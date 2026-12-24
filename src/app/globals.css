@@ -1075,6 +1075,19 @@ body::-webkit-scrollbar-corner,
   color: inherit;
 }
 
+.article-rich-content.article-rich-content--inverse {
+  color: inherit;
+}
+
+.article-rich-content.article-rich-content--inverse h1,
+.article-rich-content.article-rich-content--inverse h2,
+.article-rich-content.article-rich-content--inverse h3,
+.article-rich-content.article-rich-content--inverse h4,
+.article-rich-content.article-rich-content--inverse strong {
+  color: #ffffff;
+  border-bottom-color: rgba(255, 255, 255, 0.16);
+}
+
 .article-rich-content .legal-contact-box h1,
 .article-rich-content .legal-contact-box h2,
 .article-rich-content .legal-contact-box h3,

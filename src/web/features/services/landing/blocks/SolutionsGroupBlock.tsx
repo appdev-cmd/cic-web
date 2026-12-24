@@ -211,7 +211,7 @@ export function SolutionsGroupBlock({
                     </h3>
                     {item.bodyHtml && (
                       <div className={`text-[15px] leading-[1.7] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                        <RichTextContent html={item.bodyHtml} />
+                        <RichTextContent html={item.bodyHtml} tone={isDark ? 'inverse' : 'default'} />
                       </div>
                     )}
                   </article>
@@ -313,27 +313,29 @@ export function SolutionsGroupBlock({
                     key={item.id}
                     className={`rounded-[6px] p-6 sm:p-7 border transition-shadow ${spanClass} ${
                       isFeaturedCard
-                        ? 'text-white border-transparent shadow-sm bg-[#0b1b36]'
+                        ? `bg-orange-50/65 border-orange-200/90 border-t-[3px] ${p.accentBorderTop} shadow-2xs`
                         : 'bg-white border-slate-200 hover:shadow-sm'
                     }`}
                   >
                     <span
-                      className={`inline-block text-xs font-black tracking-[0.12em] tabular-nums mb-4 ${
-                        isFeaturedCard ? p.heroAccentText : p.eyebrow
-                      }`}
+                      className={`inline-block text-xs font-black tracking-[0.12em] tabular-nums mb-4 ${p.eyebrow}`}
                     >
                       {String(idx + 1).padStart(2, '0')}
                     </span>
                     {item.subtitle && (
-                      <span className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${isFeaturedCard ? p.heroAccentText : p.eyebrow}`}>
+                      <span className={`block text-[11px] font-bold uppercase tracking-wider mb-1 ${p.eyebrow}`}>
                         {item.subtitle}
                       </span>
                     )}
-                    <h3 className={`${typeH4} mb-2.5 ${isFeaturedCard ? 'text-white' : 'text-slate-900'}`}>
+                    <h3 className={`${typeH4} mb-2.5 text-slate-900`}>
                       {item.title}
                     </h3>
                     {item.bodyHtml && (
-                      <div className={`text-sm leading-relaxed ${isFeaturedCard ? 'text-slate-200' : 'text-slate-600'}`}>
+                      <div
+                        className={`text-sm leading-relaxed [&_p:last-child]:mb-0 ${
+                          isFeaturedCard ? 'text-slate-700' : 'text-slate-600'
+                        }`}
+                      >
                         <RichTextContent html={item.bodyHtml} />
                       </div>
                     )}
@@ -358,7 +360,9 @@ export function SolutionsGroupBlock({
                   </span>
                 </summary>
                 <div className={`pb-6 px-2 max-w-[68ch] text-base leading-[1.65] ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                  {item.bodyHtml && <RichTextContent html={item.bodyHtml} />}
+                  {item.bodyHtml && (
+                    <RichTextContent html={item.bodyHtml} tone={isDark ? 'inverse' : 'default'} />
+                  )}
                   {item.bullets && item.bullets.length > 0 && (
                     <ul className="space-y-2 mt-3">
                       {item.bullets.map((b, i) => (

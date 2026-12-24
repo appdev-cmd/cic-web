@@ -16,6 +16,7 @@ interface RichTextContentProps {
   html: string;
   className?: string;
   workspace?: 'vi' | 'en';
+  tone?: 'default' | 'inverse';
 }
 
 const ALIGN_WRAPPER_CLASS: Record<RichTextEmbedAlignment, string> = {
@@ -29,6 +30,7 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
   html,
   className = '',
   workspace = 'vi',
+  tone = 'default',
 }) => {
   const [modalForm, setModalForm] = useState<{ formId: string; title: string; ctaId?: string } | null>(null);
   const portalHostRef = useRef<HTMLDivElement | null>(null);
@@ -65,8 +67,11 @@ export const RichTextContent: React.FC<RichTextContentProps> = ({
     const tokens = new Set(className.split(/\s+/).filter(Boolean));
     tokens.add('ck-content');
     tokens.add('article-rich-content');
+    if (tone === 'inverse') {
+      tokens.add('article-rich-content--inverse');
+    }
     return Array.from(tokens).join(' ');
-  }, [className]);
+  }, [className, tone]);
 
   const renderEmbedNode = (embed: {
     kind: 'cta' | 'form';

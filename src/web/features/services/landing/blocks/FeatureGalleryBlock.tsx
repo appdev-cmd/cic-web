@@ -96,7 +96,7 @@ export function FeatureGalleryBlock({
             isStackedGallery ? 'md:columns-2 md:gap-12 [&_p]:mb-4 [&_p]:break-inside-avoid' : 'max-w-[68ch]'
           } ${isDark ? 'text-slate-300' : 'text-slate-600'}`}
         >
-          <RichTextContent html={block.bodyHtml} />
+          <RichTextContent html={block.bodyHtml} tone={isDark ? 'inverse' : 'default'} />
         </div>
       )}
       {bullets.length > 0 && (
