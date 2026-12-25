@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Calendar, MapPin, ArrowRight, ChevronRight } from 'lucide-react';
+import { Calendar, MapPin, ArrowRight } from 'lucide-react';
 import { SectionHeader } from '@shared/components/Typography';
 import { MOTION_DURATION, Reveal, staggerDelay } from '@shared/motion';
 import { useI18n } from '@/shared/i18n';
@@ -227,11 +227,8 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                         {ev.title}
                       </Link>
                     </h4>
-                    <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider mb-1.5">
+                    <div className="text-[11px] text-slate-500 font-bold uppercase tracking-wider">
                       {ev.date} • {ev.loc || (isEn ? 'Webinar' : 'Hội thảo')}
-                    </div>
-                    <div className="flex items-center gap-1 text-orange-600 text-[11px] font-bold uppercase tracking-wide">
-                      {isEn ? 'Details' : 'Chi tiết'} <ChevronRight size={12} />
                     </div>
                   </div>
                 </Reveal>
