@@ -240,7 +240,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                 href={allEventsHref}
                 data-page-builder-config-path={JSON.stringify(['ctaLabel'])}
                 data-page-builder-cta-key={JSON.stringify(['ctaUrl'])}
-                className="block w-full text-center py-2.5 bg-white border border-slate-300 text-slate-800 rounded-[8px] font-bold text-xs sm:text-sm hover:border-orange-600 hover:bg-orange-600 hover:text-white transition-all uppercase tracking-wider shadow-xs btn-modern-interaction cursor-pointer"
+                className="block w-full text-center py-2.5 bg-white border border-slate-300 text-slate-800 rounded-[8px] font-bold text-xs sm:text-sm hover:border-orange-400 hover:bg-orange-50 hover:text-orange-700 transition-colors duration-200 uppercase tracking-wider shadow-xs btn-modern-interaction cursor-pointer"
               >
                 <span>{ctaLabel || (isEn ? 'View All Events' : 'Xem tất cả sự kiện')}</span>
               </Link>
