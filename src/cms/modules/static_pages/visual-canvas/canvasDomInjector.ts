@@ -9,14 +9,9 @@ import { getPageBuilderMediaSpec, type PageBuilderMediaSpec } from '../pageBuild
 import { sectionDefinitions } from '../pageBuilderRegistry';
 import { parseLocaleNumber, parseNumberAndSuffix } from '../../../../shared/visual-editing/inlineTextEditing';
 import { serializeInlineElementValue } from '../builder/canvasTextFormatter';
+import { readLiveConfigPath, readLiveMediaBinding } from './canvasLivePathResolver';
 import type { DataDrawerTab } from '../builder/PageBuilderDataDrawer';
-import type {
-  PageBuilderConfigValue,
-  PageBuilderEntityOption,
-  PageBuilderEntityType,
-  PageBuilderPage,
-  PageBuilderSection,
-} from '../pageBuilderTypes';
+import type { PageBuilderConfigValue, PageBuilderEntityOption, PageBuilderEntityType, PageBuilderPage, PageBuilderSection } from '../pageBuilderTypes';
 
 export function editableNodes(root: HTMLElement, page: PageBuilderPage): HTMLElement[] {
   const explicitNodes = Array.from(root.querySelectorAll<HTMLElement>('[data-page-builder-section-key]'));
@@ -39,29 +34,10 @@ export function editableNodes(root: HTMLElement, page: PageBuilderPage): HTMLEle
 }
 
 export const inlineEditableKeys = new Set([
-  'title',
-  'subtitle',
-  'sub',
-  'description',
-  'desc',
-  'badge',
-  'eyebrow',
-  'phone',
-  'email',
-  'name',
-  'address',
-  'workingHours',
-  'vision',
-  'mission',
-  'label',
-  'text',
-  'submitLabel',
-  'successTitle',
-  'successMessage',
-  'categoryTag',
-  'readingTime',
-  'lastUpdated',
-  'ctaLabel',
+  'title', 'subtitle', 'sub', 'description', 'desc', 'badge', 'eyebrow',
+  'phone', 'email', 'name', 'address', 'workingHours', 'vision', 'mission',
+  'label', 'text', 'submitLabel', 'successTitle', 'successMessage',
+  'categoryTag', 'readingTime', 'lastUpdated', 'ctaLabel',
 ]);
 
 export function hasHtml(value: string): boolean {
@@ -404,6 +380,9 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     let reactOwnedChildren: Node[] = [];
 
     const onFocus = () => {
+      const livePath = readLiveConfigPath(node, path);
+      node.dataset.pageBuilderFieldPath = JSON.stringify(livePath);
+      node.dataset.pageBuilderInlineEdit = livePath.join('-');
       initialSerialized = readNodeValue();
       reactOwnedChildren = Array.from(node.childNodes);
       onSelect(section.id);
@@ -418,6 +397,7 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     };
 
     const commitValue = () => {
+      const livePath = readLiveConfigPath(node, path);
       const plainText = (node.textContent ?? '').trim();
       const nextSerialized = readNodeValue();
       if (nextSerialized === initialSerialized) return;
@@ -427,9 +407,9 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
       if (isNumeric) {
         const parsed = parseNumberAndSuffix(plainText);
         if (parsed !== null && onConfigValueChange) {
-          onConfigValueChange(section.id, path, parsed.value);
-          if (path[path.length - 1] === 'value') {
-            const suffixPath = [...path.slice(0, -1), 'suffix'];
+          onConfigValueChange(section.id, livePath, parsed.value);
+          if (livePath[livePath.length - 1] === 'value') {
+            const suffixPath = [...livePath.slice(0, -1), 'suffix'];
             const currentSuffix = configValueAtPath(section.config, suffixPath);
             if (
               typeof currentSuffix === 'string' &&
@@ -443,15 +423,15 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
         }
         const num = parseLocaleNumber(plainText);
         if (num !== null && onConfigValueChange) {
-          onConfigValueChange(section.id, path, num);
+          onConfigValueChange(section.id, livePath, num);
         }
         return;
       }
 
       if (onConfigValueChange) {
-        onConfigValueChange(section.id, path, nextSerialized);
+        onConfigValueChange(section.id, livePath, nextSerialized);
       } else if (onTextChange) {
-        onTextChange(section.id, path, nextSerialized);
+        onTextChange(section.id, livePath, nextSerialized);
       }
     };
 
@@ -541,19 +521,21 @@ export function setupCanvasDomEnhancements(params: CanvasDomEnhancerParams): () 
     mediaNode.dataset.pageBuilderMediaPath = JSON.stringify(path);
     mediaNode.dataset.pageBuilderMediaId = currentMediaId;
 
-    const spec = getPageBuilderMediaSpec(section.sectionKey, path);
-    const effectiveLabel = spec ? `${label} · ${spec.shortBadge}` : label;
-
+    const resolveLive = () => readLiveMediaBinding(mediaNode, path, currentMediaId, (p) => configValueAtPath(section.config, p));
     const trigger = () => {
+      const live = resolveLive();
       onSelect(section.id);
-      onEditMedia(section.id, path, currentMediaId);
+      onEditMedia(section.id, live.path, live.mediaId);
     };
-
-    const onEnter = () => showFloatingMediaPill(mediaNode, effectiveLabel, trigger);
+    const onEnter = () => {
+      const liveSpec = getPageBuilderMediaSpec(section.sectionKey, resolveLive().path);
+      showFloatingMediaPill(mediaNode, liveSpec ? `${label} · ${liveSpec.shortBadge}` : label, trigger);
+    };
     const onLeave = () => scheduleHideFloatingMediaPill();
     mediaNode.addEventListener('mouseenter', onEnter);
     mediaNode.addEventListener('mouseleave', onLeave);
 
+    const spec = getPageBuilderMediaSpec(section.sectionKey, path);
     if (
       spec &&
       spec.fit === 'cover' &&

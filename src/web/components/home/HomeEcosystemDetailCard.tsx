@@ -100,6 +100,8 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
         ) : (
           <span
             aria-hidden="true"
+            data-page-builder-media-path={JSON.stringify(['items', activeIndex, 'imageId'])}
+            data-page-builder-media-id={imageSrc}
             className="block h-full w-full bg-gradient-to-br from-slate-100 via-slate-200 to-orange-50"
           />
         )}

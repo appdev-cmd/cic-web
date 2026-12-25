@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AccentHeading, typeCaption, typeH2 } from '@shared/components/Typography';
 import { Reveal } from '@shared/motion';
 import { hasSafeInlineHtml, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
@@ -58,6 +58,11 @@ export const HomeEcosystemSection: React.FC<HomeEcosystemSectionProps> = ({
     const target = items[index];
     if (target) setSelectedId(target.id);
   };
+
+  useEffect(() => {
+    if (!editMode) return;
+    window.dispatchEvent(new Event('page-builder-dom-updated'));
+  }, [editMode, activeIndex]);
 
   return (
     <section
