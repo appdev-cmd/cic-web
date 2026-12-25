@@ -1,12 +1,4 @@
-export const FEATURED_CONTENT_LIMITS = {
-  news: 6,
-  event: 4,
-  project: 4,
-  product: 6,
-  service: 4,
-} as const;
-
-export type FeaturedContentType = keyof typeof FEATURED_CONTENT_LIMITS;
+export { FEATURED_CONTENT_LIMITS, type FeaturedContentType } from '@/shared/featuredContentLimits';
 
 export const NEWS_SPOTLIGHT_SLOT_LABELS = [
   'Tin Tâm điểm cố định đầu trang /news + Trang chủ Slide 1 (#1) + Hot News #1',
@@ -18,10 +10,11 @@ export const NEWS_SPOTLIGHT_SLOT_LABELS = [
 ];
 
 export const EVENT_SPOTLIGHT_SLOT_LABELS = [
-  'Vị trí #1: Sự kiện Tâm điểm đầu trang (/events) & Trang chủ',
-  'Vị trí #2: Thẻ Sự kiện nổi bật #1 trên /events & Trang chủ',
-  'Vị trí #3: Thẻ Sự kiện nổi bật #2 trên /events & Trang chủ',
-  'Vị trí #4: Thẻ Sự kiện nổi bật #3 trên /events & Trang chủ',
+  'Vị trí #1: Sự kiện Tâm điểm đầu trang (/events) & thẻ lớn Trang chủ',
+  'Vị trí #2: Thẻ Sự kiện nổi bật phụ #1 ngoài Trang chủ & ưu tiên trên /events',
+  'Vị trí #3: Thẻ Sự kiện nổi bật phụ #2 ngoài Trang chủ & ưu tiên trên /events',
+  'Vị trí #4: Thẻ Sự kiện nổi bật phụ #3 ngoài Trang chủ & ưu tiên trên /events',
+  'Vị trí #5: Thẻ Sự kiện nổi bật phụ #4 ngoài Trang chủ & ưu tiên trên /events',
 ];
 
 export const PROJECT_SPOTLIGHT_SLOT_LABELS = [

@@ -194,7 +194,7 @@ export const EventFormSidebar: React.FC<EventFormSidebarProps> = ({
             roleDescription={
               <>
                 Thứ tự tự động: <strong>#1</strong> làm Sự kiện Tâm điểm đầu trang{' '}
-                <code>/events</code> &amp; Trang chủ, <strong>#2–#4</strong> hiển thị tại các thẻ Sự kiện nổi bật ngoài Trang chủ.
+                <code>/events</code> &amp; thẻ lớn Trang chủ, <strong>#2–#{FEATURED_CONTENT_LIMITS.event}</strong> hiển thị tại các thẻ Sự kiện nổi bật phụ ngoài Trang chủ.
               </>
             }
             onOpenFeaturedModal={onOpenFeaturedModal}

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 
 /**
  * Persistence contract for Reference Source Mode.
@@ -73,9 +74,9 @@ export const SECTION_REFERENCE_REGISTRY: Record<string, ReferenceSectionCapabili
     allowedEntityTypes: ['event'],
     allowedModes: ['manual', 'auto_featured'],
     defaultMode: 'auto_featured',
-    maxItems: 4,
+    maxItems: FEATURED_CONTENT_LIMITS.event,
     orderingSemantics: 'manual_position',
-    description: 'Sự kiện nổi bật: tự động lấy tối đa 4 sự kiện nổi bật (1 chính + 3 phụ) hoặc chọn thủ công tối đa 4 sự kiện.',
+    description: 'Sự kiện nổi bật: tự động lấy tối đa 5 sự kiện nổi bật (1 chính + 4 phụ) hoặc chọn thủ công tối đa 5 sự kiện.',
   },
   'home.news': {
     sectionKey: 'home.news',

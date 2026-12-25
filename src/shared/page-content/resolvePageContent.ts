@@ -1,5 +1,6 @@
 import type { AboutCapacityMetricModel, AboutPageModel, AboutStrategyCoreValueModel, AboutTimelineMilestoneModel, CapacityExperiencePageModel, ContactBranchModel, ContactPageModel, HomePageModel, HomeProjectModel, HomeStatModel, HomeEventItemModel, HomeNewsItemModel, HomePartnerItemModel } from './models';
 import { normalizeHomeEcosystemItem } from './ecosystemItemNormalizer';
+import { FEATURED_CONTENT_LIMITS } from '../featuredContentLimits';
 import {
   getDefaultDevelopedSoftware,
   normalizeDevelopedSoftwareConfig,
@@ -305,7 +306,7 @@ function resolveHomeContent(
   const eventsSec = sectionMap.get('home.events');
   if (eventsSec) {
     const cfg = isRecord(eventsSec.config) ? eventsSec.config : {};
-    const eventIds = resolveSectionEntityIds(eventsSec, 'event', 4);
+    const eventIds = resolveSectionEntityIds(eventsSec, 'event', FEATURED_CONTENT_LIMITS.event);
     const refUpcoming: HomeEventItemModel[] = [];
     if (eventIds.length > 0) {
       eventIds.forEach((id) => {

@@ -9,6 +9,7 @@ import {
 } from '@/shared/page-content/developedSoftwareDefaults';
 import { normalizeHomeEcosystemItem } from '@/shared/page-content/ecosystemItemNormalizer';
 import { resolveHomeHeroTickerItems } from './homeHeroTickerResolver';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 import { parseLocaleNumber } from '@/shared/visual-editing/inlineTextEditing';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
@@ -167,7 +168,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
 
   const resolveEvents = async (): Promise<any[]> => {
     const eventSec = sectionMap.get('home.events');
-    const { mode, limit } = getSectionSource(eventSec, 'event', 4);
+    const { mode, limit } = getSectionSource(eventSec, 'event', FEATURED_CONTENT_LIMITS.event);
     const selectCols = isEn
       ? sql`id, title_en AS title, COALESCE(NULLIF(btrim(alias_en), ''), alias) AS alias, image, NULLIF(btrim(summary_en), '') AS summary, time_event, end_time, NULLIF(btrim(place_en), '') AS place, link_dangky`
       : sql`id, title, alias, image, summary, time_event, end_time, place, link_dangky`;

@@ -7,11 +7,8 @@ import { z } from 'zod';
 import { eventInputSchema } from '../schemas/eventInput';
 import { escapeHtml } from '@/lib/email/tokens';
 import { checkRateLimit, getClientIp } from '@/server/auth/rate-limit';
-import {
-  saveEvent,
-  setEventsPublished,
-  trashEvent,
-} from './repository';
+import { saveEvent, setEventsPublished, trashEvent } from './repository';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 import type { EventLocale } from '../types';
 import { translateStructuredContentFields } from '@/features/ai-operator/server/translation-service';
 import { getPostgresClient } from '@/server/db/postgres';
@@ -57,7 +54,7 @@ export async function saveEventsUnifiedOrderAction(payload: {
   const pinnedNums = (payload.pinnedIds ?? [])
     .map(Number)
     .filter((n) => Number.isInteger(n) && n > 0)
-    .slice(0, 4);
+    .slice(0, FEATURED_CONTENT_LIMITS.event);
   const pinnedOrders = pinnedNums.map((_, idx) => idx + 1);
 
   await sql.unsafe(
@@ -65,9 +62,9 @@ export async function saveEventsUnifiedOrderAction(payload: {
      SET is_hot = false,
          show_in_homepage = false,
          ordering = CASE WHEN coalesce(ordering, 0) < 50 THEN 50 ELSE ordering END
-     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= 4))
+     WHERE (is_hot = true OR show_in_homepage = true OR (coalesce(ordering, 0) >= 1 AND coalesce(ordering, 0) <= $2))
        AND NOT (id = ANY($1::int[]))`,
-    [pinnedNums]
+    [pinnedNums, FEATURED_CONTENT_LIMITS.event]
   );
 
   if (pinnedNums.length > 0) {

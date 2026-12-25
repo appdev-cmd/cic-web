@@ -199,8 +199,8 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
       // Query real featured IDs from PostgreSQL so Home references point to live DB records
       const [projRows, eventViRows, eventEnRows, newsViRows, newsEnRows] = await Promise.all([
         sql`SELECT id FROM cic_projects WHERE published = true ORDER BY is_featured DESC, ordering ASC, id ASC LIMIT 3`.catch(() => []),
-        sql`SELECT id FROM cic_event WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 4`.catch(() => []),
-        sql`SELECT id FROM cic_event WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 4`.catch(() => []),
+        sql`SELECT id FROM cic_event WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 5`.catch(() => []),
+        sql`SELECT id FROM cic_event WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(time_event, created_time) DESC LIMIT 5`.catch(() => []),
         sql`SELECT id, title FROM cic_news WHERE published = true ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC LIMIT 4`.catch(() => []),
         sql`SELECT id, COALESCE(NULLIF(btrim(title_en), ''), title) AS title FROM cic_news WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL ORDER BY is_hot DESC, show_in_homepage DESC, coalesce(start_time, created_time) DESC LIMIT 4`.catch(() => []),
       ]);
@@ -454,7 +454,7 @@ export async function ensureCanonicalSystemPagesSeeded(): Promise<void> {
                     : 'Kết nối chuyên gia và cập nhật xu hướng công nghệ mới nhất',
                   ctaLabel: isEn ? 'Explore Events' : 'Xem sự kiện',
                   ctaUrl: isEn ? '/en/events' : '/events',
-                  _referenceSources: { event: { mode: 'featured', limit: 4 } },
+                  _referenceSources: { event: { mode: 'featured', limit: 5 } },
                 },
                 references: evRefs,
               },

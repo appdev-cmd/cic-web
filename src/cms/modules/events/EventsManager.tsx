@@ -231,7 +231,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
       .map((ev) => ev.id);
   }, [events, orderedFeaturedIds]);
 
-  // Filtered Events (Featured #1..#4 first, then Normal by ordering / time_event DESC)
+  // Filtered Events (Featured #1..#5 first, then Normal by ordering / time_event DESC)
   const filteredEvents = useMemo(() => {
     return events
       .filter((ev) => {
@@ -756,7 +756,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
                                   setQuickPinEventId(ev.id);
                                   setIsFeaturedModalOpen(true);
                                 }}
-                                title="Bấm để mở danh sách sắp xếp thứ tự Sự kiện Nổi bật (#1 → #4)"
+                                title={`Bấm để mở danh sách sắp xếp thứ tự Sự kiện Nổi bật (#1 → #${FEATURED_CONTENT_LIMITS.event})`}
                                 className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:border-orange-400 transition-colors cursor-pointer"
                               >
                                 ★ Nổi bật #{featuredRankById.get(ev.id)}
@@ -899,7 +899,7 @@ export const EventsManager: React.FC<EventsManagerProps> = ({
       <CmsFeaturedOrderModal
         open={isFeaturedModalOpen}
         title="Quản lý & Sắp xếp Sự kiện Nổi bật"
-        description="Ghim tối đa 4 Sự kiện Nổi bật (#1 → #4): vị trí #1 làm Sự kiện Tâm điểm đầu trang (/events) & Trang chủ; #2–#4 hiển thị tại các thẻ Sự kiện nổi bật ngoài Trang chủ."
+        description={`Ghim tối đa ${FEATURED_CONTENT_LIMITS.event} Sự kiện Nổi bật (#1 → #${FEATURED_CONTENT_LIMITS.event}): vị trí #1 làm Sự kiện Tâm điểm đầu trang (/events) & thẻ lớn Trang chủ; #2–#${FEATURED_CONTENT_LIMITS.event} hiển thị tại các thẻ Sự kiện nổi bật phụ ngoài Trang chủ.`}
         maxSlots={FEATURED_CONTENT_LIMITS.event}
         slotLabels={EVENT_SPOTLIGHT_SLOT_LABELS}
         items={

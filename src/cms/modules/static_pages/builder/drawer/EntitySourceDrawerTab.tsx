@@ -210,7 +210,7 @@ export const EntitySourceDrawerTab: React.FC<EntitySourceDrawerTabProps> = ({
           Số lượng hiển thị tối đa trên trang:
         </span>
         <div className="flex flex-wrap items-center gap-1.5">
-          {[2, 3, 4, 6, 8, 12].map((n) => (
+          {[2, 3, 4, 5, 6, 8, 12].map((n) => (
             <button
               key={n}
               type="button"

@@ -14,6 +14,7 @@ import {
   buildPublicDetailHref,
 } from '@/web/utils/publicLinks';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 export type HomeEventDisplayItem = {
   id?: string | number;
   slug?: string;
@@ -61,7 +62,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
   if (allEvents.length === 0) return null;
 
   const mainEvent = allEvents[0];
-  const sideEvents = allEvents.slice(1, 4);
+  const sideEvents = allEvents.slice(1, FEATURED_CONTENT_LIMITS.event);
 
   const getDetailHref = (ev: HomeEventDisplayItem): string => {
     const target = String(ev.slug || ev.id || '').trim();
@@ -190,7 +191,7 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
             </div>
           </Reveal>
 
-          <div className="lg:col-span-5 flex flex-col gap-3">
+          <div className="lg:col-span-5 flex flex-col gap-2.5">
             {sideEvents.map((ev, i) => {
               const sideDetailHref = getDetailHref(ev);
               return (
@@ -200,10 +201,10 @@ export const HomeEventsSection: React.FC<HomeEventsSectionProps> = ({
                   variant="right"
                   distance="sm"
                   duration={MOTION_DURATION.card}
-                  delay={staggerDelay(i + 1, 4, 0.1, 0.35)}
+                  delay={staggerDelay(i + 1, FEATURED_CONTENT_LIMITS.event, 0.1, 0.35)}
                   data-page-builder-card="event"
                   data-page-builder-item-index={i + 1}
-                  className="flex gap-4 p-3.5 sm:p-4 rounded-[10px] border border-slate-200/90 bg-white hover:border-orange-300 hover:bg-orange-50/30 hover:translate-x-1 transition-all duration-300 cursor-pointer group relative shadow-[0_2px_8px_rgba(15,23,42,0.03)] hover:shadow-[0_10px_24px_-10px_rgba(15,23,42,0.1)] text-left"
+                  className="flex gap-4 p-3.5 rounded-[10px] border border-slate-200/90 bg-white hover:border-orange-300 hover:bg-orange-50/30 hover:translate-x-1 transition-all duration-300 cursor-pointer group relative shadow-[0_2px_8px_rgba(15,23,42,0.03)] hover:shadow-[0_10px_24px_-10px_rgba(15,23,42,0.1)] text-left"
                 >
                   <div className="w-32 sm:w-36 md:w-44 aspect-video rounded-[10px] overflow-hidden border border-slate-200/60 flex-shrink-0 relative bg-slate-100">
                     {ev.img ? (

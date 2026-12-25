@@ -6,6 +6,7 @@ import { EventListView } from '../features/events/components/list/EventListView'
 import { EventDetailView } from '../features/events/components/detail/EventDetailView';
 import { EventRegistrationView } from '../features/events/components/registration/EventRegistrationView';
 import type { EventUrlFilters } from '../utils/catalogFilterUrl';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 
 export interface EventsViewProps {
   key?: string | number;
@@ -85,7 +86,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         if (ordA !== ordB) return ordA - ordB;
         return new Date(b.startDate || 0).getTime() - new Date(a.startDate || 0).getTime();
       })
-      .slice(0, 4);
+      .slice(0, FEATURED_CONTENT_LIMITS.event);
     if (pinned.length > 0) return pinned;
 
     const activeEvents = eventsData.filter((e) => e.status === 'upcoming' || e.status === 'ongoing');

@@ -9,7 +9,7 @@ import type { EventInput } from '../schemas/eventInput';
 import type { EventLocale } from '../types';
 import { sanitizeHtmlContent } from '@/shared/lib/sanitize';
 import { parseVietnamTimestampMs, toVietnamIsoTimestamp } from '@/shared/lib/vietnam-time';
-import { FEATURED_CONTENT_LIMITS } from '@/cms/modules/featuredContentPolicy';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 import { enforceFeaturedSlotCapacity } from '@/server/cms/featured-slots';
 
 const cleanHtml = (value: string) => sanitizeHtmlContent(value);
@@ -70,7 +70,7 @@ export async function saveEvent(
 
     if (id && !before) throw new Error('Không tìm thấy sự kiện.');
 
-    // Tự động cân bằng giới hạn sự kiện nổi bật (tối đa 4 — tự đẩy #4 xuống Thường nếu vượt)
+    // Tự động cân bằng giới hạn sự kiện nổi bật (tối đa theo FEATURED_CONTENT_LIMITS.event)
     const effectiveOrdering = input.isHot
       ? await enforceFeaturedSlotCapacity(sql, {
           table: 'cic_event',

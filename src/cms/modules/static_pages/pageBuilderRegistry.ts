@@ -1,5 +1,6 @@
 import type { PageBuilderEntityType, SectionDefinition } from './pageBuilderTypes';
 import type { EditableSectionContract } from '../../../shared/visual-editing/editableSectionContract';
+import { FEATURED_CONTENT_LIMITS } from '@/shared/featuredContentLimits';
 
 const blockedContract = (sectionKey: string, extra: Partial<EditableSectionContract> = {}): EditableSectionContract => ({
   sectionKey,
@@ -142,7 +143,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
     },
   },
   'home.events': {
-    label: 'Sự kiện nổi bật', description: 'Tự động lấy tối đa 4 sự kiện đã đánh dấu Nổi bật; có thể chuyển sang chọn thủ công.', referenceLimit: { event: 4 }, canHide: true, canMove: true,
+    label: 'Sự kiện nổi bật', description: 'Tự động lấy tối đa 5 sự kiện đã đánh dấu Nổi bật (1 chính + 4 phụ); có thể chuyển sang chọn thủ công.', referenceLimit: { event: FEATURED_CONTENT_LIMITS.event }, canHide: true, canMove: true,
     editableContract: {
       sectionKey: 'home.events',
       fields: [
@@ -152,7 +153,7 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
         { path: 'ctaUrl', semantic: 'link', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
       ],
       references: {
-        items: { path: 'items', entityType: 'event', identity: 'entity-id', capabilities: { replace: 'enabled', reorder: 'enabled', add: 'blocked', remove: 'blocked' }, allowDuplicates: false, maxItems: 4, layoutBehavior: { wrap: false } },
+        items: { path: 'items', entityType: 'event', identity: 'entity-id', capabilities: { replace: 'enabled', reorder: 'enabled', add: 'blocked', remove: 'blocked' }, allowDuplicates: false, maxItems: FEATURED_CONTENT_LIMITS.event, layoutBehavior: { wrap: false } },
       },
     },
   },

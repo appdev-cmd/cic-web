@@ -343,7 +343,7 @@ function mapRevisionToBuilderVersion(
       });
       const defaultRefsBySection: Record<string, { entityType: PageBuilderEntityType; defaultIds: string[] }> = {
         'home.projects': { entityType: 'project', defaultIds: ['1', '2', '3'] },
-        'home.events': { entityType: 'event', defaultIds: ['40', '11', '9', '13'] },
+        'home.events': { entityType: 'event', defaultIds: ['46', '43', '41', '42', '40'] },
         'home.news': { entityType: 'news', defaultIds: ['1719', '1718', '1717', '1716'] },
       };
       const def = defaultRefsBySection[s.sectionKey];
