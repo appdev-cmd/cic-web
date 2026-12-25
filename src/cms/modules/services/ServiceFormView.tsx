@@ -333,7 +333,10 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
           defaultFolder="services"
           onClose={() => setIsMediaPickerOpen(false)}
           onConfirm={(mediaUrl) => {
-            if (mediaUrl) handleChange('thumbnail_url', mediaUrl);
+            if (mediaUrl) {
+              handleChange('thumbnail_url', mediaUrl);
+              handleChange('card_visual_preset', 'image');
+            }
           }}
         />
       )}

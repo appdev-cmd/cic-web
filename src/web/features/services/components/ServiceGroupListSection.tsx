@@ -62,6 +62,7 @@ export function ServiceGroupListSection({
               const cleanTitle = getCleanServiceTitle(service.title);
               const excerpt = getServiceExcerpt(service);
               const detailHref = buildPublicDetailHref(locale, 'services', service.slug || service.id);
+              const cleanThumb = service.image?.trim() || '';
               const preset = service.cardVisualPreset ?? 'image';
 
               return (
@@ -91,32 +92,34 @@ export function ServiceGroupListSection({
                     }}
                     className="group relative flex flex-col h-full overflow-hidden rounded-[12px] border border-slate-200 bg-white transition-all duration-300 hover:-translate-y-1.5 hover:border-orange-300 hover:shadow-lg"
                   >
-                    <div
-                      className={`relative overflow-hidden flex items-center justify-center bg-[#0b1b36] shrink-0 ${
-                        preset === 'image' ? 'h-[225px]' : 'h-[240px] sm:h-[245px] p-3.5 sm:p-4'
-                      }`}
-                    >
-                      <ServiceVisualArtwork
-                        preset={preset}
-                        image={
-                          preset === 'bim'
-                            ? service.landingConfig?.hero.visualImage || service.image
-                            : service.image
-                        }
-                        alt={cleanTitle}
-                        infoCaption={
-                          preset === 'bim' ? service.landingConfig?.hero.visualInfoCaption : undefined
-                        }
-                        infoTitle={
-                          preset === 'bim' ? service.landingConfig?.hero.visualInfoTitle : undefined
-                        }
-                        miniTags={
-                          preset === 'bim' ? service.landingConfig?.hero.visualMiniTags : undefined
-                        }
-                        compact={preset !== 'image'}
-                        isEn={isEn}
-                      />
-                    </div>
+                    {cleanThumb ? (
+                      <div className="relative h-[230px] sm:h-[245px] w-full overflow-hidden bg-slate-100 shrink-0">
+                        <img
+                          src={cleanThumb}
+                          alt={cleanTitle}
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                        />
+                      </div>
+                    ) : (
+                      <div className="relative overflow-hidden flex items-center justify-center bg-[#0b1b36] shrink-0 h-[230px] sm:h-[245px] p-3.5 sm:p-4">
+                        <ServiceVisualArtwork
+                          preset={preset}
+                          alt={cleanTitle}
+                          infoCaption={
+                            preset === 'bim' ? service.landingConfig?.hero.visualInfoCaption : undefined
+                          }
+                          infoTitle={
+                            preset === 'bim' ? service.landingConfig?.hero.visualInfoTitle : undefined
+                          }
+                          miniTags={
+                            preset === 'bim' ? service.landingConfig?.hero.visualMiniTags : undefined
+                          }
+                          compact={preset !== 'image'}
+                          isEn={isEn}
+                        />
+                      </div>
+                    )}
 
                     <div className="p-5 sm:p-6 flex flex-col flex-1">
                       <small className="block text-xs font-semibold text-slate-500 mb-2">

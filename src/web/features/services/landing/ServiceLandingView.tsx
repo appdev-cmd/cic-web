@@ -154,7 +154,6 @@ export function ServiceLandingView({
       hero={config.hero}
       serviceTitle={service.title}
       accent={accent}
-      fallbackImage={service.image}
       isEn={isEn}
       onNavigateHome={onNavigateHome}
       onNavigateToList={onNavigateToList}

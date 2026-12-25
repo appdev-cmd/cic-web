@@ -135,13 +135,14 @@ export function ServiceGeneralTab({
 
             <div className="space-y-3">
               <div>
-                <label className={labelCls}>Hình đồ họa trên thẻ Hub</label>
+                <label className={labelCls}>Hình đồ họa dự phòng (khi chưa chọn ảnh)</label>
                 <select
                   value={formData.card_visual_preset ?? 'image'}
+                  disabled={Boolean(formData.thumbnail_url)}
                   onChange={(e) =>
                     onChange('card_visual_preset', e.target.value as ServiceVisualPreset)
                   }
-                  className={inputCls}
+                  className={`${inputCls} ${formData.thumbnail_url ? 'bg-slate-50 text-slate-400 cursor-not-allowed' : ''}`}
                 >
                   {SERVICE_VISUAL_PRESET_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -149,6 +150,11 @@ export function ServiceGeneralTab({
                     </option>
                   ))}
                 </select>
+                {formData.thumbnail_url && (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Đang ưu tiên hiển thị ảnh đại diện bên ngoài. Gỡ ảnh nếu muốn dùng lại đồ họa mặc định.
+                  </p>
+                )}
               </div>
               <div>
                 <label className={labelCls}>Tags (ngăn cách dấu phẩy)</label>
@@ -192,13 +198,16 @@ export function ServiceGeneralTab({
         <div id="field-thumbnail_url" className="bg-white border border-slate-200 rounded-[12px] p-5 shadow-2xs space-y-3">
           <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
             <ImageIcon className="w-4 h-4 text-orange-600" />
-            Ảnh đại diện (OG / Hub)
+            Ảnh đại diện bên ngoài (Thẻ danh sách &amp; OG)
           </h3>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Chỉ thay đổi ảnh hiển thị trên thẻ ngoài danh sách dịch vụ &amp; chia sẻ SEO, <strong>không</strong> làm đổi đồ họa Hero trong trang chi tiết.
+          </p>
           {formData.thumbnail_url ? (
             <img
               src={formData.thumbnail_url}
               alt={formData.title}
-              className="w-full h-40 object-cover rounded-[8px] border border-slate-200"
+              className="w-full aspect-[16/9] object-cover rounded-[8px] border border-slate-200"
             />
           ) : (
             <div className="w-full h-36 rounded-[8px] border-2 border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-xs text-slate-400">
@@ -212,6 +221,15 @@ export function ServiceGeneralTab({
           >
             Chọn từ thư viện Media
           </button>
+          {formData.thumbnail_url && (
+            <button
+              type="button"
+              onClick={() => onChange('thumbnail_url', '')}
+              className="w-full py-1.5 rounded-[8px] border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-semibold cursor-pointer"
+            >
+              Gỡ ảnh (dùng đồ họa mặc định)
+            </button>
+          )}
         </div>
 
         <div className="bg-white border border-slate-200 rounded-[12px] p-5 shadow-2xs space-y-4">
