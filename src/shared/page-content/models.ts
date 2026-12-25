@@ -5,10 +5,18 @@ export interface HomeHeroSlideModel {
   sub: string;
 }
 
+export interface HomeHeroTickerItemModel {
+  id?: number;
+  title: string;
+  slug?: string;
+  href?: string;
+}
+
 export interface HomeHeroModel {
   badge?: string;
   slides: readonly HomeHeroSlideModel[];
   marqueeTexts?: readonly string[];
+  tickerItems?: readonly HomeHeroTickerItemModel[];
 }
 
 export interface HomeIntroModel {

@@ -8,6 +8,7 @@ import {
   normalizeDevelopedSoftwareConfig,
 } from '@/shared/page-content/developedSoftwareDefaults';
 import { normalizeHomeEcosystemItem } from '@/shared/page-content/ecosystemItemNormalizer';
+import { resolveHomeHeroTickerItems } from './homeHeroTickerResolver';
 import { parseLocaleNumber } from '@/shared/visual-editing/inlineTextEditing';
 import { normalizeMediaUrl } from '@/shared/lib/content';
 import { formatVietnamDateTimeParts } from '@/shared/lib/vietnam-time';
@@ -94,96 +95,7 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
   }
 
   // Concurrent resolver functions to avoid sequential database waterfall
-  const resolveHotNews = async (): Promise<string[]> => {
-    const heroSec = sectionMap.get('home.hero');
-    const cfg = (heroSec?.config ?? {}) as Record<string, unknown>;
-    const rawMarquee =
-      Array.isArray(cfg.marqueeTexts) && cfg.marqueeTexts.length > 0
-        ? cfg.marqueeTexts
-        : Array.isArray(cfg.tickerItems) && cfg.tickerItems.length > 0
-        ? cfg.tickerItems
-        : [];
-    const marqueeTexts = rawMarquee.map((t: unknown) => String(t)).filter((t: string) => t.trim().length > 0);
-    const tickerMode =
-      cfg.tickerMode === 'custom_text' || cfg.tickerMode === 'manual_news' || cfg.tickerMode === 'auto_hot'
-        ? cfg.tickerMode
-        : undefined;
-    const rawLimit = Number(cfg.tickerLimit);
-    const tickerLimit = Number.isFinite(rawLimit) && rawLimit >= 1 ? Math.min(20, Math.round(rawLimit)) : 6;
-    const manualIds = Array.isArray(cfg.tickerNewsIds)
-      ? cfg.tickerNewsIds.map((id) => Number(id)).filter((id) => Number.isInteger(id) && id > 0)
-      : [];
-
-    if (tickerMode === 'custom_text' && marqueeTexts.length > 0) {
-      return marqueeTexts;
-    }
-
-    try {
-      if (tickerMode === 'manual_news' && manualIds.length > 0) {
-        const pickedRows = isEn
-          ? await sql`
-              SELECT id, COALESCE(NULLIF(btrim(title_en), ''), title) AS title
-              FROM cic_news
-              WHERE published = true AND id = ANY(${manualIds})
-            `
-          : await sql`
-              SELECT id, title
-              FROM cic_news
-              WHERE published = true AND id = ANY(${manualIds})
-            `;
-        const titleById = new Map<number, string>(
-          pickedRows.map((r: Record<string, unknown>) => [Number(r.id), String(r.title ?? '').trim()])
-        );
-        const orderedTitles = manualIds
-          .map((id) => titleById.get(id) ?? '')
-          .filter((title) => title.length > 0);
-        if (orderedTitles.length > 0) return orderedTitles;
-        if (marqueeTexts.length > 0) return marqueeTexts;
-      }
-
-      if (!tickerMode && marqueeTexts.length > 0) {
-        return marqueeTexts;
-      }
-
-      let hotNewsRows = isEn
-        ? await sql`
-            SELECT title_en AS title
-            FROM cic_news
-            WHERE published = true AND is_hot = true AND NULLIF(btrim(title_en), '') IS NOT NULL
-            ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
-            LIMIT ${tickerLimit}
-          `
-        : await sql`
-            SELECT title
-            FROM cic_news
-            WHERE published = true AND is_hot = true AND NULLIF(btrim(title), '') IS NOT NULL
-            ORDER BY CASE WHEN coalesce(ordering, 0) > 0 THEN ordering ELSE 999 END ASC, coalesce(start_time, created_time) DESC
-            LIMIT ${tickerLimit}
-          `;
-      if (hotNewsRows.length === 0) {
-        hotNewsRows = isEn
-          ? await sql`
-              SELECT title_en AS title
-              FROM cic_news
-              WHERE published = true AND NULLIF(btrim(title_en), '') IS NOT NULL
-              ORDER BY coalesce(start_time, created_time) DESC
-              LIMIT ${tickerLimit}
-            `
-          : await sql`
-              SELECT title
-              FROM cic_news
-              WHERE published = true AND NULLIF(btrim(title), '') IS NOT NULL
-              ORDER BY coalesce(start_time, created_time) DESC
-              LIMIT ${tickerLimit}
-            `;
-      }
-      const liveTitles = hotNewsRows.map((r: Record<string, unknown>) => String(r.title).trim()).filter(Boolean);
-      return liveTitles.length > 0 ? liveTitles : marqueeTexts;
-    } catch (tickerErr) {
-      console.warn('[homeResolver] Failed to load hot news ticker from news table:', tickerErr);
-      return marqueeTexts;
-    }
-  };
+  const heroConfig = (sectionMap.get('home.hero')?.config ?? {}) as Record<string, unknown>;
 
   const getSectionSource = (
     section: NonNullable<typeof publishedRev>['sections'][0] | undefined,
@@ -373,8 +285,8 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
     }
   };
 
-  const [resolvedMarquee, projectRows, eventRows, rawNews] = await Promise.all([
-    resolveHotNews(),
+  const [resolvedTickerItems, projectRows, eventRows, rawNews] = await Promise.all([
+    resolveHomeHeroTickerItems(heroConfig, isEn),
     resolveProjects(),
     resolveEvents(),
     resolveNews(),
@@ -397,10 +309,13 @@ async function resolvePublishedHomePageUncached(workspace: 'vi' | 'en' = 'vi'): 
       };
     });
 
+    const resolvedMarquee = resolvedTickerItems.map((item) => item.title);
+
     hero = {
       badge: typeof cfg.badge === 'string' ? cfg.badge : undefined,
       slides: slides.length > 0 ? slides : legacy.hero?.slides ?? [],
       marqueeTexts: resolvedMarquee.length > 0 ? resolvedMarquee : legacy.hero?.marqueeTexts,
+      tickerItems: resolvedTickerItems.length > 0 ? resolvedTickerItems : undefined,
     };
   }
 

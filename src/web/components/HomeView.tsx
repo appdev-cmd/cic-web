@@ -234,6 +234,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         key="home.hero"
         heroSlides={heroSlides}
         marqueeTexts={marqueeTexts}
+        tickerItems={content.hero?.tickerItems}
         heroBadge={heroBadge}
         defaultHeroSlide={defaultHeroSlides[0]}
         previewSlideIndex={previewSlideIndex}

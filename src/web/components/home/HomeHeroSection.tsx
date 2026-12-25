@@ -3,15 +3,16 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { ArrowRight, Users, Bell } from 'lucide-react';
+import { ArrowRight, Users } from 'lucide-react';
 import { typeBadge, typeBodyLead, typeButton, typeHero } from '@shared/components/Typography';
-import type { HomeHeroSlideModel } from '@shared/page-content/models';
+import type { HomeHeroSlideModel, HomeHeroTickerItemModel } from '@shared/page-content/models';
 import { sanitizeHtmlContent, sanitizeInlineTextHtml } from '@/shared/lib/sanitize';
 import { useI18n } from '@/shared/i18n';
 import { CIC_EASE } from '@shared/motion';
 import { buildLocalizedStaticHref } from '@/web/utils/publicLinks';
 import { SECTION_ANCHOR_IDS } from '@/shared/sectionAnchors';
 import { HomeHeroBackground } from './HomeHeroBackground';
+import { HomeHeroTicker } from './HomeHeroTicker';
 
 const AUTOPLAY_INTERVAL_MS = 6000;
 const SWIPE_THRESHOLD_PX = 48;
@@ -56,6 +57,7 @@ export function formatHeroHeading(rawTitle?: string): string {
 export interface HomeHeroSectionProps {
   heroSlides: HomeHeroSlideModel[];
   marqueeTexts: string[];
+  tickerItems?: readonly HomeHeroTickerItemModel[];
   heroBadge: string;
   defaultHeroSlide?: HomeHeroSlideModel;
   previewSlideIndex?: number;
@@ -68,6 +70,7 @@ export interface HomeHeroSectionProps {
 export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
   heroSlides,
   marqueeTexts,
+  tickerItems,
   heroBadge,
   defaultHeroSlide,
   previewSlideIndex,
@@ -118,26 +121,13 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
     [heroSlides.length]
   );
 
-  const { tickerTrackItems, tickerDurationSec } = useMemo(() => {
-    const cleaned = marqueeTexts.map((t) => String(t ?? '').trim()).filter(Boolean);
-    if (cleaned.length === 0) {
-      return { tickerTrackItems: [] as string[], tickerDurationSec: 28 };
-    }
-
-    // Repeat items inside one half-track until >= 180 chars so the 0% -> -50%
-    // CSS marquee stays seamless across ultra-wide desktop screens without gaps.
-    const singleTrack: string[] = [...cleaned];
-    let chars = singleTrack.reduce((sum, text) => sum + text.length + 6, 0);
-    let repeats = 0;
-    while (chars < 180 && repeats < 6) {
-      singleTrack.push(...cleaned);
-      chars = singleTrack.reduce((sum, text) => sum + text.length + 6, 0);
-      repeats += 1;
-    }
-
-    const duration = Math.max(22, Math.min(60, Math.round(chars * 0.16)));
-    return { tickerTrackItems: singleTrack, tickerDurationSec: duration };
-  }, [marqueeTexts]);
+  const resolvedTickerItems = useMemo<readonly HomeHeroTickerItemModel[]>(() => {
+    if (tickerItems && tickerItems.length > 0) return tickerItems;
+    return marqueeTexts
+      .map((text) => String(text ?? '').trim())
+      .filter(Boolean)
+      .map((title) => ({ title }));
+  }, [tickerItems, marqueeTexts]);
 
   useEffect(() => {
     if (editMode) return undefined;
@@ -347,46 +337,7 @@ export const HomeHeroSection: React.FC<HomeHeroSectionProps> = ({
       )}
 
       {/* Headline Ticker */}
-      {tickerTrackItems.length > 0 && (
-        <div className="absolute bottom-2 left-0 right-0 z-30 hidden md:block">
-          <div className="max-w-7xl mx-auto px-6 h-12 flex items-center gap-4 relative overflow-hidden">
-            <div className="flex bg-orange-600 text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest shrink-0 gap-2 items-center z-10 shadow-xs">
-              <div className="relative flex items-center justify-center shrink-0">
-                <Bell size={13} className="animate-[bounce_1.2s_infinite] text-white shrink-0" />
-                <span className="absolute -top-1 -right-1 flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-yellow-300 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-yellow-400"></span>
-                </span>
-              </div>
-              <span>HOT NEWS</span>
-            </div>
-            <div className="flex-1 overflow-hidden relative h-full flex items-center [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]">
-              <div
-                className="animate-marquee flex items-center will-change-transform hover:[animation-play-state:paused]"
-                style={{
-                  animationDuration: `${tickerDurationSec}s`,
-                  animationPlayState: editMode ? 'paused' : undefined,
-                }}
-              >
-                {[0, 1].map((copyIdx) => (
-                  <div
-                    key={copyIdx}
-                    aria-hidden={copyIdx === 1 || undefined}
-                    className="flex shrink-0 items-center whitespace-nowrap text-sm text-white font-semibold [text-shadow:0_1px_4px_rgba(0,0,0,0.75)]"
-                  >
-                    {tickerTrackItems.map((text, itemIdx) => (
-                      <span key={`${copyIdx}-${itemIdx}`} className="inline-flex items-center">
-                        <span>{text}</span>
-                        <span className="mx-5 text-orange-400" aria-hidden="true">•</span>
-                      </span>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <HomeHeroTicker items={resolvedTickerItems} editMode={editMode} />
     </section>
   );
 };
