@@ -65,7 +65,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({
     <section
       data-page-builder-section-key="home.contact_cta"
       id="contact"
-      className="py-12 sm:py-16 border-t border-slate-200/60 bg-slate-100/40 overflow-hidden relative z-10"
+      className="py-12 sm:py-16 border-t border-slate-100 bg-white/40 overflow-hidden relative z-10"
     >
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-orange-600 opacity-5 blur-[150px] rounded-full translate-x-1/2 -translate-y-1/2" />
@@ -94,7 +94,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({
 
             <div className="space-y-5">
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-[8px] bg-white border border-slate-200/80 flex items-center justify-center text-orange-600 flex-shrink-0 shadow-xs">
+                <div className="w-12 h-12 rounded-[8px] bg-slate-50 border border-slate-200/90 flex items-center justify-center text-orange-600 flex-shrink-0 shadow-xs">
                   <Phone size={22} />
                 </div>
                 <div>
@@ -105,7 +105,7 @@ export const HomeContactSection: React.FC<HomeContactSectionProps> = ({
                 </div>
               </div>
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-[8px] bg-white border border-slate-200/80 flex items-center justify-center text-orange-600 flex-shrink-0 shadow-xs">
+                <div className="w-12 h-12 rounded-[8px] bg-slate-50 border border-slate-200/90 flex items-center justify-center text-orange-600 flex-shrink-0 shadow-xs">
                   <Mail size={22} />
                 </div>
                 <div>

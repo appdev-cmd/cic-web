@@ -61,17 +61,7 @@ export const HomePartnerMarqueeRow: React.FC<HomePartnerMarqueeRowProps> = ({
       aria-label={label}
     >
       {motionEnabled ? (
-        <div className="partner-marquee-row relative overflow-hidden py-1.5">
-          {/* Seamless edge fade masks matching white section background */}
-          <div
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-14 bg-gradient-to-r from-white via-white/85 to-transparent sm:w-24 md:w-32"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-14 bg-gradient-to-l from-white via-white/85 to-transparent sm:w-24 md:w-32"
-            aria-hidden="true"
-          />
-
+        <div className="partner-marquee-row relative overflow-hidden py-1.5 [mask-image:linear-gradient(to_right,transparent,black_56px,black_calc(100%-56px),transparent)] sm:[mask-image:linear-gradient(to_right,transparent,black_96px,black_calc(100%-96px),transparent)] md:[mask-image:linear-gradient(to_right,transparent,black_128px,black_calc(100%-128px),transparent)]">
           <div
             className={`partner-marquee-track gap-3.5 pr-3.5 sm:gap-4 sm:pr-4 ${animationClassName}`}
           >

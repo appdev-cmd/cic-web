@@ -99,7 +99,7 @@ export const HomeNewsSection: React.FC<HomeNewsSectionProps> = ({
     <section
       data-page-builder-section-key="home.news"
       id={SECTION_ANCHOR_IDS.homeNews}
-      className="py-10 sm:py-12 bg-slate-100/40 border-t border-slate-200/60 z-10 relative"
+      className="py-10 sm:py-12 bg-white/40 border-t border-slate-100 z-10 relative"
     >
       <div className="max-w-[1384px] mx-auto px-3 sm:px-6">
         <Reveal variant="up" distance="sm" className="max-w-7xl mx-auto">

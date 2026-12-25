@@ -39,7 +39,7 @@ export const HomePartnersSection: React.FC<HomePartnersSectionProps> = ({
     <section
       id={SECTION_ANCHOR_IDS.homePartners}
       data-page-builder-section-key="home.partners"
-      className="relative z-10 overflow-hidden border-t border-slate-100 bg-white py-12 sm:py-16"
+      className="relative z-10 overflow-hidden border-t border-slate-200/60 bg-slate-100/40 py-12 sm:py-16"
     >
       <div className="relative z-10 mx-auto max-w-7xl px-6">
         <Reveal variant="up" distance="sm" disabled={!renderPolicy.motionEnabled}>
