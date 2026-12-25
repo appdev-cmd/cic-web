@@ -51,7 +51,7 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
             Hệ sinh thái công nghệ ({items.length} giải pháp)
           </h3>
           <p className="text-xs text-slate-500">
-            Kéo thả để đổi thứ tự; chỉnh ảnh (chuẩn 16:9), nhãn, tiêu đề, mô tả ngắn 2 dòng, liên kết đích và giải pháp liên quan.
+            Kéo thả để đổi thứ tự; chỉnh ảnh (chuẩn 16:9), tiêu đề, mô tả ngắn 2 dòng, đường dẫn chi tiết và giải pháp liên quan.
           </p>
         </div>
         <button
@@ -61,12 +61,10 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
               ...items,
               {
                 id: `eco_${Date.now()}`,
-                badge: 'Giải pháp số',
                 title: 'Giải pháp công nghệ mới',
                 description: 'Mô tả ngắn gọn giá trị cốt lõi của giải pháp.',
                 imageId: '/banner_hero/He_sinh_thai_giai_phap_so.png',
                 link: '/products',
-                capabilities: ['Năng lực 1', 'Năng lực 2', 'Năng lực 3'],
                 relatedIds: [],
               },
             ];
@@ -86,7 +84,6 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
           const imgSrc =
             resolvePreviewImageUrl(rawImg, mediaImages) ||
             '/banner_hero/He_sinh_thai_giai_phap_so.png';
-          const capabilities = parseEcosystemStringList(item?.capabilities);
           const relatedIds = parseEcosystemStringList(item?.relatedIds);
           const otherItems = items.filter((other) => String(other?.id ?? '') !== itemId);
 
@@ -123,7 +120,7 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
               </div>
 
               <div className="flex gap-3">
-                <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
+                <div className="relative w-36 aspect-[16/9] self-start shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-slate-900">
                   <img src={imgSrc} alt="" className="h-full w-full object-cover" />
                   {ecoSpec && (
                     <span
@@ -145,26 +142,15 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={String(item?.badge ?? '')}
-                      onChange={(e) =>
-                        onUpdateSectionConfig(ecosystemSection.id, ['items', idx, 'badge'], e.target.value)
-                      }
-                      placeholder="Nhãn..."
-                      className="w-28 rounded border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-orange-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900"
-                    />
-                    <input
-                      type="text"
-                      value={String(item?.title ?? '')}
-                      onChange={(e) =>
-                        onUpdateSectionConfig(ecosystemSection.id, ['items', idx, 'title'], e.target.value)
-                      }
-                      placeholder="Tên giải pháp..."
-                      className="min-w-0 flex-1 rounded border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-900 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={String(item?.title ?? '')}
+                    onChange={(e) =>
+                      onUpdateSectionConfig(ecosystemSection.id, ['items', idx, 'title'], e.target.value)
+                    }
+                    placeholder="Tên giải pháp..."
+                    className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-900 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
                   <textarea
                     rows={2}
                     value={String(item?.description ?? item?.desc ?? '')}
@@ -181,45 +167,20 @@ export const EcosystemDrawerTab: React.FC<EcosystemDrawerTabProps> = ({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-800">
-                <div>
-                  <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    <Link2 className="h-3 w-3 text-orange-600" />
-                    <span>Đường dẫn chi tiết</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={String(item?.link ?? '')}
-                    onChange={(e) =>
-                      onUpdateSectionConfig(ecosystemSection.id, ['items', idx, 'link'], e.target.value)
-                    }
-                    placeholder="/services/... hoặc /products..."
-                    className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Năng lực nổi bật (ngăn cách bằng dấu phẩy)
-                  </label>
-                  <input
-                    type="text"
-                    value={capabilities.join(', ')}
-                    onChange={(e) => {
-                      const parsed = e.target.value
-                        .split(',')
-                        .map((s) => s.trim())
-                        .filter(Boolean);
-                      onUpdateSectionConfig(
-                        ecosystemSection.id,
-                        ['items', idx, 'capabilities'],
-                        parsed as unknown as PageBuilderConfigValue,
-                      );
-                    }}
-                    placeholder="Năng lực 1, Năng lực 2, Năng lực 3"
-                    className="w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                  />
-                </div>
+              <div className="pt-1 border-t border-slate-200/70 dark:border-slate-800">
+                <label className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  <Link2 className="h-3 w-3 text-orange-600" />
+                  <span>Đường dẫn chi tiết</span>
+                </label>
+                <input
+                  type="text"
+                  value={String(item?.link ?? '')}
+                  onChange={(e) =>
+                    onUpdateSectionConfig(ecosystemSection.id, ['items', idx, 'link'], e.target.value)
+                  }
+                  placeholder="/services/... hoặc /products..."
+                  className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] text-slate-700 outline-none focus:border-orange-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                />
               </div>
 
               {otherItems.length > 0 && (

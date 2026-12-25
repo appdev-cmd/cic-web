@@ -49,10 +49,7 @@ export const HomeEcosystemDetailCard: React.FC<HomeEcosystemDetailCardProps> = (
   const renderCta = () => {
     if (editMode) {
       return (
-        <span
-          data-page-builder-config-path={JSON.stringify(['items', activeIndex, 'link'])}
-          className={ctaClassName}
-        >
+        <span className={`${ctaClassName} cursor-default`}>
           <span>{ctaLabel}</span>
           <ArrowRight size={16} aria-hidden="true" />
         </span>

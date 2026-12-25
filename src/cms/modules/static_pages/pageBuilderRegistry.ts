@@ -97,7 +97,6 @@ export const sectionDefinitions: Record<string, SectionDefinition> = {
       fields: [
         { path: 'title', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
         { path: 'subtitle', semantic: 'text', ownership: 'section-config', valueKind: 'string', editing: 'enabled' },
-        { path: 'items.*.badge', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
         { path: 'items.*.title', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
         { path: 'items.*.description', semantic: 'text', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
         { path: 'items.*.link', semantic: 'link', ownership: 'embedded', valueKind: 'string', editing: 'enabled' },
