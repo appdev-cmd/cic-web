@@ -141,8 +141,15 @@ export function ServiceLandingHero({
             {isMonograph && hero.proofItems && hero.proofItems.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-3 mt-10 border-t border-slate-400/20">
                 {hero.proofItems.slice(0, 3).map((item, idx) => (
-                  <div
+                  <RevealItem
                     key={idx}
+                    index={idx}
+                    columns={3}
+                    step={0.08}
+                    trigger="mount"
+                    variant="up"
+                    distance="sm"
+                    duration={MOTION_DURATION.card}
                     className="pt-4 pr-4 sm:mr-4 sm:border-r sm:last:border-r-0 sm:last:mr-0 sm:last:pr-0 border-slate-400/20"
                   >
                     <strong className="block text-[1.85rem] font-light tracking-[-0.02em] text-orange-400 leading-[1.08] tabular-nums">
@@ -151,7 +158,7 @@ export function ServiceLandingHero({
                     <span className="block mt-1.5 text-[12.5px] text-slate-300 leading-[1.4]">
                       {item.label}
                     </span>
-                  </div>
+                  </RevealItem>
                 ))}
               </div>
             )}

@@ -5,6 +5,7 @@ import type {
   SolutionsGroupBlock,
 } from '@/features/services/domain/serviceLandingContract';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
+import { MOTION_DURATION, RevealItem } from '@shared/motion';
 
 interface SectorMatrix2x2ViewProps {
   items: SolutionsGroupBlock['items'];
@@ -72,41 +73,50 @@ export function SectorMatrix2x2View({ items }: SectorMatrix2x2ViewProps) {
               isBottomRow ? 'md:border-b-0' : ''
             } ${isOddLeft ? 'md:border-r' : ''}`}
           >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-[11px] font-bold text-orange-700 tracking-[0.1em] uppercase tabular-nums">
-                {item.subtitle || `Nhóm ${String(idx + 1).padStart(2, '0')}`}
-              </span>
-              <SectorCadGlyph mark={item.cadMark} />
-            </div>
-
-            <h3 className="text-[1.25rem] font-extrabold tracking-[-0.015em] text-slate-900 mb-4 leading-snug">
-              {item.title}
-            </h3>
-
-            {hasSplit ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 pt-4 border-t border-slate-200">
-                <div>
-                  <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500 mb-1">
-                    {item.challengeLabel || 'Bài toán thực tế'}
-                  </span>
-                  <p className="text-[13.5px] leading-[1.55] text-slate-700">
-                    {item.challengeText}
-                  </p>
-                </div>
-                <div>
-                  <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-orange-700 mb-1">
-                    {item.focusLabel || 'Trọng tâm CIC'}
-                  </span>
-                  <p className="text-[13.5px] leading-[1.55] text-slate-700">{item.focusText}</p>
-                </div>
+            <RevealItem
+              index={idx}
+              columns={2}
+              step={0.08}
+              variant="up"
+              distance="sm"
+              duration={MOTION_DURATION.card}
+            >
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-[11px] font-bold text-orange-700 tracking-[0.1em] uppercase tabular-nums">
+                  {item.subtitle || `Nhóm ${String(idx + 1).padStart(2, '0')}`}
+                </span>
+                <SectorCadGlyph mark={item.cadMark} />
               </div>
-            ) : (
-              item.bodyHtml && (
-                <div className="pt-4 border-t border-slate-200 text-[13.5px] leading-[1.55] text-slate-700">
-                  <RichTextContent html={item.bodyHtml} />
+
+              <h3 className="text-[1.25rem] font-extrabold tracking-[-0.015em] text-slate-900 mb-4 leading-snug">
+                {item.title}
+              </h3>
+
+              {hasSplit ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 pt-4 border-t border-slate-200">
+                  <div>
+                    <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-slate-500 mb-1">
+                      {item.challengeLabel || 'Bài toán thực tế'}
+                    </span>
+                    <p className="text-[13.5px] leading-[1.55] text-slate-700">
+                      {item.challengeText}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="block text-[10.5px] font-bold uppercase tracking-[0.08em] text-orange-700 mb-1">
+                      {item.focusLabel || 'Trọng tâm CIC'}
+                    </span>
+                    <p className="text-[13.5px] leading-[1.55] text-slate-700">{item.focusText}</p>
+                  </div>
                 </div>
-              )
-            )}
+              ) : (
+                item.bodyHtml && (
+                  <div className="pt-4 border-t border-slate-200 text-[13.5px] leading-[1.55] text-slate-700">
+                    <RichTextContent html={item.bodyHtml} />
+                  </div>
+                )
+              )}
+            </RevealItem>
           </article>
         );
       })}

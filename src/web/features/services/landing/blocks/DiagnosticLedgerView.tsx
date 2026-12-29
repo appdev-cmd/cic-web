@@ -6,6 +6,7 @@ import type {
 } from '@/features/services/domain/serviceLandingContract';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { typeH2, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface DiagnosticLedgerViewProps {
@@ -37,7 +38,11 @@ export function DiagnosticLedgerView({ block, accent }: DiagnosticLedgerViewProp
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-[0.84fr_1.32fr] gap-11 lg:gap-16 items-start">
-          <div className="min-w-0 lg:sticky lg:top-[calc(var(--public-header-height)+76px)]">
+          <Reveal
+            variant="up"
+            distance="sm"
+            className="min-w-0 lg:sticky lg:top-[calc(var(--public-header-height)+76px)]"
+          >
             {block.eyebrow && (
               <span className={`block ${typeLabel} mb-3 ${p.eyebrow}`}>{block.eyebrow}</span>
             )}
@@ -108,12 +113,19 @@ export function DiagnosticLedgerView({ block, accent }: DiagnosticLedgerViewProp
                 )}
               </div>
             )}
-          </div>
+          </Reveal>
 
           <div className="min-w-0 border-t-2 border-slate-900">
             {rows.map((item, idx) => (
-              <article
+              <RevealItem
+                as="article"
                 key={idx}
+                index={idx}
+                columns={Math.max(rows.length, 4)}
+                step={0.07}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
                 className="grid grid-cols-[44px_1fr] md:grid-cols-[54px_0.88fr_1.12fr] gap-4 md:gap-[22px] py-[26px] border-b border-slate-200 items-baseline"
               >
                 <div className="text-[1.75rem] font-light text-slate-400 leading-none tabular-nums">
@@ -130,7 +142,7 @@ export function DiagnosticLedgerView({ block, accent }: DiagnosticLedgerViewProp
                     {item.description}
                   </p>
                 )}
-              </article>
+              </RevealItem>
             ))}
           </div>
         </div>

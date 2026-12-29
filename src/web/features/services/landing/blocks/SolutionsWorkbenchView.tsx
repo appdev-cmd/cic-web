@@ -7,6 +7,7 @@ import type {
 } from '@/features/services/domain/serviceLandingContract';
 import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { typeH2, typeH3, typeLabel } from '@/shared/components/Typography';
+import { Reveal } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 import { WorkbenchArtifactSheet } from './WorkbenchArtifactSheet';
 
@@ -34,7 +35,7 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
       className={`py-[72px] md:py-[88px] scroll-mt-32 border-t border-slate-200 ${surfaceClass}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
+        <Reveal variant="up" distance="sm" className="flex flex-wrap items-end justify-between gap-4 mb-7">
           <div className="max-w-[760px]">
             {block.eyebrow && (
               <span className={`block ${typeLabel} mb-2.5 ${p.eyebrow}`}>{block.eyebrow}</span>
@@ -53,9 +54,14 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
               {block.specCode}
             </div>
           )}
-        </div>
+        </Reveal>
 
-        <div className="relative bg-white border border-slate-300 rounded-[3px]">
+        <Reveal
+          variant="up"
+          distance="sm"
+          delay={0.06}
+          className="relative bg-white border border-slate-300 rounded-[3px]"
+        >
           <span aria-hidden="true" className="pointer-events-none select-none absolute -top-1.5 -left-1.5 w-[11px] h-[11px] text-[12px] leading-[11px] text-center font-light text-slate-400/55">+</span>
           <span aria-hidden="true" className="pointer-events-none select-none absolute -top-1.5 -right-1.5 w-[11px] h-[11px] text-[12px] leading-[11px] text-center font-light text-slate-400/55">+</span>
 
@@ -181,12 +187,16 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
               </article>
             );
           })}
-        </div>
+        </Reveal>
 
         {block.footnoteHtml && (
-          <div className="mt-[18px] text-[13.5px] text-slate-500 max-w-[82ch] [&_a]:text-orange-700 [&_a]:font-bold [&_a]:underline [&_a]:underline-offset-[3px] [&_p:last-child]:mb-0">
+          <Reveal
+            variant="fade"
+            delay={0.1}
+            className="mt-[18px] text-[13.5px] text-slate-500 max-w-[82ch] [&_a]:text-orange-700 [&_a]:font-bold [&_a]:underline [&_a]:underline-offset-[3px] [&_p:last-child]:mb-0"
+          >
             <RichTextContent html={block.footnoteHtml} />
-          </div>
+          </Reveal>
         )}
       </div>
     </section>

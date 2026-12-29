@@ -5,6 +5,7 @@ import type {
   TimelineStepsBlock,
 } from '@/features/services/domain/serviceLandingContract';
 import { typeH2, typeLabel } from '@/shared/components/Typography';
+import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
 
 interface GanttStepsViewProps {
@@ -25,7 +26,7 @@ export function GanttStepsView({ block, accent }: GanttStepsViewProps) {
   return (
     <section id={block.id} className={`py-[72px] md:py-[88px] scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[740px] mb-9">
+        <Reveal variant="up" distance="sm" className="max-w-[740px] mb-9">
           {block.eyebrow && (
             <span className={`block ${typeLabel} mb-3 ${p.eyebrow}`}>{block.eyebrow}</span>
           )}
@@ -37,7 +38,7 @@ export function GanttStepsView({ block, accent }: GanttStepsViewProps) {
               {block.description}
             </p>
           )}
-        </div>
+        </Reveal>
 
         <div
           className="border-t-2 border-slate-900 border-b border-slate-300"
@@ -67,8 +68,14 @@ export function GanttStepsView({ block, accent }: GanttStepsViewProps) {
             const muted = step.barTone === 'muted';
 
             return (
-              <div
+              <RevealItem
                 key={step.id}
+                index={idx}
+                columns={Math.max(steps.length, 5)}
+                step={0.06}
+                variant="up"
+                distance="sm"
+                duration={MOTION_DURATION.card}
                 className="grid grid-cols-1 lg:grid-cols-[280px_1fr_240px] gap-2.5 lg:gap-0 py-4 lg:py-0 border-b last:border-b-0 border-slate-200 items-stretch"
               >
                 <div className="flex items-baseline gap-3 lg:px-4 lg:py-[18px]">
@@ -112,7 +119,7 @@ export function GanttStepsView({ block, accent }: GanttStepsViewProps) {
                   )}
                   <span>{step.deliverable}</span>
                 </div>
-              </div>
+              </RevealItem>
             );
           })}
         </div>
