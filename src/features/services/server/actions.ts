@@ -16,6 +16,7 @@ const refresh = () => {
   revalidatePath('/en/services');
   revalidatePath('/en/services/[slug]', 'page');
   revalidatePath('/');
+  revalidatePath('/en');
 };
 
 export async function saveServicesUnifiedOrderAction(payload: {

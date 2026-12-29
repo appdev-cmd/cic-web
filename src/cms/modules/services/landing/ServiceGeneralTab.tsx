@@ -3,7 +3,8 @@
 import React from 'react';
 import { Globe, Image as ImageIcon, Layers, Sparkles } from 'lucide-react';
 import {
-  SERVICE_VISUAL_PRESET_OPTIONS,
+  SERVICE_FALLBACK_GRAPHIC_OPTIONS,
+  resolveServiceFallbackVisualPreset,
   type ServiceVisualPreset,
 } from '@/features/services/domain/serviceLandingContract';
 import type { ServiceDomainKey, ServiceDomainOption } from '@/features/services/domain/serviceCatalogContract';
@@ -43,6 +44,13 @@ export function ServiceGeneralTab({
   onSuggestProducts,
   onOpenFeaturedModal,
 }: ServiceGeneralTabProps) {
+  const effectiveFallbackPreset = resolveServiceFallbackVisualPreset({
+    cardVisualPreset: formData.card_visual_preset,
+    landingConfig: formData.landing_config || formData.landing_config_en,
+    categoryKey: formData.category_key,
+    slug: formData.slug,
+  });
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <div className="lg:col-span-8 space-y-6">
@@ -137,14 +145,14 @@ export function ServiceGeneralTab({
               <div>
                 <label className={labelCls}>Hình đồ họa dự phòng (khi chưa chọn ảnh)</label>
                 <select
-                  value={formData.card_visual_preset ?? 'image'}
+                  value={effectiveFallbackPreset}
                   disabled={Boolean(formData.thumbnail_url)}
                   onChange={(e) =>
                     onChange('card_visual_preset', e.target.value as ServiceVisualPreset)
                   }
                   className={`${inputCls} ${formData.thumbnail_url ? 'bg-slate-50 text-slate-400 cursor-not-allowed' : ''}`}
                 >
-                  {SERVICE_VISUAL_PRESET_OPTIONS.map((opt) => (
+                  {SERVICE_FALLBACK_GRAPHIC_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.labelVi}
                     </option>
@@ -224,7 +232,10 @@ export function ServiceGeneralTab({
           {formData.thumbnail_url && (
             <button
               type="button"
-              onClick={() => onChange('thumbnail_url', '')}
+              onClick={() => {
+                onChange('thumbnail_url', '');
+                onChange('card_visual_preset', effectiveFallbackPreset);
+              }}
               className="w-full py-1.5 rounded-[8px] border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-semibold cursor-pointer"
             >
               Gỡ ảnh (dùng đồ họa mặc định)

@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { ServiceDomainOption } from '@/features/services/domain/serviceCatalogContract';
+import { resolveServiceFallbackVisualPreset } from '@/features/services/domain/serviceLandingContract';
 import type { Locale } from '@/shared/i18n';
 import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { buildPublicDetailHref } from '@/web/utils/publicLinks';
@@ -63,7 +64,12 @@ export function ServiceGroupListSection({
               const excerpt = getServiceExcerpt(service);
               const detailHref = buildPublicDetailHref(locale, 'services', service.slug || service.id);
               const cleanThumb = service.image?.trim() || '';
-              const preset = service.cardVisualPreset ?? 'image';
+              const fallbackPreset = resolveServiceFallbackVisualPreset({
+                cardVisualPreset: service.cardVisualPreset,
+                landingConfig: service.landingConfig,
+                categoryKey: domain.key,
+                slug: service.slug,
+              });
 
               return (
                 <RevealItem
@@ -104,18 +110,18 @@ export function ServiceGroupListSection({
                     ) : (
                       <div className="relative overflow-hidden flex items-center justify-center bg-[#0b1b36] shrink-0 h-[230px] sm:h-[245px] p-3.5 sm:p-4">
                         <ServiceVisualArtwork
-                          preset={preset}
+                          preset={fallbackPreset}
                           alt={cleanTitle}
                           infoCaption={
-                            preset === 'bim' ? service.landingConfig?.hero.visualInfoCaption : undefined
+                            fallbackPreset === 'bim' ? service.landingConfig?.hero.visualInfoCaption : undefined
                           }
                           infoTitle={
-                            preset === 'bim' ? service.landingConfig?.hero.visualInfoTitle : undefined
+                            fallbackPreset === 'bim' ? service.landingConfig?.hero.visualInfoTitle : undefined
                           }
                           miniTags={
-                            preset === 'bim' ? service.landingConfig?.hero.visualMiniTags : undefined
+                            fallbackPreset === 'bim' ? service.landingConfig?.hero.visualMiniTags : undefined
                           }
-                          compact={preset !== 'image'}
+                          compact
                           isEn={isEn}
                         />
                       </div>

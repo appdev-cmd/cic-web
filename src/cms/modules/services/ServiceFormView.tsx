@@ -21,6 +21,7 @@ import {
   SERVICE_DOMAINS,
   type ServiceDomainOption,
 } from '@/features/services/domain/serviceCatalogContract';
+import { resolveServiceFallbackVisualPreset } from '@/features/services/domain/serviceLandingContract';
 import { CmsConfirmModal } from '@/shared/ui/cms';
 import { CmsButton } from '@/shared/ui/cms/CmsButton';
 import { sanitizeCmsErrorMessage } from '@/shared/ui/cms/errorUtils';
@@ -334,8 +335,14 @@ export const ServiceFormView: React.FC<ServiceFormViewProps> = ({
           onClose={() => setIsMediaPickerOpen(false)}
           onConfirm={(mediaUrl) => {
             if (mediaUrl) {
+              const fallbackPreset = resolveServiceFallbackVisualPreset({
+                cardVisualPreset: formData.card_visual_preset,
+                landingConfig: formData.landing_config || formData.landing_config_en,
+                categoryKey: formData.category_key,
+                slug: formData.slug,
+              });
               handleChange('thumbnail_url', mediaUrl);
-              handleChange('card_visual_preset', 'image');
+              handleChange('card_visual_preset', fallbackPreset);
             }
           }}
         />

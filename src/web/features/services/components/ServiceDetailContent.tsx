@@ -6,9 +6,11 @@ import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import type { Locale } from '@/shared/i18n';
 import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import type { Product } from '@shared/types';
+import { resolveServiceFallbackVisualPreset } from '@/features/services/domain/serviceLandingContract';
 import { cleanServiceHtml as cleanCmsHtml } from '../cleanServiceHtml';
 import type { ServiceDetail } from '../types';
 import { ServiceConsultationCard } from './ServiceConsultationCard';
+import { ServiceVisualArtwork } from './ServiceVisualArtwork';
 import {
   getCleanServiceTitle,
   getServiceExcerpt,
@@ -207,16 +209,29 @@ export function ServiceDetailContent({
                     className="bg-white border border-slate-200/90 hover:border-orange-500 p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-[14px] group flex flex-col justify-between cursor-pointer relative overflow-hidden"
                   >
                     <div>
-                      <div className="h-44 w-full overflow-hidden rounded-[10px] relative mb-4 shrink-0 bg-slate-100">
-                        {relService.image?.trim() && (
+                      {relService.image?.trim() ? (
+                        <div className="h-44 w-full overflow-hidden rounded-[10px] relative mb-4 shrink-0 bg-slate-100">
                           <img
                             src={relService.image.trim()}
                             alt={cleanRelTitle}
                             className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                             referrerPolicy="no-referrer"
                           />
-                        )}
-                      </div>
+                        </div>
+                      ) : (
+                        <div className="h-44 w-full overflow-hidden rounded-[10px] relative mb-4 shrink-0 bg-[#0b1b36] flex items-center justify-center p-3">
+                          <ServiceVisualArtwork
+                            preset={resolveServiceFallbackVisualPreset({
+                              cardVisualPreset: relService.cardVisualPreset,
+                              landingConfig: relService.landingConfig,
+                              slug: relService.slug,
+                            })}
+                            alt={cleanRelTitle}
+                            compact
+                            isEn={isEn}
+                          />
+                        </div>
+                      )}
 
                       <div className="space-y-2 mb-4">
                         <h4 className="text-base font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-2 leading-snug">

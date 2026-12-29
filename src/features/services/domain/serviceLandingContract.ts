@@ -70,6 +70,16 @@ export const SERVICE_VISUAL_PRESET_OPTIONS: ReadonlyArray<{
   { value: 'ai', labelVi: 'Đồ họa CNTT & Trí tuệ nhân tạo (AI)' },
 ];
 
+export type ServiceFallbackGraphicPreset = Exclude<ServiceVisualPreset, 'image'>;
+
+export const SERVICE_FALLBACK_GRAPHIC_OPTIONS: ReadonlyArray<{
+  value: ServiceFallbackGraphicPreset;
+  labelVi: string;
+}> = SERVICE_VISUAL_PRESET_OPTIONS.filter(
+  (opt): opt is { value: ServiceFallbackGraphicPreset; labelVi: string } =>
+    opt.value !== 'image',
+);
+
 export const serviceLayoutModeSchema = z.enum(SERVICE_LAYOUT_MODES);
 export const serviceThemeAccentSchema = z.enum(SERVICE_THEME_ACCENTS);
 export const serviceVisualPresetSchema = z.enum(SERVICE_VISUAL_PRESETS);
@@ -310,4 +320,41 @@ export function serializeServiceLandingConfig(
   const result = serviceLandingConfigSchema.safeParse(config);
   if (!result.success) return null;
   return JSON.stringify(result.data);
+}
+
+export function resolveServiceFallbackVisualPreset(input: {
+  cardVisualPreset?: ServiceVisualPreset | null;
+  landingConfig?: string | ServiceLandingConfig | null;
+  categoryKey?: string | null;
+  slug?: string | null;
+}): ServiceFallbackGraphicPreset {
+  if (input.cardVisualPreset && input.cardVisualPreset !== 'image') {
+    return input.cardVisualPreset;
+  }
+
+  const parsedLanding =
+    typeof input.landingConfig === 'string'
+      ? parseServiceLandingConfig(input.landingConfig)
+      : input.landingConfig ?? null;
+  const heroPreset = parsedLanding?.hero?.visualPreset;
+  if (heroPreset && heroPreset !== 'image') {
+    return heroPreset;
+  }
+
+  const slug = (input.slug ?? '').trim().toLowerCase();
+  const categoryKey = (input.categoryKey ?? '').trim().toLowerCase();
+
+  if (/(^|-)(ai|cntt)(-|$)/i.test(slug)) return 'ai';
+  if (categoryKey === 'digital' || slug.includes('chuyen-doi-so')) return 'digital';
+  if (slug.includes('dien-gio') || slug.includes('wind')) return 'wind';
+  if (
+    categoryKey === 'sustainability' ||
+    slug.includes('khi-nha-kinh') ||
+    slug.includes('ben-vung')
+  ) {
+    return 'green';
+  }
+  if (slug.includes('don-gia') || slug.includes('chi-so-gia')) return 'cost';
+  if (slug.includes('xay-dung')) return 'building';
+  return 'bim';
 }
