@@ -170,7 +170,7 @@ export function IsometricStackArtwork({
       <span aria-hidden="true" className="pointer-events-none select-none absolute -bottom-1.5 -left-1.5 w-[11px] h-[11px] text-[12px] leading-[11px] text-center font-light text-slate-400/55">+</span>
       <span aria-hidden="true" className="pointer-events-none select-none absolute -bottom-1.5 -right-1.5 w-[11px] h-[11px] text-[12px] leading-[11px] text-center font-light text-slate-400/55">+</span>
 
-      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-400/20 font-mono text-[11px] uppercase tracking-[0.08em] text-slate-300 tabular-nums">
+      <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-slate-400/20 text-[11px] uppercase tracking-[0.08em] text-slate-300 tabular-nums">
         <span>{headerLeft || (isEn ? 'Architecture Section · 03 Layers' : 'Mặt cắt kiến trúc · 03 tầng')}</span>
         <strong className="text-orange-400 font-bold shrink-0">
           {headerRight || (isEn ? 'Select a layer' : 'Bấm chọn từng tầng')}
@@ -245,7 +245,7 @@ export function IsometricStackArtwork({
                   fill={active ? '#ffedd5' : '#cbd5e1'}
                   fontSize="11.5"
                   fontWeight="700"
-                  className="font-mono tracking-[0.04em]"
+                  className="tracking-[0.04em]"
                   style={{ paintOrder: 'stroke', stroke: active ? '#4a1d06' : '#122748', strokeWidth: '4px', strokeLinejoin: 'round' }}
                 >
                   {slab.slabTitle}
@@ -273,7 +273,6 @@ export function IsometricStackArtwork({
               y={geo.coordY}
               fill="#64748b"
               fontSize="9"
-              className="font-mono"
             >
               {geo.coord}
             </text>
@@ -301,7 +300,7 @@ export function IsometricStackArtwork({
                   : 'bg-transparent text-slate-300 hover:bg-white/5 hover:text-white'
               }`}
             >
-              <span className="block font-mono text-[10px] text-orange-400 tracking-[0.08em] mb-0.5 tabular-nums">
+              <span className="block text-[10px] text-orange-400 tracking-[0.08em] mb-0.5 tabular-nums">
                 [{slab.code || String(idx + 1).padStart(2, '0')}]
               </span>
               <span className="block leading-tight">{slab.tabLabel}</span>

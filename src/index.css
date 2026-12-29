@@ -6,7 +6,7 @@
 @theme {
   --font-sans: "Roboto", system-ui, -apple-system, sans-serif;
   --font-display: "Roboto", system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-sans);
   --tracking-tighter: -0.03em;
   --tracking-tight: -0.02em;
   --spacing-13: 3.25rem;
@@ -977,7 +977,7 @@ input[type="button"],
 .cms-ckeditor .ck-source-editing-area textarea {
   background: #fff;
   color: #1e293b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-sans);
   height: 100%;
   max-height: 100%;
   min-height: var(--cms-editor-min-height, 280px);

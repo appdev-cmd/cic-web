@@ -8,7 +8,7 @@
 export const fontFamilies = {
   sans: '"Roboto", system-ui, -apple-system, sans-serif',
   display: '"Roboto", system-ui, -apple-system, sans-serif',
-  mono: 'ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Monaco, Consolas, monospace',
+  mono: '"Roboto", system-ui, -apple-system, sans-serif',
 } as const;
 
 export const fontSizes = {

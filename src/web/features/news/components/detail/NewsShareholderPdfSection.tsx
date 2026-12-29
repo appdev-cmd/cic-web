@@ -36,7 +36,7 @@ export function NewsShareholderPdfSection({
               {isEn ? 'Download digitally signed full-text PDF' : 'Tải về bản toàn văn PDF có chữ ký số'}
             </h3>
           </div>
-          <span className="px-3 py-1 bg-white text-slate-700 text-xs font-mono border border-slate-300">
+          <span className="px-3 py-1 bg-white text-slate-700 text-xs tabular-nums border border-slate-300">
             {article.pdfSize || 'PDF'}
           </span>
         </div>

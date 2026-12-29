@@ -99,7 +99,7 @@ export const FlipbookToolbar: React.FC<FlipbookToolbarProps> = ({
           <div className="min-w-0">
             <h1 className="text-xs sm:text-sm font-bold text-white truncate">{doc.title}</h1>
             {sizeLabel && (
-              <p className="text-[10px] text-slate-400 font-mono hidden sm:block">
+              <p className="text-[10px] text-slate-400 tabular-nums hidden sm:block">
                 PDF · {sizeLabel}{numPages > 0 ? ` · ${numPages} ${isEn ? 'pages' : 'trang'}` : ''}
               </p>
             )}
@@ -170,7 +170,7 @@ export const FlipbookToolbar: React.FC<FlipbookToolbarProps> = ({
             >
               <ZoomOut className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[11px] font-mono font-semibold text-slate-200 w-10 text-center">
+            <span className="text-[11px] tabular-nums font-semibold text-slate-200 w-10 text-center">
               {Math.round(zoom * 100)}%
             </span>
             <button
@@ -239,9 +239,9 @@ export const FlipbookToolbar: React.FC<FlipbookToolbarProps> = ({
               onChange={(e) => setPageInput(e.target.value)}
               onBlur={handlePageSubmit}
               aria-label={isEn ? 'Page number' : 'Số trang'}
-              className="w-10 h-7 text-center rounded-md bg-white/10 border border-white/15 text-white font-mono text-xs focus:outline-none focus:border-orange-500"
+              className="w-10 h-7 text-center rounded-md bg-white/10 border border-white/15 text-white tabular-nums text-xs focus:outline-none focus:border-orange-500"
             />
-            <span className="text-slate-400 font-mono text-[11px] whitespace-nowrap">
+            <span className="text-slate-400 tabular-nums text-[11px] whitespace-nowrap">
               {spreadLabel !== pageInput ? `(${spreadLabel}) ` : ''}/ {numPages}
             </span>
           </form>

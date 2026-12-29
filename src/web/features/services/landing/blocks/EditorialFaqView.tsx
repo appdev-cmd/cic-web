@@ -55,7 +55,7 @@ export function EditorialFaqView({ block, accent }: EditorialFaqViewProps) {
                 className="group border-b border-slate-300"
               >
                 <summary className="list-none [&::-webkit-details-marker]:hidden grid grid-cols-[36px_1fr_24px] gap-3 items-baseline py-5 cursor-pointer text-[16px] font-bold text-slate-900 leading-[1.4]">
-                  <span className="font-mono text-[12.5px] font-normal text-orange-600 tabular-nums">
+                  <span className="text-[12.5px] font-normal text-orange-600 tabular-nums">
                     {String(idx + 1).padStart(2, '0')}
                   </span>
                   <span>{item.title}</span>

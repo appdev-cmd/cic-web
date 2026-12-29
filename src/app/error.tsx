@@ -46,7 +46,7 @@ export default function RootError({
             </p>
 
             {error?.digest && (
-              <p className="mt-3 text-xs font-mono text-slate-400">
+              <p className="mt-3 text-xs tabular-nums text-slate-400">
                 Mã tham chiếu: <span className="font-semibold text-slate-500">{error.digest}</span>
               </p>
             )}

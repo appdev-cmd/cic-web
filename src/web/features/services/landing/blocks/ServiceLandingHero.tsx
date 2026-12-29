@@ -77,7 +77,7 @@ export function ServiceLandingHero({
           </nav>
 
           {hero.docRef?.trim() && (
-            <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-slate-400 tabular-nums">
+            <div className="text-[11px] uppercase tracking-[0.08em] text-slate-400 tabular-nums">
               {hero.docRef}
             </div>
           )}

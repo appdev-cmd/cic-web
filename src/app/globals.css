@@ -9,7 +9,8 @@
 @theme {
   --font-sans: var(--font-roboto, "Roboto"), system-ui, -apple-system, sans-serif;
   --font-display: var(--font-roboto, "Roboto"), system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-sans);
+  --font-mono: var(--font-sans);
   --tracking-tighter: -0.03em;
   --tracking-tight: -0.02em;
   --spacing-13: 3.25rem;
@@ -27,6 +28,7 @@
   --type-display-max: 4.5rem;
   --font-sans: var(--font-roboto, "Roboto"), system-ui, -apple-system, sans-serif;
   --font-display: var(--font-roboto, "Roboto"), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-sans);
   --token-color-brand-primary: #ea580c;
   --token-color-brand-hover: #c2410c;
   --token-color-brand-active: #9a3412;
@@ -136,6 +138,9 @@ body {
     text-wrap: wrap;
     overflow-wrap: anywhere;
     font-family: var(--font-display);
+  }
+  code, kbd, samp, pre {
+    font-family: var(--font-sans);
   }
 }
 
@@ -1007,7 +1012,7 @@ body::-webkit-scrollbar-corner,
 .legal-article-content code,
 .legal-article-content kbd,
 .legal-article-content samp {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace !important;
+  font-family: var(--font-sans) !important;
 }
 
 .cms-ckeditor .ck-content pre,
@@ -1234,6 +1239,19 @@ body::-webkit-scrollbar-corner,
 .legal-article-content span[style*="Times New Roman"] {
   font-family: inherit !important;
   font-size: inherit !important;
+}
+
+.article-rich-content [style*="font-family"],
+.event-rich-content [style*="font-family"],
+.service-cms-content [style*="font-family"],
+.legal-article-content [style*="font-family"],
+.legacy-html-content [style*="font-family"],
+.article-rich-content font[face],
+.event-rich-content font[face],
+.service-cms-content font[face],
+.legal-article-content font[face],
+.legacy-html-content font[face] {
+  font-family: var(--font-sans) !important;
 }
 
 /* Legacy Bootstrap .btgrid 2-column & multi-column responsive grid layout */

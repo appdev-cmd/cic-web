@@ -73,7 +73,7 @@ export function SectorMatrix2x2View({ items }: SectorMatrix2x2ViewProps) {
             } ${isOddLeft ? 'md:border-r' : ''}`}
           >
             <div className="flex items-center justify-between mb-4">
-              <span className="font-mono text-[11px] font-bold text-orange-700 tracking-[0.1em] uppercase tabular-nums">
+              <span className="text-[11px] font-bold text-orange-700 tracking-[0.1em] uppercase tabular-nums">
                 {item.subtitle || `Nhóm ${String(idx + 1).padStart(2, '0')}`}
               </span>
               <SectorCadGlyph mark={item.cadMark} />

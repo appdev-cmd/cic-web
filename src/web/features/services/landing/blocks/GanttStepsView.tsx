@@ -46,7 +46,7 @@ export function GanttStepsView({ block, accent }: GanttStepsViewProps) {
           <div className="hidden lg:grid lg:grid-cols-[280px_1fr_240px] border-b border-slate-300 bg-slate-50 text-[11px] font-bold tracking-[0.06em] uppercase text-slate-500">
             <div className="px-4 py-2.5">{block.phaseHeaderLabel || 'Giai đoạn triển khai'}</div>
             <div
-              className="grid border-x border-slate-200 font-mono tabular-nums"
+              className="grid border-x border-slate-200 tabular-nums"
               style={{ gridTemplateColumns: `repeat(${totalCols}, minmax(0, 1fr))` }}
             >
               {colHeaders.map((col, idx) => (

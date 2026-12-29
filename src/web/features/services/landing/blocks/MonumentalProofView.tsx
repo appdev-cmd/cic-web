@@ -37,20 +37,39 @@ export function MonumentalProofView({ block, accent }: MonumentalProofViewProps)
 
         {metrics.length > 0 && (
           <div className="grid grid-cols-2 lg:grid-cols-4 border-t-2 border-slate-900 border-b border-slate-300">
-            {metrics.map((metric, idx) => (
-              <div
-                key={idx}
-                className="py-7 pr-5 lg:py-8 lg:px-6 lg:first:pl-0 lg:last:pr-0 border-b lg:border-b-0 lg:border-r lg:last:border-r-0 border-slate-200"
-              >
-                <strong className="block text-[clamp(2.15rem,3.6vw,3.1rem)] font-light tracking-[-0.03em] text-slate-900 leading-none mb-3 tabular-nums">
-                  {metric.valueMain}
-                  {metric.valueSuffix && (
-                    <em className="not-italic font-bold text-orange-600">{metric.valueSuffix}</em>
-                  )}
-                </strong>
-                <p className="text-[13.5px] leading-[1.52] text-slate-600">{metric.description}</p>
-              </div>
-            ))}
+            {metrics.map((metric, idx) => {
+              const suffix = metric.valueSuffix?.trim() ?? '';
+              const isWordSuffix = /[a-zA-ZÀ-ỹ]/.test(suffix);
+
+              return (
+                <div
+                  key={idx}
+                  className="py-7 pr-5 lg:py-8 lg:px-6 lg:first:pl-0 lg:last:pr-0 border-b lg:border-b-0 lg:border-r lg:last:border-r-0 border-slate-200"
+                >
+                  <div className="flex items-center gap-2 mb-3.5" aria-hidden="true">
+                    <span className="text-[11px] font-bold tracking-[0.08em] text-orange-600 tabular-nums">
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <span className="h-px w-5 bg-orange-500/50" />
+                  </div>
+                  <strong className="flex items-baseline whitespace-nowrap text-[clamp(2.15rem,3.5vw,3rem)] font-light tracking-[-0.03em] text-slate-900 leading-none mb-3.5 tabular-nums">
+                    <span>{metric.valueMain.trim()}</span>
+                    {suffix && (
+                      <em
+                        className={
+                          isWordSuffix
+                            ? 'not-italic ml-2.5 text-[0.46em] font-medium tracking-[0.01em] text-orange-600 leading-none'
+                            : 'not-italic ml-1.5 text-[0.68em] font-light text-orange-600 -translate-y-[0.16em] leading-none select-none'
+                        }
+                      >
+                        {suffix}
+                      </em>
+                    )}
+                  </strong>
+                  <p className="text-[13.5px] leading-[1.52] text-slate-600">{metric.description}</p>
+                </div>
+              );
+            })}
           </div>
         )}
 

@@ -49,7 +49,7 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
             )}
           </div>
           {block.specCode && (
-            <div className="font-mono text-[11.5px] text-slate-500 tracking-[0.04em] tabular-nums">
+            <div className="text-[11.5px] text-slate-500 tracking-[0.04em] tabular-nums">
               {block.specCode}
             </div>
           )}
@@ -80,7 +80,7 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
                   }`}
                 >
                   <span
-                    className={`block font-mono text-[11px] font-bold mb-1 tabular-nums ${
+                    className={`block text-[11px] font-bold mb-1 tabular-nums ${
                       active ? 'text-orange-600' : 'text-slate-400'
                     }`}
                   >
@@ -150,7 +150,7 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
                               key={dIdx}
                               className="grid grid-cols-[64px_1fr] gap-2.5 py-1.5 text-[13px] text-slate-700"
                             >
-                              <span className="font-mono text-[11.5px] font-bold text-orange-700 tabular-nums">
+                              <span className="text-[11.5px] font-bold text-orange-700 tabular-nums">
                                 {doc.code}
                               </span>
                               {doc.href ? (

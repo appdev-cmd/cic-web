@@ -25,7 +25,7 @@ const RULER_TONE_CLASSES: Record<'hot' | 'mid' | 'muted', string> = {
 export function WorkbenchArtifactSheet({ sheet }: WorkbenchArtifactSheetProps) {
   return (
     <div className="min-w-0 max-w-full bg-white border border-slate-300 rounded-[3px]">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-100 border-b border-slate-300 font-mono text-[11px] font-bold uppercase tracking-[0.07em] text-slate-700 tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-slate-100 border-b border-slate-300 text-[11px] font-bold uppercase tracking-[0.07em] text-slate-700 tabular-nums">
         <span>{sheet.sheetTitle}</span>
         {sheet.sheetMeta && <span className="text-orange-700">{sheet.sheetMeta}</span>}
       </div>
@@ -34,7 +34,7 @@ export function WorkbenchArtifactSheet({ sheet }: WorkbenchArtifactSheetProps) {
         <>
           <div className="p-5">
             {sheet.scaleLabels.length > 0 && (
-              <div className="flex justify-between font-mono text-[10.5px] text-slate-400 pb-1.5 mb-3 border-b border-slate-200 tabular-nums">
+              <div className="flex justify-between text-[10.5px] text-slate-400 pb-1.5 mb-3 border-b border-slate-200 tabular-nums">
                 {sheet.scaleLabels.map((lbl, idx) => (
                   <span key={idx}>{lbl}</span>
                 ))}
@@ -133,7 +133,7 @@ export function WorkbenchArtifactSheet({ sheet }: WorkbenchArtifactSheetProps) {
                         </span>
                       </td>
                     ))}
-                    <td className="py-2.5 px-2 text-center font-mono text-[11.5px] text-slate-600 whitespace-nowrap tabular-nums">
+                    <td className="py-2.5 px-2 text-center text-[11.5px] text-slate-600 whitespace-nowrap tabular-nums">
                       {row.sla}
                     </td>
                   </tr>
@@ -215,7 +215,7 @@ export function WorkbenchArtifactSheet({ sheet }: WorkbenchArtifactSheetProps) {
               key={idx}
               className="grid grid-cols-[74px_1fr] gap-3.5 py-3.5 first:pt-0 last:pb-0 items-start"
             >
-              <span className="font-mono text-[11px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-1.5 py-1 text-center rounded-[2px] tabular-nums">
+              <span className="text-[11px] font-bold text-orange-700 bg-orange-50 border border-orange-200 px-1.5 py-1 text-center rounded-[2px] tabular-nums">
                 {stage.tag}
               </span>
               <div className="min-w-0">

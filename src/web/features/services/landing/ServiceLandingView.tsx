@@ -188,7 +188,7 @@ export function ServiceLandingView({
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-6 sm:gap-8 overflow-x-auto"
           >
             {config.wayfindingCode?.trim() && (
-              <span className="font-mono text-[11.5px] font-bold text-slate-900 pr-4 border-r border-slate-300 whitespace-nowrap shrink-0">
+              <span className="text-[11.5px] font-bold text-slate-900 pr-4 border-r border-slate-300 whitespace-nowrap shrink-0">
                 {config.wayfindingCode.trim()}
               </span>
             )}

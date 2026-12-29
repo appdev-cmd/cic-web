@@ -94,7 +94,7 @@ export const ThankYouView: React.FC<ThankYouViewProps> = ({
           {referenceCode?.trim() && (
             <p>
               {isEn ? 'Reference code: ' : 'Mã tiếp nhận: '}
-              <span className="font-mono font-bold text-slate-900">{referenceCode.trim()}</span>
+              <span className="tabular-nums font-bold text-slate-900">{referenceCode.trim()}</span>
             </p>
           )}
           <p>
