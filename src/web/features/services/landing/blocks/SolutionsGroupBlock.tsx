@@ -11,6 +11,9 @@ import { LinkedImageFrame } from '@/shared/components/media/LinkedImageFrame';
 import { typeH2, typeH3, typeH4, typeLabel } from '@/shared/components/Typography';
 import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
+import { EditorialFaqView } from './EditorialFaqView';
+import { SectorMatrix2x2View } from './SectorMatrix2x2View';
+import { SolutionsWorkbenchView } from './SolutionsWorkbenchView';
 
 interface SolutionsGroupBlockProps {
   block: SolutionsGroupBlock;
@@ -75,6 +78,14 @@ export function SolutionsGroupBlock({
   const items = block.items ?? [];
   const activeItem = items[activeTabIdx] ?? items[0];
   const gridVariant = block.gridVariant ?? 'cards';
+
+  if (block.displayMode === 'workbench') {
+    return <SolutionsWorkbenchView block={block} accent={accent} />;
+  }
+
+  if (block.displayMode === 'editorial_faq') {
+    return <EditorialFaqView block={block} accent={accent} />;
+  }
 
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>
@@ -195,6 +206,9 @@ export function SolutionsGroupBlock({
 
         {/* Mode: Grid — 4 editorial variants (no repetitive Layers icon!) */}
         {block.displayMode === 'grid' && items.length > 0 && (() => {
+          if (gridVariant === 'matrix_2x2') {
+            return <SectorMatrix2x2View items={items} />;
+          }
           const layout = getSolutionsGridLayout(items.length, block.featuredFirst, gridVariant === 'reasons');
 
           // Variant 1: Editorial Reasons (`.reasons-grid` — pure left accent line, no card box!)

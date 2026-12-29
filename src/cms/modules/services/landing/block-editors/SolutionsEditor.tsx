@@ -5,6 +5,10 @@ import { Image as ImageIcon, Plus, Trash2 } from 'lucide-react';
 import { type SolutionsGroupBlock } from '@/features/services/domain/serviceLandingContract';
 import { createBlockId } from '@/features/services/domain/serviceLandingDefaults';
 import { ImageLinkFieldInput } from '@/shared/components/media/ImageLinkFieldInput';
+import {
+  SolutionsBlockExtraFields,
+  SolutionsItemMonographFields,
+} from './SolutionsMonographFields';
 
 interface Props {
   block: SolutionsGroupBlock;
@@ -52,6 +56,8 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
             <option value="tabs">Tabs theo vai trò (giống trang BIM)</option>
             <option value="grid">Lưới thẻ (giống Đơn giá / 6 nhóm Bền vững)</option>
             <option value="accordion">Đóng-mở Accordion (giống Tư vấn XD / Pháp quy)</option>
+            <option value="workbench">Hồ sơ Workbench kèm sơ đồ kỹ thuật (Monograph)</option>
+            <option value="editorial_faq">Hỏi đáp biên tập 2 cột (FAQPage JSON-LD)</option>
           </select>
         </div>
         {block.displayMode === 'grid' && (
@@ -72,6 +78,7 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                 <option value="reasons">Vạch nhấn dọc không khung (Lý do chọn CIC)</option>
                 <option value="sectors">Khối lĩnh vực viền đỉnh (Loại công trình)</option>
                 <option value="directory">Mục lục nhảy nhanh #id (6 giải pháp Bền vững)</option>
+                <option value="matrix_2x2">Ma trận 2×2 đường kẻ chia đôi (Monograph)</option>
               </select>
             </div>
             {(block.gridVariant ?? 'cards') === 'cards' && (
@@ -88,6 +95,8 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
           </div>
         )}
       </div>
+
+      <SolutionsBlockExtraFields block={block} onChange={onChange} />
 
       <div className="space-y-3 pt-2 border-t border-slate-200">
         {items.map((item, idx) => (
@@ -198,6 +207,11 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                 labelClassName={labelCls}
               />
             )}
+            <SolutionsItemMonographFields
+              block={block}
+              item={item}
+              onUpdate={(patch) => updateItem(idx, patch)}
+            />
           </div>
         ))}
         <button
@@ -211,11 +225,18 @@ export function SolutionsEditor({ block, onChange, onPickImage }: Props) {
                   id: createBlockId('item'),
                   title: `Mục giải pháp ${items.length + 1}`,
                   subtitle: '',
+                  tabShortTitle: '',
                   bodyHtml: '',
                   bullets: [],
                   image: '',
                   imageCaption: '',
                   href: '',
+                  deliverablesHeading: '',
+                  deliverables: [],
+                  challengeLabel: '',
+                  challengeText: '',
+                  focusLabel: '',
+                  focusText: '',
                 },
               ],
             })

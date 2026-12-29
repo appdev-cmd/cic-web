@@ -181,7 +181,7 @@ export function ServiceLandingContactBlock({
               )}
             </div>
 
-            <p className="mt-6 pt-5 border-t border-slate-200/90 text-sm text-slate-500 leading-relaxed max-w-[420px]">
+            <p className="mt-6 pt-5 border-t border-slate-200/90 text-sm text-slate-500 leading-relaxed max-w-[460px] whitespace-pre-line">
               {address}
             </p>
           </Reveal>

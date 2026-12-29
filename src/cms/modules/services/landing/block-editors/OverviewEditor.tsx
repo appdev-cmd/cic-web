@@ -3,6 +3,7 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { OverviewHighlightsBlock } from '@/features/services/domain/serviceLandingContract';
+import { DiagnosticLedgerFields } from './MonographBlockEditorFields';
 
 interface Props {
   block: OverviewHighlightsBlock;
@@ -45,7 +46,7 @@ export function OverviewEditor({ block, onChange }: Props) {
             onChange={(e) =>
               onChange({
                 ...block,
-                panelStyle: e.target.value as 'dark' | 'soft' | 'editorial',
+                panelStyle: e.target.value as OverviewHighlightsBlock['panelStyle'],
               })
             }
             className="px-2.5 py-1.5 text-xs rounded-[8px] border border-slate-200 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500/20"
@@ -53,6 +54,7 @@ export function OverviewEditor({ block, onChange }: Props) {
             <option value="dark">Hộp xám sáng viền đỉnh cam (BIM / Đơn giá)</option>
             <option value="soft">Hộp màu nhạt (Điện gió)</option>
             <option value="editorial">Biên tập vạch nhấn dọc (Bền vững)</option>
+            <option value="diagnostic_ledger">Sổ chẩn đoán &amp; so sánh trình tự (Monograph)</option>
           </select>
         </div>
         <div>
@@ -143,6 +145,10 @@ export function OverviewEditor({ block, onChange }: Props) {
           </div>
         </div>
       </div>
+
+      {block.panelStyle === 'diagnostic_ledger' && (
+        <DiagnosticLedgerFields block={block} onChange={onChange} />
+      )}
     </div>
   );
 }

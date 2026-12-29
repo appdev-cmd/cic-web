@@ -1,6 +1,10 @@
 'use client';
 
-import type { ServiceVisualPreset } from '@/features/services/domain/serviceLandingContract';
+import type {
+  IsometricSlabItem,
+  ServiceVisualPreset,
+} from '@/features/services/domain/serviceLandingContract';
+import { IsometricStackArtwork } from './IsometricStackArtwork';
 import { AiArtwork, DigitalArtwork } from './ServiceVisualArtworkExtras';
 
 interface ServiceVisualArtworkProps {
@@ -11,6 +15,9 @@ interface ServiceVisualArtworkProps {
   infoCaption?: string;
   infoTitle?: string;
   miniTags?: string[];
+  isometricHeaderLeft?: string;
+  isometricHeaderRight?: string;
+  isometricSlabs?: IsometricSlabItem[];
   compact?: boolean;
   isEn?: boolean;
 }
@@ -23,6 +30,9 @@ export function ServiceVisualArtwork({
   infoCaption,
   infoTitle,
   miniTags,
+  isometricHeaderLeft,
+  isometricHeaderRight,
+  isometricSlabs,
   compact = false,
   isEn = false,
 }: ServiceVisualArtworkProps) {
@@ -204,6 +214,18 @@ export function ServiceVisualArtwork({
 
   if (preset === 'ai') {
     return <AiArtwork label={label} compact={compact} isEn={isEn} />;
+  }
+
+  if (preset === 'isometric_stack') {
+    return (
+      <IsometricStackArtwork
+        headerLeft={isometricHeaderLeft}
+        headerRight={isometricHeaderRight}
+        slabs={isometricSlabs}
+        compact={compact}
+        isEn={isEn}
+      />
+    );
   }
 
   // preset === 'wind'

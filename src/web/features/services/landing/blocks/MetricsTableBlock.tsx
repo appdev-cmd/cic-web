@@ -7,6 +7,7 @@ import type {
 import { typeH2, typeLabel } from '@/shared/components/Typography';
 import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
+import { MonumentalProofView } from './MonumentalProofView';
 
 interface MetricsTableBlockProps {
   block: MetricsTableBlock;
@@ -17,6 +18,10 @@ export function MetricsTableBlock({ block, accent }: MetricsTableBlockProps) {
   const p = SERVICE_THEME_PALETTES[accent];
   const surfaceClass = getServiceSurfaceClasses(block.surface, accent);
   const isDark = block.surface === 'dark';
+
+  if (block.displayMode === 'monumental_proof') {
+    return <MonumentalProofView block={block} accent={accent} />;
+  }
 
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>

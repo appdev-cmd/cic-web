@@ -7,6 +7,7 @@ import type {
 import { typeH2, typeH4, typeLabel } from '@/shared/components/Typography';
 import { MOTION_DURATION, Reveal, RevealItem } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
+import { GanttStepsView } from './GanttStepsView';
 
 interface TimelineStepsBlockProps {
   block: TimelineStepsBlock;
@@ -17,6 +18,10 @@ export function TimelineStepsBlock({ block, accent }: TimelineStepsBlockProps) {
   const p = SERVICE_THEME_PALETTES[accent];
   const surfaceClass = getServiceSurfaceClasses(block.surface, accent);
   const isDark = block.surface === 'dark';
+
+  if (block.displayMode === 'gantt_gates') {
+    return <GanttStepsView block={block} accent={accent} />;
+  }
 
   return (
     <section id={block.id} className={`py-14 md:py-18 scroll-mt-32 ${surfaceClass}`}>

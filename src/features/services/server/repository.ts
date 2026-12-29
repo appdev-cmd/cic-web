@@ -33,6 +33,7 @@ function sanitizeLandingBlockHtml(block: ServiceLandingBlock): ServiceLandingBlo
     case 'solutions_group':
       return {
         ...block,
+        footnoteHtml: block.footnoteHtml ? cleanHtml(block.footnoteHtml) : '',
         items: block.items.map((item) => ({
           ...item,
           bodyHtml: item.bodyHtml ? cleanHtml(item.bodyHtml) : '',

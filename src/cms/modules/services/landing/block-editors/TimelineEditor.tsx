@@ -19,15 +19,67 @@ export function TimelineEditor({ block, onChange }: Props) {
 
   return (
     <div className="space-y-4">
-      <div>
-        <label className={labelCls}>Mô tả mở đầu</label>
-        <textarea
-          rows={2}
-          value={block.description}
-          onChange={(e) => onChange({ ...block, description: e.target.value })}
-          className={inputCls}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label className={labelCls}>Kiểu hiển thị</label>
+          <select
+            value={block.displayMode ?? 'grid'}
+            onChange={(e) =>
+              onChange({
+                ...block,
+                displayMode: e.target.value as TimelineStepsBlock['displayMode'],
+              })
+            }
+            className={inputCls}
+          >
+            <option value="grid">Lưới 2 cột (Mặc định)</option>
+            <option value="gantt_gates">Biểu đồ tiến độ Gantt 5 cổng nghiệm thu</option>
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>Mô tả mở đầu</label>
+          <textarea
+            rows={2}
+            value={block.description}
+            onChange={(e) => onChange({ ...block, description: e.target.value })}
+            className={inputCls}
+          />
+        </div>
       </div>
+
+      {block.displayMode === 'gantt_gates' && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 rounded-[10px] border border-slate-200 bg-slate-50">
+          <input
+            type="text"
+            placeholder="Tiêu đề cột Giai đoạn"
+            value={block.phaseHeaderLabel ?? ''}
+            onChange={(e) => onChange({ ...block, phaseHeaderLabel: e.target.value })}
+            className={inputCls}
+          />
+          <input
+            type="text"
+            placeholder="Cột Gantt (VD: GĐ 01|GĐ 02|...)"
+            value={(block.columnHeaders ?? []).join('|')}
+            onChange={(e) =>
+              onChange({
+                ...block,
+                columnHeaders: e.target.value
+                  .split('|')
+                  .map((s) => s.trim())
+                  .filter(Boolean),
+              })
+            }
+            className={`${inputCls} font-mono text-xs`}
+          />
+          <input
+            type="text"
+            placeholder="Tiêu đề cột Nghiệm thu"
+            value={block.gateHeaderLabel ?? ''}
+            onChange={(e) => onChange({ ...block, gateHeaderLabel: e.target.value })}
+            className={inputCls}
+          />
+        </div>
+      )}
 
       <div className="space-y-3 border-t border-slate-200 pt-3">
         {steps.map((step, idx) => (
@@ -77,6 +129,85 @@ export function TimelineEditor({ block, onChange }: Props) {
               }
               className={inputCls}
             />
+            {block.displayMode === 'gantt_gates' && (
+              <div className="grid grid-cols-2 sm:grid-cols-[110px_1fr_70px_70px_100px] gap-2">
+                <input
+                  type="text"
+                  placeholder="Gate 01"
+                  value={step.gateLabel ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...block,
+                      steps: steps.map((s, i) => (i === idx ? { ...s, gateLabel: e.target.value } : s)),
+                    })
+                  }
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  placeholder="Hồ sơ nghiệm thu"
+                  value={step.deliverable ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...block,
+                      steps: steps.map((s, i) => (i === idx ? { ...s, deliverable: e.target.value } : s)),
+                    })
+                  }
+                  className={inputCls}
+                />
+                <input
+                  type="number"
+                  min={1}
+                  max={8}
+                  placeholder="Bắt đầu"
+                  value={step.colStart ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...block,
+                      steps: steps.map((s, i) =>
+                        i === idx
+                          ? { ...s, colStart: e.target.value ? Number(e.target.value) : undefined }
+                          : s,
+                      ),
+                    })
+                  }
+                  className={inputCls}
+                />
+                <input
+                  type="number"
+                  min={2}
+                  max={9}
+                  placeholder="Kết thúc"
+                  value={step.colEnd ?? ''}
+                  onChange={(e) =>
+                    onChange({
+                      ...block,
+                      steps: steps.map((s, i) =>
+                        i === idx
+                          ? { ...s, colEnd: e.target.value ? Number(e.target.value) : undefined }
+                          : s,
+                      ),
+                    })
+                  }
+                  className={inputCls}
+                />
+                <select
+                  value={step.barTone ?? 'accent'}
+                  onChange={(e) =>
+                    onChange({
+                      ...block,
+                      steps: steps.map((s, i) =>
+                        i === idx ? { ...s, barTone: e.target.value as 'accent' | 'muted' } : s,
+                      ),
+                    })
+                  }
+                  className={inputCls}
+                >
+                  <option value="accent">Cam</option>
+                  <option value="muted">Xám đậm</option>
+                </select>
+              </div>
+            )}
           </div>
         ))}
         <button
@@ -91,6 +222,9 @@ export function TimelineEditor({ block, onChange }: Props) {
                   stepLabel: String(steps.length + 1).padStart(2, '0'),
                   title: `Bước ${steps.length + 1}`,
                   description: '',
+                  gateLabel: '',
+                  deliverable: '',
+                  barTone: 'accent',
                 },
               ],
             })

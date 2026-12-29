@@ -155,7 +155,15 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
   return (
     <>
-      <ServiceJsonLd name={service.title} description={service.summary} image={service.image} url={`/services/${service.slug}`} />
+      <ServiceJsonLd
+        name={service.title}
+        description={service.summary}
+        image={service.image}
+        url={`/services/${service.slug}`}
+        author={service.author}
+        locale="vi"
+        landingConfig={service.landingConfig}
+      />
       <BreadcrumbJsonLd
         items={[
           { name: 'Trang chủ', url: '/' },

@@ -28,5 +28,6 @@ export type ServiceViewModel = {
   layoutMode: ServiceLayoutMode;
   themeAccent: ServiceThemeAccent;
   cardVisualPreset: ServiceVisualPreset;
+  author?: string;
   landingConfig: ServiceLandingConfig | null;
 };

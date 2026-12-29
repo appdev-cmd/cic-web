@@ -3,6 +3,7 @@
 import React from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import type { MetricsTableBlock } from '@/features/services/domain/serviceLandingContract';
+import { MonumentalProofFields } from './MonographBlockEditorFields';
 
 interface Props {
   block: MetricsTableBlock;
@@ -36,6 +37,7 @@ export function MetricsTableEditor({ block, onChange }: Props) {
             <option value="stats">3 cột con số nổi bật</option>
             <option value="checklist">Danh sách tiêu chuẩn (2 cột)</option>
             <option value="tags">Danh sách thẻ (VD: Tỉnh thành)</option>
+            <option value="monumental_proof">Con số lớn &amp; bảng hệ sinh thái (Monograph)</option>
           </select>
         </div>
         <div>
@@ -239,6 +241,10 @@ export function MetricsTableEditor({ block, onChange }: Props) {
             className={inputCls}
           />
         </div>
+      )}
+
+      {block.displayMode === 'monumental_proof' && (
+        <MonumentalProofFields block={block} onChange={onChange} />
       )}
 
       <div>

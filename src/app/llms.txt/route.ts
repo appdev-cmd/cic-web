@@ -10,7 +10,7 @@ function cleanSummary(raw: string | null | undefined): string {
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 140);
+    .slice(0, 520);
 }
 
 export async function GET() {

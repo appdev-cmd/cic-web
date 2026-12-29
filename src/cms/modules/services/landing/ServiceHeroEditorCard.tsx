@@ -7,6 +7,7 @@ import {
   type ServiceLandingHero,
   type ServiceVisualPreset,
 } from '@/features/services/domain/serviceLandingContract';
+import { HeroIsometricSlabsEditor } from './block-editors/HeroIsometricSlabsEditor';
 
 interface Props {
   hero: ServiceLandingHero;
@@ -157,6 +158,8 @@ export function ServiceHeroFields({ hero, onChange, onPickImage }: Props) {
           <ImageIcon size={14} /> Chọn ảnh
         </button>
       </div>
+
+      <HeroIsometricSlabsEditor hero={hero} onChange={onChange} />
     </div>
   );
 }

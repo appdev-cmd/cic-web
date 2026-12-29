@@ -142,7 +142,15 @@ export default async function EnServiceDetailPage({ params }: { params: Promise<
 
   return (
     <>
-      <ServiceJsonLd name={service.title} description={service.summary} image={service.image} url={`/en/services/${service.slug}`} />
+      <ServiceJsonLd
+        name={service.title}
+        description={service.summary}
+        image={service.image}
+        url={`/en/services/${service.slug}`}
+        author={service.author}
+        locale="en"
+        landingConfig={service.landingConfig}
+      />
       <BreadcrumbJsonLd
         items={[
           { name: 'Home', url: '/en' },

@@ -1,4 +1,16 @@
 import { z } from 'zod';
+import {
+  diagnosticLedgerItemSchema,
+  ecosystemSpecRowSchema,
+  isometricSlabItemSchema,
+  monumentalProofItemSchema,
+  sectorCadMarkSchema,
+  sequenceCompareSchema,
+  workbenchDeliverableSchema,
+  workbenchSheetSchema,
+} from './serviceMonographContract';
+
+export * from './serviceMonographContract';
 
 /**
  * CIC Services Landing Page Builder — Single Source of Truth
@@ -20,6 +32,7 @@ export const SERVICE_VISUAL_PRESETS = [
   'wind',
   'digital',
   'ai',
+  'isometric_stack',
 ] as const;
 export type ServiceVisualPreset = (typeof SERVICE_VISUAL_PRESETS)[number];
 
@@ -68,6 +81,7 @@ export const SERVICE_VISUAL_PRESET_OPTIONS: ReadonlyArray<{
   { value: 'wind', labelVi: 'Đồ họa Tuabin điện gió (EYA)' },
   { value: 'digital', labelVi: 'Đồ họa Chuyển đổi số (Digital)' },
   { value: 'ai', labelVi: 'Đồ họa CNTT & Trí tuệ nhân tạo (AI)' },
+  { value: 'isometric_stack', labelVi: 'Mặt cắt kiến trúc 3 tầng tương tác (Isometric)' },
 ];
 
 export type ServiceFallbackGraphicPreset = Exclude<ServiceVisualPreset, 'image'>;
@@ -112,6 +126,10 @@ export const serviceLandingHeroSchema = z.object({
   visualInfoTitle: optStr(120),
   visualMiniTags: z.array(shortStr(24)).max(6).optional().default([]),
   proofItems: z.array(serviceLandingHeroProofItemSchema).max(4).optional().default([]),
+  docRef: optStr(120),
+  isometricHeaderLeft: optStr(100),
+  isometricHeaderRight: optStr(100),
+  isometricSlabs: z.array(isometricSlabItemSchema).max(3).optional().default([]),
 });
 
 export type ServiceLandingHero = z.infer<typeof serviceLandingHeroSchema>;
@@ -129,33 +147,48 @@ export const overviewHighlightsBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('overview_highlights'),
   introHtml: optHtml(50_000),
-  panelStyle: z.enum(['dark', 'soft', 'editorial']).optional().default('dark'),
+  panelStyle: z.enum(['dark', 'soft', 'editorial', 'diagnostic_ledger']).optional().default('dark'),
   highlightsTitle: optStr(120),
   highlights: z.array(shortStr(400)).max(12).optional().default([]),
   statValue: optStr(40),
   statCaption: optStr(260),
   statLinkLabel: optStr(80),
   statLinkHref: optStr(400),
+  sequenceCompare: sequenceCompareSchema.optional(),
+  diagnosticItems: z.array(diagnosticLedgerItemSchema).max(12).optional().default([]),
 });
 
 export const solutionsGroupItemSchema = z.object({
   id: z.string().trim().min(1).max(80),
   title: shortStr(200).min(1),
   subtitle: optStr(200),
+  tabShortTitle: optStr(80),
   bodyHtml: optHtml(40_000),
   bullets: z.array(shortStr(500)).max(20).optional().default([]),
   image: optStr(1000),
   imageCaption: optStr(300),
   href: optStr(300),
+  deliverablesHeading: optStr(120),
+  deliverables: z.array(workbenchDeliverableSchema).max(8).optional().default([]),
+  workbenchSheet: workbenchSheetSchema.optional(),
+  cadMark: sectorCadMarkSchema.optional(),
+  challengeLabel: optStr(80),
+  challengeText: optStr(600),
+  focusLabel: optStr(80),
+  focusText: optStr(600),
 });
 
 export const solutionsGroupBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('solutions_group'),
   description: optStr(800),
-  displayMode: z.enum(['tabs', 'grid', 'accordion']).default('grid'),
-  gridVariant: z.enum(['cards', 'reasons', 'sectors', 'directory']).optional().default('cards'),
+  displayMode: z.enum(['tabs', 'grid', 'accordion', 'workbench', 'editorial_faq']).default('grid'),
+  gridVariant: z.enum(['cards', 'reasons', 'sectors', 'directory', 'matrix_2x2']).optional().default('cards'),
   featuredFirst: z.boolean().optional().default(false),
+  specCode: optStr(60),
+  footnoteHtml: optHtml(5_000),
+  jumpLabel: optStr(120),
+  jumpHref: optStr(300),
   items: z.array(solutionsGroupItemSchema).max(16).default([]),
 });
 
@@ -189,12 +222,21 @@ export const timelineStepItemSchema = z.object({
   stepLabel: optStr(40),
   title: shortStr(200).min(1),
   description: shortStr(800),
+  gateLabel: optStr(40),
+  deliverable: optStr(300),
+  colStart: z.number().int().min(1).max(8).optional(),
+  colEnd: z.number().int().min(2).max(9).optional(),
+  barTone: z.enum(['accent', 'muted']).optional().default('accent'),
 });
 
 export const timelineStepsBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('timeline_steps'),
   description: optStr(800),
+  displayMode: z.enum(['grid', 'gantt_gates']).optional().default('grid'),
+  phaseHeaderLabel: optStr(80),
+  gateHeaderLabel: optStr(80),
+  columnHeaders: z.array(shortStr(24)).max(8).optional().default([]),
   steps: z.array(timelineStepItemSchema).max(16).default([]),
 });
 
@@ -202,13 +244,15 @@ export const metricsTableBlockSchema = z.object({
   ...baseBlockFields,
   type: z.literal('metrics_table'),
   description: optStr(800),
-  displayMode: z.enum(['table', 'stats', 'tags', 'checklist']).default('table'),
+  displayMode: z.enum(['table', 'stats', 'tags', 'checklist', 'monumental_proof']).default('table'),
   tableCaption: optStr(200),
   tableHeaders: z.array(shortStr(120)).max(6).optional().default([]),
   tableRows: z.array(z.array(shortStr(400)).max(6)).max(30).optional().default([]),
   stats: z.array(serviceLandingHeroProofItemSchema).max(6).optional().default([]),
   tags: z.array(shortStr(100)).max(40).optional().default([]),
   checklist: z.array(featureGalleryBulletSchema).max(12).optional().default([]),
+  proofMetrics: z.array(monumentalProofItemSchema).max(6).optional().default([]),
+  ecosystemRows: z.array(ecosystemSpecRowSchema).max(6).optional().default([]),
   footnote: optStr(500),
   image: optStr(1000),
   imageCaption: optStr(300),
@@ -260,7 +304,7 @@ export const contactCtaBlockSchema = z.object({
   hotline: optStr(80),
   secondaryHotline: optStr(80),
   email: optStr(160),
-  address: optStr(300),
+  address: optStr(600),
   formHeading: optStr(160),
   formDescription: optStr(400),
   ctaCode: optStr(120),
@@ -294,6 +338,7 @@ export const serviceLandingConfigSchema = z.object({
   schemaVersion: z.literal(1).default(1),
   showStickyNav: z.boolean().optional().default(true),
   showRelatedServices: z.boolean().optional().default(true),
+  wayfindingCode: optStr(40),
   hero: serviceLandingHeroSchema,
   blocks: z.array(serviceLandingBlockSchema).max(24).default([]),
 });

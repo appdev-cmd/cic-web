@@ -78,6 +78,7 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         statCaption: '',
         statLinkLabel: '',
         statLinkHref: '',
+        diagnosticItems: [],
       };
     case 'solutions_group':
       return {
@@ -92,16 +93,27 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         displayMode: 'grid',
         gridVariant: 'cards',
         featuredFirst: false,
+        specCode: '',
+        footnoteHtml: '',
+        jumpLabel: '',
+        jumpHref: '',
         items: [
           {
             id: createBlockId('item'),
             title: 'Hạng mục giải pháp 1',
             subtitle: '',
+            tabShortTitle: '',
             bodyHtml: '<p>Mô tả phạm vi và đầu ra của hạng mục.</p>',
             bullets: [],
             image: '',
             imageCaption: '',
             href: '',
+            deliverablesHeading: '',
+            deliverables: [],
+            challengeLabel: '',
+            challengeText: '',
+            focusLabel: '',
+            focusText: '',
           },
         ],
       };
@@ -132,18 +144,28 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         eyebrow: 'QUY TRÌNH TRIỂN KHAI',
         title: 'Các bước thực hiện chuẩn hóa',
         description: '',
+        displayMode: 'grid',
+        phaseHeaderLabel: '',
+        gateHeaderLabel: '',
+        columnHeaders: [],
         steps: [
           {
             id: createBlockId('stp'),
             stepLabel: '01',
             title: 'Khảo sát & xác định yêu cầu',
             description: 'Thu thập hiện trạng, mục tiêu và phạm vi áp dụng.',
+            gateLabel: '',
+            deliverable: '',
+            barTone: 'accent',
           },
           {
             id: createBlockId('stp'),
             stepLabel: '02',
             title: 'Triển khai & bàn giao',
             description: 'Thực hiện chuyên môn, kiểm thử và đào tạo chuyển giao.',
+            gateLabel: '',
+            deliverable: '',
+            barTone: 'accent',
           },
         ],
       };
@@ -164,6 +186,8 @@ export function createEmptyBlock(type: ServiceLandingBlockType): ServiceLandingB
         stats: [],
         tags: [],
         checklist: [],
+        proofMetrics: [],
+        ecosystemRows: [],
         footnote: '',
         image: '',
         imageCaption: '',
@@ -269,6 +293,7 @@ export function createDefaultLandingConfig(seed: {
     schemaVersion: 1,
     showStickyNav: true,
     showRelatedServices: true,
+    wayfindingCode: '',
     hero: {
       eyebrow: 'DỊCH VỤ CIC',
       titleLine1: seed.title || 'Tên dịch vụ',
@@ -287,6 +312,10 @@ export function createDefaultLandingConfig(seed: {
       visualInfoTitle: '',
       visualMiniTags: [],
       proofItems: [],
+      docRef: '',
+      isometricHeaderLeft: '',
+      isometricHeaderRight: '',
+      isometricSlabs: [],
     },
     blocks: [
       createEmptyBlock('overview_highlights'),

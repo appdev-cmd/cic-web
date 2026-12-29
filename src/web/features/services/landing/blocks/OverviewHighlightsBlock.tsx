@@ -8,6 +8,7 @@ import { RichTextContent } from '@/shared/components/rich-text/RichTextContent';
 import { typeBodyLead, typeH2, typeLabel } from '@/shared/components/Typography';
 import { Reveal } from '@shared/motion';
 import { getServiceSurfaceClasses, SERVICE_THEME_PALETTES } from '../themeTokens';
+import { DiagnosticLedgerView } from './DiagnosticLedgerView';
 
 interface OverviewHighlightsBlockProps {
   block: OverviewHighlightsBlock;
@@ -22,6 +23,10 @@ export function OverviewHighlightsBlock({ block, accent }: OverviewHighlightsBlo
   const hasStat = Boolean(block.statValue?.trim());
   const hasHighlights = Boolean(block.highlights && block.highlights.length > 0);
   const hasRightCol = hasStat || hasHighlights;
+
+  if (panelStyle === 'diagnostic_ledger') {
+    return <DiagnosticLedgerView block={block} accent={accent} />;
+  }
 
   // Editorial layout (Sustainability `.s-overview`: left heading, right accented prose + clean list)
   if (panelStyle === 'editorial') {

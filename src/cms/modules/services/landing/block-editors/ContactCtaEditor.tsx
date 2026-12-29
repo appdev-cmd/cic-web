@@ -77,9 +77,9 @@ export function ContactCtaEditor({ block, onChange }: Props) {
       </div>
 
       <div>
-        <label className={labelCls}>Địa chỉ văn phòng</label>
-        <input
-          type="text"
+        <label className={labelCls}>Địa chỉ văn phòng / người phụ trách (hỗ trợ xuống dòng)</label>
+        <textarea
+          rows={3}
           value={block.address}
           onChange={(e) => onChange({ ...block, address: e.target.value })}
           className={inputCls}

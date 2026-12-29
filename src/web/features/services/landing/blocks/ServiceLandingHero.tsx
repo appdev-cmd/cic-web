@@ -30,6 +30,7 @@ export function ServiceLandingHero({
   onNavigateToList,
 }: ServiceLandingHeroProps) {
   const p = SERVICE_THEME_PALETTES[accent];
+  const isMonograph = hero.visualPreset === 'isometric_stack';
 
   return (
     <section
@@ -42,33 +43,45 @@ export function ServiceLandingHero({
         style={{
           backgroundImage:
             'linear-gradient(rgba(148,163,184,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.06) 1px, transparent 1px)',
-          backgroundSize: '52px 52px',
+          backgroundSize: isMonograph ? '64px 64px' : '52px 52px',
         }}
       />
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <nav
-          aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
-          className="flex flex-wrap items-center gap-2 pt-6 text-xs font-semibold text-slate-300"
+        <div
+          className={`flex flex-wrap items-center justify-between gap-3 pt-5 ${
+            hero.docRef?.trim() ? 'pb-4 border-b border-slate-400/15' : ''
+          }`}
         >
-          <button
-            type="button"
-            onClick={() => onNavigateHome?.()}
-            className="hover:text-white transition-colors cursor-pointer"
+          <nav
+            aria-label={isEn ? 'Breadcrumb' : 'Điều hướng'}
+            className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-300"
           >
-            {isEn ? 'Home' : 'Trang chủ'}
-          </button>
-          <ChevronRight size={13} className="text-slate-500 shrink-0" />
-          <button
-            type="button"
-            onClick={() => onNavigateToList?.()}
-            className="hover:text-white transition-colors cursor-pointer"
-          >
-            {isEn ? 'Services' : 'Dịch vụ'}
-          </button>
-          <ChevronRight size={13} className="text-slate-500 shrink-0" />
-          <span className="text-white truncate max-w-[260px]">{serviceTitle}</span>
-        </nav>
+            <button
+              type="button"
+              onClick={() => onNavigateHome?.()}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              {isEn ? 'Home' : 'Trang chủ'}
+            </button>
+            <ChevronRight size={13} className="text-slate-500 shrink-0" />
+            <button
+              type="button"
+              onClick={() => onNavigateToList?.()}
+              className="hover:text-white transition-colors cursor-pointer"
+            >
+              {isEn ? 'Services' : 'Dịch vụ'}
+            </button>
+            <ChevronRight size={13} className="text-slate-500 shrink-0" />
+            <span className="text-white truncate max-w-[260px]">{serviceTitle}</span>
+          </nav>
+
+          {hero.docRef?.trim() && (
+            <div className="font-mono text-[11px] uppercase tracking-[0.08em] text-slate-400 tabular-nums">
+              {hero.docRef}
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-[1.12fr_1fr] gap-10 lg:gap-12 items-center py-10 md:py-14 lg:py-16">
           <Reveal trigger="mount" variant="left" distance="md" duration={MOTION_DURATION.base} className="min-w-0">
@@ -124,6 +137,24 @@ export function ServiceLandingHero({
                 ))}
               </div>
             )}
+
+            {isMonograph && hero.proofItems && hero.proofItems.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 mt-10 border-t border-slate-400/20">
+                {hero.proofItems.slice(0, 3).map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="pt-4 pr-4 sm:mr-4 sm:border-r sm:last:border-r-0 sm:last:mr-0 sm:last:pr-0 border-slate-400/20"
+                  >
+                    <strong className="block text-[1.85rem] font-light tracking-[-0.02em] text-orange-400 leading-[1.08] tabular-nums">
+                      {item.value}
+                    </strong>
+                    <span className="block mt-1.5 text-[12.5px] text-slate-300 leading-[1.4]">
+                      {item.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </Reveal>
 
           <Reveal trigger="mount" variant="right" distance="md" delay={0.1} duration={MOTION_DURATION.base} className="min-w-0">
@@ -135,12 +166,15 @@ export function ServiceLandingHero({
               infoCaption={hero.visualInfoCaption}
               infoTitle={hero.visualInfoTitle}
               miniTags={hero.visualMiniTags}
+              isometricHeaderLeft={hero.isometricHeaderLeft}
+              isometricHeaderRight={hero.isometricHeaderRight}
+              isometricSlabs={hero.isometricSlabs}
               isEn={isEn}
             />
           </Reveal>
         </div>
 
-        {hero.proofItems && hero.proofItems.length > 0 && (
+        {!isMonograph && hero.proofItems && hero.proofItems.length > 0 && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-white/15 py-6 md:py-7">
             {hero.proofItems.map((item, idx) => (
               <RevealItem
