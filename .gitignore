@@ -19,6 +19,17 @@ db_migrate/__pycache__/
 *.pyc
 
 # Media folders (public/images/, uploads/, upload_images/, and images/) are tracked.
+# Ignore legacy PHP/webshell probe artifacts from old host backups.
+/images/**/*.php
+/images/**/*.phtml
+/images/**/p0wny*
+/images/**/shell.php
+/images/**/jltx1*
+/images/**/xphp_*
+/images/**/x1jpg_*
+/images/**/x1gif_*
+/images/**/x1php_*
+/images/**/x.php*
 
 # Google Service Account keys and credentials
 ggsheet-*.json
