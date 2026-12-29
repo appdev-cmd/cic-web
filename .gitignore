@@ -18,9 +18,7 @@ db_migrate/production_data_only.sql
 db_migrate/__pycache__/
 *.pyc
 
-# Local legacy media folders (root folders only; keep public/images/ and uploads/ tracked)
-/images/
-/upload_images/
+# Media folders (public/images/, uploads/, upload_images/, and images/) are tracked.
 
 # Google Service Account keys and credentials
 ggsheet-*.json
