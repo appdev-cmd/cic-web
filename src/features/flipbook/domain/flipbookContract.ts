@@ -11,8 +11,8 @@ export const FLIPBOOK_PRESET_CTA_MAP: Record<string, string> = {
 };
 
 export const FLIPBOOK_PRESET_FALLBACK_FILENAME: Record<string, string> = {
-  'ho-so-nang-luc': 'CICProfile2024Final.pdf',
-  'company-profile': 'CICProfile2024Final.pdf',
+  'ho-so-nang-luc': 'CICProfile.pdf',
+  'company-profile': 'CICProfile.pdf',
   'ho-so-nang-luc-bim': 'bim.pdf',
   'bim-profile': 'bim.pdf',
 };
