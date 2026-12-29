@@ -1,0 +1,305 @@
+{
+  "exportedAt": "2026-12-29T09:14:34.697Z",
+  "bucket": "cms-media",
+  "schema": "cic_web",
+  "exportRoot": "uploads/cms-media",
+  "counts": {
+    "total": 58,
+    "downloaded": 16,
+    "existing": 42,
+    "failed": 0
+  },
+  "failed": [],
+  "entries": [
+    {
+      "storagePath": "vi/2026-10/06335e83-d610-48ce-a0b2-3992b9e88253-LOGO-1990-08.png",
+      "bytes": 14056,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/002904d7-c1de-4e11-ae3d-65445911ce98-Hoi_thao_AI_SIGNAX_720x405_1796206505.jpg",
+      "bytes": 212220,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/034e4fe2-e39d-46dd-a906-4b3e9570c80e-CICProfile2024Final.pdf",
+      "bytes": 20401215,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/040ee3a0-0dc2-41a8-957e-be8f85df6e96-tu-van-bim.jpg",
+      "bytes": 178591,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/04d422f3-e772-431a-a35c-ba8f95bf5324-PR_2-scaled.jpg",
+      "bytes": 322623,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/074676ba-12fc-4961-9002-db2317507e84-danh-gia-san-luong-dien-gio-bankable-hero.jpg",
+      "bytes": 170312,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/12e58e5f-b97a-430d-a81f-016e553d3e9a-tu-van-kiem-ke-khi-nha-kinh.jpg",
+      "bytes": 190495,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/137c70fc-e7c8-4e7e-bdaa-4bbe0d0de1e8-tu-va-n-bim.png",
+      "bytes": 2437807,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/149499f6-4c1f-4eb1-a921-f93c9ac5bdb6-bim.pdf",
+      "bytes": 30712102,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/1cd78cd9-e258-4c2b-a5ea-3f580adf72ed-tu-van-giai-phap-thep.png",
+      "bytes": 2960043,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/3255e31a-12a1-41ce-bd53-f8e7b41d395a-DSC_1268-Tang-net-16x9-4K.jpg",
+      "bytes": 2265968,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/41f6249e-4625-4ed6-8508-949fc7b7993b-Trung-ta-m-ie-u-ha-nh-kie-n-tru-c-hie-n-a-i.png",
+      "bytes": 2473395,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/44463658-c47f-46f9-a023-84e63fc144e3-KCN-Thuan-Thanh-I-Bac-Ninh_3.jpg",
+      "bytes": 28994,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/455bf7f7-cbdc-42c2-86ee-e35225994612-Trung-ta-m-ie-u-ha-nh-he-sinh-tha-i-so.png",
+      "bytes": 2388553,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/456831d0-8b51-4eb9-9be9-60f336b1d477-tu-van-du-an.jpg",
+      "bytes": 326314,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/4e32fc08-bfe6-4745-b4e1-9e98d06e0936-Thep-Viet-Y1-jpg.jpg",
+      "bytes": 596954,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/4ef88f5a-7994-48cf-8afe-483455f3ad97-01-1-Pha-t-trie-n-nguo-n-nha-n-lu-c.jpg",
+      "bytes": 1756762,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/505eb728-539c-4fe3-a073-22b40c86b02e-DSC_1268-Enhanced-Clean-4K.jpg",
+      "bytes": 2255628,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/516144ec-7f73-459b-b6b5-e0c2697fa44e-z7114527405370_ba444a862186a0a8687181162073c17e-1.jpg",
+      "bytes": 784693,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/571e5507-1394-438c-8e7b-199e8dc1bc56-0.png",
+      "bytes": 185007,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/57cfe12b-d5f4-4e3c-bab1-97fb21ede7b9-tu-van-phat-trien-ben-vung-net-zero-2050.jpg",
+      "bytes": 144148,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/5aff6ac5-0d6f-4445-b808-bb4b76655463-image-35-1-1.jpg",
+      "bytes": 1014654,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/5ec13148-7b85-461d-9ce6-7c1a18bec06e-Trung-ta-m-ie-u-ha-nh-du-lie-u-hie-n-a-i.png",
+      "bytes": 2563068,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/5f0cc507-cb28-48ef-8bef-b28bb6db82db-He-thong-thoat-nuoc-va-xu-ly-nuoc-thai-TP-Son-La_2.jpg",
+      "bytes": 9273,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/6bb3f872-734e-48d9-b05e-0ec80de41561-He-thong-thoat-nuoc-va-xu-ly-nuoc-thai-TP-Son-La_1.jpg",
+      "bytes": 64406,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/6bbb72d8-6674-4e15-9df4-468812de408a-CIC-Logo-Cam-Tren-Man-Hinh.webp",
+      "bytes": 1917792,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/752167c9-85da-4773-9557-fa4496627d88-tu-van-dao-tao.jpg",
+      "bytes": 793779,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/7562679b-42b8-47a2-a64d-dbc0a40130ce-tu-van-lap-don-gia-chi-so-gia.png",
+      "bytes": 2240975,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/7c27ec5d-7a6c-47ec-bd59-45e72cd9bb57-robot-xa-y-du-ng-cho-web-cic.png",
+      "bytes": 1553137,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/7cdd90c5-0b48-42d8-8f9b-e13c362a440d-net-zero-phat-trien-ben-vung.jpg",
+      "bytes": 1014654,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/81404b7e-0f6c-4976-8810-6a6039ed4afd-Benh-vien-Tim-Ha-Noi-Co-so-2_2.jpg",
+      "bytes": 101358,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/9110c98a-3829-46d5-b8f6-939d909d0a8f-DSC_1268-Tang-net-16x9-4K.jpg",
+      "bytes": 2259914,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/965bf849-fecf-4303-bd5e-b72156eb9981-02-o-i-ta-c-ca-c-ha-ng-lo-n.jpg",
+      "bytes": 1312593,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/99d7b3a6-6e8d-4d67-8096-8ca478068993-Benh-vien-Tim-Ha-Noi-Co-so-2_4.jpg",
+      "bytes": 111673,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/9ef272a9-132b-43b0-959c-96e1a1a1822b-KCN-Thuan-Thanh-I-Bac-Ninh_4.jpg",
+      "bytes": 20441,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/a1a85bdb-b847-4c6c-88f7-bc01f0c2b9a3-03-ca-p-nha-t-xu-hu-o-ng-ha-ng-a-u.jpg",
+      "bytes": 592094,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/a4d7f5ec-7d93-4cf0-b13d-60f33f855313-danh-gia-san-luong-dien-gio-bankable.jpg",
+      "bytes": 125052,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/aa76ddc1-608d-4917-9f87-d8eb7562f61a-Documentary-Speaker-Under-Blue-Projection.png",
+      "bytes": 2078756,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/ad29409d-066a-428f-bdcd-bf08d53d179d-kienviet-tim-hieu-bim-va-thach-thuc-dung-bim-o-vn-3-1721397393.jpg",
+      "bytes": 86249,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/add5be79-ef03-48e1-aaf4-384142ab5e1b-Khu-phu-c-ho-p-hie-n-a-i-trong-na-ng-so-m.png",
+      "bytes": 2891632,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/bba154ad-2cf3-426f-9223-2fc191bc6da7-He-thong-thoat-nuoc-va-xu-ly-nuoc-thai-TP-Son-La_4.jpg",
+      "bytes": 17774,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/bfa199a3-40b9-40b3-85ab-0997d9c9607f-tu-van-cong-trinh-xanh2.jpg",
+      "bytes": 57800,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/bff883c2-5521-4bc8-b292-1d343f23944e-KCN-Thuan-Thanh-I-Bac-Ninh_1.jpg",
+      "bytes": 30563,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/c35c6821-79b0-4548-90d0-9a068eee9a18-bim-digital-twins.png",
+      "bytes": 1079593,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/c3be3e2a-4d07-437e-8d8a-d350d3f6712a-1797477217045_47229378433745575_4293181504827853460_a0d38896e65d54b9f21ac47aaf203453.jpg",
+      "bytes": 395158,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/c46ccbaf-8f05-435e-9bcd-eea13ed25aca-tu-van-xay-dung.png",
+      "bytes": 2673317,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/c7eca1b4-539a-4f51-a481-7de1855d0896-935740290_1889375513191330_3468709877187691405_n.jpg",
+      "bytes": 330807,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/cb0a76e7-a547-4aed-bad8-6d1aa68b2e27-1798171657322_1523512840628020417_1523512840628020417_635fc1cc34cf0933cf8df4f3cde32f99.jpg",
+      "bytes": 571553,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/cf21c7ed-51fb-4391-a4c7-3f91b4df5728-z7114527390412_9cf3d99c83d299b46e6da18398c70922.jpg",
+      "bytes": 815107,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/2026-12/d1f9f1b2-86ef-49fd-aabe-1edc1f9589cf-KCN-Thuan-Thanh-I-Bac-Ninh_2.jpg",
+      "bytes": 19767,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/d22f1b0c-0c20-425a-9597-0238b6fbc8fc-He-thong-thoat-nuoc-va-xu-ly-nuoc-thai-TP-Son-La_3.jpg",
+      "bytes": 23134,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/d5c9d2fb-c935-486c-a342-792ffedc784f-web-360-tuong-tac-thong-minh.jpg",
+      "bytes": 765624,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/d6959700-a1fe-4c13-817e-5ca5b65529ce-Benh-vien-Tim-Ha-Noi-Co-so-2_1.jpg",
+      "bytes": 123939,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/f1486aa2-501d-4456-b8ff-a52334769f5a-thiet-bi-cong-nghe.png",
+      "bytes": 2861942,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/2026-12/ff1aab46-9ac2-4bdc-b2df-d4d395a73277-Benh-vien-Tim-Ha-Noi-Co-so-2_3.jpg",
+      "bytes": 101335,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/variants/31-16_9-55345d2b.webp",
+      "bytes": 100676,
+      "status": "existing"
+    },
+    {
+      "storagePath": "vi/variants/41-16_9-d1fe62c6.webp",
+      "bytes": 413056,
+      "status": "downloaded"
+    },
+    {
+      "storagePath": "vi/variants/44-16_9-0be1db78.webp",
+      "bytes": 375472,
+      "status": "downloaded"
+    }
+  ]
+}
