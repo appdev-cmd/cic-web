@@ -1,5 +1,10 @@
 import type { CmsMediaPickerItem } from '../../../../data/MediaPickerDataSource';
-import type { PageBuilderEntityType } from '../../pageBuilderTypes';
+import type {
+  PageBuilderEntityOption,
+  PageBuilderEntityType,
+  PageBuilderSection,
+} from '../../pageBuilderTypes';
+import { sectionDefinitions } from '../../pageBuilderRegistry';
 import { findPageBuilderImage } from '../../PageMediaPickerModal';
 
 export const ENTITY_MODULE_LINKS: Record<PageBuilderEntityType, { label: string; href: string }> = {
@@ -27,4 +32,25 @@ export function resolvePreviewImageUrl(raw: string, mediaImages: CmsMediaPickerI
   if (foundMedia) return foundMedia.thumbnail_url || foundMedia.url;
   const legacy = findPageBuilderImage(raw);
   return legacy?.thumbnail_url || legacy?.url || raw;
+}
+
+export function getReferenceDrawerBadgeCount(
+  section: PageBuilderSection,
+  entityType: PageBuilderEntityType,
+  entityOptions: PageBuilderEntityOption[]
+): number {
+  const def = sectionDefinitions[section.sectionKey];
+  const defaultMax = def?.referenceLimit?.[entityType] ?? 4;
+  const ref = section.references?.find((r) => r.entityType === entityType);
+  const source = ref?.source ?? { mode: 'featured' as const, limit: defaultMax };
+  const limit = source.limit || defaultMax;
+
+  if (source.mode === 'manual') {
+    return ref?.entityIds.length ?? 0;
+  }
+
+  const publishedCount = entityOptions.filter(
+    (opt) => opt.entityType === entityType && (opt.status ?? 'published') === 'published'
+  ).length;
+  return Math.min(publishedCount, limit);
 }

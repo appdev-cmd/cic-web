@@ -33,6 +33,7 @@ import {
   SelectedSectionDrawerTab,
 } from './drawer/SectionStructureDrawerTabs';
 import { OfferingsDrawerTab } from './drawer/OfferingsDrawerTab';
+import { getReferenceDrawerBadgeCount } from './drawer/drawerUtils';
 
 export type DataDrawerTab =
   | 'slides'
@@ -150,11 +151,10 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
     }
 
     for (const entry of referenceEntries) {
-      const ref = entry.section.references?.find((r) => r.entityType === entry.entityType);
       list.push({
         id: entry.tabId,
         label: entry.tabLabel,
-        badge: ref?.entityIds.length ?? 0,
+        badge: getReferenceDrawerBadgeCount(entry.section, entry.entityType, entityOptions),
         icon: Database,
       });
     }
@@ -202,15 +202,7 @@ export const PageBuilderDataDrawer: React.FC<PageBuilderDataDrawerProps> = ({
     list.push({ id: 'section', label: 'Chi tiết mục chọn', icon: SlidersHorizontal });
 
     return list;
-  }, [
-    awardsSection,
-    ecosystemSection,
-    heroSection,
-    offeringsSection,
-    page.draft.sections,
-    partnersSection,
-    referenceEntries,
-  ]);
+  }, [awardsSection, ecosystemSection, entityOptions, heroSection, offeringsSection, page.draft.sections, partnersSection, referenceEntries]);
 
   const resolveSmartInitialTab = (): DataDrawerTab => {
     if (initialTab) {
