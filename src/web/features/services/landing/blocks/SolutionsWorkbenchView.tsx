@@ -31,7 +31,7 @@ export function SolutionsWorkbenchView({ block, accent }: SolutionsWorkbenchView
   return (
     <section
       id={block.id}
-      className={`py-[72px] md:py-[88px] scroll-mt-24 border-t border-slate-200 ${surfaceClass}`}
+      className={`py-[72px] md:py-[88px] scroll-mt-32 border-t border-slate-200 ${surfaceClass}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-7">

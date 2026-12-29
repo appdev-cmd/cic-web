@@ -23,7 +23,7 @@ export function GanttStepsView({ block, accent }: GanttStepsViewProps) {
   const totalCols = Math.max(1, colHeaders.length);
 
   return (
-    <section id={block.id} className={`py-[72px] md:py-[88px] scroll-mt-24 ${surfaceClass}`}>
+    <section id={block.id} className={`py-[72px] md:py-[88px] scroll-mt-32 ${surfaceClass}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="max-w-[740px] mb-9">
           {block.eyebrow && (

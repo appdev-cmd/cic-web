@@ -33,7 +33,7 @@ export function DiagnosticLedgerView({ block, accent }: DiagnosticLedgerViewProp
   return (
     <section
       id={block.id}
-      className={`py-[72px] md:py-[88px] scroll-mt-24 overflow-x-clip ${surfaceClass}`}
+      className={`py-[72px] md:py-[88px] scroll-mt-32 overflow-x-clip ${surfaceClass}`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-[0.84fr_1.32fr] gap-11 lg:gap-16 items-start">

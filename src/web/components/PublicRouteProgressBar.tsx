@@ -9,6 +9,7 @@ function PublicRouteProgressBarInner() {
   const [isVisible, setIsVisible] = useState(false);
   const [progress, setProgress] = useState(0);
   const isNavigatingRef = useRef(false);
+  const lastRouteRef = useRef('');
   const delayTimerRef = useRef<NodeJS.Timeout | null>(null);
   const crawlIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const safetyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -58,10 +59,16 @@ function PublicRouteProgressBarInner() {
   };
 
   useEffect(() => {
+    const query = searchParams?.toString();
+    lastRouteRef.current = query ? `${pathname}?${query}` : pathname;
     finishProgress();
   }, [pathname, searchParams]);
 
   useEffect(() => {
+    if (!lastRouteRef.current) {
+      lastRouteRef.current = `${window.location.pathname}${window.location.search}`;
+    }
+
     const handleAnchorClick = (e: MouseEvent) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
       if (e.button !== 0) return;
@@ -73,6 +80,7 @@ function PublicRouteProgressBarInner() {
       if (!href) return;
 
       if (
+        href.startsWith('#') ||
         href.startsWith('mailto:') ||
         href.startsWith('tel:') ||
         href.startsWith('javascript:') ||
@@ -97,6 +105,10 @@ function PublicRouteProgressBarInner() {
     };
 
     const handlePopState = () => {
+      const currentRoute = `${window.location.pathname}${window.location.search}`;
+      if (currentRoute === lastRouteRef.current) {
+        return;
+      }
       startProgress();
     };
 

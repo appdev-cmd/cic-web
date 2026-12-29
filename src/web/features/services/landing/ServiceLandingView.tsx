@@ -196,7 +196,18 @@ export function ServiceLandingView({
               <a
                 key={item.id}
                 href={`#${item.id}`}
-                onClick={studio ? (e) => e.preventDefault() : undefined}
+                onClick={(e) => {
+                  if (studio) {
+                    e.preventDefault();
+                    return;
+                  }
+                  const target = document.getElementById(item.id);
+                  if (target) {
+                    e.preventDefault();
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    window.history.replaceState(null, '', `#${item.id}`);
+                  }
+                }}
                 className={`py-4 text-sm font-semibold text-slate-600 whitespace-nowrap transition-colors ${p.accentTextHover}`}
               >
                 {item.label}
