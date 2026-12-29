@@ -129,7 +129,6 @@ export function IsometricStackArtwork({
   const [activeIdx, setActiveIdx] = useState(0);
   const items =
     slabs && slabs.length > 0 ? slabs.slice(0, 3) : isEn ? DEFAULT_SLABS_EN : DEFAULT_SLABS_VI;
-  const current = items[activeIdx] ?? items[0];
 
   if (compact) {
     return (
@@ -309,21 +308,34 @@ export function IsometricStackArtwork({
         })}
       </div>
 
-      {current && (
-        <div className="px-4 py-3.5 space-y-1.5">
-          <div className="text-[13.5px] font-bold text-white leading-snug">
-            {current.readoutTitle}
-          </div>
-          <div className="text-[12.5px] text-slate-300 leading-relaxed">
-            {current.readoutDesc}
-          </div>
-          {current.readoutRisk && (
-            <div className="text-[12px] text-orange-300 leading-snug pt-1.5 border-t border-dashed border-slate-400/25">
-              {current.readoutRisk}
+      <div className="grid px-4 py-3.5">
+        {items.map((slab, idx) => {
+          const active = idx === activeIdx;
+          return (
+            <div
+              key={`readout-${slab.code || idx}`}
+              aria-hidden={!active}
+              className={`col-start-1 row-start-1 space-y-1.5 transition-opacity duration-200 ${
+                active
+                  ? 'opacity-100 visible'
+                  : 'opacity-0 invisible pointer-events-none select-none'
+              }`}
+            >
+              <div className="text-[13.5px] font-bold text-white leading-snug">
+                {slab.readoutTitle}
+              </div>
+              <div className="text-[12.5px] text-slate-300 leading-relaxed">
+                {slab.readoutDesc}
+              </div>
+              {slab.readoutRisk && (
+                <div className="text-[12px] text-orange-300 leading-snug pt-1.5 border-t border-dashed border-slate-400/25">
+                  {slab.readoutRisk}
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }
