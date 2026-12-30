@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { NewsCatalogSkeleton } from '@/shared/components/skeletons/NewsCatalogSkeleton';
 import { listAllPublishedNews } from '@/features/news/server/queries';
 import { listPublishedNewsCategories } from '@/features/news-categories/server/queries';
 import { NewsRuntimeView } from '@/web/components/NewsRuntimeView';
@@ -44,12 +46,14 @@ export default async function NewsPage({
     newsRelated: [],
   }));
   return (
-    <NewsRuntimeView
-      items={items}
-      categories={categories}
-      products={[]}
-      initialCategory={initialFilters.category === 'all' ? null : initialFilters.category}
-      initialFilters={initialFilters}
-    />
+    <Suspense fallback={<NewsCatalogSkeleton locale="vi" />}>
+      <NewsRuntimeView
+        items={items}
+        categories={categories}
+        products={[]}
+        initialCategory={initialFilters.category === 'all' ? null : initialFilters.category}
+        initialFilters={initialFilters}
+      />
+    </Suspense>
   );
 }

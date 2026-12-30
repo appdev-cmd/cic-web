@@ -15,7 +15,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const project = await getPublishedProjectBySlug(slug);
-  if (!project) return { title: 'Không tìm thấy dự án' };
+  if (!project) notFound();
   const canonicalSlug = project.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'projects',

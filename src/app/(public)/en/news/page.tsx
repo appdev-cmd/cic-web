@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
+import { NewsCatalogSkeleton } from '@/shared/components/skeletons/NewsCatalogSkeleton';
 import { listAllPublishedNews } from '@/features/news/server/queries';
 import { listPublishedNewsCategories } from '@/features/news-categories/server/queries';
 import { NewsRuntimeView } from '@/web/components/NewsRuntimeView';
@@ -43,12 +45,14 @@ export default async function EnNewsPage({
   }));
 
   return (
-    <NewsRuntimeView
-      items={items}
-      categories={categories}
-      products={[]}
-      initialCategory={initialFilters.category === 'all' ? null : initialFilters.category}
-      initialFilters={initialFilters}
-    />
+    <Suspense fallback={<NewsCatalogSkeleton locale="en" />}>
+      <NewsRuntimeView
+        items={items}
+        categories={categories}
+        products={[]}
+        initialCategory={initialFilters.category === 'all' ? null : initialFilters.category}
+        initialFilters={initialFilters}
+      />
+    </Suspense>
   );
 }

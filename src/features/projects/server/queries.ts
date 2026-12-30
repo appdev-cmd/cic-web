@@ -217,7 +217,9 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
                  start_year, end_year, is_ongoing, is_featured
           FROM cic_projects
           WHERE published = true AND id != ${projectId} AND NULLIF(btrim(title_en), '') IS NOT NULL
-          ORDER BY (CASE WHEN NULLIF(btrim(sector_en), '') = ${row.sector} THEN 0 ELSE 1 END), ordering ASC, id ASC
+          ORDER BY (CASE WHEN is_featured = true THEN 0 ELSE 1 END) ASC,
+                   (CASE WHEN NULLIF(btrim(sector_en), '') = ${row.sector} THEN 0 ELSE 1 END) ASC,
+                   ordering ASC, id ASC
           LIMIT 3
         `
       : sql<ProjectRow[]>`
@@ -225,7 +227,9 @@ export async function getPublishedProjectBySlug(slug: string, locale: 'vi' | 'en
                  technologies, customer_name, location, start_year, end_year, is_ongoing, is_featured
           FROM cic_projects
           WHERE published = true AND id != ${projectId} AND NULLIF(btrim(title), '') IS NOT NULL
-          ORDER BY (CASE WHEN sector = ${row.sector} THEN 0 ELSE 1 END), ordering ASC, id ASC
+          ORDER BY (CASE WHEN is_featured = true THEN 0 ELSE 1 END) ASC,
+                   (CASE WHEN sector = ${row.sector} THEN 0 ELSE 1 END) ASC,
+                   ordering ASC, id ASC
           LIMIT 3
         `,
   ]);

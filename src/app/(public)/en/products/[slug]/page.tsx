@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { ProductDetailSkeleton } from '@/shared/components/skeletons/ProductDetailSkeleton';
 import { getPublishedProductBySlugForReference, listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProductApplications } from '@/features/product-applications/server/queries';
 import { listPublishedProductCategories } from '@/features/product-categories/server/queries';
@@ -19,7 +21,7 @@ import { resolveDetailTemplateSeo } from '@/lib/seo/functionSeoMetadata';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const product = await getPublishedProductBySlugForReference(slug, 'en');
-  if (!product) return {};
+  if (!product) notFound();
   const canonicalSlug = product.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'products',
@@ -60,22 +62,37 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
 export default async function EnProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const slug = decodeURIComponent((await params).slug);
-  const [product, products, categories, applications, productTypes, contactsByProductId] = await Promise.all([
-    getPublishedProductBySlugForReference(slug, 'en'),
-    listPublishedProductsForReference('en'),
-    listPublishedProductCategories('en').catch(() => []),
-    listPublishedProductApplications('en').catch(() => []),
-    listPublishedProductTypes('en').catch(() => []),
-    listPublicProductContacts('en').catch(() => ({})),
-  ]);
+  const product = await getPublishedProductBySlugForReference(slug, 'en');
 
   if (!product) notFound();
   const externalUrl = normalizeExternalProductUrl(product.landingPage);
   if (externalUrl) {
     permanentRedirect(externalUrl);
   }
-  const downloadAuthorized = await isProductDownloadAuthorized(product.id);
   const canonicalSlug = product.slug || slug;
+
+  return (
+    <Suspense fallback={<ProductDetailSkeleton locale="en" />}>
+      <EnProductDetailContent product={product} canonicalSlug={canonicalSlug} />
+    </Suspense>
+  );
+}
+
+async function EnProductDetailContent({
+  product,
+  canonicalSlug,
+}: {
+  product: NonNullable<Awaited<ReturnType<typeof getPublishedProductBySlugForReference>>>;
+  canonicalSlug: string;
+}) {
+  const [products, categories, applications, productTypes, contactsByProductId, downloadAuthorized] = await Promise.all([
+    listPublishedProductsForReference('en'),
+    listPublishedProductCategories('en').catch(() => []),
+    listPublishedProductApplications('en').catch(() => []),
+    listPublishedProductTypes('en').catch(() => []),
+    listPublicProductContacts('en').catch(() => ({})),
+    isProductDownloadAuthorized(product.id),
+  ]);
 
   return (
     <>

@@ -14,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const event = await getPublishedEventBySlug(slug, 'vi');
-  if (!event) return {};
+  if (!event) notFound();
   const canonicalSlug = event.slug || slug;
 
   return buildPublicPageMetadata({

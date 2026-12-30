@@ -20,7 +20,7 @@ export async function generateMetadata({
 }) {
   const slug = decodeURIComponent((await params).slug);
   const event = await getPublishedEventBySlug(slug, 'vi');
-  if (!event) return {};
+  if (!event) notFound();
   const canonicalSlug = event.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'events',
@@ -61,11 +61,9 @@ export default async function EventDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const slug = decodeURIComponent((await params).slug);
-  const [event, allEvents] = await Promise.all([
-    getPublishedEventBySlug(slug, 'vi'),
-    listPublishedEvents('vi'),
-  ]);
+  const event = await getPublishedEventBySlug(slug, 'vi');
   if (!event) notFound();
+  const allEvents = await listPublishedEvents('vi');
   const canonicalSlug = event.slug || slug;
 
   const relatedProductIds = [

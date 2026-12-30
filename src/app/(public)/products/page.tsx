@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import ProductsLoading from './loading';
+import { ProductsCatalogSkeleton } from '@/shared/components/skeletons/ProductsCatalogSkeleton';
 import { ProductsView } from '@/web/components/ProductsView';
 import { listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProductApplications } from '@/features/product-applications/server/queries';
@@ -36,7 +36,7 @@ export default async function ProductsPage(){
     categories.filter((item) => item.alias).map((item) => [item.alias.toLowerCase(), item.name]),
   );
   return (
-    <Suspense fallback={<ProductsLoading />}>
+    <Suspense fallback={<ProductsCatalogSkeleton locale="vi" />}>
       <ProductsView
         products={products}
         contactsByProductId={contactsByProductId}

@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { ServicesCatalogSkeleton } from '@/shared/components/skeletons/ServicesCatalogSkeleton';
 import {
   buildServiceDomainHref,
   findServiceDomainBySlug,
@@ -48,10 +50,12 @@ export default async function ServicesPage({
   }
 
   return (
-    <ServicesRuntimeView
-      services={services.map((item) => mapServiceViewModelToDetail(item, 'vi'))}
-      products={[]}
-      pageConfig={pageConfig}
-    />
+    <Suspense fallback={<ServicesCatalogSkeleton locale="vi" />}>
+      <ServicesRuntimeView
+        services={services.map((item) => mapServiceViewModelToDetail(item, 'vi'))}
+        products={[]}
+        pageConfig={pageConfig}
+      />
+    </Suspense>
   );
 }

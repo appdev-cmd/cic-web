@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { NewsDetailSkeleton } from '@/shared/components/skeletons/NewsDetailSkeleton';
 import { getPublishedNewsBySlug, listPublishedNews } from '@/features/news/server/queries';
 import { listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProjects } from '@/features/projects/server/queries';
@@ -14,11 +16,12 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const rawSlug = (await params).slug;
   const slug = decodeURIComponent(rawSlug);
-  let item = await getPublishedNewsBySlug(slug);
+  const item = await getPublishedNewsBySlug(slug);
   if (!item && /-n\d+$/i.test(slug)) {
-    item = await getPublishedNewsBySlug(slug.replace(/-n\d+$/i, ''));
+    const cleanItem = await getPublishedNewsBySlug(slug.replace(/-n\d+$/i, ''));
+    if (cleanItem) return {};
   }
-  if (!item) return {};
+  if (!item) notFound();
   const canonicalSlug = item.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'news',
@@ -69,6 +72,23 @@ export default async function NewsDetailPage({ params }: { params: Promise<{ slu
 
   if (!item) notFound();
   const canonicalSlug = item.slug || slug;
+
+  return (
+    <Suspense fallback={<NewsDetailSkeleton locale="vi" />}>
+      <NewsDetailContent item={item} slug={slug} canonicalSlug={canonicalSlug} />
+    </Suspense>
+  );
+}
+
+async function NewsDetailContent({
+  item,
+  slug,
+  canonicalSlug,
+}: {
+  item: NonNullable<Awaited<ReturnType<typeof getPublishedNewsBySlug>>>;
+  slug: string;
+  canonicalSlug: string;
+}) {
   const [news, products, rawProjects, rawEvents] = await Promise.all([
     listPublishedNews({ page: 1, pageSize: 30 }),
     listPublishedProductsForReference().catch(() => []),

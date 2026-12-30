@@ -19,7 +19,7 @@ export async function generateMetadata({
     event = await getPublishedEventBySlug(slug, 'vi');
     isFallback = true;
   }
-  if (!event) return {};
+  if (!event) notFound();
   const canonicalSlug = event.slug || slug;
 
   return buildPublicPageMetadata({

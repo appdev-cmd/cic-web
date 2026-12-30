@@ -1,6 +1,7 @@
 import 'server-only';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { NextResponse } from 'next/server';
 
 export const MEDIA_CONTENT_TYPES: Record<string, string> = {
   '.avif': 'image/avif',
@@ -87,4 +88,57 @@ export async function tryReadSafeLocalMedia(
   }
 
   return null;
+}
+
+function normalizeHost(rawHost: string): string {
+  return rawHost
+    .split(',')[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, '')
+    .replace(/^www\./, '');
+}
+
+/**
+ * Redirect missing legacy media assets to the archival origin (LEGACY_MEDIA_ORIGIN),
+ * while guarding against self-redirect loops once cut over to the production domain.
+ */
+export function buildLegacyMediaFallbackResponse(
+  request: Request,
+  targetPathOrUrl: string,
+  cacheControl = 'public, max-age=86400, stale-while-revalidate=604800',
+): NextResponse {
+  const configuredOrigin = (process.env.LEGACY_MEDIA_ORIGIN ?? 'https://www.cic.com.vn')
+    .trim()
+    .replace(/\/+$/, '');
+  if (!configuredOrigin || configuredOrigin.toLowerCase() === 'none') {
+    return new NextResponse('Not found', { status: 404 });
+  }
+
+  let targetUrl: URL;
+  try {
+    targetUrl = /^https?:\/\//i.test(targetPathOrUrl)
+      ? new URL(targetPathOrUrl)
+      : new URL(targetPathOrUrl, configuredOrigin);
+  } catch {
+    return new NextResponse('Not found', { status: 404 });
+  }
+
+  const incomingRawHost =
+    request.headers.get('x-forwarded-host') ??
+    request.headers.get('host') ??
+    new URL(request.url).host;
+  const incomingHost = normalizeHost(incomingRawHost);
+  const targetHost = normalizeHost(targetUrl.hostname);
+
+  if (incomingHost && incomingHost === targetHost) {
+    return new NextResponse('Not found', { status: 404 });
+  }
+
+  return NextResponse.redirect(targetUrl.toString(), {
+    status: 307,
+    headers: {
+      'Cache-Control': cacheControl,
+    },
+  });
 }

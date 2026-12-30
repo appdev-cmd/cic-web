@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
+import { ServiceDetailSkeleton } from '@/shared/components/skeletons/ServiceDetailSkeleton';
 import {
   buildServiceDomainHref,
   findServiceDomainBySlug,
@@ -28,7 +30,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!service) {
     const pageConfig = await getPublicServicesPageConfig('en');
     const domain = findServiceDomainBySlug(pageConfig.domains, slug);
-    if (!domain) return {};
+    if (!domain) {
+      const rule = await resolveRedirect(`/en/services/${slug}`);
+      if (rule && rule.targetPath.startsWith('/') && !rule.targetPath.startsWith('//')) {
+        return {};
+      }
+      notFound();
+    }
     return detailMetadata(
       cleanSeoTitle(`${domain.labelEn} | CIC Services`),
       domain.descriptionEn || `Explore CIC consulting services in ${domain.labelEn}.`,
@@ -134,6 +142,18 @@ export default async function EnServiceDetailPage({ params }: { params: Promise<
     redirect(`/en/services/${canonicalSlug}`);
   }
 
+  return (
+    <Suspense fallback={<ServiceDetailSkeleton locale="en" />}>
+      <EnServiceDetailContent service={service} />
+    </Suspense>
+  );
+}
+
+async function EnServiceDetailContent({
+  service,
+}: {
+  service: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug>>>;
+}) {
   const [all, products, pageConfig] = await Promise.all([
     listPublishedServices('en'),
     getPublishedServiceProducts('en', service.relatedProductIds),

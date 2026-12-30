@@ -32,7 +32,11 @@ export async function generateMetadata({ params }: EnDynamicSlugPageProps): Prom
 
   const page = (await getPublicStaticPage('en', slug)) ?? (await getPublicStaticPage('vi', slug));
   if (!page) {
-    return { title: 'Page Not Found', robots: { index: false, follow: false } };
+    const redirectMatch = (await resolveRedirect(`/en/${slug}`)) ?? (await resolveRedirect(`/${slug}`));
+    if (redirectMatch && redirectMatch.targetPath.startsWith('/') && !redirectMatch.targetPath.startsWith('//')) {
+      return {};
+    }
+    notFound();
   }
 
   const resolved = await resolveDetailTemplateSeo({

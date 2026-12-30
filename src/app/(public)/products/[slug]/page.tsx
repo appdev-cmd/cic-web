@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
+import { ProductDetailSkeleton } from '@/shared/components/skeletons/ProductDetailSkeleton';
 
 import { getPublishedProductBySlugForReference, listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProductApplications } from '@/features/product-applications/server/queries';
@@ -23,11 +25,12 @@ interface ProductPageProps {
 export async function generateMetadata({ params }: ProductPageProps) {
   const rawSlug = (await params).slug;
   const slug = decodeURIComponent(rawSlug);
-  let product = await getPublishedProductBySlugForReference(slug);
+  const product = await getPublishedProductBySlugForReference(slug);
   if (!product && /-p\d+$/i.test(slug)) {
-    product = await getPublishedProductBySlugForReference(slug.replace(/-p\d+$/i, ''));
+    const cleanProduct = await getPublishedProductBySlugForReference(slug.replace(/-p\d+$/i, ''));
+    if (cleanProduct) return {};
   }
-  if (!product) return {};
+  if (!product) notFound();
   const canonicalSlug = product.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'products',
@@ -69,15 +72,7 @@ export async function generateMetadata({ params }: ProductPageProps) {
 export default async function ProductPage({ params }: ProductPageProps) {
   const rawSlug = (await params).slug;
   const slug = decodeURIComponent(rawSlug);
-  const [initialProduct, products, categories, applications, productTypes, contactsByProductId] = await Promise.all([
-    getPublishedProductBySlugForReference(slug),
-    listPublishedProductsForReference(),
-    listPublishedProductCategories('vi'),
-    listPublishedProductApplications('vi'),
-    listPublishedProductTypes('vi'),
-    listPublicProductContacts('vi'),
-  ]);
-  let product = initialProduct;
+  let product = await getPublishedProductBySlugForReference(slug);
 
   if (!product && /-p\d+$/i.test(slug)) {
     const cleanSlug = slug.replace(/-p\d+$/i, '');
@@ -92,8 +87,30 @@ export default async function ProductPage({ params }: ProductPageProps) {
   if (externalUrl) {
     permanentRedirect(externalUrl);
   }
-  const downloadAuthorized = await isProductDownloadAuthorized(product.id);
   const canonicalSlug = product.slug || slug;
+
+  return (
+    <Suspense fallback={<ProductDetailSkeleton locale="vi" />}>
+      <ProductDetailContent product={product} canonicalSlug={canonicalSlug} />
+    </Suspense>
+  );
+}
+
+async function ProductDetailContent({
+  product,
+  canonicalSlug,
+}: {
+  product: NonNullable<Awaited<ReturnType<typeof getPublishedProductBySlugForReference>>>;
+  canonicalSlug: string;
+}) {
+  const [products, categories, applications, productTypes, contactsByProductId, downloadAuthorized] = await Promise.all([
+    listPublishedProductsForReference(),
+    listPublishedProductCategories('vi'),
+    listPublishedProductApplications('vi'),
+    listPublishedProductTypes('vi'),
+    listPublicProductContacts('vi'),
+    isProductDownloadAuthorized(product.id),
+  ]);
   return (
     <>
       <ProductJsonLd

@@ -25,7 +25,11 @@ export async function generateMetadata({ params }: DynamicSlugPageProps): Promis
 
   const page = (await getPublicStaticPage('vi', slug)) ?? (await getPublicStaticPage('en', slug));
   if (!page) {
-    return { title: 'Trang không tồn tại', robots: { index: false, follow: false } };
+    const redirectMatch = await resolveRedirect(`/${slug}`);
+    if (redirectMatch && redirectMatch.targetPath.startsWith('/') && !redirectMatch.targetPath.startsWith('//')) {
+      return {};
+    }
+    notFound();
   }
 
   const resolved = await resolveDetailTemplateSeo({

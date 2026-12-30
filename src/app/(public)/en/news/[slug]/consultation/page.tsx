@@ -31,7 +31,7 @@ export async function generateMetadata({
     item = await getPublishedNewsBySlug(slug, 'vi');
     isFallback = true;
   }
-  if (!item) return {};
+  if (!item) notFound();
   const canonicalSlug = item.slug || slug;
 
   return buildPublicPageMetadata({

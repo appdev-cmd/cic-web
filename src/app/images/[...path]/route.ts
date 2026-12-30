@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NextResponse } from 'next/server';
+import { buildLegacyMediaFallbackResponse } from '@/server/media/localMediaResponder';
 import {
   getProtectedProductIdsForImagePath,
   isRequestAuthorizedForProtectedProductIds,
@@ -8,7 +9,6 @@ import {
 
 const PUBLIC_IMAGE_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'public', 'images');
 const IMAGE_ROOT = path.resolve(/* turbopackIgnore: true */ process.cwd(), 'images');
-const LEGACY_MEDIA_ORIGIN = 'https://www.cic.com.vn';
 const LEGACY_TIENICH_FALLBACK_MAP: Record<string, string> = {
   'upload_file/legacy_tienich/CaiDatKhoa.exe':
     'https://www.cic.com.vn/download/TienIch/KhoaCung/CaiDatKhoa.exe',
@@ -119,22 +119,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   }
 
   // Fallback for serverless deployments (e.g. Vercel) where local root /images/ is not bundled:
-  // redirect legacy media paths to canonical cic.com.vn origin.
+  // redirect legacy media paths to archival origin while preventing self-redirect loops.
   const mappedLegacyUrl = LEGACY_TIENICH_FALLBACK_MAP[posixRelPath];
   if (mappedLegacyUrl) {
-    return NextResponse.redirect(mappedLegacyUrl, {
-      status: 307,
-      headers: {
-        'Cache-Control': cacheControl,
-      },
-    });
+    return buildLegacyMediaFallbackResponse(request, mappedLegacyUrl, cacheControl);
   }
 
   const encodedPath = segments.map((seg) => encodeURIComponent(seg)).join('/');
-  return NextResponse.redirect(`${LEGACY_MEDIA_ORIGIN}/images/${encodedPath}`, {
-    status: 307,
-    headers: {
-      'Cache-Control': cacheControl,
-    },
-  });
+  return buildLegacyMediaFallbackResponse(request, `/images/${encodedPath}`, cacheControl);
 }

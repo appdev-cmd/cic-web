@@ -29,7 +29,7 @@ export async function generateMetadata({
   if (!item && /-n\d+$/i.test(slug)) {
     item = await getPublishedNewsBySlug(slug.replace(/-n\d+$/i, ''));
   }
-  if (!item) return {};
+  if (!item) notFound();
   const canonicalSlug = item.slug || slug;
 
   return buildPublicPageMetadata({

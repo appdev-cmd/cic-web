@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { ProjectsCatalogSkeleton } from '@/shared/components/skeletons/ProjectsCatalogSkeleton';
 import { listPublishedProjects } from '@/features/projects/server/queries';
 import { ProjectsRuntimeView } from '@/web/features/projects/ProjectsRuntimeView';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
@@ -28,5 +30,9 @@ export default async function ProjectsPage({
 }) {
   const [projects, rawParams] = await Promise.all([listPublishedProjects(), searchParams]);
   const initialFilters = parseProjectUrlFilters(rawParams);
-  return <ProjectsRuntimeView projects={projects} initialFilters={initialFilters} />;
+  return (
+    <Suspense fallback={<ProjectsCatalogSkeleton locale="vi" />}>
+      <ProjectsRuntimeView projects={projects} initialFilters={initialFilters} />
+    </Suspense>
+  );
 }

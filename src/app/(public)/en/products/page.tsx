@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import ProductsLoading from '../products/loading';
+import { ProductsCatalogSkeleton } from '@/shared/components/skeletons/ProductsCatalogSkeleton';
 import type { Metadata } from 'next';
 import { BILINGUAL_ROUTE_PAIRS } from '@/lib/seo/pageMetadata';
 import { buildFunctionPageMetadata } from '@/lib/seo/functionSeoMetadata';
@@ -38,7 +38,7 @@ export default async function EnProductsPage() {
   );
 
   return (
-    <Suspense fallback={<ProductsLoading />}>
+    <Suspense fallback={<ProductsCatalogSkeleton locale="en" />}>
       <ProductsView
         products={products}
         contactsByProductId={contactsByProductId}

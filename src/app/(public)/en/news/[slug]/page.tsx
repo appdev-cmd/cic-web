@@ -1,5 +1,7 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { NewsDetailSkeleton } from '@/shared/components/skeletons/NewsDetailSkeleton';
 import { getPublishedNewsBySlug, listPublishedNews } from '@/features/news/server/queries';
 import { listPublishedProductsForReference } from '@/features/products/server/queries';
 import { listPublishedProjects } from '@/features/projects/server/queries';
@@ -14,7 +16,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const slug = decodeURIComponent((await params).slug);
   const item = await getPublishedNewsBySlug(slug, 'en');
-  if (!item) return {};
+  if (!item) notFound();
   const canonicalSlug = item.slug || slug;
   const resolved = await resolveDetailTemplateSeo({
     moduleKey: 'news',
@@ -56,6 +58,22 @@ export default async function EnNewsDetailPage({ params }: { params: Promise<{ s
   if (!item) notFound();
   const canonicalSlug = item.slug || slug;
 
+  return (
+    <Suspense fallback={<NewsDetailSkeleton locale="en" />}>
+      <EnNewsDetailContent item={item} slug={slug} canonicalSlug={canonicalSlug} />
+    </Suspense>
+  );
+}
+
+async function EnNewsDetailContent({
+  item,
+  slug,
+  canonicalSlug,
+}: {
+  item: NonNullable<Awaited<ReturnType<typeof getPublishedNewsBySlug>>>;
+  slug: string;
+  canonicalSlug: string;
+}) {
   const [news, products, rawProjects, rawEvents] = await Promise.all([
     listPublishedNews({ locale: 'en', page: 1, pageSize: 30 }),
     listPublishedProductsForReference('en').catch(() => []),

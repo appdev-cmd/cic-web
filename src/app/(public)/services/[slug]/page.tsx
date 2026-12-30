@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { notFound, permanentRedirect, redirect } from 'next/navigation';
+import { ServiceDetailSkeleton } from '@/shared/components/skeletons/ServiceDetailSkeleton';
 import {
   buildServiceDomainHref,
   findServiceDomainBySlug,
@@ -24,14 +26,21 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const rawSlug = (await params).slug;
   const slug = decodeURIComponent(rawSlug);
-  let service = await getPublishedServiceBySlug(slug, 'vi');
+  const service = await getPublishedServiceBySlug(slug, 'vi');
   if (!service && /-s\d+$/i.test(slug)) {
-    service = await getPublishedServiceBySlug(slug.replace(/-s\d+$/i, ''), 'vi');
+    const cleanService = await getPublishedServiceBySlug(slug.replace(/-s\d+$/i, ''), 'vi');
+    if (cleanService) return {};
   }
   if (!service) {
     const pageConfig = await getPublicServicesPageConfig('vi');
     const domain = findServiceDomainBySlug(pageConfig.domains, slug);
-    if (!domain) return {};
+    if (!domain) {
+      const rule = await resolveRedirect(`/services/${slug}`);
+      if (rule && rule.targetPath.startsWith('/') && !rule.targetPath.startsWith('//')) {
+        return {};
+      }
+      notFound();
+    }
     return detailMetadata(
       cleanSeoTitle(`${domain.labelVi} | Dịch vụ CIC`),
       domain.descriptionVi || `Khám phá các dịch vụ thuộc lĩnh vực ${domain.labelVi} của CIC.`,
@@ -147,6 +156,18 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     redirect(`/services/${canonicalSlug}`);
   }
 
+  return (
+    <Suspense fallback={<ServiceDetailSkeleton locale="vi" />}>
+      <ServiceDetailContent service={service} />
+    </Suspense>
+  );
+}
+
+async function ServiceDetailContent({
+  service,
+}: {
+  service: NonNullable<Awaited<ReturnType<typeof getPublishedServiceBySlug>>>;
+}) {
   const [all, products, pageConfig] = await Promise.all([
     listPublishedServices('vi'),
     getPublishedServiceProducts('vi', service.relatedProductIds),

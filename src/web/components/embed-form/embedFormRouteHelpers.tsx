@@ -16,7 +16,7 @@ export async function buildEmbedFormRouteMetadata(params: {
   slug?: string | null;
 }): Promise<Metadata> {
   const data = await loadEmbedFormPageData(params);
-  if (!data) return {};
+  if (!data) notFound();
 
   const viPath = buildEmbedFormPageHref({
     locale: 'vi',
